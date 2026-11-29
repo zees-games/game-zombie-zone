@@ -17,9 +17,10 @@ on:
 
 jobs:
     validate:
-        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1.4.3  # v1.4.2 plus the source-lock restore (validate/resolve-deps/package); back to @v1 once the tag moves
+        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1.4.6
         with:
             suite-timeout: 900
+            timeout-minutes: 120
         secrets:
             DEPS_TOKEN: ${{ secrets.GS_DEPS_TOKEN }}
 
@@ -28,7 +29,7 @@ jobs:
     # @v1.2.2 (images/ left out of the pack, as well as v1.2.1's requires.json and draft-until-complete) until v1 is moved onto it.
     release:
         needs: validate
-        uses: gamespice-platform/ci/.github/workflows/release.yml@v1.4.3  # v1.4.2 plus the source-lock restore (validate/resolve-deps/package); back to @v1 once the tag moves
+        uses: gamespice-platform/ci/.github/workflows/release.yml@v1.4.6
         permissions:
             contents: write
         with:

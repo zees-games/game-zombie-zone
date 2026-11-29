@@ -3,6 +3,8 @@ extends RefCounted
 ## The game module's workbench: the editable sets (settings, personas, waves, boxes, ambience) and the wiring that
 ## applies a change at once.
 
+const ZzGame := preload("zz_game.gd")
+
 static func start(module: Variant, world: ZzGame) -> void:
 	var rt := world.ensure_runtime()
 	var admin_permit := Callable()
