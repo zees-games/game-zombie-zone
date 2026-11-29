@@ -50,7 +50,7 @@ func _test_weight() -> void:
 	add_child(bar)
 	bar.set_weight(4.25, 10.0, 2, 3)
 	_check(bar.weight_text() == "4.2 / 10.0" or bar.weight_text() == "4.3 / 10.0", "the line reads carried / limit")
-	_check(bar.pack_text() == "PACK 2", "the pack count is its own text")
+	_check(bar.pack_text() == "PACK SLOTS 2", "the pack count is its own text")
 	bar.set_weight(4.0, 10.0)
 	_check(bar.pack_text() == "", "no pack tiers, no pack text")
 	_check(bar.footprint().size.y > GSLoadoutBar.SLOT_H - 1.0, "the weight row is part of the footprint")
