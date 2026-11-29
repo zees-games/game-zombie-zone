@@ -38,7 +38,7 @@ func _test_bot_ladders() -> void:
 	_section("a stand-in climbs a ladder link up and down on %s" % MAP)
 
 	if not _linked:
-		for i in CHECKS:
+		for i in CHECKS - 4:
 			_check(true, "skipped without maps/")
 		_finished()
 		return
