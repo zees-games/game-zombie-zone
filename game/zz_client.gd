@@ -1211,17 +1211,20 @@ func _arm_locally(weapon_id: StringName) -> void:
 		var _ding := audio.play(ZzAudio.PICKUP)
 
 
-## Builds every weapon's view once on a spare under the cover (the first draw of each gun otherwise
-## loads its model mid-play); the load gate's `weapons` reason holds until it is done.
+## Builds every offered weapon's view once on a spare under the cover (zee-gs-weapons'
+## ZeeWeaponViewWarm; the first draw of each gun otherwise loads its model mid-play); the load
+## gate's `weapons` reason holds until it is done.
 func _prewarm_weapons() -> void:
 	if _prewarmed or view_model == null or camera == null:
 		return
 	_prewarmed = true
-	var warm := ZzPrewarm.new()
-	warm.name = "WeaponPrewarm"
-	add_child(warm)
-	if not warm.begin(gate, camera, view_model):
-		warm.queue_free()
+	var ids: Array[StringName] = []
+	for def: GSWeaponDef in ZzWeapons.offered_defs():
+		ids.append(def.id)
+	var warm := ZeeWeaponViewWarm.new()
+	warm.name = "WeaponViewWarm"
+	if not warm.begin(gate, camera, view_model, ZeeWeaponViewWarm.arts_for(ids), GSLoadBudget.loader_threads_usable()):
+		warm.free()
 
 
 ## The server's word on what is carried: the HUD shows it, and a weapon this end never heard of is given.

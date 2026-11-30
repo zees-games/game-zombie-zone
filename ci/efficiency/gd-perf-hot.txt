@@ -3,4 +3,4 @@
 # fix a site, then `tools/gd_perf_lint.py --update`).
 game/*.gd
 # Run once (setup, config, cvar tables, descriptions), not per tick:
-cold+: ^(_ready|_init|_enter_tree|_exit_tree|setup.*|_setup.*|configure.*|describe.*|cvar_specs|specs|parse_.*|_parse_.*|load_.*|_load_.*|to_config|from_.*)$
+cold+: ^(_ready|_init|_enter_tree|_exit_tree|setup.*|_setup.*|configure.*|describe.*|cvar_specs|specs|parse_.*|_parse_.*|load_.*|_load_.*|to_config|from_.*|_prewarm_.*)$

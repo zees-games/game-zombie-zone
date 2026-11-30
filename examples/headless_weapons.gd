@@ -19,7 +19,7 @@ const ZzWeapons := preload("../game/zz_weapons.gd")
 const ZzFittings := preload("../game/zz_fittings.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
 const SECTIONS := 17
-const CHECKS := 109
+const CHECKS := 111
 
 const CONFIG_FILE := "user://zz_headless_weapons.json"
 
@@ -253,6 +253,17 @@ func _test_view_feel_wiring() -> void:
 	_check(rules.set_cvar("cl_vm_kick", "0") and vm._pose.rules.kick == 0.0,
 		"cl_vm_kick 0 reaches the drawn pose: kick multiplier zero", str(vm._pose.rules.kick))
 	_check(rules.set_cvar("cl_vm_kick", "1") and vm._pose.rules.kick == 1.0, "cl_vm_kick 1 gives the kick back")
+
+	# The weapon view warm (zee-gs-weapons' ZeeWeaponViewWarm) draws nothing headless, so it is asked
+	# once and declines; its art list holds each offered weapon's model once.
+	_check(_client._prewarmed and _client.camera.get_node_or_null(^"WeaponViewWarm") == null,
+		"the weapon view warm was asked once and declined headless")
+	var ids: Array[StringName] = []
+	for def: GSWeaponDef in ZzWeapons.offered_defs():
+		ids.append(def.id)
+	var arts := ZeeWeaponViewWarm.arts_for(ids)
+	_check(ZeeWeaponViewWarm.arts_for(ids + ids).size() == arts.size() and arts.size() <= ids.size(),
+		"the warm's art list names each offered weapon's model once", "%d arts for %d ids" % [arts.size(), ids.size()])
 
 	_finished()
 
