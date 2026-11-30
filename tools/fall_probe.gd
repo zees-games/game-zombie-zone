@@ -129,7 +129,7 @@ func probe(id: StringName, step: float, drops: int) -> Dictionary:
 	_p_map = _game.map
 	_p_doc = _p_map.doc
 	_p_report = {"points": 0, "holes": 0, "uneven": 0, "inside_solid": 0, "pushed_out": 0, "causes": {}, "dropped": 0, "falls": 0, "embedded": 0, "trapped": 0,
-		"needs_hulls": 0, "nav_points": 0, "nav_void": 0, "islands": 0, "route_off": 0, "doors_blocked": 0, "hulls": _p_map.world_collision.get_child_count() if _p_map.world_collision != null else 0, "examples": PackedStringArray()}
+		"needs_hulls": 0, "nav_points": 0, "nav_void": 0, "islands": 0, "route_off": 0, "doors_blocked": 0, "hulls": GSMapShapeChunks.shape_count(_p_map.world_collision) if _p_map.world_collision != null else 0, "examples": PackedStringArray()}
 	_p_examples = _p_report["examples"]
 	_p_mask = _game.physics.collision_mask(&"player")
 	_p_space = _p_map.get_world_3d().direct_space_state
@@ -197,6 +197,7 @@ func _hull_only_floor() -> void:
 	if not _p_with_hulls.is_empty():
 		var layers: Array[int] = [_p_map.world_collision.collision_layer, _p_map.world_clip.collision_layer if _p_map.world_clip != null else 0]
 		_p_map.world_collision.collision_layer = 0
+		GSMapShapeChunks.sync_parts(_p_map.world_collision)
 		if _p_map.world_clip != null:
 			_p_map.world_clip.collision_layer = 0
 		await get_tree().physics_frame
@@ -205,6 +206,7 @@ func _hull_only_floor() -> void:
 			if r.is_empty():
 				_p_report["needs_hulls"] += 1
 		_p_map.world_collision.collision_layer = layers[0]
+		GSMapShapeChunks.sync_parts(_p_map.world_collision)
 		if _p_map.world_clip != null:
 			_p_map.world_clip.collision_layer = layers[1]
 		await get_tree().physics_frame

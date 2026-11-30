@@ -393,6 +393,12 @@ func _add_solid(shape: CollisionShape3D) -> void:
 		_new_solid()
 	_solid.add_child(shape)
 
+func _put_on_world(part: StaticBody3D) -> void:
+	_put_on(part, &"world")
+
+func _put_on_prop(part: StaticBody3D) -> void:
+	_put_on(part, &"prop")
+
 func _put_on(body: CollisionObject3D, layer: StringName) -> void:
 	if physics == null:
 		return
@@ -1122,6 +1128,10 @@ func attach_world_collision(world: RefCounted) -> void:
 	body.name = "WorldCollision"
 	var clip := StaticBody3D.new()
 	clip.name = "WorldClip"
+	# On its layer first, so the part bodies GSMapShapeChunks spreads the hulls over (a body of n shapes frees in
+	# O(n^2)) are put on it as they are made. The clip stays one body: tools tell an authored clip by its name.
+	_put_on(body, &"world")
+	var body_chunks := GSMapShapeChunks.new(body, -1, _put_on_world)
 	var kinds := PackedStringArray(["solid", "clip", "glass"])
 	var within: Array = sel.get("within", [])
 	var band: Array = sel.get("band", [])
@@ -1145,14 +1155,16 @@ func attach_world_collision(world: RefCounted) -> void:
 				continue
 			cs.shape = shape
 			cs.position = origin
-			(clip if str(h["kind"]) == "clip" else body).add_child(cs)
-	_put_on(body, &"world")
+			if str(h["kind"]) == "clip":
+				clip.add_child(cs)
+			else:
+				body_chunks.add(cs)
 	add_child(body)
 	world_collision = body
 	_put_on(clip, &"clip")
 	add_child(clip)
 	world_clip = clip
-	GSLog.debug(CHANNEL, "the map collides with its world's hulls", {"map": String(id()), "hulls": body.get_child_count(), "clip": clip.get_child_count()})
+	GSLog.debug(CHANNEL, "the map collides with its world's hulls", {"map": String(id()), "hulls": body_chunks.shapes, "clip": clip.get_child_count()})
 
 ## The document's `solid_props` as one body of boxes on the prop layer, the same on a server and a client.
 func _build_solid_props() -> void:
@@ -1161,14 +1173,15 @@ func _build_solid_props() -> void:
 		return
 	var body := StaticBody3D.new()
 	body.name = "SolidProps"
+	_put_on(body, &"prop")
+	var chunks := GSMapShapeChunks.new(body, -1, _put_on_prop)
 	for rec: Array in boxes:
 		var shape := BoxShape3D.new()
 		shape.size = Vector3(rec[3], rec[4], rec[5])
 		var cs := CollisionShape3D.new()
 		cs.shape = shape
 		cs.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(rec[6]))), Vector3(rec[0], rec[1], rec[2]))
-		body.add_child(cs)
-	_put_on(body, &"prop")
+		chunks.add(cs)
 	add_child(body)
 	world_props = body
 
