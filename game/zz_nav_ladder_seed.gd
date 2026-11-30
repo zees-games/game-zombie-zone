@@ -1,8 +1,7 @@
 extends RefCounted
-## Seeds a nav point at the foot or head of a ladder the grid left without one. A ladder stands in a shaft or a wall niche
-## its own width, narrower than the grid's clearance, so no grid point lands within reach of its foot or head and the
-## climb joins nothing (zs_krusty_krab_large: 8 of 11 ladders). The seed stands just off a face of the ladder, where a
-## body fits, on the ladder's side of its wall, and is joined to the nearest floor points in reach it can walk to.
+## Seeds a nav point at the foot or head of a ladder the grid left without one (a shaft or niche narrower than the grid's
+## clearance; zs_krusty_krab_large: 8 of 11 ladders). The seed stands just off a face of the ladder, where a body fits, on
+## the ladder's side of its wall, and is joined to the nearest floor points in reach it can walk to.
 
 ## How far (m) off a ladder's face the seed stands: a zombie's radius and room to turn.
 const OFFSET := 0.8

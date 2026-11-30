@@ -22,9 +22,8 @@ static var _decides: int = -1
 var _walk_s := PackedFloat64Array()
 var _walk_n := PackedInt64Array()
 ## Whether the horde's gs-sim keeps each zombie's turn and progress watch in its own store between thinks
-## ([code]GSSimZombieBrains.store_put[/code], then [code]walk_stored[/code], [code]steer_stored[/code] and
-## [code]face_stored[/code] read and write them there): -1 until asked; 0 also turns it off, as
-## `tools/bench.gd --ab-store` does.
+## ([code]GSSimZombieBrains.store_put[/code], then [code]walk_stored[/code], [code]steer_stored[/code] and [code]face_stored[/code]):
+## -1 until asked; 0 also turns it off, as `tools/bench.gd --ab-store` does.
 static var _stores: int = -1
 ## The native brains holding this brain's turn and watch; null while the character's and this brain's members are
 ## the truth. Whatever script reads them takes them back first ([method _unstore]).
@@ -97,10 +96,9 @@ func _watch_progress(here: Vector3, goal: Vector3) -> void:
 	super(here, goal)
 
 
-## Whether this brain's turn and watch live in [param brains]' store for this move: put there on the first ask (from
-## the character's and this brain's members), and taken back while the store is off ([member _stores]), under
-## [code]brains_verify[/code], for another library or character, or a brain whose spawner is not the horde's (the
-## stored walk paths by the horde spawner's repath tuning).
+## Whether this brain's turn and watch live in [param brains]' store for this move: put there on the first ask, and taken
+## back while the store is off ([member _stores]), under [code]brains_verify[/code], for another library or character, or a
+## brain whose spawner is not the horde's (the stored walk paths by the horde spawner's repath tuning).
 func _store_in(h: Object, brains: Object) -> bool:
 	if _stores < 0:
 		_stores = 1 if brains.has_method(&"walk_stored") else 0
@@ -299,12 +297,9 @@ func _steer_from(h: Object, b: ZzZombieBody, brains: Object, grid: Object, goal:
 		_progress_since = now
 
 
-## The whole move in one [code]GSSimZombieBrains.walk[/code]: gs-npc-ai's [code]_steer_goal[/code] (gs-npc's
-## [code]path_toward[/code]: its repath test and the path's advance) and then the steer, with the brain's, character's,
-## path's and spawner's members handed in by value and the answer written back here. Only where the script's own
-## [code]_steer_goal[/code] is exactly [code]path_toward[/code] (a nav graph and a path, no scheduler, no path reuse);
-## false there, with nothing done, and the caller steers as before. A path due a repath goes to the script's
-## [code]path_toward[/code] (which queues or searches) and the steer after it, as [method _steer_from].
+## The whole move in one [code]GSSimZombieBrains.walk[/code]: gs-npc-ai's [code]_steer_goal[/code] and then the steer, members
+## handed in by value and the answer written back. Only where [code]_steer_goal[/code] is exactly [code]path_toward[/code]; false
+## there with nothing done, and the caller steers as before (the details: docs/comment-notes.md).
 func _walk_native(h: Object, b: ZzZombieBody, brains: Object, grid: Object, to: Vector3, speed: float, delta: float,
 		spacing: float) -> bool:
 	var p := path

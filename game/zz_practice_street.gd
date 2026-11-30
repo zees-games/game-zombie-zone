@@ -4,10 +4,9 @@ extends RefCounted
 const ZzMapDoc := preload("zz_map_doc.gd")
 
 
-## One street at night, from a safe room to a safe room, written here so a server with no map
-## directory (a fresh clone, a suite) has a map whose every number is in front of the suites:
-## start room x -5..5, z -14..-6; street x -9..9, z -6..80, y 0, alleys at z 14..18 and 54..58;
-## the gate `barrier` closes it at z 40 until the switch at (6.5, 1, 36) is held; end room z 80..90.
+## One street at night, safe room to safe room, written here so a server with no map directory has a map whose numbers the
+## suites know: start room x -5..5, z -14..-6; street x -9..9, z -6..80, y 0, alleys at z 14..18 and 54..58; the gate
+## `barrier` closes it at z 40 until the switch at (6.5, 1, 36) is held; end room z 80..90.
 static func build(toys: Array, id: StringName, channel: String) -> Dictionary:
 	var source := {
 		"format": ZzMapDoc.FORMAT,

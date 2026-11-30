@@ -1,9 +1,8 @@
 extends Node
 
-## Builds each map's horde graph and reports the posts and survivor spawns it cannot use: "nopoint" (none in snap
-## radius), "island" (unreachable from the first spawn); `inwall`/`ontop` count points in a box or on a wall top.
-## `godot --headless --path . res://tools/nav_sweep.tscn -- --all` or `-- --map=zs_goth_house`; `--script-nav` builds
-## in script instead of gs-sim (cvar `npc_native_nav`), to compare the two graphs.
+## Builds each map's horde graph and reports posts and survivor spawns it cannot use: "nopoint" (none in snap radius), "island"
+## (unreachable from the first spawn); `inwall`/`ontop` count points in a box or on a wall top. `-- --all` or `-- --map=zs_goth_house`;
+## `--script-nav` builds in script instead of gs-sim (cvar `npc_native_nav`). Run: godot --headless --path . res://tools/nav_sweep.tscn
 
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzGame := preload("../game/zz_game.gd")

@@ -3,10 +3,9 @@ extends GSGameCheckSuite
 const ZzClient := preload("../game/zz_client.gd")
 const ZzSimHost := preload("../game/zz_sim_host.gd")
 
-## `--sim_host 1`: a solo game whose simulation runs in a second process. The switch's rules (off by default, either
-## arg form, never on a shell already linked to a server), then a real solo client with it forced on: the server
-## process boots, the client joins it over loopback instead of playing in process, its survivor and stand-ins arrive
-## from the server, and the process ends with the client.
+## `--sim_host 1`: a solo game whose simulation runs in a second process. The switch's rules (off by default, either arg
+## form, never on a shell linked to a server), then a real solo client with it forced on: the server process boots, the
+## client joins it over loopback, its survivor and stand-ins arrive from the server, and the process ends with the client.
 
 const SECTIONS := 2
 const CHECKS := 13

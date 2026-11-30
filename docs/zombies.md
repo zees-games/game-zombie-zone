@@ -125,12 +125,7 @@ Follow-up (2026-11-24, after the contact sheets): the sleeper's head wrap is a s
 
 ## Gore on a cut
 
-A limb that comes off is thrown as a gib by gs-npc (`GSNpcGibs`), and what the cut looks like follows the blow:
-`ZzHorde.limb_hit` sets `GSNpcGore.hit_style` from `ZzZombieLimbs.gore_style(damage)` (a blast, a strike, a
-shotgun or a rifle jet) just before `hit_limb`, and the gib's throw, spin and the spray's cone, count and speed come
-from `GSNpcGore.style_params`. The cut face is a closed, ragged collar of torn flesh with muscle, bone and marrow
-layers (four shared mesh variants, scaled per limb), and blood is thin streaks aligned to their travel.
-`gore_max_gibs` and `gore_max_wounds` of 0 mean unlimited; `zz_gore_level 1` is stumps only.
+A limb that comes off is thrown as a gib by gs-npc (`GSNpcGibs`), and what the cut looks like follows the blow: `ZzHorde.limb_hit` sets `GSNpcGore.hit_style` from `ZzZombieLimbs.gore_style(damage)` (a blast, a strike, a shotgun or a rifle jet) just before `hit_limb`, and the gib's throw, spin and the spray's cone, count and speed come from `GSNpcGore.style_params`. The cut face is a closed, ragged collar of torn flesh with muscle, bone and marrow layers (four shared mesh variants, scaled per limb), and blood is thin streaks aligned to their travel. `gore_max_gibs` and `gore_max_wounds` of 0 mean unlimited; `zz_gore_level 1` is stumps only.
 
 ## The special infected are the zz-mutants pack
 

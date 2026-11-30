@@ -2,11 +2,8 @@ extends GSGameCheckSuite
 
 const ThinkCore := preload("../npcs/zz_think_core.gd")
 
-## The zombies' think glue in gs-sim (`GSSimZombieThink`) answers as its script twin (`zz_think_core.gd`, which the
-## brains run without the library) to the bit: ten thousand random-walk rows of the swing clock, the stuck watchdog
-## and the think rate (boundary values and INF included), every state against every condition of the common's kind
-## machine, and replays of random condition streams through both, state and action for state and action. The
-## brains' wiring is covered by the other zombie suites. Without the library the native half is skipped;
+## The zombies' think glue in gs-sim (`GSSimZombieThink`) answers as its script twin (`zz_think_core.gd`) to the bit
+## (what is compared: docs/comment-notes.md). Without the library the native half is skipped;
 ## [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const NATIVE := &"GSSimZombieThink"

@@ -2,10 +2,9 @@ extends GSGameCheckSuite
 
 const ZzConfig := preload("../game/zz_config.gd")
 
-## The horde's senses in gs-sim ([member ZzConfig.native_senses], on by default) decide as gs-npc's script
-## pass over seeded worlds: walls, smoke, blind and deaf zombies, cones, missing and duplicate candidates, held
-## targets that leave, and several passes a seed, so the same targets at the same moments, the same rays and the
-## same counters. Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## The horde's senses in gs-sim ([member ZzConfig.native_senses], on by default) decide as gs-npc's script pass over seeded
+## worlds (walls, smoke, blind and deaf zombies, cones, missing and duplicate candidates, held targets that leave): the same
+## targets, rays and counters. Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 3
 const CHECKS := 8

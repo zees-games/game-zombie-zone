@@ -1,9 +1,8 @@
 extends "res://npcs/zz_zombie_brain.gd"
 
-## headless_native_brains: a zombie brain whose think is a seeded stand-in, so the spawner's think pacing can be
-## checked against the zombie's own tick counting ([method _npc_think], [method think_paced], [method _pace_take],
-## [method _pace_give]) with staggers, possessions, removals and spawns mid-tick. Every thought and driven tick goes
-## to the spawner's `pace_log` meta.
+## headless_native_brains: a zombie brain whose think is a seeded stand-in, so the spawner's think pacing can be checked
+## against the zombie's own tick counting ([method _npc_think], [method think_paced], [method _pace_take], [method _pace_give])
+## with staggers, possessions, removals and spawns mid-tick. Every thought and driven tick goes to the spawner's `pace_log` meta.
 
 var thoughts: int = 0
 

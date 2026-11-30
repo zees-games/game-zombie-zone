@@ -1,29 +1,8 @@
 extends "zz_zombie_brain.gd"
 
-## The common infected: the crowd.
-##
-## [codeblock]
-## idle         standing, sitting, feeding, milling or shambling about where it was put
-##   -> alert   it saw somebody, heard a gun, was hit, or one beside it screamed
-## alert        a scream and a turn, under a second; wakes the commons round it
-##   -> chase   when it knows who; -> investigate when it only knows where
-## investigate  runs to where the noise was, looks round, gives up after a while
-## chase        one of the few on that survivor at once closes in and swings; the rest hold
-##              a ring round the survivor, worked round to their back
-## lure         something beeping or burning: it goes there and stays
-## [/codeblock]
-##
-## [b]What makes a crowd frightening is not one smart zombie; it is forty that are not stupid in
-## the same way.[/b] Each one's idle, speed and reactions come off its own seed, so a room of
-## them does not stand up together; they wake each other a beat apart, which reads as a room
-## waking rather than a trigger firing; and only [member ZzConfig.attackers_per_survivor] go at
-## one person while the rest circle, so a survivor backed into a corner is hit by six and
-## watched by twenty — and the twenty are behind them.
-##
-## [b]Asleep, it is easy to sneak past, and that is a choice.[/b] An idle common sees at under
-## half its alert range and a feeding one at a third; crouching survivors are quiet. A team that
-## goes slowly through a street of idle commons can get through it; one that runs and shoots
-## wakes the street.
+## The common infected: the crowd. idle -> alert (saw, heard, hit, or a neighbour screamed) -> chase when it knows who,
+## investigate when it only knows where; lure goes to something beeping or burning. Only [member ZzConfig.attackers_per_survivor]
+## go at one person while the rest circle (the state table and design: docs/comment-notes.md).
 
 enum Idle { STAND, SIT, FEED, MILL, SHAMBLE }
 
@@ -112,10 +91,9 @@ func _build() -> void:
 	_set_sight(IDLE_SIGHT[idle_kind])
 
 
-## How far it sees and hears, as a share of the kind's. Through the character's alertness,
-## which gs-npc-ai writes onto the instance's `sight_scale` and also reads for hearing: a
-## sight scale written straight onto the instance was overwritten by the brain on its next
-## character refresh, and an idle common saw as far as an alert one.
+## How far it sees and hears, as a share of the kind's, through the character's alertness (gs-npc-ai writes it onto the
+## instance's `sight_scale` and reads it for hearing). A sight scale written straight onto the instance is overwritten by
+## the brain on its next character refresh.
 func _set_sight(scale: float) -> void:
 	if character != null:
 		character.alertness = clampf(scale, 0.1, 2.0)
@@ -325,10 +303,9 @@ func _chase_speed() -> float:
 	return float(h.call(&"common_chase_speed", runner_roll)) if h != null else npc.def.move_speed
 
 
-## This tick's chase as [code][code, dropped, at.x, at.y, at.z, speed, gap, reach][/code]: whom ([code]PLAN_*[/code]),
-## whether [member forced] is spent, where they stand, how fast and how far, and how near a swing lands. In gs-sim's
-## `GSSimZombieBrains` while the horde has one ([member ZzConfig.native_brains]); the script below otherwise, and
-## beside it under the horde's `brains_verify`, whose answer is then the one used.
+## This tick's chase as [code][code, dropped, at.x, at.y, at.z, speed, gap, reach][/code]: whom ([code]PLAN_*[/code]), whether
+## [member forced] is spent, where, how fast, how far, how near a swing lands. In gs-sim's `GSSimZombieBrains` while the horde
+## has one ([member ZzConfig.native_brains]); the script otherwise, and beside it under `brains_verify`, whose answer is used.
 func _chase_plan(b: ZzZombieBody) -> PackedFloat64Array:
 	var h := horde()
 	var native: Object = h.get(&"brains_now") if h != null else null
@@ -473,11 +450,9 @@ func _chase(b: ZzZombieBody) -> bool:
 	return true
 
 
-## A common stuck against something for over a second climbs it: a hop up and forward.
-##
-## The graph routes round everything it knows is in the way; what stops a common is the
-## crowd, a car's corner the graph cut too fine, or a survivor standing on something. A
-## real crowd climbs over that, and one that stood pressing into a bumper read as broken.
+## A common stuck against something for over a second climbs it: a hop up and forward. What stops a common is the crowd,
+## a car's corner the graph cut too fine, or a survivor standing on something; a real crowd climbs over that, and one that
+## stood pressing into a bumper read as broken.
 func _unstick(b: ZzZombieBody, toward: Vector3) -> void:
 	if b.wish.length() < 1.0 or not b.is_on_floor():
 		_stuck_at = Vector3.INF

@@ -628,10 +628,9 @@ var _abn_us := {}
 var _abn_ticks := {}
 
 
-## A paired A/B over 64-tick windows: window `w` ran arm `w & 1`, so each odd window and the one before it are a pair
-## under (nearly) the same load and game state. Each arm's mean, then the pairs' mean difference (arm 1 minus arm 0)
-## and its standard error; a gain inside about two errors is noise. [param windows] maps a window to
-## Vector2(summed microseconds, ticks).
+## A paired A/B over 64-tick windows: window `w` ran arm `w & 1`, so each odd window and the one before it are a pair. Each
+## arm's mean, then the pairs' mean difference (arm 1 minus arm 0) and its standard error; a gain inside about two errors is
+## noise. [param windows] maps a window to Vector2(summed microseconds, ticks).
 static func _paired_line(name: String, part: String, windows: Dictionary) -> String:
 	var arm_sum: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 	var diffs := PackedFloat64Array()

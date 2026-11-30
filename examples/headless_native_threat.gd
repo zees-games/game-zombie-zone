@@ -4,11 +4,9 @@ const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzHorde := preload("../game/zz_horde.gd")
 
-## The stand-ins' look at the crowd in gs-sim ([member ZzConfig.native_threat], on by default) answers as
-## `zz_bots.gd`'s script `_threat` ranking and `_crowd_within` count over seeded crowds: the same ten zombies in the
-## same order (specials twelve metres closer, a sitting sleeper never), the same calm, the same commons count. The
-## script reference below is that code, on plain arrays. Without the library the native half is skipped;
-## [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## The stand-ins' look at the crowd in gs-sim ([member ZzConfig.native_threat], on by default) answers as `zz_bots.gd`'s
+## script `_threat` ranking and `_crowd_within` count over seeded crowds (the reference below is that code, on plain arrays).
+## Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 3
 const CHECKS := 9

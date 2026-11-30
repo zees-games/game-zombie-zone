@@ -1,9 +1,8 @@
 extends Node
 
-## tools/bench.gd's crowd on the server half of a `--sim_host 1` bench (game/zz_sim_server.gd loads this for
-## `--bench_crowd=N`): once a round runs with the player in it, every survivor is made unkillable, the player is put
-## at the bench's stand, and N commons are kept alive at seeded points 8 to 40 m round it, all hunting the player.
-## The same steps bench.gd takes on an in-process world, done where the horde is.
+## tools/bench.gd's crowd on the server half of a `--sim_host 1` bench (zz_sim_server.gd loads this for `--bench_crowd=N`):
+## once a round runs with the player, survivors are unkillable, the player stands at the bench's stand, and N commons are kept
+## alive at seeded points 8 to 40 m round it, hunting the player. bench.gd's steps, done where the horde is.
 
 const ZzGame := preload("../game/zz_game.gd")
 const ZzPlayer := preload("../game/zz_player.gd")

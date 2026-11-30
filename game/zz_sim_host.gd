@@ -1,10 +1,8 @@
 extends Node
 
-## Solo play with the simulation off the render thread (`-- --sim_host 1`; off by default): starts the solo game as a
-## loopback dedicated server in a second process ([code]zz_sim_server.gd[/code], the same [code]zz_module.gd[/code] a
-## public server runs) and joins it, so this process only predicts its own survivor, draws the horde from snapshots
-## and renders. Fatal Contact's sim host, for this game. A failure at any step leaves [member up] false and the client
-## plays the stock in-process solo game.
+## Solo play with the simulation off the render thread (`-- --sim_host 1`; off by default): a loopback dedicated server in a
+## second process ([code]zz_sim_server.gd[/code], the public server's [code]zz_module.gd[/code]) that this process joins, only
+## predicting its own survivor and drawing. Fatal Contact's sim host, for this game; a failure leaves [member up] false.
 
 const CHANNEL := "zz.sim_host"
 ## The user arg that makes a started game the server: the child runs the main scene ([ZzClient]), which hands over

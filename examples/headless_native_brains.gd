@@ -10,16 +10,8 @@ const SteerState := preload("zz_native_steer_state.gd")
 const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd")
 
 ## The zombies' brains in gs-sim ([member ZzConfig.native_brains], on by default) decide as the script over seeded
-## worlds: the commons' chase plan (whom, whether the forced survivor is spent, where, how fast, how far, how near a
-## swing lands) under Hard Box stacks, Angry runners, downed, dead and missing survivors, crawlers and burning bodies,
-## and every zombie's spaced heading off the native crowd, stacked bodies included, all to the bit. The script plan
-## is checked against the calls it replaced (quarry, survivor_at, _chase_speed, strikes_down) too. The fused steer
-## ([code]steer_walk[/code], and [code]steer_step[/code] that reads and writes the brain itself: the heading, wish,
-## eased turn, look and progress watch) leaves every body, character and brain as the script's steer does, stuck ones and paths gone rough included. The
-## native decide (`chase`: the plan and what the common does with it, whether it asks for a slot; `barricade_in_way`
-## off the horde's barricades; `nearest`) answers as `_chase_choice`, `ZzHorde.barricade_in_way` and
-## `nearest_survivor_distance` do, pressed against boards, inside them and clear, mid-swing or not. Without the library
-## the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## worlds, to the bit: the commons' chase plan, the spaced heading, the fused steer and the native decide (what each
+## covers: docs/comment-notes.md). Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 8
 const CHECKS := 27
@@ -139,10 +131,9 @@ func _run() -> void:
 	_report_sections(_entered, _finished, SECTIONS, CHECKS)
 
 
-## A zombie killed mid-think (a blast, a hazard, a stand-in's shot answered in the same tick) is removed at once,
-## and removal unbinds its brain, so the think's last step, the unstick watch, finds its npc gone. The native
-## think moved `npc.position()` ahead of the body guard that used to cover that (headless_nav_holds hit
-## `Nonexistent function 'position' in base 'Nil'`); the watch must let go instead.
+## A zombie killed mid-think (a blast, a hazard, a stand-in's shot answered in the same tick) is removed at once and
+## its brain unbound, so the think's last step, the unstick watch, finds its npc gone and must let go (headless_nav_holds
+## hit `Nonexistent function 'position' in base 'Nil'` when `npc.position()` ran ahead of the body guard).
 func _unbound_watch() -> void:
 	_entered += 1
 	print("the unstick watch of a zombie unbound mid-think lets go")

@@ -2,11 +2,9 @@ extends "zz_bots_base.gd"
 
 ## What a stand-in sees: the threat it picks among the zombies in sight, the points it aims at, and the crowd round it.
 
-## The most dangerous zombie this bot can see: a special within reach first, then the nearest.
-##
-## [b]Scored first, looked at in order, and the first one seen wins[/b]: a sight line is a
-## raycast, and a stand-in in front of a crowd of forty that tested each one it might prefer
-## cast forty a tick. Asked again only every few ticks while the one it has is alive.
+## The most dangerous zombie this bot can see: a special within reach first, then the nearest. Scored first, looked at in
+## order, and the first one seen wins, since a sight line is a raycast and testing a crowd of forty would cast forty a tick.
+## Asked again only every few ticks while the one it has is alive.
 func _threat(player) -> GSNpcInstance:
 	if game.horde == null:
 		return null

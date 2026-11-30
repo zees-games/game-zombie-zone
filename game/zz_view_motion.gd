@@ -1,9 +1,8 @@
 extends RefCounted
 
 ## The survivor's camera motion cues (slide roll and widening, strafe lean, landing dip) as picks over the addon's
-## [GSFpsViewMotion], the arithmetic Fatal Contact's camera also uses. The shape is FC's; the speeds are ZZ's:
-## a sprint is [member ZzConfig.run_speed] times [member ZzConfig.sprint_speed_scale], so the lean and the widening
-## start at a sprint, not at FC's 5.74 m/s run. View only: the server never reads it.
+## [GSFpsViewMotion], FC's shape with ZZ's speeds: a sprint is [member ZzConfig.run_speed] times
+## [member ZzConfig.sprint_speed_scale], so the lean and widening start at a sprint. View only: the server never reads it.
 
 const SPRINT_SPEED := 6.2
 const FULL_SPEED := 12.0

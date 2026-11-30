@@ -1,20 +1,8 @@
 extends GSNpcNavGraph
 
-## The zombies' graph with the one thing the grid cannot say: a way that only goes one way.
-##
-## [b]Why a subclass and not edges in the data.[/b] gs-npc's edge list is undirected by
-## declaration, and a drop is not: a zombie steps off a balcony and cannot step back up it. A
-## graph that let it would route a horde to the foot of a wall and leave it pushing on the
-## brick. So the drops (`ZzNavNotes`, from gs-npc-ai's annotations) live here, beside the
-## adjacency, and are read three ways:
-##
-## [codeblock]
-## a zombie        every drop, downward only (jump ups too, both ways, when `allow_climb`); ladders both ways (`allow_ladders`)
-## a stand-in      the ladders both ways, no drop: it walks the stairs the map has, and never falls off a balcony
-## [/codeblock]
-##
-## Which of the two is asking is the filter the spawner sets per search (`filter`), never a flag
-## on the graph, for the reason gs-npc gives for filters: one graph serves everybody.
+## The zombies' graph with the one thing the grid cannot say: a way that only goes one way (a drop). Zombies take every
+## drop downward (jump ups both ways with `allow_climb`) and ladders both ways; stand-ins take ladders, never a drop.
+## Which is asking is the spawner's per-search `filter`, never a flag on the graph (why: docs/comment-notes.md).
 
 ## The filter a stand-in's search sets: the ladders and no other link. Its avoid cost is a number nothing else
 ## uses, so the native search keeps a graph of its own for it (gs-npc keys them by signature).
@@ -643,9 +631,8 @@ func has_bot_search() -> bool:
 
 
 ## A copy of what the stand-ins' search is built from, for a worker to build it on ([method warm_bot_search]) while this
-## graph stays in use on the main thread: the cached ladder load linked here, and the first stand-in's walk built the
-## search on tick 1 (1.4 s on gm_valley). The point arrays are shared copy on write; the dictionaries are copied.
-## Untyped: this script cannot preload itself.
+## graph stays in use on the main thread (else the first stand-in's walk built it on tick 1: 1.4 s on gm_valley). Point
+## arrays are shared copy on write; the dictionaries are copied. Untyped: this script cannot preload itself.
 func bot_search_twin() -> RefCounted:
 	var twin: Variant = (get_script() as GDScript).new()
 	twin.data = data.duplicate() as GSNpcNavData

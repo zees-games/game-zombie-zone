@@ -41,10 +41,9 @@ static func hit_code(limb: StringName, pos_x: bool, prior: int) -> int:
 	return region | (8 if pos_x else 0) | ((prior & 16) ^ 16)
 
 
-## A shot landing on [param limb] of [param body] (a ZzZombieBody [param height] m tall): the zone it was in gs-combat's
-## ids in the damage's context (for whoever reads the damage afterwards), where it landed in [member ZzZombieBody.hit_code]
-## for the flinch the clients draw (the side from the point against the body's own right axis), and [param amount] off
-## the limb, thrown in the damage's gore style.
+## A shot landing on [param limb] of [param body] (a ZzZombieBody [param height] m tall): the zone in gs-combat's ids in the
+## damage's context, where it landed in [member ZzZombieBody.hit_code] for the clients' flinch (side from the body's right
+## axis), and [param amount] off the limb, thrown in the damage's gore style.
 static func land_hit(body: Node3D, limb: StringName, damage: GSDamage, height: float, amount: float) -> void:
 	var at := body.global_position
 	damage.context[&"limb_zone"] = zone_of(limb, (damage.point.y - at.y) / maxf(0.5, height))

@@ -1,8 +1,7 @@
 extends RefCounted
-## Floors under a ladder's ends that the document's nav floors leave out. A map's converted floors can miss a whole
-## level (zs_krusty_krab_large: a sump at -15.85, a room at -8.84, a landing at -5.8) while the solid slab it stands
-## on is in `boxes`; with no floor the grid has no point there, so a ladder to it joins nothing. For each ladder end
-## with no floor in reach, the tops of the slabs around it become floors, as if the converter had listed them.
+## Floors under a ladder's ends that the document's nav floors leave out (zs_krusty_krab_large misses whole levels), so a
+## ladder to them would join nothing. For each ladder end with no floor in reach, the tops of the slabs in `boxes` around
+## it become floors, as if the converter had listed them.
 
 const ZzMapDoc := preload("zz_map_doc.gd")
 

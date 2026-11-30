@@ -223,10 +223,9 @@ func setup_seconds() -> float:
 ## `zz_nav_cache`.
 @export var nav_cache: bool = true
 
-## Worker tasks a navigation build uses, off the main thread, in a hosted game; the graph of a large map takes a minute or more
-## to build. 1 builds on one background thread, more split the heavy passes across that many, -1 one per core but one
-## ([method GSParallel.resolve_workers]); 0 (and every platform without threads) builds on the main thread in slices of
-## [member nav_budget_ms] a tick. `zz_nav_threads`.
+## Worker tasks a navigation build uses, off the main thread, in a hosted game. 1 builds on one background thread, more
+## split the heavy passes, -1 one per core but one ([method GSParallel.resolve_workers]); 0 (and every platform without
+## threads) builds on the main thread in slices of [member nav_budget_ms] a tick. `zz_nav_threads`.
 @export_range(-1, 16, 1, "or_greater") var nav_threads: int = 2
 
 ## Whether a hosted game that builds its graph off the main thread also asks the world's collision about it there, against
@@ -234,10 +233,9 @@ func setup_seconds() -> float:
 ## thread. `zz_nav_prune_thread`.
 @export var nav_prune_thread: bool = true
 
-## Whether the graph's worker also builds the stand-ins' search (their filter's own graph) once the links are on, so
-## the first stand-in that walks does not: that build was 1.3 to 1.8 s of the first tick of play on gm_valley (289k
-## points). Only where the links go on off the main thread too (no ladder boxes, or the prune worker). 0 builds it on
-## first use. `zz_nav_warm_bots`.
+## Whether the graph's worker also builds the stand-ins' search once the links are on, so the first stand-in that walks
+## does not (1.3 to 1.8 s of the first tick on gm_valley). Only where the links go on off the main thread too (no ladder
+## boxes, or the prune worker). 0 builds it on first use. `zz_nav_warm_bots`.
 @export var nav_warm_bots: bool = true
 
 ## Milliseconds a tick a main-thread navigation build may take. `zz_nav_budget_ms`.

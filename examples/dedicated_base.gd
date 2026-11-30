@@ -9,14 +9,9 @@ const ZzNetLink := preload("../game/net/zz_net_link.gd")
 const ZZTestPorts := preload("test_ports.gd")
 const _Probe := preload("dedicated_exit_probe.gd")
 
-## The game as a deployed server runs it: a real [GSServer], booted from a config file, with
-## the module loaded BY PATH the way an operator names it — so the netcode, the services, the
-## cvars and the stand-ins are the ones a deployment gets, not a copy assembled for a test.
-##
-## [b]What neither of the other suites can reach.[/b] `headless_run` drives a world by hand and
-## `headless_net` joins two halves with no server; this is the only place [ZzModule] loads,
-## [GSGameModule]'s order runs, a cvar is typed at a console and a round is played by
-## nothing but the stand-ins the module seats itself.
+## The game as a deployed server runs it: a real [GSServer], booted from a config file, with the module loaded BY PATH
+## the way an operator names it, so the netcode, services, cvars and stand-ins are a deployment's, not a test's copy.
+## The only suite where [ZzModule] loads and a round is played by the stand-ins the module seats itself.
 
 const SECTIONS := 15
 const CHECKS := 120

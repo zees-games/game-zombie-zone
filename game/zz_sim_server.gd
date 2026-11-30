@@ -4,11 +4,9 @@ const ZzConfig := preload("zz_config.gd")
 const ZzGame := preload("zz_game.gd")
 const ZzSimHost := preload("zz_sim_host.gd")
 
-## The authoritative game of a solo session in its own process (`--sim_host 1`, [code]zz_sim_host.gd[/code]): a
-## loopback dedicated server the solo client spawns and joins, so the simulation never runs on the render thread.
-## The same world, [GSServer] and [code]zz_module.gd[/code] a public server runs, in the order `dedicated` boots them.
-## Launch flags (after `--`): `--port N --bots N --ready PATH --config_file PATH --cvar name=value` plus the client's
-## `--zz-*` config. It writes PATH once it accepts players, and quits a few seconds after its player left.
+## The authoritative game of a solo session in its own process (`--sim_host 1`, [code]zz_sim_host.gd[/code]): the same world,
+## [GSServer] and [code]zz_module.gd[/code] a public server runs, as a loopback server the solo client spawns and joins.
+## Flags after `--`: `--port N --bots N --ready PATH --config_file PATH --cvar name=value` plus `--zz-*` (docs/comment-notes.md).
 
 const CHANNEL := "zz.sim_server"
 const REPORT_SEC := 5.0

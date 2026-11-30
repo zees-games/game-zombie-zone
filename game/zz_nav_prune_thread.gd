@@ -1,14 +1,7 @@
 extends RefCounted
 ## Prunes a landed graph on a worker thread, then builds its [ZzNavGraph] there too, so the main thread only takes the
-## result in. The prune's capsule queries were 36 s of one main-thread tick on rp_asheville with a cold cache.
-##
-## They ask a private physics space that nothing steps, holding copies of the world's bodies on the prune's mask as they
-## stood when [method advance] copied them (a prop that moves afterward is pruned where it stood), so the worker never
-## reads the space the main thread steps. The copy itself is sliced over ticks by [method advance]'s budget: one tick of
-## it was 0.55 to 0.8 s on gm_balkans on a loaded box (headless_nav_stall). The answers are the ones [ZzNavPrune] gets
-## on the main thread: the same shapes at the same places, with the passable bodies left out of the copy instead of
-## excluded from each query.
-## `zz_nav_prune_thread` 0 prunes on the main thread as before.
+## result in (the prune was 36 s of one main-thread tick on rp_asheville, cold). The worker queries a private copy of the
+## world's bodies, copied in budgeted slices (how: docs/comment-notes.md). `zz_nav_prune_thread` 0 prunes on the main thread.
 
 const ZzNavPrune := preload("zz_nav_prune.gd")
 const ZzNavJob := preload("zz_nav_job.gd")

@@ -34,7 +34,7 @@ func _apply_motion_scales(key: StringName = &"") -> void:
 	ZzViewMotion.scale(_motion, st.get_float(&"camera_landing_dip", 1.0), st.get_float(&"camera_strafe_roll", 1.0), st.get_float(&"camera_speed_fov", 1.0))
 
 
-## How far down the view is, 0 standing to 1 down, eased in and out: the roll and the drop used to jump the frame a
+## How far down the view is, 0 standing to 1 down, eased in and out, so the roll and the drop do not jump the frame a
 ## survivor went down or got up.
 func _ease_down(delta: float) -> float:
 	_down_eased = move_toward(_down_eased, 1.0 if player.is_down() else 0.0, delta / DOWN_EASE_SECONDS)

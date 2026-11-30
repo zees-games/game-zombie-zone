@@ -1,9 +1,7 @@
 extends RefCounted
-## The zombie think glue as plain arithmetic: the swing timer, the stuck watchdog, how often a zombie
-## thinks and the common's kind machine. This is the script twin of gs-sim's `GSSimZombieThink`
-## (gs-sim-zombie `think.rs` and `kind.rs`): the same methods, the same integer codes, so a brain
-## calls one or the other and `headless_native_think` holds them bit-equal. The brains own what only
-## the engine can do (the hit, the nudge and relocate, the survivor scan) and act on the codes.
+## The zombie think glue as plain arithmetic (swing timer, stuck watchdog, think rate, the common's kind machine): the script
+## twin of gs-sim's `GSSimZombieThink` (gs-sim-zombie `think.rs`, `kind.rs`), same methods and integer codes, held bit-equal by
+## `headless_native_think`. The brains own what only the engine can do and act on the codes.
 
 ## One script twin for brains with no horde (a tool or suite thinking one by hand). Made on first use, not at load:
 ## an instance made at load pins this script, and the parse pass can then not reload it.

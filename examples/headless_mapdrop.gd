@@ -1,10 +1,8 @@
 extends GSGameCheckSuite
 
-## Maps handed to Zombie Zone outside the game (ZzMapDrop through gs-map's GSMapDropIntake, API 26): a map document or
-## a folder of them, dragged onto the window, dropped on the executable or named by `--map-path=`. Each is checked as the
-## catalogue checks one, copied to user://maps and listed at once; anything else is refused out loud with what the game
-## takes, and a client of a server refuses every drop.
-## [codeblock] ./game.sh test headless_mapdrop [/codeblock]
+## Maps handed to Zombie Zone outside the game (ZzMapDrop through gs-map's GSMapDropIntake): dragged on, dropped on the
+## executable or `--map-path=`. Each is checked as the catalogue checks one and listed at once; anything else is refused
+## out loud, and a client of a server refuses every drop. [codeblock] ./game.sh test headless_mapdrop [/codeblock]
 
 const ZzCatalogue := preload("../game/zz_catalogue.gd")
 const ZzMapDoc := preload("../game/zz_map_doc.gd")

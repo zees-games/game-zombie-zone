@@ -181,10 +181,9 @@ const ZzConfigText := preload("zz_config_text.gd")
 @export_range(1.0, 15.0, 0.1, "or_greater") var common_run_speed: float = 6.3
 @export_range(0.2, 5.0, 0.1, "or_greater") var common_walk_speed: float = 1.1
 
-## How fast a common chases (`zz_common_speed_*`). Scaling on: it starts at `common_speed_base`,
-## gains `common_speed_per_hard_stack` per Hard Box stack and stops at `common_speed_max`;
-## `angry_runner_fraction` of the crowd runs at `common_run_speed` while an Angry Box lasts.
-## Scaling off (`zz_common_speed_scaling 0`) is the old behaviour: every common runs.
+## How fast a common chases (`zz_common_speed_*`). Scaling on: it starts at `common_speed_base`, gains
+## `common_speed_per_hard_stack` per Hard Box stack and stops at `common_speed_max`; `angry_runner_fraction` of the crowd
+## runs at `common_run_speed` while an Angry Box lasts. Scaling off (`zz_common_speed_scaling 0`): every common runs.
 @export var common_speed_scaling: bool = true
 @export_range(0.5, 15.0, 0.1, "or_greater") var common_speed_base: float = 2.2
 @export_range(0.0, 5.0, 0.05, "or_greater") var common_speed_per_hard_stack: float = 0.8
@@ -345,10 +344,9 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## What becomes of a lost crate: back to where it last rested (never rested: gone), or just gone.
 @export_enum("rest", "remove") var crate_lost: int = 0
 
-## Seconds primary fire is held to open a carried box (server file key `box_deploy_seconds`,
-## cvar `zz_box_deploy_seconds`, 0.5 to 15), and the radius (metres) the survivor may drift in
-## meanwhile before it is cancelled. 1 s is quick enough to open one mid-fight; it was 3.5, which
-## nobody did with a horde about, so boxes were only ever opened in the safe room.
+## Seconds primary fire is held to open a carried box (server file key `box_deploy_seconds`, cvar `zz_box_deploy_seconds`,
+## 0.5 to 15), and the radius (metres) the survivor may drift in meanwhile before it is cancelled. 1 s is quick enough
+## to open one mid-fight; at 3.5 s nobody opened one with a horde about.
 @export_range(0.5, 15.0, 0.1, "or_greater") var box_deploy_seconds: float = 1.0
 @export_range(0.2, 6.0, 0.1, "or_greater") var box_deploy_radius: float = 1.2
 
@@ -479,11 +477,9 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## map's `next` always wins over both.
 @export var shuffle_maps: bool = false
 
-## The file that says which maps this server ROTATES: `cfg/maps.yml` (gs-map's
-## `GSMapRotationFile`: named rotations, `random` or `cycle`, wildcards, command names), looked
-## for in the `--config` directory. Empty, or no such file, rotates every map. A map it leaves out
-## stays installed (`zz_map <id>` and the map menu load it); it is only never drawn, balloted or
-## nominated. A rotation in the file replaces [member shuffle_maps]. `sv_map_rotation_file`.
+## The file that says which maps this server ROTATES: `cfg/maps.yml` (gs-map's `GSMapRotationFile`), looked for in the
+## `--config` directory; empty or missing rotates every map. A map it leaves out stays installed but is never drawn,
+## balloted or nominated. A rotation in the file replaces [member shuffle_maps]. `sv_map_rotation_file`.
 @export var map_rotation_file: String = "cfg/maps.yml"
 
 ## Where map documents are read from, relative to this game's root.
@@ -545,9 +541,8 @@ const ZzConfigText := preload("zz_config_text.gd")
 @export_group("Netcode")
 
 ## Highest of the capped zz_* cvars, the zz_map_* map limits and zz_tick_rate, `zz_waves=0,zz_map_objectives=0`: 0 is none.
-## docs/operators.md lists every key and default (game/zz_caps.gd has them); a key not listed keeps its
-## default, a value past it is refused with an error, never clamped. The server tells clients its zz_map_* limits and
-## zz_tick_rate, so a client takes a map or a rate the server allows. Empty keeps every default.
+## docs/operators.md lists every key and default (game/zz_caps.gd has them); a value past it is refused, never clamped.
+## The server tells clients its zz_map_* limits and zz_tick_rate. Empty keeps every default.
 @export var cap_overrides: String = ""
 
 ## Metres within which a survivor is sent a common's and a special's updates (live). A client hides
@@ -672,11 +667,9 @@ func cli_prefix() -> String:
 	return "--zz-"
 
 
-## What a zombie's hit is worth at this difficulty, as a multiple of the normal one.
-##
-## The genre's ladder, roughly: easy is a third, normal is the number, advanced is two and a
-## half times it, expert is a common taking five off with every hit — which is what makes
-## being surrounded on expert a down in two seconds.
+## What a zombie's hit is worth at this difficulty, as a multiple of the normal one. The genre's ladder, roughly: easy is
+## a third, normal is the number, advanced is two and a half times it, expert is a common taking five off with every hit
+## (which is what makes being surrounded on expert a down in two seconds).
 func damage_scale() -> float:
 	return [0.35, 1.0, 2.5, 5.0][clampi(difficulty, 0, 3)]
 
@@ -693,10 +686,9 @@ func friendly_fire_scale() -> float:
 	return friendly_fire * [0.0, 1.0, 3.0, 8.0][clampi(difficulty, 0, 3)]
 
 
-## Commons alive at once, for [param survivors]: [member commons_per_survivor] more for each of
-## the first eight, a third of that up to sixteen (82, what a 64 Hz tick carries at wave 10 with
-## the stand-ins), and 1 over [member commons_far_divisor] of it for each past sixteen. A wave's
-## total is not capped, only how many are up at once.
+## Commons alive at once, for [param survivors]: [member commons_per_survivor] more for each of the first eight, a third of
+## that up to sixteen (82, what a 64 Hz tick carries at wave 10 with the stand-ins), and 1 over [member commons_far_divisor]
+## of it for each past sixteen. A wave's total is not capped, only how many are up at once.
 func commons_cap(survivors: int) -> int:
 	var first := mini(maxi(survivors - 1, 0), 7)
 	var mid := clampi(survivors - 8, 0, 8)

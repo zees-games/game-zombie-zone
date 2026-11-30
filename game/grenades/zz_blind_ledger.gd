@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Zombie Zone's own copy (2026-11-16) of the grenade code first written for fc-weapons: the game depends on no FC addon.
+## Zombie Zone's own grenade code (fc-weapons has its own): the game depends on no FC addon.
 
 ## Who is blinded and for how long, on the server: one end time per victim, ticking down with the host's clock.
 ## A second flash extends a blind, never shortens it, and none passes [member max_seconds].

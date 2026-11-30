@@ -104,12 +104,9 @@ func redraw_personas() -> void:
 	for id: StringName in _state:
 		_apply_persona(id, _state[id])
 
-## Whether a friend's hitboxes hold the eye with room to spare, not by a hair. The decision to
-## fire is made a tick before the shot, and both stand-ins keep walking in between: an eye
-## 2 cm inside a friend's capsule when it decided was 2 cm outside when the pellets left, so the
-## pass-through no longer applied and a shotgun volley hit that friend at 7 mm (86 damage in one
-## shot, the "102 friendly damage" that failed headless_run whenever the loot pool let a stand-in
-## pick the shotgun up). An eye near the edge counts as not held, so the line test below runs.
+## Whether a friend's hitboxes hold the eye with room to spare, not by a hair: the decision to fire is made a tick before
+## the shot and both stand-ins keep walking, so an eye near the edge counts as not held and the line test below runs
+## (the friendly-fire failure this fixed: docs/comment-notes.md).
 func _holds_muzzle(set_node: GSHitboxSet, eye: Vector3) -> bool:
 	if not set_node.contains_point(eye):
 		return false

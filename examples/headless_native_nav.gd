@@ -3,10 +3,8 @@ extends GSGameCheckSuite
 const ZzMapDoc := preload("../game/zz_map_doc.gd")
 const ZzNpcs := preload("../game/zz_npcs.gd")
 
-## The horde's navigation graph built in gs-sim ([member GSNpcNavBuilder.native_nav], gs-game's shared cvar
-## `npc_native_nav`, on by default) is the script build's: on real maps, the whole job (strict pass, prune, reach) gives
-## the same points, areas, flags, edges and cover. Also the shared switches: on by default, the builder follows
-## `npc_native_nav`, and gs-game's `npc_native_nav` and `npc_native_avoid` rows each name a static that is there.
+## The horde's navigation graph built in gs-sim ([member GSNpcNavBuilder.native_nav], gs-game's shared cvar `npc_native_nav`,
+## on by default) is the script build's on real maps: the same points, areas, flags, edges and cover; also the shared switches.
 ## Without the library the parity half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 3

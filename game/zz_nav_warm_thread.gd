@@ -1,9 +1,7 @@
 extends RefCounted
-## Builds a landed graph's stand-in search ([member ZzNavGraph.bot_filter]'s native graph) on a worker, from a copy of
-## what it is built from ([method ZzNavGraph.bot_search_twin]), while the graph stays the main thread's. A cached load of
-## a ladder map links on the main thread (the ladder sides ask the live space), so [ZzNavDerive] could not warm it, and
-## the first stand-in's walk built it on tick 1: 1.4 s on gm_valley. Play waits for it ([method ZzHorde.nav_blocks_play]).
-## `zz_nav_warm_bots` 0 builds it on first use as before.
+## Builds a landed graph's stand-in search ([member ZzNavGraph.bot_filter]'s native graph) on a worker, from
+## [method ZzNavGraph.bot_search_twin], while the graph stays the main thread's; play waits for it
+## ([method ZzHorde.nav_blocks_play]). `zz_nav_warm_bots` 0 builds it on first use.
 
 const _Self := preload("zz_nav_warm_thread.gd")
 

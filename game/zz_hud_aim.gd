@@ -46,10 +46,9 @@ func follow_hands(hands: ZeeViewModel, camera: Camera3D = null) -> void:
 	set_aim(hands.aim_fraction() if hands != null else 0.0, hands != null and hands.scope_fraction() > 0.0)
 	if scope != null and hands != null:
 		scope.follow(hands)
-		# The lens view draws the zoom with a second camera that follows the player's and leaves the hands out.
-		# Only for hands that keep the main camera at the hip in lens mode (`view_fov_scale`); an older
-		# zee-weapons copy zooms the main camera, and a lens on top would zoom twice. By name, as the
-		# overlay of such a copy has no `mode` either (ZzClient.scope_view_zoom has the story).
+		# The lens view draws the zoom with a second camera that follows the player's and leaves the hands out, only for hands
+		# that keep the main camera at the hip in lens mode (`view_fov_scale`); a lens on a zee-weapons copy that zooms the
+		# main camera would zoom twice. By name, as such a copy's overlay has no `mode` (ZzClient.scope_view_zoom).
 		var overlay: Object = scope
 		if camera != null and hands.has_method(&"view_fov_scale") and "mode" in overlay and int(overlay.get(&"mode")) == 1 \
 				and overlay.has_method(&"bind_camera"):

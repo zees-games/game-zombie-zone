@@ -131,8 +131,6 @@ func _test_mend_gap() -> void:
 	_finished()
 
 
-## The lot's leaning door panel (0.22 x 1.26 m, turned 147 degrees) closed the whole corner of the
-## doorway in one box, so a stand-in beside it had no line to the graph.
 ## A ladder whose foot and head the grid left without a point gets both seeded off its face and joined to the floors
 ## around it (`ZzNavLadderSeed`), so the climb joins the two floors; a wall between the seed and the floor refuses it.
 func _test_ladder_seed() -> void:

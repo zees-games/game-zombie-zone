@@ -1,13 +1,9 @@
 class_name ZzShotSound
 extends Node
 
-## A gun's report: gs-audio's recorded, layered shot (attack, body, the room's tail and a far report, delayed by the speed
-## of sound; [GSShotPlayer]) in the game's own mixer, picked by the weapon's sound class. This replaces the one synthesised
-## `weapon_shot` voice every gun used to share. The class of a weapon id is the weapon pack's (`ZzWeaponSound.CLASSES`,
-## found by global-class name since the pack is optional); a kind with no class falls back to the kind's own default.
-##
-## Presentation only: it reads nothing back, and a build without the stock files plays nothing here and the caller falls
-## back to its synthesised voice ([method fire] returns false).
+## A gun's report: gs-audio's recorded, layered shot ([GSShotPlayer]) in the game's own mixer, picked by the weapon's
+## sound class (the weapon pack's `ZzWeaponSound.CLASSES`, looked up by global-class name since the pack is optional).
+## Presentation only; without the stock files [method fire] returns false and the caller plays its synthesised voice.
 
 const CHANNEL := "zz.shot_sound"
 const PACK_CLASS := &"ZzWeaponSound"

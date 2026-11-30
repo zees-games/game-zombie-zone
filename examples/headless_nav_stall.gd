@@ -3,10 +3,9 @@ extends GSGameCheckSuite
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzGame := preload("../game/zz_game.gd")
 
-## No single tick may stall while a map's navigation is built. The owner's native build froze for about two minutes at
-## "Navigation regenerating 99%" on gm_balkans: the build itself runs on a thread, but the graph's physics prune (a shape
-## query along every edge of a 50 000 point graph) ran in one call on the main thread when the build ended. The graph is
-## built cold here (no cache) the way the server builds it, off the frame, and every tick of the wait is timed.
+## No single tick may stall while a map's navigation is built (a native build froze about two minutes at 99% on gm_balkans
+## while the graph's physics prune ran in one main-thread call). The graph is built cold here (no cache) the way the server
+## builds it, off the frame, and every tick of the wait is timed.
 
 const MAPS := [&"gm_balkans"]
 const TICK_RATE := 64

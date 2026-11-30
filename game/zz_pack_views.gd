@@ -1,9 +1,8 @@
 extends RefCounted
 
-## Seats a pack's own monster view on this game's zombie view: a pack cannot name the game's script by a relative
-## path, and its globals do not register. A pack view starts `extends "ZZ_VIEW_PARENT"` and writes `ZZ_PACK_DIR`
-## where it names its own files; this writes the script with both filled in under `user://zz_pack_views/` and loads
-## it. A view that will not load answers null, and the caller draws the monster as the game's body (never an error).
+## Seats a pack's own monster view on this game's zombie view (a pack cannot name the game's script by path, and its globals
+## do not register): a view `extends "ZZ_VIEW_PARENT"` and writes `ZZ_PACK_DIR`; this fills both in under `user://zz_pack_views/`
+## and loads it. A view that will not load answers null, and the caller draws the game's body (never an error).
 
 const ZzPaths := preload("zz_paths.gd")
 const DIR := "user://zz_pack_views"
