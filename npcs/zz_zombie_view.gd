@@ -54,7 +54,7 @@ func build(p_kind: StringName, p_variant: int) -> void:
 	_material = _mesh.material_override as ShaderMaterial
 	# A zombie a long way off is not drawn at all: the far end of a street is where a horde
 	# is thickest and where nobody can make one out.
-	_mesh.visibility_range_end = lod.draw_until if lod != null else 120.0
+	_mesh.visibility_range_end = lod.draw_range() if lod != null else 120.0
 	_mesh.lod_bias = LOD_BIAS
 	_mesh.visibility_range_end_margin = 10.0
 
@@ -542,8 +542,8 @@ func _lod_every(at: Vector3) -> int:
 			lod = lod if lod != null else ZzZombieLod.new()
 			lod.refresh(get_viewport().get_camera_3d() if is_inside_tree() else null)
 		every = lod.every(at)
-		if _mesh != null and lod.camera_at != Vector3.INF:
-			var shadowed := lod.camera_at.distance_to(at) < lod.shadow_until
+		if _mesh != null:
+			var shadowed := lod.shadowed(at)
 			if shadowed != _shadowed:
 				_shadowed = shadowed
 				_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadowed \

@@ -70,6 +70,8 @@ static func add_def(catalogue: GSFxCatalogue, scene_path: String) -> void:
 	d.kind = GSFxDef.Kind.DECAL
 	d.scene_path = scene_path
 	d.lifetime_ms = 600000
+	# Reused from gs-fx's per-scene pool (`--fx-pool-per-scene 0` frees each as before).
+	d.pooled = true
 	d.cost = 1
 	d.priority = 20
 	d.max_distance = 50.0
