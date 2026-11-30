@@ -1,16 +1,6 @@
 # game-zombie-zone: every key of this file at its code default, commented out. Uncomment a line to change it;
 # an operator overrides in cfg/server/game/game-zombie-zone/config_world/game.yml. Layers: defaults < this < env < argv.
 
-# --- Gore
-# How much dismemberment there is (gs-npc's GSNpcGore): 0 none (limbs cannot be shot off), 1 clean stumps, 2 ... [0..]
-# gore_level: 2
-# The most severed limbs lying about at once on a machine; the oldest is recycled. 0 is unlimited. `zz_gore_m... [0..]
-# gore_max_gibs: 24
-# Wound marks on bodies plus blood pools under crawling zombies, at most this many on a machine (drawn only; ... [0..]
-# gore_max_wounds: 48
-# Which swing the commons use when they strike standing still (drawn only): 0 a mix by body (the default), 1 ... [0..]
-# attack_anim: 0
-
 # --- The maps
 # Which maps this server may play, by id. Empty means every one it has.
 # map_ids: []
@@ -44,6 +34,8 @@
 # prop_lod_min_tris: 20000
 # Most triangles a library model's mesh keeps at full detail on a client (0: its own): a scanned tree of 1.6 ...
 # prop_max_tris: 150000
+# Milliseconds a client spends building a drawn world's meshes and props before the loading cover draws a fra... [0..]
+# world_slice_msec: 40
 # Pixels of error a mesh may show before the engine picks a finer LOD, on a client: higher is coarser and che... [0.0..]
 # mesh_lod_threshold: 1.0
 # Seed every random choice is drawn from.
@@ -64,3 +56,13 @@
 # net_far_coherent: false
 # Bands past net_far_distance, each twice as far and sent half as often (1 is one band). [1..]
 # net_far_tiers: 1
+
+# --- Gore
+# How much dismemberment there is (gs-npc's GSNpcGore): 0 none (limbs cannot be shot off), 1 clean stumps, 2 ... [0..]
+# gore_level: 2
+# The most severed limbs lying about at once on a machine; the oldest is recycled. 0 is unlimited. `zz_gore_m... [0..]
+# gore_max_gibs: 24
+# Wound marks on bodies plus blood pools under crawling zombies, at most this many on a machine (drawn only; ... [0..]
+# gore_max_wounds: 48
+# Which swing the commons use when they strike standing still (drawn only): 0 a mix by body (the default), 1 ... [0..]
+# attack_anim: 0

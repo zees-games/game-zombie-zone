@@ -470,20 +470,6 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## What an active box effect does to carrying, `effect=weight_factor[/limit_factor[/limit_add]]`, comma separated, once per stack. Any effect name works (hard, angry, a later Great Depression box).
 @export var weight_modifiers: String = "hard=1.15,angry=1.1/0.9,depression=1/0.75"
 
-@export_group("Gore")
-
-## How much dismemberment there is (gs-npc's GSNpcGore): 0 none (limbs cannot be shot off), 1 clean stumps, 2 flying limbs and blood (the default), 3 limbs give way sooner and the spray is heavier. Family-friendly servers set 0. `zz_gore_level`.
-@export_range(0, 3, 1, "or_greater") var gore_level: int = 2
-
-## The most severed limbs lying about at once on a machine; the oldest is recycled. 0 is unlimited. `zz_gore_max_gibs`.
-@export_range(0, 200, 1, "or_greater") var gore_max_gibs: int = 24
-
-## Wound marks on bodies plus blood pools under crawling zombies, at most this many on a machine (drawn only; the oldest is recycled). 0 is unlimited. `zz_gore_max_wounds`.
-@export_range(0, 400, 1, "or_greater") var gore_max_wounds: int = 48
-
-## Which swing the commons use when they strike standing still (drawn only): 0 a mix by body (the default), 1 every one the scratching swipe, 2 every one the grapple on the spot. A zombie that strikes on the run keeps its running swing. `zz_attack_anim`.
-@export_range(0, 2, 1, "or_greater") var attack_anim: int = 0
-
 @export_group("The maps")
 
 ## Which maps this server may play, by id. Empty means every one it has.
@@ -542,6 +528,11 @@ const ZzConfigText := preload("zz_config_text.gd")
 
 ## Most triangles a library model's mesh keeps at full detail on a client (0: its own): a scanned tree of 1.6 million is cut to about this before its LODs are made. Read when a world is built. `--zz-prop-max-tris=`.
 @export var prop_max_tris: int = 150000
+
+## Milliseconds a client spends building a drawn world's meshes and props before the loading cover draws a frame; the library
+## models are read on loader threads meanwhile. 0 builds it in one go, the old path (one frame of several seconds on a big map).
+## `--zz-world-slice-msec=`.
+@export_range(0, 1000, 1, "or_greater") var world_slice_msec: int = 40
 
 ## Pixels of error a mesh may show before the engine picks a finer LOD, on a client: higher is coarser and cheaper (1 is the engine's own). `--zz-mesh-lod-threshold=`.
 @export_range(0.0, 16.0, 1.0, "or_greater") var mesh_lod_threshold: float = 1.0

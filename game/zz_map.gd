@@ -95,6 +95,11 @@ var sun_shadow_splits := 4
 ## Cap for decoded world texture files (gs-map's `max_texture_size`); 0 keeps them.
 var texture_max: int = 2048
 
+## Milliseconds of world building between drawn frames ([GSFrameSlice]): the meshes and props are built with gs-map's async
+## builders and the library models read on loader threads. 0 builds in one go (the old path); set by the client from
+## `world_slice_msec`.
+var world_slice_msec: int = 0
+
 ## Props shorter than this cast no sun shadow (0: all do); set by the client from `prop_shadow_min`.
 var prop_shadow_min := 0.0
 
@@ -1330,6 +1335,8 @@ var _world_for: Node3D = null
 
 ## How many times the world extras ran (a regression check counts them).
 var extras_runs: int = 0
+## How many of those runs finished (the props may be built across frames: [member world_slice_msec]).
+var extras_done: int = 0
 
 func _attach_world_now(world: RefCounted, dir: String, drawn_for: Node3D) -> bool:
 
@@ -1374,8 +1381,8 @@ func _attach_world_now(world: RefCounted, dir: String, drawn_for: Node3D) -> boo
 	if global_pack and (world.get("surfaces") as Array).any(func(rec: Dictionary) -> bool: return rec.get("water", false)):
 		for sheet in _water_nodes:
 			sheet.visible = false
-	var node: Node3D = world.call(&"build_node", material_for)
-	node.name = "World"
+	var node: Node3D = await _build_world_node(world, material_for, drawn_for)
+	if node == null: return false
 	_drawn.add_child(node)
 	lap = _lap(stages, "build_node", lap)
 	attach_world_collision(world)
@@ -1422,6 +1429,20 @@ func _attach_world_now(world: RefCounted, dir: String, drawn_for: Node3D) -> boo
 	GSLog.debug(CHANNEL, "the map is drawn with its own geometry", {"map": map_id, "counts": str(world.call(&"counts"))})
 	return true
 
+## The world's meshes: [member world_slice_msec] a frame under the cover (gs-map's async builder), or in one go when it is 0.
+## Named "World"; null when the draw moved on while it was being built.
+func _build_world_node(world: RefCounted, material_for: Callable, drawn_for: Node3D) -> Node3D:
+	var node: Node3D
+	if world_slice_msec <= 0:
+		node = world.call(&"build_node", material_for)
+	else:
+		node = await world.call(&"build_node_async", material_for, true, false, GSFrameSlice.new(world_slice_msec))
+		if _drawn != drawn_for or not is_instance_valid(drawn_for):
+			node.free()
+			return null
+	node.name = "World"
+	return node
+
 ## Probes, sounds, prop stand-ins and fx after the first drawn frames: they cost about 3 s on the biggest map and nothing needs them to play.
 func _attach_extras_later(world: RefCounted, node: Node3D) -> void:
 	if not is_inside_tree():
@@ -1432,7 +1453,7 @@ func _attach_extras_later(world: RefCounted, node: Node3D) -> void:
 		if not is_instance_valid(node) or not node.is_inside_tree():
 			return
 	var started := Time.get_ticks_msec()
-	_attach_world_extras(world, node)
+	await _attach_world_extras(world, node)
 	GSLog.info(CHANNEL, "world extras attached", {"map": String(id()), "ms": Time.get_ticks_msec() - started})
 
 ## Adds the milliseconds since [param since] to [param stages] under [param name]; returns now.
@@ -1541,7 +1562,15 @@ func _attach_world_extras(world: RefCounted, node: Node3D) -> void:
 			store = ProjectSettings.globalize_path(store)
 		if DirAccess.dir_exists_absolute(store):
 			world.set(&"model_library", store)
-	var drawn_props: Node3D = world.call(&"build_props")
+	var drawn_props: Node3D
+	# Sliced only once the world is in the tree (a detached test host builds in one go, as before).
+	if world_slice_msec > 0 and node.is_inside_tree():
+		drawn_props = await world.call(&"build_props_async", GSFrameSlice.new(world_slice_msec))
+		if not is_instance_valid(node) or not node.is_inside_tree():
+			drawn_props.free()
+			return
+	else:
+		drawn_props = world.call(&"build_props")
 	# The document's solid boxes collide whether or not the library models came; draw the ones nothing else shows.
 	if world.has_method(&"draw_unseen_boxes"):
 		var unseen: Node3D = world.call(&"draw_unseen_boxes", doc.get("solid_props", []))
@@ -1558,6 +1587,7 @@ func _attach_world_extras(world: RefCounted, node: Node3D) -> void:
 	_lap(stages, "fx", lap)
 	GSLog.info(CHANNEL, "world extras stages", {"ms": stages})
 	_bind_support_visuals()
+	extras_done += 1
 
 ## The player's `light_floor` cvar; a map's own `light_floor` (document top level) can only lower it.
 var _light_floor_setting := -1.0

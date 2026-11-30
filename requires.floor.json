@@ -3,6 +3,7 @@
   "addons": {
     "gs_cloud": 40,
     "gs_fx": 12,
+    "gs_map": 34,
     "gs_player_char": 46,
     "gs_player_controller": 39,
     "gs_ui": 28

@@ -11,11 +11,13 @@ const MapThreads := preload("res://addons/gs_game/runtime/gs_game_map_threads.gd
 
 const MAP := &"zm_lila_panic"
 const SECTIONS := 2
-const CHECKS := 10
+const CHECKS := 12
 
 var _entered := 0
 var _finished := 0
 var _checks := CHECKS
+## Nodes under the World the one-go build drew, for the sliced build to match.
+var _world_nodes := -1
 
 
 func _ready() -> void:
@@ -33,7 +35,7 @@ func _test_world() -> void:
 	_entered += 1
 	if not ZzMap.can_draw_world() or not FileAccess.file_exists(ZzPaths.rebase(ZzMap.LOCAL_WORLD % ["zz_world_zm_lila_panic", String(MAP)]) + ".json"):
 		print("SKIPPED: %s's world is not linked (run gs-bootstrap)" % MAP)
-		_checks -= 6
+		_checks -= 8
 		_finished += 1
 		return
 	var config := ZzConfig.new()
@@ -64,6 +66,12 @@ func _test_world() -> void:
 	_check(res.ok and res.value == true and game.map.world_drawn, "the world is drawn", "%s" % [res.error.message if not res.ok else res.value])
 	_check(game.map_builds == 1, "drawing the world does not rebuild the map", str(game.map_builds))
 	_check(frames[0] >= 1 or took < 500, "the tree kept running while it loaded", "%d frames in %d ms" % [frames[0], took])
+	# The extras (props, sounds) follow a few frames later; count the whole world, as the sliced build is counted.
+	for i in 30:
+		if game.map.extras_done >= 1:
+			break
+		await get_tree().process_frame
+	_world_nodes = _world_node_count(game)
 	game.queue_free()
 	await get_tree().process_frame
 	_finished += 1
@@ -80,6 +88,8 @@ func _test_concurrent(config: ZzConfig) -> void:
 	add_child(game)
 	game.set_physics_process(false)
 	await get_tree().process_frame
+	# The client's path: meshes and props built a few milliseconds a frame, library models read on loader threads.
+	game.map.world_slice_msec = 4
 	var both := [0]
 	var load_one := func() -> void:
 		var r: GSResult = await game.map.load_world()
@@ -90,11 +100,23 @@ func _test_concurrent(config: ZzConfig) -> void:
 		await get_tree().process_frame
 	for i in 8:
 		await get_tree().process_frame
+	# The sliced props finish some frames after the World: wait for them (bounded) so nothing is mid-build at exit.
+	var waited := 0
+	while game.map.extras_done < 1 and waited < 1200:
+		waited += 1
+		await get_tree().process_frame
+	_check(game.map.extras_done == 1, "the sliced extras finish", "%d frames" % waited)
 	var worlds := game.map._drawn.get_children().filter(func(c: Node) -> bool: return String(c.name).contains("World"))
 	_check(worlds.size() == 1, "two concurrent loads attach one World", str(worlds.size()))
 	_check(game.map.extras_runs == 1, "two concurrent loads run the extras once", str(game.map.extras_runs))
+	_check(_world_node_count(game) == _world_nodes, "the sliced build draws what the one-go build drew", "%d against %d" % [_world_node_count(game), _world_nodes])
 	game.queue_free()
 	await get_tree().process_frame
+
+
+func _world_node_count(game: Node) -> int:
+	var world: Node = game.map._drawn.find_child("World", false, false)
+	return -1 if world == null else world.find_children("*", "", true, false).size()
 
 
 func _test_baked() -> void:
