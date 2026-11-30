@@ -124,7 +124,7 @@ func _draw_world() -> void:
 		game.map.set_shadow_cost(bool(game.config.get(&"shadow_proxy")), float(game.config.get(&"shadow_range")), bool(game.config.get(&"shadow_translucent")))
 		game.map.set_sun_shadow_splits(int(game.config.get(&"sun_shadow_splits")))
 		game.map.set_model_lod(int(game.config.get(&"prop_lod_min_tris")), int(game.config.get(&"prop_max_tris")))
-		var slice_ms := int(game.config.get(&"world_slice_msec"))
+		var slice_ms: int = (game.config as ZzConfig).world_slice_msec
 		game.map.world_slice_msec = gate.slice_msec(slice_ms) if slice_ms > 0 and gate != null else slice_ms
 		get_viewport().mesh_lod_threshold = maxf(float(game.config.get(&"mesh_lod_threshold")), 0.0)
 	var t_draw := Time.get_ticks_msec()
