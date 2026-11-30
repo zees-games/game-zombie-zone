@@ -2,6 +2,10 @@ extends "zz_module_base.gd"
 
 ## The game module's cvars: every tunable of the config, its range check and its friendly-fire hook.
 
+## gs-game's runtime switches to the script path, and the API level that added them.
+const NATIVE_CVARS := "res://addons/gs_game/runtime/gs_game_native_cvars.gd"
+const NATIVE_CVARS_LEVEL := 64
+
 ## The numbers an operator will want to change, as cvars: live, each writing through to the
 ## configuration the world already reads. Pacing changes the next clock, not the one running;
 ## `zz_difficulty` is live for every hit.
@@ -63,6 +67,19 @@ func _add_tunables(world: ZzGame) -> void:
 	_add_tunables_specials_2(world)
 	_add_tunables_survival(world)
 	_add_tunables_survival_2(world)
+	_bind_native_switches()
+
+
+## This game's native switches ([constant ZzNpcs.NATIVE_SWITCHES]) as cvars through gs-game's `GSGameNativeCvars.register_one`
+## (gs-game API 64). Looked up by path, so a host on an older gs-game loads this module; the switches then stay on.
+func _bind_native_switches() -> void:
+	if GSAddonApi.build_level("gs_game") < NATIVE_CVARS_LEVEL:
+		return
+	var cvars := load(NATIVE_CVARS) as Script
+	if cvars == null:
+		return
+	for row: Array in ZzNpcs.NATIVE_SWITCHES:
+		var _made: Variant = cvars.call(&"register_one", add_cvar, row, GSConVar.FLAG_ARCHIVE)  # perf-lint: allow dynamic_call once at load, by path for older hosts
 
 
 ## The stand-ins' and the nav's tunables.

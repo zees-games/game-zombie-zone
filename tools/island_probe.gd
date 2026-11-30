@@ -1,7 +1,7 @@
 extends Node
 ## Why each nav piece holding a spawn or post is apart from the main one: raw versus pruned edges, the first
 ## physics hit along each at both body radii, and the hit on each leg of a drop. Pair with spot_probe --reach.
-##   godot --headless --path . res://tools/island_probe.tscn -- --maps=a,b
+##   godot --headless --path . res://tools/island_probe.tscn -- --maps=a,b [--script-nav: build in script, not gs-sim]
 
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzGame := preload("../game/zz_game.gd")
@@ -27,6 +27,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--maps="):
 			maps = a.substr(7).split(",")
+		elif a == "--script-nav":
+			ZzNpcs.native_nav = false
 	for id in maps:
 		await _probe(id)
 	get_tree().quit(0)
