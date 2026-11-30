@@ -473,7 +473,7 @@ static func _reach(nav: GSNpcNavData, doc: Dictionary) -> Vector2i:
 
 static func _builder_for(doc: Dictionary, sizes: Dictionary, sizes_known: bool, open_gates: PackedStringArray, extra_solids: Array[AABB], heights: Array, info: Dictionary) -> GSNpcNavBuilder:
 	var nav_doc: Dictionary = doc.get("nav", {})
-	var builder := new_builder()
+	var builder := GSNpcNavBuilder.new()
 	builder.spacing = float(nav_doc.get("spacing", 1.0))
 	builder.point_radius = builder.spacing * 1.25
 	builder.neighbour_reach = 1.6

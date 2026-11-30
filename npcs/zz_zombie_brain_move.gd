@@ -26,13 +26,6 @@ var _walk_n := PackedInt64Array()
 ## [code]face_stored[/code] read and write them there): -1 until asked; 0 also turns it off, as
 ## `tools/bench.gd --ab-store` does.
 static var _stores: int = -1
-## Whether a gs-npc-ai avoidance node a map or pack places runs its separation pass in gs-sim's `GSSimNpcAiAvoid`
-## ([member GSNpcAiAvoidance.native_enabled]); false keeps its script pass. The cvar `zz_native_avoid`
-## ([constant ZzNpcs.NATIVE_SWITCHES], through gs-game's [GSGameNativeCvars]). Without the library it is script either way.
-static var native_avoid: bool = true
-## The avoidance node [member native_avoid] was last applied to, and the value applied.
-static var _avoid_applied_on: int = 0
-static var _avoid_applied: bool = true
 ## The native brains holding this brain's turn and watch; null while the character's and this brain's members are
 ## the truth. Whatever script reads them takes them back first ([method _unstore]).
 var _stored_in: Object = null
@@ -601,14 +594,3 @@ func _verify_steer(h: Object, b: ZzZombieBody, out: PackedFloat64Array, goal: Ve
 			"progress": str([_progress_at, _progress_since]), "xf": str(t1), "want": str(want), "cruise": str(_cruise_to), "goal": str(goal)})
 
 	h.call(&"brains_tally", same)
-
-
-## gs-npc-ai's avoidance node, with [member native_avoid] applied to it once per node and value (the node reads its switch
-## every advance). Set by name: gs-npc-ai before v0.1.17 has no switch, and setting a missing property does nothing.
-func _avoider() -> GSNpcAiAvoidance:
-	var av := super()
-	if av != null and (av.get_instance_id() != _avoid_applied_on or _avoid_applied != native_avoid):
-		av.set(&"native_enabled", native_avoid)  # perf-lint: allow dynamic_call only when the node or the switch changes
-		_avoid_applied_on = av.get_instance_id()
-		_avoid_applied = native_avoid
-	return av

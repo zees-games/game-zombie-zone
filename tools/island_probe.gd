@@ -28,7 +28,7 @@ func _run() -> void:
 		if a.begins_with("--maps="):
 			maps = a.substr(7).split(",")
 		elif a == "--script-nav":
-			ZzNpcs.native_nav = false
+			GSNpcNavBuilder.native_nav = false
 	for id in maps:
 		await _probe(id)
 	get_tree().quit(0)

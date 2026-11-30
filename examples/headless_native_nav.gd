@@ -2,17 +2,18 @@ extends GSGameCheckSuite
 
 const ZzMapDoc := preload("../game/zz_map_doc.gd")
 const ZzNpcs := preload("../game/zz_npcs.gd")
-const ZzBrainMove := preload("../npcs/zz_zombie_brain_move.gd")
 
-## The horde's navigation graph built in gs-sim ([member ZzNpcs.native_nav], cvar `zz_native_nav`, on by default) is the
-## script build's: on real maps, the whole job (strict pass, prune, reach) gives the same points, areas, flags, edges
-## and cover. Also the game's native switches: on by default, the builder follows `zz_native_nav`, and every
-## [constant ZzNpcs.NATIVE_SWITCHES] row names a static that is there. Without the library the parity half is
-## skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## The horde's navigation graph built in gs-sim ([member GSNpcNavBuilder.native_nav], gs-game's shared cvar
+## `npc_native_nav`, on by default) is the script build's: on real maps, the whole job (strict pass, prune, reach) gives
+## the same points, areas, flags, edges and cover. Also the shared switches: on by default, the builder follows
+## `npc_native_nav`, and gs-game's `npc_native_nav` and `npc_native_avoid` rows each name a static that is there.
+## Without the library the parity half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 3
 const CHECKS := 15
 const NATIVE := &"GSSimNavBuild"
+## gs-game's shared NPC rows ([constant GSGameNativeCvars.SWITCHES]) this game relies on.
+const SHARED: Array[String] = ["npc_native_nav", "npc_native_avoid"]
 ## Two maps of different builds: a city of boxes and a house of floors and stairs. Skipped when maps/ is not linked.
 const MAPS: Array[String] = ["zm_chaos_city", "zs_goth_house"]
 
@@ -29,28 +30,38 @@ func _run() -> void:
 	print("zombiezone native navigation")
 	print("")
 	_entered += 1
-	print("the switches: on by default, each row a static that is there")
-	_check(ZzNpcs.native_nav, "ZzNpcs.native_nav (zz_native_nav) is on by default")
-	_check(ZzBrainMove.native_avoid, "the brain's native_avoid (zz_native_avoid) is on by default")
+	print("the switches: on by default, each shared row a static that is there")
+	_check(GSNpcNavBuilder.native_nav, "GSNpcNavBuilder.native_nav (npc_native_nav) is on by default")
+	_check(GSNpcAiAvoidance.native_avoid, "GSNpcAiAvoidance.native_avoid (npc_native_avoid) is on by default")
 	var missing := PackedStringArray()
-	for row: Array in ZzNpcs.NATIVE_SWITCHES:
+	var found := 0
+	for row: Array in GSGameNativeCvars.SWITCHES:
+		if not (str(row[0]) in SHARED):
+			continue
+		found += 1
 		var script := load(str(row[1])) as Script
 		if script == null or not (script.get(StringName(str(row[2]))) is bool):
 			missing.append(str(row[0]))
-	_check(missing.is_empty() and ZzNpcs.NATIVE_SWITCHES.size() == 2, "every native switch names a bool static",
-		"missing %s" % [missing])
+	_check(missing.is_empty() and found == SHARED.size(), "gs-game's npc_native_nav and npc_native_avoid rows name bool statics",
+		"missing %s, %d of %d rows" % [missing, found, SHARED.size()])
 	_finished += 1
 
 	_entered += 1
 	print("the builder follows the switch")
-	var has_switch := &"native_enabled" in GSNpcNavBuilder.new()
-	ZzNpcs.native_nav = false
-	var off := ZzNpcs.new_builder()
-	ZzNpcs.native_nav = true
-	var on := ZzNpcs.new_builder()
-	_check(not has_switch or not bool(off.get(&"native_enabled")), "zz_native_nav 0: the builder keeps the script passes")
-	_check(not has_switch or bool(on.get(&"native_enabled")), "zz_native_nav 1: the builder asks for the native passes")
-	if not has_switch or not ClassDB.class_exists(NATIVE):
+	GSNpcNavBuilder.native_nav = false
+	var off := GSNpcNavBuilder.new()
+	off.begin(&"switch", "probe")
+	var off_native := off.is_native()
+	off.cancel()
+	GSNpcNavBuilder.native_nav = true
+	var on := GSNpcNavBuilder.new()
+	on.begin(&"switch", "probe")
+	var on_native := on.is_native()
+	on.cancel()
+	var has_switch := ClassDB.class_exists(NATIVE)
+	_check(not off_native, "npc_native_nav 0: the builder keeps the script passes")
+	_check(not has_switch or on_native, "npc_native_nav 1: the builder takes the native passes")
+	if not has_switch:
 		print("  gs-sim's navigation build or gs-npc's switch is not there: the parity half is skipped")
 		_check(OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_finished += 1
@@ -79,9 +90,9 @@ func _compare(id: String) -> int:
 			_check(true, "%s: skipped without maps/" % id)
 		return 0
 	var doc: Dictionary = ZzMapDoc.parse_json(FileAccess.get_file_as_string(path), path).value
-	ZzNpcs.native_nav = false
+	GSNpcNavBuilder.native_nav = false
 	var script_nav := ZzNpcs.nav_job(doc, Callable(), PackedStringArray(), [], false, true).run_blocking()
-	ZzNpcs.native_nav = true
+	GSNpcNavBuilder.native_nav = true
 	var job := ZzNpcs.nav_job(doc, Callable(), PackedStringArray(), [], false, true)
 	var probe: GSNpcNavBuilder = job.make_builder.call(ZzNpcs.LINK_TEST_HEIGHTS, {})
 	probe.begin(StringName(id), "probe")

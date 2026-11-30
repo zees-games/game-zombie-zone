@@ -69,28 +69,6 @@ const FACTION := &"infected"
 static var SCENE := ZzPaths.rebase("res://npcs/zz_zombie.tscn")
 static var COMMON_BRAIN := ZzPaths.rebase("res://npcs/zz_common_brain.gd")
 
-## Whether the navigation builder's point, edge and cover passes run in gs-sim ([member GSNpcNavBuilder.native_enabled]);
-## false keeps the script passes, which build the same graph. The cvar `zz_native_nav`; read when a build begins.
-static var native_nav: bool = true
-
-
-## A navigation builder with [member native_nav] applied. Set by name: gs-npc before the builder's switch has none,
-## and setting a missing property does nothing.
-static func new_builder() -> GSNpcNavBuilder:
-	var builder := GSNpcNavBuilder.new()
-	builder.set(&"native_enabled", native_nav)  # perf-lint: allow dynamic_call once a build
-	return builder
-
-
-## This game's native switches, as gs-game's [constant GSGameNativeCvars.SWITCHES] rows, bound by the module through
-## [method GSGameNativeCvars.register_one]: `[cvar, script path, static name, help]`.
-static var NATIVE_SWITCHES: Array[Array] = [
-	["zz_native_nav", ZzPaths.rebase("res://game/zz_npcs_base.gd"), "native_nav",
-		"1: the horde's navigation graph builds its points, edges and cover in gs-sim when its library is installed (the same graph); 0: in script. Takes effect at the next build"],
-	["zz_native_avoid", ZzPaths.rebase("res://npcs/zz_zombie_brain_move.gd"), "native_avoid",
-		"1: a gs-npc-ai avoidance node a map or pack places runs its separation pass in gs-sim when its library is installed; 0: in script"],
-]
-
 ## The 27 cells round a point's own, its own first: on a dense graph the point that rules a new one out
 ## is nearly always in the same cell, so most points stop at the first look-up. Order changes no answer.
 const _NEIGHBOUR_CELLS: Array[Vector3i] = [
