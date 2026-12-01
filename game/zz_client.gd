@@ -138,6 +138,11 @@ func _draw_world() -> void:
 
 
 var _world_ticket: int = 0
+## zee-gs-weapons' API level with ZeeWeaponViewWarm.start_split.
+const WEAPON_VIEWS_SPLIT_LEVEL := 13
+## `cl_weapon_views_deferred`: 0 builds every weapon view before the gate opens, as before
+## (`--cl_weapon_views_deferred=0` on the command line does the same inside zee-gs-weapons).
+var cl_weapon_views_deferred: bool = true
 
 
 ## The map culling mode: the config's `vis_mode` when set (bench, server cfg), else the video setting.
@@ -1205,7 +1210,7 @@ func _arm_locally(weapon_id: StringName) -> void:
 			if audio != null and camera != null:
 				var _heard := audio.on_weapon(camera.global_position, ZeeWeaponNet.kind_number(outcome.kind), player.held_id()))
 
-	_prewarm_weapons()
+	_prewarm_weapons(weapon_id)
 	player.view_rig = weapons
 	_mirror.mirror = true
 	var _moved := _mirror.sync(game.config)
@@ -1229,13 +1234,19 @@ func _arm_locally(weapon_id: StringName) -> void:
 ## Builds every offered weapon's view once on a spare under the cover (zee-gs-weapons'
 ## ZeeWeaponViewWarm; the first draw of each gun otherwise loads its model mid-play); the load
 ## gate's `weapons` reason holds until it is done.
-func _prewarm_weapons() -> void:
+func _prewarm_weapons(held_id: StringName) -> void:
 	if _prewarmed or view_model == null or camera == null:
 		return
 	_prewarmed = true
 	var ids: Array[StringName] = []
 	for def: GSWeaponDef in ZzWeapons.offered_defs():
 		ids.append(def.id)
+	# Only the weapon in hand holds the gate; the rest are built in play and skipped once equipped (zee-gs-weapons 13).
+	if cl_weapon_views_deferred and GSAddonApi.build_level("zee_weapons") >= WEAPON_VIEWS_SPLIT_LEVEL:
+		# Called by name so a game on an older zee pack still parses.
+		var warm_script: Script = ZeeWeaponViewWarm
+		var _split: bool = warm_script.call(&"start_split", gate, camera, [held_id], ids, view_model)
+		return
 	var warm := ZeeWeaponViewWarm.new()
 	warm.name = "WeaponViewWarm"
 	if not warm.begin(gate, camera, view_model, ZeeWeaponViewWarm.arts_for(ids), GSLoadBudget.loader_threads_usable()):
@@ -1621,6 +1632,10 @@ func _bind_crosshair_console() -> void:
 	if console != null:
 		var held_sources: Array = console.sources()
 		if not held_sources.is_empty() and held_sources[0] is GSConsoleLocal:
+			(held_sources[0] as GSConsoleLocal).add_var(&"cl_weapon_views_deferred",
+				"1 builds only the held weapon's view before the game shows, the rest in play (default 1; next join)",
+				func() -> String: return "1" if cl_weapon_views_deferred else "0",
+				func(v: String) -> void: cl_weapon_views_deferred = v.to_int() != 0)
 			(held_sources[0] as GSConsoleLocal).add_var(&"cl_viewarms_held",
 				"1 draws the held weapon in the first-person arms (default 0)",
 				func() -> String: return "1" if cl_viewarms_held else "0",
