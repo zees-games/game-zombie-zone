@@ -220,7 +220,7 @@ game/zz_audio.gd::cue::string_build	1
 game/zz_audio.gd::describe::untyped_array	1
 game/zz_audio.gd::keep_walkers::untyped_array	1
 game/zz_audio.gd::mood_for_map::untyped_array	1
-game/zz_audio.gd::on_map_doc::untyped_array	4
+game/zz_audio.gd::on_map_doc::untyped_array	2
 game/zz_audio.gd::on_world_sounds::untyped_array	1
 game/zz_audio.gd::sound_catalogue::alloc	10
 game/zz_audio.gd::sound_recipes::alloc	1
@@ -685,7 +685,7 @@ game/zz_client.gd::_bot_name::alloc	1
 game/zz_client.gd::_bot_name::untyped_array	1
 game/zz_client.gd::_draw_body_hit::dynamic_call	4
 game/zz_client.gd::_draw_world::alloc	1
-game/zz_client.gd::_draw_world::dynamic_call	10
+game/zz_client.gd::_draw_world::dynamic_call	9
 game/zz_client.gd::_draw_world::singleton_lookup	1
 game/zz_client.gd::_draw_world::string_build	2
 game/zz_client.gd::_drive_possessed_camera::alloc	1
@@ -841,13 +841,10 @@ game/zz_end_camera_rules.gd::describe::untyped_array	1
 game/zz_end_camera_rules.gd::set_cvar::string_build	1
 game/zz_end_camera_rules.gd::set_cvar::untyped_array	1
 game/zz_entity_maker.gd::_input::alloc	1
-game/zz_figure.gd::<members>::untyped_array	4
+game/zz_figure.gd::<members>::untyped_array	3
 game/zz_figure.gd::_hat_in_hair::alloc	2
 game/zz_figure.gd::_hat_in_hair::node_lookup	1
 game/zz_figure.gd::_hat_in_hair::untyped_array	1
-game/zz_figure.gd::describe::untyped_array	1
-game/zz_figure.gd::hold::dynamic_call	3
-game/zz_figure.gd::set_motion::untyped_array	1
 game/zz_fittings.gd::apply_to::untyped_array	1
 game/zz_fittings.gd::format::string_build	2
 game/zz_fittings.gd::format::untyped_array	2
@@ -1240,7 +1237,6 @@ game/zz_hud_aim.gd::follow_hands::dynamic_call	3
 game/zz_hud_aim.gd::set_aim::dynamic_call	3
 game/zz_hud_aim.gd::set_spread::dynamic_call	4
 game/zz_hud_base.gd::<members>::untyped_array	6
-game/zz_hud_base.gd::_follow::dynamic_call	2
 game/zz_hud_base.gd::hurt_from::untyped_array	1
 game/zz_impact_marks.gd::collect::alloc	6
 game/zz_impact_marks.gd::collect::dynamic_call	1
@@ -1336,7 +1332,6 @@ game/zz_map.gd::_terrain_cache_read::string_build	2
 game/zz_map.gd::_terrain_cache_read::untyped_array	1
 game/zz_map.gd::_terrain_cache_write::alloc	1
 game/zz_map.gd::_terrain_cache_write::string_build	3
-game/zz_map.gd::_trim_prop_shadows::node_lookup	1
 game/zz_map.gd::apply_copy::alloc	1
 game/zz_map.gd::apply_mover_state::alloc	1
 game/zz_map.gd::attach_mechanics::untyped_array	1

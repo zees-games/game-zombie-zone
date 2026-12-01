@@ -94,8 +94,8 @@ func _audio_up() -> ZzAudio:
 	var audio := ZzAudio.new()
 	add_child(audio)
 	_check(audio.setup().ok, "the audio sets up")
-	_check(audio.ambient != null and audio.ambient.mood_names().size() == 8, "the ambience loaded all eight moods")
-	_check(audio.ambient.config.enabled, "and it is on by default")
+	_check(audio.ambient.ambient != null and audio.ambient.ambient.mood_names().size() == 8, "the ambience loaded all eight moods")
+	_check(audio.ambient.ambient.config.enabled, "and it is on by default")
 	return audio
 
 
@@ -106,38 +106,38 @@ func _check_mood_table(audio: ZzAudio) -> void:
 	}
 	for id: StringName in cases:
 		audio.on_map_doc(id, {})
-		_check(audio.ambient.effective_mood() == cases[id], "%s sounds %s" % [id, cases[id]], str(audio.ambient.effective_mood()))
+		_check(audio.ambient.ambient.effective_mood() == cases[id], "%s sounds %s" % [id, cases[id]], str(audio.ambient.ambient.effective_mood()))
 	audio.on_map_doc(&"zz_mall", {"ambient": "cave_tunnel"})
-	_check(audio.ambient.effective_mood() == &"cave_tunnel", "a map document's ambient wins over the table")
+	_check(audio.ambient.ambient.effective_mood() == &"cave_tunnel", "a map document's ambient wins over the table")
 	audio.on_map_doc(&"zz_new_map", {})
-	_check(audio.ambient.effective_mood() == ZzAudio.DEFAULT_MOOD and audio.mood_for_map()["why"] == "default", "an unknown map gets the default")
+	_check(audio.ambient.ambient.effective_mood() == ZzAudio.DEFAULT_MOOD and audio.mood_for_map()["why"] == "default", "an unknown map gets the default")
 	audio.on_world_sounds({"soundscapes": [{"soundscape": "swamp.frogs"}, {"soundscape": "swamp.night"}]})
-	_check(audio.ambient.effective_mood() == &"swamp" and audio.mood_for_map()["why"] == "sound names", "a converted map's sound names vote")
+	_check(audio.ambient.ambient.effective_mood() == &"swamp" and audio.mood_for_map()["why"] == "sound names", "a converted map's sound names vote")
 	audio.on_map_doc(&"zz_new_map", {"ambient": "indoor_hall"})
 	audio.on_world_sounds({"soundscapes": [{"soundscape": "swamp.frogs"}]})
-	_check(audio.ambient.effective_mood() == &"indoor_hall", "and the document still beats the vote")
+	_check(audio.ambient.ambient.effective_mood() == &"indoor_hall", "and the document still beats the vote")
 
 
 func _check_live_settings(audio: ZzAudio) -> void:
 	var live := ZzAmbientRules.new()
 	audio.follow_settings(null, live)
 	live.set_cvar("zz_ambient_volume", "0.4")
-	_check(is_equal_approx(audio.ambient.config.volume, 0.4), "the server's level reaches the ambience")
+	_check(is_equal_approx(audio.ambient.ambient.config.volume, 0.4), "the server's level reaches the ambience")
 	live.set_cvar("zz_ambient_mood", "cave_tunnel")
-	_check(audio.ambient.effective_mood() == &"cave_tunnel", "a forced mood beats the map")
+	_check(audio.ambient.ambient.effective_mood() == &"cave_tunnel", "a forced mood beats the map")
 	live.set_cvar("zz_ambient_mood", "")
 	live.set_cvar("zz_ambient", "0")
-	_check(not audio.ambient.config.enabled, "the server can switch it off")
+	_check(not audio.ambient.ambient.config.enabled, "the server can switch it off")
 	live.set_cvar("zz_ambient", "1")
-	_check(audio.ambient.config.enabled, "and on again")
+	_check(audio.ambient.ambient.config.enabled, "and on again")
 	_check(audio.describe().has("ambient"), "describe carries the ambience")
 
 
 func _check_chapel_plays(audio: ZzAudio) -> void:
 	audio.on_map_doc(&"zz_chapel", {})
 	for _i in 600:
-		audio.ambient.advance(1.0)
-	var d: Dictionary = audio.ambient.describe()
+		audio.ambient.ambient.advance(1.0)
+	var d: Dictionary = audio.ambient.ambient.describe()
 	print("  ambience after 10 simulated minutes in zz_chapel: ", JSON.stringify(d))
 	_check(d["mood"] == "interior_horror" and int(d["beds"]) == 3, "the chapel plays its three beds", str(d["beds"]))
 	_check(int(d["oneshots_played"]) >= 2 and is_equal_approx(float(d["level"]), 0.4), "and some one-shots, faded in to the server level", str(d["oneshots_played"]))
@@ -165,7 +165,7 @@ func _check_shipped_maps(audio: ZzAudio) -> void:
 		if field is Dictionary and ((field as Dictionary).has("volume") or (field as Dictionary).has("frequency") or (field as Dictionary).has("extra")):
 			scaled += 1
 		var named: String = str((field as Dictionary).get("mood", "")) if field is Dictionary else str(field)
-		if field != null and not (named in audio.ambient.mood_names()):
+		if field != null and not (named in audio.ambient.ambient.mood_names()):
 			lacking.append(fname + " (unknown mood)")
 			lacking.append(fname + " (unknown mood)")
 	_check(shipped >= 41 and lacking.is_empty(), "all %d shipped maps name a known mood" % shipped, ", ".join(lacking))
@@ -174,22 +174,22 @@ func _check_shipped_maps(audio: ZzAudio) -> void:
 	for pair: Array in [["zm_4way_tunnel", &"cave_tunnel"], ["zs_goth_house", &"interior_horror"], ["ze_jurassicpark", &"swamp"], ["zm_antarctic_hospital", &"snow_wind"], ["zz_mall", &"indoor_hall"]]:
 		var one: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://maps/%s.json" % pair[0]))
 		audio.on_map_doc(StringName(pair[0]), (ZzMapDoc.validate(one).value as Dictionary))
-		_check(audio.ambient.effective_mood() == pair[1] or audio.ambient.effective_mood() == StringName("%s+%s" % [pair[1], (ZzMapDoc.validate(one).value as Dictionary)["ambient"].get("extra", "")]), "%s sounds %s from its document" % [pair[0], pair[1]], str(audio.ambient.effective_mood()))
+		_check(audio.ambient.ambient.effective_mood() == pair[1] or audio.ambient.ambient.effective_mood() == StringName("%s+%s" % [pair[1], (ZzMapDoc.validate(one).value as Dictionary)["ambient"].get("extra", "")]), "%s sounds %s from its document" % [pair[0], pair[1]], str(audio.ambient.ambient.effective_mood()))
 
 
 func _check_object_form(audio: ZzAudio, src: Dictionary) -> void:
 	# The object form: indoor mood, extra one-shots, scales.
 	audio.on_map_doc(&"zz_new_map", _dict_doc())
-	_check(audio.ambient.effective_mood() == &"swamp+industrial", "an extra set joins the mood's one-shots", str(audio.ambient.effective_mood()))
-	var base_shots := audio.ambient.mood_def(&"swamp").oneshots.size()
-	_check(audio.ambient.mood_def(&"swamp+industrial").oneshots.size() == base_shots + audio.ambient.mood_def(&"industrial").oneshots.size(), "and the beds are the base's")
-	_check(is_equal_approx(audio.ambient.config.frequency, 2.0 * ZzAmbientRules.new().frequency), "the map's frequency scales the setting", str(audio.ambient.config.frequency))
-	audio.ambient.set_indoors(true)
-	audio.ambient.advance(0.1)
-	_check(audio.ambient.effective_mood() == &"cave_tunnel+industrial", "under a roof the document's indoor mood plays, with the extra", str(audio.ambient.effective_mood()))
-	audio.ambient.set_indoors(false)
+	_check(audio.ambient.ambient.effective_mood() == &"swamp+industrial", "an extra set joins the mood's one-shots", str(audio.ambient.ambient.effective_mood()))
+	var base_shots := audio.ambient.ambient.mood_def(&"swamp").oneshots.size()
+	_check(audio.ambient.ambient.mood_def(&"swamp+industrial").oneshots.size() == base_shots + audio.ambient.ambient.mood_def(&"industrial").oneshots.size(), "and the beds are the base's")
+	_check(is_equal_approx(audio.ambient.ambient.config.frequency, 2.0 * ZzAmbientRules.new().frequency), "the map's frequency scales the setting", str(audio.ambient.ambient.config.frequency))
+	audio.ambient.ambient.set_indoors(true)
+	audio.ambient.ambient.advance(0.1)
+	_check(audio.ambient.ambient.effective_mood() == &"cave_tunnel+industrial", "under a roof the document's indoor mood plays, with the extra", str(audio.ambient.ambient.effective_mood()))
+	audio.ambient.ambient.set_indoors(false)
 	audio.on_map_doc(&"zz_new_map", {"ambient": "swamp"})
-	_check(audio.indoor_mood_for_map() == &"indoor_hall" and is_equal_approx(audio.ambient.config.frequency, ZzAmbientRules.new().frequency), "a bare mood gets the default room tone and no scales")
+	_check(audio.indoor_mood_for_map() == &"indoor_hall" and is_equal_approx(audio.ambient.ambient.config.frequency, ZzAmbientRules.new().frequency), "a bare mood gets the default room tone and no scales")
 	src["ambient"] = {"mood": "swamp", "volume": 99, "frequency": -3, "indoor": "Bad Id", "junk": 1}
 	var v2 := ZzMapDoc.validate(src)
 	var kept: Variant = (v2.value as Dictionary).get("ambient") if v2.ok else null
@@ -221,14 +221,14 @@ func _check_roof(audio: ZzAudio) -> void:
 	audio.on_map_doc(&"zz_new_map", _dict_doc())
 	for _i in 12:
 		audio.follow_roof(0.25, Vector3(0, 1.5, 0), space, 1)
-	_check(audio.ambient.indoors(), "standing under a slab the ambience is indoors")
+	_check(audio.ambient.ambient.indoors(), "standing under a slab the ambience is indoors")
 	for _i in 12:
 		audio.follow_roof(0.25, Vector3(30, 1.5, 0), space, 1)
-	_check(not audio.ambient.indoors(), "walking out into the open it is not")
+	_check(not audio.ambient.ambient.indoors(), "walking out into the open it is not")
 	gate.set_cvar("zz_ambient_indoor", "0")
 	for _i in 12:
 		audio.follow_roof(0.25, Vector3(0, 1.5, 0), space, 1)
-	_check(not audio.ambient.indoors(), "with the cvar off the slab changes nothing")
+	_check(not audio.ambient.ambient.indoors(), "with the cvar off the slab changes nothing")
 	slab.free()
 
 

@@ -1,4 +1,4 @@
-extends Node
+extends GSGameAudio
 
 const ZzPaths := preload("zz_paths.gd")
 const ZzCues := preload("zz_cues.gd")
@@ -19,8 +19,6 @@ const ZzNpcProfiles := preload("zz_npc_profiles.gd")
 ## somebody drops a file at the path. [GSAudioSinkGodot] consults the file before the stand-in.
 ##
 ## [b]Never on a server, and never deciding anything.[/b]
-
-const CHANNEL := "zz.audio"
 
 static var SOUND_DIR := ZzPaths.rebase("res://sounds")
 
@@ -97,7 +95,6 @@ const SPECIAL_VOICES := {
 	&"screamer": SCREAMER, &"crawler": CRAWLER, &"riot": RIOT, &"mutant": BRUTE,
 }
 
-var manager: GSAudioManager = null
 var _horde_wanted := false
 var _bed_for_brute := false
 var _brute_handle := 0
@@ -109,14 +106,8 @@ var shots: ZzShotSound = null
 ## kind -> {key -> cue id}, read from the profiles on first use.
 var _cues: Dictionary = {}
 
-## Everybody's footsteps by what they stand on (gs-audio's stock: Kenney, CC0).
-var steps: GSAudioFootsteps = null
-
-## The creepy ambience under a map: gs-audio's [GSAmbienceDirector] over its stock mood set. The
-## old generated beds in [member ambience] only play when no mood loaded.
-var director: GSAmbienceDirector = null
-var ambient: GSAmbience = null
-var ambience: GSAudioAmbience = null
+# Footsteps, the generated beds and the mood director ([member GSGameAudio.ambient], over the
+# stock mood set) come from GSGameAudio; the beds only play when no mood loaded.
 
 ## Mood a map falls back to when neither its document nor its sounds say.
 const DEFAULT_MOOD := &"outdoor_night"
@@ -320,10 +311,10 @@ static func _real_files(event: StringName) -> PackedStringArray:
 
 ## Bakes [param recipes] (id to GSAudioSynth.Voice) into the bank beside the game's own, for sounds added after setup.
 func add_recipes(recipes: Dictionary) -> void:
-	var godot_sink := manager.sink as GSAudioSinkGodot if manager != null else null
+	var sink := godot_sink()
 
-	if godot_sink != null:
-		godot_sink.bank.merge(GSAudioSynth.bank(manager.catalogue, recipes), true)
+	if sink != null:
+		sink.bank.merge(GSAudioSynth.bank(manager.catalogue, recipes), true)
 
 
 ## The synthesised stand-ins, for every id with no file.
@@ -414,48 +405,19 @@ static func _flat(id: StringName, bus: StringName, concurrent: int, priority: in
 
 
 func setup() -> GSResult:
-	manager = GSAudioManager.new()
-	manager.name = "Audio"
-	manager.catalogue = sound_catalogue()
-	manager.mixer = GSAudioMixer.new()
-	manager.register_as_service = false
-	manager.voices = 32
 	# Measured toward the family's -17 LUFS (gs-audio docs/loudness.md): at +6 two 40 s runs
 	# read -19.4 LUFS; at +8 two runs whose camera went over 100 m read -16.1 and -16.9. A run
 	# where the player is cornered or dead most of the time (camera under 40 m) reads about
 	# 2 LU lower, so read the capture's camera line before believing a number.
-	manager.loudness_trim_db = 8.0
-	add_child(manager)
-
-	var ready_now := manager.setup()
+	var ready_now := setup_manager(sound_catalogue(), 32, 8.0, "zombiezone audio")
 
 	if not ready_now.ok:
-		return ready_now.wrap("zombiezone audio")
+		return ready_now
 
-	steps = GSAudioFootsteps.new()
-	steps.name = "Footsteps"
-	steps.manager = manager
-	steps.default_surface = &"concrete"
-	add_child(steps)
-	director = GSAmbienceDirector.new()
-	director.name = "Ambient"
-	director.manager = manager
-	director.default_mood = DEFAULT_MOOD
-	director.map_moods = MAP_MOOD
-	add_child(director)
-	var made := director.setup()
-	ambient = director.ambient
-	if not made.ok:
-		GSLog.warn(CHANNEL, "no ambience set; the stock bed plays", {"why": made.error.message})
-	# Under the mood, only if there is none: the generated beds are the family's fallback.
-	ambience = GSAudioAmbience.new()
-	ambience.name = "Ambience"
-	ambience.manager = manager
-	ambience.fallback_bed = &"amb_night"
-	add_child(ambience)
-	director.beds = ambience
-	if not director.has_moods():
-		ambience.set_map_bed(&"amb_night")
+	var _steps := setup_footsteps(&"concrete")
+	var _beds := setup_beds(&"amb_night")
+	var _moods := setup_moods(DEFAULT_MOOD, null, &"amb_night")
+	ambient.map_moods = MAP_MOOD
 
 	shots = ZzShotSound.new()
 	shots.name = "Shots"
@@ -465,10 +427,10 @@ func setup() -> GSResult:
 	else:
 		add_child(shots)
 
-	var godot_sink := manager.sink as GSAudioSinkGodot
+	var sink := godot_sink()
 
-	if godot_sink != null:
-		godot_sink.bank = GSAudioSynth.bank(manager.catalogue, sound_recipes())
+	if sink != null:
+		sink.bank = GSAudioSynth.bank(manager.catalogue, sound_recipes())
 
 	return GSResult.success(null)
 
@@ -493,21 +455,10 @@ const MAP_SOUND := {
 ## room tone plays where there is something over your head, and no map lists its rooms twice.
 func on_map_doc(id: StringName, doc: Dictionary) -> void:
 	var row: Array = MAP_SOUND.get(id, [&"amb_night", &"concrete"])
-	if director != null:
-		director.on_map(id, doc)
+	if ambient != null:
+		ambient.on_map(id, doc)
 	on_map(StringName(str(doc.get("ambience", row[0]))), StringName(str(doc.get("surface", row[1]))))
-	if ambience == null:
-		return
-	ambience.clear_zones()
-	for box: Variant in doc.get("boxes", []):
-		if not (box is Dictionary) or not (str(box.get("mat", "")) in ["ceiling", "roof"]):
-			continue
-		var at: Array = box.get("at", [0, 0, 0])
-		var size: Array = box.get("size", [0, 0, 0])
-		var top := float(at[1]) + float(size[1]) * 0.5
-		var low := top - 6.0
-		ambience.add_zone(AABB(Vector3(float(at[0]) - float(size[0]) * 0.5, low, float(at[2]) - float(size[2]) * 0.5),
-			Vector3(float(size[0]), top - low, float(size[2]))), &"amb_indoor")
+	var _zones := build_roof_zones(doc, ROOF_MATERIALS, &"amb_indoor")
 
 
 ## Everybody this client knows steps, once a frame: players and bots alike.
@@ -519,45 +470,32 @@ func keep_walkers(bodies: Array) -> void:
 ## A converted map's `sounds` block (soundscapes and ambient sounds) arrived with its world; they
 ## vote for the mood unless the document or the hand table named one.
 func on_world_sounds(sounds: Dictionary) -> void:
-	if director != null:
-		director.on_world_sounds(sounds)
+	if ambient != null:
+		ambient.on_world_sounds(sounds)
 
 
 ## The mood of the map playing now, and why: document field, hand table, sound-name vote, default.
 func mood_for_map() -> Dictionary:
-	return director.mood_for_map() if director != null else {"mood": DEFAULT_MOOD, "why": "default"}
+	return ambient.mood_for_map() if ambient != null else {"mood": DEFAULT_MOOD, "why": "default"}
 
 
 ## The mood under a roof on this map.
 func indoor_mood_for_map() -> StringName:
-	return director.indoor_mood_for_map() if director != null else DEFAULT_MOOD
+	return ambient.indoor_mood_for_map() if ambient != null else DEFAULT_MOOD
 
 
 ## Once a frame with the listener's eye: under a roof the ambience crosses to the indoor mood and back.
 func follow_roof(delta: float, eye: Vector3, space: PhysicsDirectSpaceState3D, world_mask: int) -> void:
-	if director != null:
-		director.follow_roof(delta, eye, space, world_mask)
+	if ambient != null:
+		ambient.follow_roof(delta, eye, space, world_mask)
 	if shots != null:
 		shots.probe(delta, eye, space)
 
 
 ## The server's cvars and the player's own sliders, multiplied (see [GSAmbienceDirector.follow_settings]).
 func follow_settings(store: Object, rules: GSAmbienceRules) -> void:
-	if director != null:
-		director.follow_settings(store, rules)
-
-
-## A map arrived: its bed and its ground. Empty keeps what is playing.
-func on_map(bed: StringName, surface: StringName = &"") -> void:
-	if ambience != null and bed != &"" and (director == null or not director.has_moods()):
-		ambience.set_map_bed(bed)
-	if steps != null and surface != &"":
-		steps.default_surface = surface
-
-
-func listen_from(at: Vector3) -> void:
-	if manager != null:
-		manager.listener_position = at
+	if ambient != null:
+		ambient.follow_settings(store, rules)
 
 
 ## The optional scales let GSHurtSound, which calls play(id, volume, pitch), drive this wrapper.
@@ -661,11 +599,12 @@ func music(id: StringName) -> void:
 		return
 
 	# The horde's and the brute's music is the loudest thing the mix does: the ambience steps back.
-	if ambient != null:
+	var layer := _mood_layer()
+	if layer != null:
 		if id == &"":
-			ambient.unduck(&"music")
+			layer.unduck(&"music")
 		else:
-			ambient.duck(&"music", 0.25)
+			layer.duck(&"music", 0.25)
 
 	_horde_wanted = id == MUSIC_HORDE
 	if id == &"":
@@ -684,8 +623,9 @@ func brute_layer(on: bool) -> void:
 	if on and manager.music_id() == &"":
 		_bed_for_brute = true
 		var _bed := manager.play_music(MUSIC_HORDE, 1.5)
-	if on and ambient != null:
-		ambient.duck(&"music", 0.25)
+	var layer := _mood_layer()
+	if on and layer != null:
+		layer.duck(&"music", 0.25)
 
 
 ## Moves the brute stem's level toward its target and keeps its voice alive; call every frame.
@@ -704,11 +644,17 @@ func advance_music(delta: float) -> void:
 			_brute_handle = 0
 			if _bed_for_brute and not _horde_wanted:
 				manager.stop_music(2.0)
-				if ambient != null:
-					ambient.unduck(&"music")
+				var layer := _mood_layer()
+				if layer != null:
+					layer.unduck(&"music")
 			_bed_for_brute = false
 		else:
 			var _ok := manager.shape(_brute_handle, maxf(_brute_level, 0.01))
+
+
+## The mood layer under the director, which the music ducks.
+func _mood_layer() -> GSAmbience:
+	return ambient.ambient if ambient != null else null
 
 
 func click() -> bool:
@@ -724,6 +670,6 @@ func describe() -> Dictionary:
 		"ids": ids().size(),
 		"device": manager != null and manager.sink is GSAudioSinkGodot,
 		"music": String(manager.music_id()) if manager != null else "",
-		"ambient": director.describe() if director != null else {},
+		"ambient": ambient.describe() if ambient != null else {},
 		"ambient_mood_from": mood_for_map(),
 	}
