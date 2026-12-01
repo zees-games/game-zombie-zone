@@ -51,6 +51,8 @@ static func light_profile(ambient_energy: float = 0.5) -> GSLightProfile:
 	p.sun_shadows = true
 	# Past 60 m the sun draws no shadow: a world chunk is one caster the size of a street.
 	p.sun_shadow_distance = 60.0
+	# Softer edges than Godot's 1.0 (gs-lighting API 11; the rig applies it to the sun).
+	p.sun_shadow_blur = 1.5
 	p.ambient_energy *= ambient_energy * AMBIENT
 	p.fill_energy *= ambient_energy * FILL
 	# Less contrast than painted()'s 1.12: the grade pivots at mid grey, and dark props and

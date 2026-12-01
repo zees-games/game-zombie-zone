@@ -1756,7 +1756,6 @@ func _build_environment() -> void:
 		# rather than through gs-lighting's source convention.
 		_sun.rotation_degrees = Vector3(float(env_doc["sun_pitch"]), float(env_doc["sun_yaw"]), 0.0)
 		_fill = _aim_fill(lighting, env_doc, _sun)
-		_sun.shadow_blur = 1.5
 		# Rebuilt when a converted map's own light is taken, so the cascades (the client's
 		# `sun_shadow_splits`, gs-game GSGameShadowRules) are applied here too; the 60 m shadow
 		# distance is the light profile's (ZzMapLight).
