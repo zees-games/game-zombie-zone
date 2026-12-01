@@ -12,7 +12,6 @@ game/net/zz_player_net.gd	33
 game/net/zz_toy_net.gd	32
 game/zz_audio.gd	33
 game/zz_avatars.gd	50
-game/zz_figure.gd	30
 game/zz_map.gd	38
 game/zz_materials.gd	265
 game/zz_progress.gd	47
