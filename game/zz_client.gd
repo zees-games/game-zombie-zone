@@ -140,8 +140,7 @@ func _draw_world() -> void:
 var _world_ticket: int = 0
 ## zee-gs-weapons' API level with ZeeWeaponViewWarm.start_split.
 const WEAPON_VIEWS_SPLIT_LEVEL := 13
-## `cl_weapon_views_deferred`: 0 builds every weapon view before the gate opens, as before
-## (`--cl_weapon_views_deferred=0` on the command line does the same inside zee-gs-weapons).
+## `cl_weapon_views_deferred` 0 (or `--cl_weapon_views_deferred=0`): every weapon view is built before the gate, as before.
 var cl_weapon_views_deferred: bool = true
 
 
@@ -1241,9 +1240,8 @@ func _prewarm_weapons(held_id: StringName) -> void:
 	var ids: Array[StringName] = []
 	for def: GSWeaponDef in ZzWeapons.offered_defs():
 		ids.append(def.id)
-	# Only the weapon in hand holds the gate; the rest are built in play and skipped once equipped (zee-gs-weapons 13).
+	# Only the weapon in hand holds the gate; the rest are read in play and built at first equip. By name: older packs parse.
 	if cl_weapon_views_deferred and GSAddonApi.build_level("zee_weapons") >= WEAPON_VIEWS_SPLIT_LEVEL:
-		# Called by name so a game on an older zee pack still parses.
 		var warm_script: Script = ZeeWeaponViewWarm
 		var _split: bool = warm_script.call(&"start_split", gate, camera, [held_id], ids, view_model)
 		return
