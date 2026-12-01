@@ -42,9 +42,7 @@ func _ready() -> void:
 		GSGameConfigBinder.fail_boot(get_tree(), loaded)
 		return
 
-	# Before the world and the HUD are built: the zombie files read on the loader's threads meanwhile.
-	_request_zombie_reads(config.prewarm_scenes_threaded)
-
+	_zombie_reads.setup(config.prewarm_scenes_threaded and gate != null)  # read while the world is built
 	link = platform.link as Node
 	_offline = platform.offline
 
@@ -207,7 +205,6 @@ var _steps_before := 0
 
 func _exit_tree() -> void:
 	_zombie_reads.drop()
-	_zombie_held.clear()
 	_stop_sim_host()
 	reset_slowmo()
 	if _steps_before > 0:
@@ -244,23 +241,17 @@ func _warm_zombies() -> void:
 	if gate == null:
 		return
 
-	# The files asked in _ready: wait frames under the cover (it keeps drawing) until each is read, rather
-	# than reading them one by one in this frame, and hold them so the build's loads find them cached.
+	# The files asked in _ready: wait under the cover until they are read, not one by one in this frame.
 	var waited := _zombie_reads.pending() > 0
 	if waited:
 		gate.hold(&"zombies", "Loading the infected")
-		for path: String in _zombie_paths:
-			while _zombie_reads.reading(path):
-				await get_tree().process_frame
-				if not is_inside_tree():
-					return
-			if _zombie_reads.asked(path):
-				_zombie_held.append(_zombie_reads.take(path))
+		if not await _zombie_reads.load_all(self):
+			return
 
 	var materials: Array = []
 	var bodies := {}
 
-	for kind: StringName in _warm_kinds():
+	for kind: StringName in ZzZombieReads.make_kinds():
 		var variants := ZzZombieView.common_variety() if kind == ZzNpcs.COMMON else 1
 
 		for variant in variants:
@@ -294,46 +285,13 @@ func _warm_zombies() -> void:
 	gate.warm_up(materials)
 
 	if waited:
-		_zombie_held.clear()
+		_zombie_reads.release()
 		gate.release(&"zombies")
 
 
-## Reads of the zombie warm-up's files on the loader's threads ([GSThreadedReads]), asked in _ready and taken in
-## [method _warm_zombies]; none when `prewarm_scenes_threaded` is off or reads are not threaded (the web engine).
-var _zombie_reads := GSThreadedReads.new()
-var _zombie_paths := PackedStringArray()
-## The taken files, kept until the warm-up has built from them.
-var _zombie_held: Array[Resource] = []
-
-
-## The zombie kinds [method _warm_zombies] draws: the common one in every variant, the others that have a look.
-func _warm_kinds() -> Array[StringName]:
-	var kinds: Array[StringName] = []
-
-	for kind: StringName in [ZzNpcs.COMMON, ZzNpcs.LEAPER, ZzNpcs.STRANGLER, ZzNpcs.BLOATER, ZzNpcs.RAM,
-			ZzNpcs.SPITTER, ZzNpcs.RIDER, ZzNpcs.BRUTE, ZzNpcs.SLEEPER, ZzNpcs.SCREAMER, ZzNpcs.CRAWLER,
-			ZzNpcs.RIOT]:
-		if kind == ZzNpcs.COMMON or ZzZombieView.LOOKS.has(kind):
-			kinds.append(kind)
-
-	return kinds
-
-
-## Asks the loader's threads for every file the zombie warm-up will read. Off ([param threaded] false), or with
-## no load gate to warm under, nothing is asked and the warm-up loads them inline as before.
-func _request_zombie_reads(threaded: bool) -> void:
-	if gate == null or not threaded:
-		return
-
-	var looks: Array[Dictionary] = []
-
-	for kind: StringName in _warm_kinds():
-		var variants := ZzZombieView.common_variety() if kind == ZzNpcs.COMMON else 1
-		for variant in variants:
-			looks.append(ZzZombieView.look_for(kind, variant))
-
-	_zombie_paths = ZzZombieView.warm_paths(looks)
-	_zombie_reads.request(_zombie_paths, "", threaded)
+const ZzZombieReads := preload("zz_zombie_reads.gd")
+## The zombie warm-up's files read on the loader's threads, asked in _ready, taken in [method _warm_zombies].
+var _zombie_reads := ZzZombieReads.new()
 
 
 func _read_box_colours() -> void:
