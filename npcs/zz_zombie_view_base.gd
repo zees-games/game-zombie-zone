@@ -639,6 +639,27 @@ static func _ensure_shaders(normal_tex: bool) -> void:
 			.replace("	ALBEDO = c;", "	ALBEDO = c;\n	NORMAL_MAP = texture(normal_tex, UV).rgb;")
 
 
+## The files a build of [param looks] reads: each body's model and the one its clips come from, the shared
+## clip library and its kit, and each atlas and normal map. The client asks the loader's threads for them
+## ([GSThreadedReads]) while it builds the rest, so the warm-up's [method _scene] and atlas loads find them read.
+static func warm_paths(looks: Array[Dictionary]) -> PackedStringArray:
+	var seen: Dictionary[String, bool] = {UAL_FROM: true, UAL_LIBRARY: true}
+
+	for look: Dictionary in looks:
+		var body: StringName = look["body"]
+		seen[String(BODIES.get(body, ""))] = true
+		seen[String(BODIES.get(CLIPS_FROM.get(body, body), ""))] = true
+		var atlas: String = ATLASES[ATLAS_OF.get(body, &"basic")]
+		if body == &"city":
+			atlas = atlas.replace("city_albedo_0", "city_albedo_%d" % int(look.get("tex", 0)))
+		seen[atlas] = true
+		if NORMALS.has(body):
+			seen[ZzPaths.rebase(NORMALS[body])] = true
+
+	seen.erase("")
+	return PackedStringArray(seen.keys())
+
+
 ## Loads (once) the atlas a look is painted on and returns its id.
 static func _load_atlas(look: Dictionary) -> StringName:
 	var atlas_id: StringName = ATLAS_OF.get(look["body"], &"basic")

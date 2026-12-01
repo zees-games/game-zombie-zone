@@ -96,6 +96,9 @@ func _add_tunables_bots(world: ZzGame) -> void:
 	_tunable("zz_nav_warm_bots", 1.0 if config.nav_warm_bots else 0.0,
 		"Build the stand-ins' search on the graph's worker so the first tick of play does not; 0 builds it on first use",
 		func(value: float) -> void: config.nav_warm_bots = value > 0.5)
+	_tunable("zz_prewarm_scenes_threaded", 1.0 if config.prewarm_scenes_threaded else 0.0,
+		"Read the zombie warm-up's files on the loader's threads as the client starts; 0 loads each in the warm-up's frame",
+		func(value: float) -> void: config.prewarm_scenes_threaded = value > 0.5)
 	_tunable("zz_nav_budget_ms", config.nav_budget_ms,
 		"Milliseconds a tick a main-thread navigation build may take (zz_nav_threads 0, or no threads)",
 		func(value: float) -> void: config.nav_budget_ms = value)

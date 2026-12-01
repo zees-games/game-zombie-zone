@@ -238,6 +238,11 @@ func setup_seconds() -> float:
 ## boxes, or the prune worker). 0 builds it on first use. `zz_nav_warm_bots`.
 @export var nav_warm_bots: bool = true
 
+## Whether the client reads the zombie warm-up's files (bodies, clips, atlases) on the loader's worker threads ([GSThreadedReads]),
+## all asked as the client starts and taken when the warm-up builds, rather than one `load()` each in that frame. Where reads are
+## not threaded (the web engine) they load as before. Off loads them there. `zz_prewarm_scenes_threaded`.
+@export var prewarm_scenes_threaded: bool = true
+
 ## Milliseconds a tick a main-thread navigation build may take. `zz_nav_budget_ms`.
 @export_range(0.5, 14.0, 0.5, "or_greater") var nav_budget_ms: float = 6.0
 
