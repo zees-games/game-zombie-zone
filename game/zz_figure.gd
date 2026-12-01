@@ -1,4 +1,4 @@
-extends GSPlayerFigure
+extends ZeeHeldFigure
 
 const ZzDefibModel := preload("zz_defib_model.gd")
 const ZzBoxCrate := preload("zz_box_crate.gd")
@@ -9,8 +9,8 @@ const ZzWeaponIcons := preload("zz_weapon_icons.gd")
 
 ## What somebody ELSE looks like: the family's default other player ([GSPlayerFigure]) with this game's natural
 ## palettes ([method look_for]), a smaller head and the survivor's hat in the hair, and what is in the hands: the Zee
-## weapon, a box or the defibrillator. Client side only; see `ZzPlayer.present_body` for when one is shown, and
-## `ZzClient.present_frame` for where it is placed each frame.
+## weapon ([ZeeHeldFigure]), a box or the defibrillator. Client side only; see `ZzPlayer.present_body` for when one
+## is shown, and `ZzClient.present_frame` for where it is placed each frame.
 ##
 ## [b]This game drew no person at all until 2026-09-24[/b]: every view was first person, so a networked client drew
 ## other players as nothing. [b]The side is on the top[/b], [constant TEAM_TINT] of the way: the first thing anybody
@@ -36,17 +36,9 @@ var box_in_hands: bool = false
 var defib_in_hands: bool = false
 var _ring: MeshInstance3D = null
 
-## The weapon this figure is drawn holding, by id; empty for empty hands. Read by the suite.
-var holding: StringName = &""
-
-## The gun in the hand. Built the first time this figure holds anything; see [method hold].
-var held: ZeeWorldModel = null
 ## What [method fitted] last dressed the held gun in, and for which gun.
 var _fit_code: int = -1
 var _fit_for: StringName = &""
-
-## Whether the held gun is being reloaded, as [method hold] was last told. Read by the suite.
-var reloading_now: bool = false
 ## The carry class last given to the person's carry (see [method carry_class]).
 var _carry_kind: StringName = &"-"
 
@@ -64,7 +56,7 @@ func _look(atlas_path: String, colour: Color) -> GSHumanoidLook:
 ## The gun hung off the old person's hand and went with it; [method hold] builds it again on the next frame, from
 ## [member holding], which outlives a rebuild.
 func _built(look_used: GSHumanoidLook) -> void:
-	held = null
+	super(look_used)
 	_carry_kind = &"-"
 	ZzHeadScale.attach(person, HEAD_SCALE)
 	_hat_in_hair(person, look_used)
@@ -156,51 +148,23 @@ static func _natural(look: GSHumanoidLook, seed: int) -> GSHumanoidLook:
 	return GSHumanoidLook.make(look.body, tone, hair, top, bottom)
 
 
-## Draws [param id] in the right hand, or nothing for an empty id. [param switching] hides
-## it mid-switch, the way [ZeeWorldModel] does; [param reloading] pulls the gun in and puts
-## the other hand on the magazine (the carry's reload stance and the gun's own magazine path),
-## so somebody else is seen to reload rather than stand still with an empty gun.
-##
-## [b]Asked every frame and cheap when nothing changed[/b]: the model is only re-equipped
-## when the id differs from what is drawn.
-func hold(id: StringName, switching: bool, reloading: bool = false) -> void:
-	holding = id
-	reloading_now = reloading and id != &""
+## A profile's `extra: art:` (grip, hands, sprint carry) over the table's art for [param id].
+func _art_for(id: StringName, art: ZeeWeaponArt) -> ZeeWeaponArt:
+	var def: GSWeaponDef = ZzWeapons.def_of(id)
+	return art.with_overrides(def.params.get("art") if def != null else null)
 
-	if id == &"":
-		if held != null:
-			held.visible = false
-		_set_hold_kind()
-		return
 
-	if held == null:
-		held = ZeeWorldModel.new()
-		held.name = "Held"
-		# This game has its own sound for somebody else's shot, by kind, played from the
-		# counter (`ZzAudio.on_weapon`); the hand draws the flash and the tracer. By name,
-		# for a shell older than the property: see its own note.
-		held.set(&"sounds", false)
+## The weapon is put away while a box or the defibrillator is in the hands.
+func _held_shown() -> bool:
+	return not box_in_hands and not defib_in_hands
 
-		if not held.attach_to(self):
-			held.free()
-			held = null
-			return
 
-	if held.equipped() != id:
-		var art: Variant = ZeeWeaponArtTable.table().get(id)
-
-		if art is ZeeWeaponArt:
-			# A profile's `extra: art:` (grip, hands, sprint carry) over the table's art.
-			var def: GSWeaponDef = ZzWeapons.def_of(id)
-			var _drawn := held.equip((art as ZeeWeaponArt).with_overrides(def.params.get("art") if def != null else null))
-		else:
-			held.clear()
-
-	held.visible = not box_in_hands and not defib_in_hands
-	held.on_switching(switching)
+## [param reloading] in [method hold] pulls the gun in and puts the other hand on the magazine (the carry's reload
+## stance and the gun's own magazine path), so somebody else is seen to reload rather than stand still with an empty
+## gun; the carry follows what is held.
+func _held_updated(switching: bool) -> void:
 	if held.has_method(&"on_reloading"):
 		held.on_reloading(reloading_now)
-	_set_hold_kind()
 	_set_carry(switching)
 
 
@@ -222,22 +186,12 @@ func fitted(code: int) -> void:
 		held.set_fitting(catalogue.decode(base, code))
 
 
-## The arms the person holds this weapon with: a gun's (the kit's gun clips), a melee weapon's
-## (ordinary arms, a slash to swing) or empty hands.
-func _set_hold_kind() -> void:
-	if person == null:
-		return
-	# The held-gun arms are written over every clip but a gun's, which would flatten a dance or a sit.
-	if holding == &"" or held == null or not held.visible or GSHumanoidActions.is_full_body(person.action):
-		person.set_hold(GSHumanoidFigure.Hold.NONE)
-		return
-	var pose := _pose_of(holding)
-	if pose == ZeeWeaponArtTable.POSE_MELEE:
-		person.set_hold(GSHumanoidFigure.Hold.MELEE)
-	elif pose == ZeeWeaponArtTable.POSE_THROWN:
-		person.set_hold(GSHumanoidFigure.Hold.NONE)
-	else:
-		person.set_hold(GSHumanoidFigure.Hold.GUN)
+## The held-gun arms are written over every clip but a gun's, which would flatten a dance or a sit: none while the
+## person plays a full-body action.
+func _forced_hold() -> int:
+	if person != null and GSHumanoidActions.is_full_body(person.action):
+		return GSHumanoidFigure.Hold.NONE
+	return HOLD_FROM_WEAPON
 
 
 ## The person's gun carry for what is held: its class (a pistol is not carried as a rifle, and a
@@ -261,7 +215,7 @@ static func carry_class(id: StringName) -> StringName:
 		return &""
 	if _classes.has(id):
 		return _classes[id]
-	var pose := _pose_of(id)
+	var pose := ZeeHeldFigure.pose_of(id)
 	var tag: StringName = ZzWeaponIcons.TAGS.get(id, &"")
 	var kind := &"rifle"
 	if pose == ZeeWeaponArtTable.POSE_MELEE or pose == ZeeWeaponArtTable.POSE_THROWN:
@@ -283,35 +237,10 @@ static func carry_class(id: StringName) -> StringName:
 static var _classes: Dictionary = {}
 
 
-## Weapon id -> pose, looked up once. This runs per figure per frame, and the table behind it
-## is a dictionary of art; asking it each time was 8 of 10.5 ms of script a frame with sixteen
-## bodies (zz-solo-loot-lag-1).
-static var _poses: Dictionary = {}
-
-
-static func _pose_of(id: StringName) -> StringName:
-	if not _poses.has(id):
-		var art: Variant = ZeeWeaponArtTable.table().get(id)
-		_poses[id] = (art as ZeeWeaponArt).pose if art is ZeeWeaponArt else ZeeWeaponArtTable.POSE_RIFLE
-
-	return _poses[id]
-
-
-## The weapon in this figure's hand was used [param times] times, as a [ZeeWeaponNet] kind.
-## One kick however many, as `ZeeWeaponNet.apply` does: a burst's recoil in one frame reads
-## as the gun jumping out of the hand.
-func fired(times: int, kind: int) -> void:
-	if times <= 0 or held == null or not held.visible:
-		return
-
-	held.on_fired(WATCHED_RECOIL.get(kind, Vector2(0.6, 0.1)), kind)
-	# A shot shoulders the gun for a moment (the carry's aim stance): nobody fires from the hip-low ready.
+## A shot shoulders the gun for a moment (the carry's aim stance): nobody fires from the hip-low ready.
+func _kicked(kind: int) -> void:
 	if kind != ZeeWeaponNet.KIND_SWING and person != null and person.carry != null and _carry_kind != &"":
 		person.carry.fired()
-
-	# [b]A swing is the arm, not a kick[/b]: the person's slash, over whatever the legs do.
-	if kind == ZeeWeaponNet.KIND_SWING and person != null:
-		person.swing(GSHumanoidClips.SLASH)
 
 
 ## The carried box: on the back while it is packed, in front of the chest once it is out (the
@@ -405,21 +334,3 @@ func show_defib(active: bool) -> void:
 
 	if held != null and active:
 		held.visible = false
-
-
-## How far a watched gun kicks per kind of use, in the recoil's own degrees. The real
-## recoil is on an outcome that does not travel, so a watcher's is approximate on purpose;
-## game-fatal-contact's numbers.
-const WATCHED_RECOIL := {
-	ZeeWeaponNet.KIND_SWING: Vector2(1.2, 0.0),
-	ZeeWeaponNet.KIND_SPAWN: Vector2(2.0, 0.0),
-	ZeeWeaponNet.KIND_THROW: Vector2(2.0, 0.0),
-	ZeeWeaponNet.KIND_BEAM: Vector2(0.05, 0.0),
-}
-
-
-func describe() -> Dictionary:
-	var out := super()
-	out["holding"] = String(holding)
-	out["swinging"] = person != null and person.overlay != &""
-	return out
