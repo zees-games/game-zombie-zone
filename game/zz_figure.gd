@@ -1,6 +1,5 @@
-extends Node3D
+extends GSPlayerFigure
 
-const ZzPaths := preload("zz_paths.gd")
 const ZzDefibModel := preload("zz_defib_model.gd")
 const ZzBoxCrate := preload("zz_box_crate.gd")
 const ZzWeapons := preload("zz_weapons.gd")
@@ -8,47 +7,15 @@ const ZzHeadScale := preload("zz_head_scale.gd")
 const ZzPacks := preload("zz_packs.gd")
 const ZzWeaponIcons := preload("zz_weapon_icons.gd")
 
-## What somebody ELSE looks like: a Kenney blocky character, scaled to the player's hull,
-## wearing their side's colour on the torso and turned to where they are looking. Client
-## side only; a server never builds one.
+## What somebody ELSE looks like: the family's default other player ([GSPlayerFigure]) with this game's natural
+## palettes ([method look_for]), a smaller head and the survivor's hat in the hair, and what is in the hands: the Zee
+## weapon, a box or the defibrillator. Client side only; see `ZzPlayer.present_body` for when one is shown, and
+## `ZzClient.present_frame` for where it is placed each frame.
 ##
-## [b]This game drew no person at all until 2026-09-24.[/b] Every player's own view was
-## first person, and third person showed the platform rather than the player — so nobody had
-## needed a body until a networked client, whose other players were drawn as nothing. Their
-## node moved, their beacon marked them, and a platform leaned toward a patch of empty deck.
-## See `ZzPlayer.present_body` for when one is shown.
-##
-## [b]Top level, and placed by its caller every frame.[/b] The player node is the
-## simulation's: on a remote player it is written by the interpolator once a frame, but on
-## the local player and on every offline stand-in it moves once a TICK, and a body hung off
-## it would step at the tick rate while the camera beside it is blended between ticks. So
-## `ZzClient.present_frame` hands every body the position this frame draws — the node for a
-## remote player, `render_state()` for one this process simulates — and nothing here
-## computes one.
-##
-## [b]One of the family's people[/b] (gs-player-char's `GSHumanoidFigure`: animated, on the
-## rig every game's players, bots and NPCs share, the same style as the zombies of the family's
-## zombie game), because a player is somebody to see coming and a capsule does not say which way
-## somebody is facing from forty metres. Which person a player is still comes from the blocky
-## kit's atlas their avatar names ([constant ATLASES]): the atlas letter is a look
-## (`GSHumanoidLook.from_letter`), so every avatar document written before the people arrived
-## dresses the same person on every client. [b]The side is on the top[/b], [constant TEAM_TINT] of
-## the way: the first thing anybody needs to read off a body is whose side it is on.
-##
-## [b]The weapon is in the person's own hand[/b] (`GSHumanoidFigure.attachment`, the gun hand of
-## the kit's clips), so it moves with the gun clips and a melee swing; the legs keep walking under
-## a swing because the figure plays it on the upper body only.
-
-## The people a player can be, by the blocky kit's atlas letters (the avatar documents name them).
-## Only the letter is read: the people are coloured, not textured.
-static var ATLASES: Array[String] = [
-	ZzPaths.rebase("res://assets/kenney/characters/Textures/texture-a.png"),
-	ZzPaths.rebase("res://assets/kenney/characters/Textures/texture-b.png"),
-	ZzPaths.rebase("res://assets/kenney/characters/Textures/texture-c.png"),
-	ZzPaths.rebase("res://assets/kenney/characters/Textures/texture-e.png"),
-	ZzPaths.rebase("res://assets/kenney/characters/Textures/texture-f.png"),
-	ZzPaths.rebase("res://assets/kenney/characters/Textures/texture-k.png"),
-]
+## [b]This game drew no person at all until 2026-09-24[/b]: every view was first person, so a networked client drew
+## other players as nothing. [b]The side is on the top[/b], [constant TEAM_TINT] of the way: the first thing anybody
+## needs to read off a body is whose side it is on. The weapon is in the person's own hand, so it moves with the gun
+## clips and a melee swing.
 
 ## The head's size against the kit's own (its survivors are chibi).
 const HEAD_SCALE := 0.82
@@ -59,13 +26,7 @@ const TEAM_TINT := 0.62
 ## Seeds the skin, hair and clothes (a hash of the player's id; 0: the atlas's). Set before [method build].
 var look_seed: int = 0
 
-## Which atlas this figure wears, and the side colour on it. Read by the suite.
-var atlas: String = ""
-var team_colour: Color = Color.WHITE
 var _defib: Node3D = null
-
-## Whether the people's art loaded, or a capsule stands in.
-var from_art: bool = false
 
 var _pack: Node3D = null
 var _crate: Dictionary = {}
@@ -74,9 +35,6 @@ var box_in_hands: bool = false
 ## Whether the defibrillator is in the hands: the weapon is not drawn while it is.
 var defib_in_hands: bool = false
 var _ring: MeshInstance3D = null
-
-## The clip playing, for the suite and for `describe()`.
-var clip: StringName = &""
 
 ## The weapon this figure is drawn holding, by id; empty for empty hands. Read by the suite.
 var holding: StringName = &""
@@ -87,40 +45,29 @@ var held: ZeeWorldModel = null
 var _fit_code: int = -1
 var _fit_for: StringName = &""
 
-## The person, under this node.
-var person: GSHumanoidFigure = null
-
 ## Whether the held gun is being reloaded, as [method hold] was last told. Read by the suite.
 var reloading_now: bool = false
 ## The carry class last given to the person's carry (see [method carry_class]).
 var _carry_kind: StringName = &"-"
 
+
 func _init() -> void:
-	# The caller places it; see the class note.
-	top_level = true
+	team_tint = TEAM_TINT
+	channel = "zz.figure"
 
 
-## Builds the figure to stand [param height] metres tall, feet at this node's origin, as the
-## person [param atlas_path]'s letter is, with [param colour] on the top.
-func build(height: float, atlas_path: String, colour: Color) -> void:
-	atlas = atlas_path
-	team_colour = colour
-	clip = &""
-	# The gun hung off the old person's hand and goes with it; [method hold] builds it again on
-	# the next frame, from [member holding], which outlives a rebuild.
+## This game's look: natural palettes seeded by [member look_seed].
+func _look(atlas_path: String, colour: Color) -> GSHumanoidLook:
+	return look_for(atlas_path, colour, look_seed)
+
+
+## The gun hung off the old person's hand and went with it; [method hold] builds it again on the next frame, from
+## [member holding], which outlives a rebuild.
+func _built(look_used: GSHumanoidLook) -> void:
 	held = null
-	var look := look_for(atlas_path, colour, look_seed)
-	if person != null:
-		remove_child(person)
-		person.queue_free()
-	person = GSHumanoidFigure.new()
-	person.name = "Person"
 	_carry_kind = &"-"
-	add_child(person)
-	person.build(look, height)
 	ZzHeadScale.attach(person, HEAD_SCALE)
-	_hat_in_hair(person, look)
-	from_art = person.from_art
+	_hat_in_hair(person, look_used)
 
 
 ## Atlas swatches the palette shader leaves as painted, by body: the survivor's beanie, mustard, which stood out as a flat yellow
@@ -207,30 +154,6 @@ static func _natural(look: GSHumanoidLook, seed: int) -> GSHumanoidLook:
 		hair = Color(HAIR[pick])
 
 	return GSHumanoidLook.make(look.body, tone, hair, top, bottom)
-
-
-## The drawn model, for a death that breaks it apart or falls. Null before [method build].
-func body_node() -> Node3D:
-	return person
-
-
-## How the player moves besides its ground speed: `on_floor`, `vertical`, `crouched`, `downed`
-## and the rest [method GSHumanoidFigure.set_motion] reads.
-func set_motion(motion: Dictionary) -> void:
-	if person != null:
-		person.set_motion(motion)
-
-
-## Puts the figure where this frame draws its player, facing [param yaw_radians], moving at
-## [param speed] metres a second over the ground.
-func pose(at: Vector3, yaw_radians: float, speed: float) -> void:
-	global_position = at
-	rotation = Vector3(0.0, yaw_radians, 0.0)
-	if person == null:
-		return
-	# Game time, as the body moves: a wall-clock step skated the feet (slow motion, fixed-rate frames).
-	person.animate(speed, person.frame_delta())
-	clip = person.clip
 
 
 ## Draws [param id] in the right hand, or nothing for an empty id. [param switching] hides
@@ -484,13 +407,6 @@ func show_defib(active: bool) -> void:
 		held.visible = false
 
 
-## The node a held weapon hangs from, by the name [ZeeWorldModel] asks for: the person's hand.
-func attachment(point: StringName) -> Node3D:
-	if person == null:
-		return null
-	return person.attachment(point)
-
-
 ## How far a watched gun kicks per kind of use, in the recoil's own degrees. The real
 ## recoil is on an outcome that does not travel, so a watcher's is approximate on purpose;
 ## game-fatal-contact's numbers.
@@ -503,12 +419,7 @@ const WATCHED_RECOIL := {
 
 
 func describe() -> Dictionary:
-	return {
-		"art": from_art,
-		"atlas": atlas.get_file(),
-		"visible": visible,
-		"clip": String(clip),
-		"holding": String(holding),
-		"swinging": person != null and person.overlay != &"",
-		"at": str(global_position.snapped(Vector3.ONE * 0.01)) if is_inside_tree() else "-",
-	}
+	var out := super()
+	out["holding"] = String(holding)
+	out["swinging"] = person != null and person.overlay != &""
+	return out
