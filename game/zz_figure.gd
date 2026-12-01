@@ -151,7 +151,7 @@ static func _natural(look: GSHumanoidLook, seed: int) -> GSHumanoidLook:
 ## A profile's `extra: art:` (grip, hands, sprint carry) over the table's art for [param id].
 func _art_for(id: StringName, art: ZeeWeaponArt) -> ZeeWeaponArt:
 	var def: GSWeaponDef = ZzWeapons.def_of(id)
-	return art.with_overrides(def.params.get("art") if def != null else null)
+	return art.with_overrides(def.params.get("art") if def != null else null)  # perf-lint: allow dynamic_call params is a Dictionary (hash lookup), once per weapon switch
 
 
 ## The weapon is put away while a box or the defibrillator is in the hands.
@@ -163,8 +163,7 @@ func _held_shown() -> bool:
 ## stance and the gun's own magazine path), so somebody else is seen to reload rather than stand still with an empty
 ## gun; the carry follows what is held.
 func _held_updated(switching: bool) -> void:
-	if held.has_method(&"on_reloading"):
-		held.on_reloading(reloading_now)
+	held.on_reloading(reloading_now)
 	_set_carry(switching)
 
 
