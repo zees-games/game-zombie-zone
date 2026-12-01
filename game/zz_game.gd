@@ -3996,6 +3996,14 @@ func set_prop_force_override(text: String) -> bool:
 ## A loose barrel going fast hurts the survivor it runs into (once per cooldown), as the original supports' barrels did.
 ## Scratch for the roll scans, reused every tick (cleared on entry; the scans do not keep them).
 var _roll_victims: Array = []
+## One ray query reused by [method clear_between] and [method ray_hit] (the defaults [code]create()[/code] gives).
+var _ray_query := PhysicsRayQueryParameters3D.new()
+## gs-sim's `GSSimSightRay` behind [member ZzConfig.native_sight], its bound `clear_to`, and what it is bound to.
+var _sight_native: Object = null
+var _sight_clear := Callable()
+var _sight_space: PhysicsDirectSpaceState3D = null
+var _sight_mask: int = -1
+var _sight_missing: bool = false
 var _roll_by_id: Dictionary = {}
 
 
@@ -4144,15 +4152,53 @@ func set_tick_rate(rate: int) -> bool:
 # Asking the world
 
 ## Whether nothing solid is between two points: the walls and the furniture.
+## With [member ZzConfig.native_sight] and gs-sim loaded it is `GSSimSightRay.clear_to` (the same ray, to the bit);
+## otherwise one reused query, as [method clear_between_script].
 func clear_between(from: Vector3, to: Vector3) -> bool:
 	var world := get_world_3d()
 
 	if world == null:
 		return true
 
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.collision_mask = world_mask()
-	return world.direct_space_state.intersect_ray(query).is_empty()
+	var space := world.direct_space_state
+	var mask := world_mask()
+
+	if config != null and config.native_sight and _sight_ready(space, mask):
+		return _sight_clear.call(from, to)
+
+	return _ray_clear(space, mask, from, to)
+
+
+## The script answer of [method clear_between] whatever the setting: the parity check's reference.
+func clear_between_script(from: Vector3, to: Vector3) -> bool:
+	var world := get_world_3d()
+	return true if world == null else _ray_clear(world.direct_space_state, world_mask(), from, to)
+
+
+func _ray_clear(space: PhysicsDirectSpaceState3D, mask: int, from: Vector3, to: Vector3) -> bool:
+	_ray_query.from = from
+	_ray_query.to = to
+	_ray_query.collision_mask = mask
+	return space.intersect_ray(_ray_query).is_empty()
+
+
+## Binds the native sight ray to [param space] and [param mask] when either changed; false without the library.
+func _sight_ready(space: PhysicsDirectSpaceState3D, mask: int) -> bool:
+	if _sight_native == null:
+		if _sight_missing or not ClassDB.class_exists(&"GSSimSightRay"):
+			_sight_missing = true
+			return false
+
+		_sight_native = ClassDB.instantiate(&"GSSimSightRay")
+		_sight_clear = Callable(_sight_native, &"clear_to")  # perf-lint: allow dynamic_call bound once, not per ray
+
+	if space != _sight_space or mask != _sight_mask:
+		_sight_space = space
+		_sight_mask = mask
+		var none: Array[RID] = []  # perf-lint: allow alloc only when the space or the mask changed
+		_sight_native.call(&"bind", space, mask, none, null, null, 0, Vector3.ZERO, 0.0, 0.0)  # perf-lint: allow dynamic_call a native class reached by name, only on a rebind
+
+	return true
 
 
 ## How far along a ray the first wall is, or INF.
@@ -4168,9 +4214,10 @@ func ray_hit(from: Vector3, to: Vector3) -> Vector3:
 	if world == null:
 		return Vector3.INF
 
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.collision_mask = world_mask()
-	var hit := world.direct_space_state.intersect_ray(query)
+	_ray_query.from = from
+	_ray_query.to = to
+	_ray_query.collision_mask = world_mask()
+	var hit := world.direct_space_state.intersect_ray(_ray_query)
 	return hit["position"] if not hit.is_empty() else Vector3.INF
 
 

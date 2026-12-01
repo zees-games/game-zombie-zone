@@ -161,6 +161,9 @@ func _add_tunables_zombies(world: ZzGame) -> void:
 	_tunable("zz_native_pacing", 1.0 if config.native_pacing else 0.0,
 		"Which zombies think each tick is counted in gs-sim's native library when loaded (the same thoughts); 0 keeps each brain counting",
 		func(value: float) -> void: config.native_pacing = value > 0.5)
+	_tunable("zz_native_sight", 1.0 if config.native_sight else 0.0,
+		"The game's line-of-sight rays are asked through gs-sim's native library when loaded (the same answers); 0 keeps the script ray",
+		func(value: float) -> void: config.native_sight = value > 0.5)
 	_tunable("zz_bot_hold_chokes", 1.0 if config.bot_hold_chokes else 0.0,
 		"Survival stand-ins hold behind the chokes on the horde's routes and fall back when one is overrun; 0 posts only",
 		func(value: float) -> void: config.bot_hold_chokes = value > 0.5)

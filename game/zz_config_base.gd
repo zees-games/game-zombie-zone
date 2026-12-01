@@ -336,6 +336,11 @@ func setup_seconds() -> float:
 ## same seconds as each brain counting its own ticks, which false (or no library, the web) keeps. `zz_native_pacing`.
 @export var native_pacing: bool = true
 
+## [method ZzGame.clear_between] (the horde's, the stand-ins' and the turrets' line of sight) asked through gs-sim's
+## `GSSimSightRay` when the library is loaded: the same ray with the same mask, to the bit, without a query and a
+## result Dictionary built per ask; false (or no library, the web) keeps the script ray. `zz_native_sight`.
+@export var native_sight: bool = true
+
 ## Most stand-ins a server keeps at once (people not counted); 0 is no cap. Each costs about 0.2 ms a tick at 64 Hz, so a big
 ## team on a small box is people plus this many. `zz_bot_max`.
 @export_range(0, 256, 1, "or_greater") var bot_max: int = 0

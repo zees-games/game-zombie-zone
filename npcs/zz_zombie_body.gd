@@ -108,6 +108,8 @@ const LEAP_LONGEST := 64 * 3
 ## The highest lip a grounded mover is lifted over (a converted map's stair rise is 0.42), and how far past it the lift goes.
 const STEP_UP := 0.45
 const STEP_REACH := 0.2
+## The lifts [method _step_up] tries, lowest first (a constant, so no Array is built per try).
+const STEP_RISES: Array[float] = [0.15, 0.3, STEP_UP]
 
 var _shape: CollisionShape3D = null
 
@@ -305,7 +307,7 @@ func _step_up(direction: Vector3) -> void:
 		return
 
 	# Lowest lift first: a low lip under a ceiling slab has no room for the full height.
-	for rise: float in [0.15, 0.3, STEP_UP]:
+	for rise: float in STEP_RISES:
 		var lifted := global_transform
 		lifted.origin.y += rise
 
@@ -346,11 +348,10 @@ func _cheap_move(motion: Vector3) -> bool:
 	var space := get_world_3d().direct_space_state
 	var at := global_position
 	var ahead := motion * ((length + radius) / length)
-	for rise: float in [STEP_UP + 0.05, height * 0.8]:
-		_ray.from = at + Vector3(0.0, rise, 0.0)
-		_ray.to = _ray.from + ahead
-		if not space.intersect_ray(_ray).is_empty():
-			return false
+	if _blocked_ahead(space, at + Vector3(0.0, STEP_UP + 0.05, 0.0), ahead):
+		return false
+	if _blocked_ahead(space, at + Vector3(0.0, height * 0.8, 0.0), ahead):
+		return false
 	var to := at + motion
 	_ray.from = to + Vector3(0.0, STEP_UP + 0.05, 0.0)
 	_ray.to = to - Vector3(0.0, floor_snap_length, 0.0)
@@ -359,6 +360,13 @@ func _cheap_move(motion: Vector3) -> bool:
 		return false
 	global_position = Vector3(to.x, (hit["position"] as Vector3).y, to.z)
 	return true
+
+
+## Whether the ray from [param from] along [param ahead] hits anything (one of [method _cheap_move]'s two rays ahead).
+func _blocked_ahead(space: PhysicsDirectSpaceState3D, from: Vector3, ahead: Vector3) -> bool:
+	_ray.from = from
+	_ray.to = from + ahead
+	return not space.intersect_ray(_ray).is_empty()
 
 
 ## Starts a leap with [param launch] as its velocity.

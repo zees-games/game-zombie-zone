@@ -998,7 +998,7 @@ const HAND_FIELDS := {
 	"zz_path_reuse_thoughts": "path_reuse_thoughts", "zz_native_crowd": "native_crowd",
 	"zz_native_threat": "native_threat",
 	"zz_native_senses": "native_senses", "zz_native_brains": "native_brains",
-	"zz_native_pacing": "native_pacing",
+	"zz_native_pacing": "native_pacing", "zz_native_sight": "native_sight",
 	"zz_body_stride_near": "body_stride_near", "zz_body_stride_far": "body_stride_far",
 	"zz_commons_far_divisor": "commons_far_divisor",
 }
