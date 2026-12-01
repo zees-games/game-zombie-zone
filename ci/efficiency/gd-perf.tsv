@@ -989,7 +989,6 @@ game/zz_game.gd::players_on::alloc	1
 game/zz_game.gd::push_toy::alloc	1
 game/zz_game.gd::push_toy::dynamic_call	2
 game/zz_game.gd::push_toy::singleton_lookup	1
-game/zz_game.gd::ray_hit::alloc	1
 game/zz_game.gd::ray_hit::singleton_lookup	2
 game/zz_game.gd::reload_personas::alloc	1
 game/zz_game.gd::remove_player::dynamic_call	1
