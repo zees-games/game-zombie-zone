@@ -49,6 +49,8 @@ const FILL := 2.4
 static func light_profile(ambient_energy: float = 0.5) -> GSLightProfile:
 	var p := GSLightProfile.painted()
 	p.sun_shadows = true
+	# Past 60 m the sun draws no shadow: a world chunk is one caster the size of a street.
+	p.sun_shadow_distance = 60.0
 	p.ambient_energy *= ambient_energy * AMBIENT
 	p.fill_energy *= ambient_energy * FILL
 	# Less contrast than painted()'s 1.12: the grade pivots at mid grey, and dark props and

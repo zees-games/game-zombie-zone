@@ -119,12 +119,12 @@ func _draw_world() -> void:
 	game.map.cull_fn = platform.attach_visibility
 	game.map.use_lightmaps = bool(game.config.get(&"lightmaps")) if game.config != null else true
 	if game.config != null:
-		game.map.prop_shadow_min = float(game.config.get(&"prop_shadow_min"))
+		GSGameShadowRules.set_game_defaults(float(game.config.get(&"prop_shadow_min")), int(game.config.get(&"sun_shadow_splits")))
 		game.map.sun_floor = float(game.config.get(&"sun_floor"))
 		game.map.texture_max = int(game.config.get(&"map_texture_max"))
 		game.map.set_light_floor(float(game.config.get(&"light_floor")))
 		game.map.set_shadow_cost(bool(game.config.get(&"shadow_proxy")), float(game.config.get(&"shadow_range")), bool(game.config.get(&"shadow_translucent")))
-		game.map.set_sun_shadow_splits(int(game.config.get(&"sun_shadow_splits")))
+		GSGameShadowRules.reapply(game.map)
 		game.map.set_model_lod(int(game.config.get(&"prop_lod_min_tris")), int(game.config.get(&"prop_max_tris")))
 		var slice_ms: int = (game.config as ZzConfig).world_slice_msec
 		game.map.world_slice_msec = gate.slice_msec(slice_ms) if slice_ms > 0 and gate != null else slice_ms
