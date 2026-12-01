@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends GSGameHud
 
 const ZzGame := preload("zz_game.gd")
 
@@ -17,8 +17,6 @@ const ZzNavMeter := preload("zz_nav_meter.gd")
 ## What a survivor needs on screen, and nothing that would make a dark street less dark. [codeblock] bottom left your health: real health green, borrowed health white over it; down, a red bleed bar and how many downs are left; your medkit and pills left the team: each name, their health, and whether they are up, down, held or dead bottom right what you are holding and how much is in it top the objective, a hold-out's clock, a survival map's clock centre the crosshair, what E would do, the bar of what
 ## you are holding E for, and the bar of somebody picking you up right what the boxes are doing to the game, stacked ("Horde frenzy x4 1:12") over it all which way a hit came from; bile, a flash, fire, the last-life grey [/codeblock] [b]The keys are read from the bindings, not written here.[/b] Every prompt says the key the action is on NOW, from the same table the menu's Controls page edits. [b]The glance pieces are gs-ui's[/b]: health is a [GSVitals] (borrowed health as its `bonus`, DOWN and DEAD as
 ## its `status`), the weapon a [GSAmmoCounter] (an endless reserve as ∞), a hold-out's or a survival map's clock a [GSScoreStrip] under the title, the medkit and pills [GSKeyHints], and every hit the server confirms a [GSHitMarker] and a [GSDamageNumbers] number on the body. The number on the health plate is real health; the borrowed part is the white length after it, which drains, and a number that included it would fall on its own while nobody was hitting you.
-
-const BLIND_FADE_SEC := 0.25
 
 const HURT_SECONDS := 1.2
 
@@ -46,18 +44,8 @@ static func piece_theme() -> Theme:
 	t.set_color(&"good", type, HEALTH_COLOUR)
 	return t
 
-## The Escape menu, whose theme this HUD follows (gs-menu's `follow_hud`): the menu sets the theme on the HUD's root now and at
-## every theme change, and applies the player's HUD size. A play test asked for a darker HUD a player
-## can restyle in the menu. Duck-typed and called by name, for a client shell older than gs-menu 7.
-var _menu: Object = null
-
-func follow_menu(menu: Object) -> void:
-	_menu = menu
-	_follow()
-
-func _follow() -> void:
-	if _root != null and _menu != null and _menu.has_method(&"follow_hud"):
-		_menu.call(&"follow_hud", _root, piece_theme())
+func _hud_theme() -> Theme:
+	return piece_theme()
 
 ## The player's `cl_hud_show_<element>` switches (gs-ui's [GSHudElementCvars]; `cl_hud_scale` is
 ## the menu's own HUD size, so it is not registered). The pieces below are attached in [method _attach_elements].
@@ -113,14 +101,6 @@ var player: ZzPlayer = null
 
 ## `func(action: StringName) -> String`: the key an action is on. Set by the client.
 var key_fn: Callable = Callable()
-
-var watching_label: Label = null
-
-var _root: Control = null
-
-var _shout: Label = null
-
-var _shout_for: float = 0.0
 
 var _banner: Label = null
 
@@ -236,17 +216,6 @@ var _effect_rows: Array = []
 
 var _effects_at: float = 0.0
 
-func _cover(cover_name: String, colour: Color) -> ColorRect:
-	var rect := ColorRect.new()
-	rect.name = cover_name
-	rect.color = colour
-	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rect.modulate.a = 0.0
-	rect.visible = false
-	_root.add_child(rect)
-	return rect
-
 func _rect(colour: Color, preset: int, left: float, top: float, width: float, height: float) -> ColorRect:
 	var rect := ColorRect.new()
 	rect.color = colour
@@ -258,29 +227,6 @@ func _rect(colour: Color, preset: int, left: float, top: float, width: float, he
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(rect)
 	return rect
-
-func _label(size: int) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", size)
-	# An outline rather than a panel: readable over a lamp-lit wall and the night alike. Its
-	# colour and the words' are the menu's theme's (a Label under the root takes them), so a
-	# player's theme reaches these lines; only the accent lines (a shout, the boxes) set their own.
-	label.add_theme_constant_override("outline_size", 6)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(label)
-	return label
-
-func set_watching(text: String) -> void:
-	if watching_label != null:
-		watching_label.text = text
-
-## One line in the middle of the screen, for a few seconds.
-func shout(text: String, seconds: float = 3.5) -> void:
-	if _shout == null:
-		return
-
-	_shout.text = text
-	_shout_for = seconds
 
 ## A box's outcome: its title in the box's colour, and the message under it.
 func box_banner(title: String, message: String, colour: Color) -> void:
