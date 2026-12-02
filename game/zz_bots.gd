@@ -162,23 +162,7 @@ func _decide(player, command: GSFpsCommand) -> void:
 		return
 
 	# 4. Itself.
-	if player.pills > 0 and player.health_fraction() < 0.5:
-		player.actions |= ZzNetCommand.ACT_PILLS
-	elif player.medkits > 0 and player.real_health() < 40.0 and _crowd_within(player, 15.0) == 0:
-		player.actions |= ZzNetCommand.ACT_HEAL
-		return
-
-	# Reload when nothing is happening.
-	if player.weapons != null and player.weapons.arsenal != null:
-		var slot: GSWeaponSlot = player.weapons.arsenal.current()
-		if slot != null and slot.def.magazine > 0 and slot.magazine < slot.def.magazine * 0.5:
-			command.set_button(ZzNetCommand.BUTTON_RELOAD, true)
-
-	# A box in the hands is opened where it is quiet: standing still for a few seconds is the cost.
-	if game.config.bot_open_boxes and not player.carried.is_empty() and _crowd_within(player, 15.0) == 0:
-		# Released for a tick now and then while nothing has begun: a begin needs a fresh press, and a key held since a refused first press never gives another.
-		if player.using == &"deploy" or game.current_tick() % 8 != 0:
-			player.actions |= ZzNetCommand.ACT_DEPLOY
+	if _tend_self(player, command):
 		return
 
 	# Something useful lying near.
@@ -209,6 +193,29 @@ func _decide(player, command: GSFpsCommand) -> void:
 		return
 
 	_follow(player, command, memory)
+
+## Pills, a medkit where it is quiet, a reload when nothing is happening, a box opened where it
+## is quiet. True when it spent the tick on that.
+func _tend_self(player: ZzPlayer, command: GSFpsCommand) -> bool:
+	if player.pills > 0 and player.health_fraction() < 0.5:
+		player.actions |= ZzNetCommand.ACT_PILLS
+	elif player.medkits > 0 and player.real_health() < 40.0 and _crowd_within(player, 15.0) == 0:
+		player.actions |= ZzNetCommand.ACT_HEAL
+		return true
+
+	# Reload when nothing is happening.
+	if player.weapons != null and player.weapons.arsenal != null:
+		var slot: GSWeaponSlot = player.weapons.arsenal.current()
+		if slot != null and slot.def.magazine > 0 and slot.magazine < slot.def.magazine * 0.5:
+			command.set_button(ZzNetCommand.BUTTON_RELOAD, true)
+
+	# A box in the hands is opened where it is quiet: standing still for a few seconds is the cost.
+	if game.config.bot_open_boxes and not player.carried.is_empty() and _crowd_within(player, 15.0) == 0:
+		# Released for a tick now and then while nothing has begun: a begin needs a fresh press, and a key held since a refused first press never gives another.
+		if player.using == &"deploy" or game.current_tick() % 8 != 0:
+			player.actions |= ZzNetCommand.ACT_DEPLOY
+		return true
+	return false
 
 ## Kills or shoves what holds [param pinned]. True when it spent the tick on that.
 func _help_pinned(player, command: GSFpsCommand, memory: Dictionary, pinned) -> bool:
