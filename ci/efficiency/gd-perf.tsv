@@ -220,7 +220,7 @@ game/zz_bot_ladders.gd::drive::untyped_array	1
 game/zz_bot_ladders.gd::drive::untyped_param	2
 game/zz_bot_ladders.gd::start::alloc	1
 game/zz_bot_ladders.gd::steer::dynamic_call	1
-game/zz_bots.gd::<members>::untyped_array	5
+game/zz_bots.gd::<members>::untyped_array	4
 game/zz_bots.gd::_aim::untyped_param	1
 game/zz_bots.gd::_aim_at::untyped_param	1
 game/zz_bots.gd::_answers::untyped_param	2
@@ -245,7 +245,6 @@ game/zz_bots.gd::_downed_friend::no_return_type	1
 game/zz_bots.gd::_downed_friend::untyped_param	1
 game/zz_bots.gd::_downed_friend::untyped_var	1
 game/zz_bots.gd::_downed_now::untyped_array	1
-game/zz_bots.gd::_drive_each::alloc	1
 game/zz_bots.gd::_drive_each::dynamic_call	1
 game/zz_bots.gd::_fight::untyped_array	1
 game/zz_bots.gd::_fight::untyped_param	1
@@ -254,7 +253,6 @@ game/zz_bots.gd::_fire_ok::untyped_param	1
 game/zz_bots.gd::_follow::untyped_array	1
 game/zz_bots.gd::_follow::untyped_param	1
 game/zz_bots.gd::_follow::untyped_var	1
-game/zz_bots.gd::_friend_in_the_way::untyped_param	1
 game/zz_bots.gd::_get_out_of_hazards::untyped_array	1
 game/zz_bots.gd::_get_out_of_hazards::untyped_param	1
 game/zz_bots.gd::_give_up_pick::untyped_array	1
@@ -325,7 +323,6 @@ game/zz_bots.gd::_support::untyped_array	1
 game/zz_bots.gd::_support::untyped_param	1
 game/zz_bots.gd::_support::untyped_var	1
 game/zz_bots.gd::_take_roster::alloc	2
-game/zz_bots.gd::_team::untyped_array	1
 game/zz_bots.gd::_unstick::untyped_array	1
 game/zz_bots.gd::_unstick::untyped_param	1
 game/zz_bots.gd::_walk_to::dynamic_call	1

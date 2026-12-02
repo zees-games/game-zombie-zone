@@ -10,15 +10,10 @@ func describe_personas() -> Dictionary:
 
 	return out
 
-## The survivors, and which are pinned or down, read once per [method drive]: every stand-in asks, so
-## at a hundred of them the list was rebuilt and walked ten thousand times a tick. Null outside a drive.
-var _roster: Array = []
-
+## Which survivors are pinned or down, read once per [method drive] beside [member _roster].
 var _pinned: Array = []
 
 var _downed: Array = []
-
-var _roster_live := false
 
 ## Feet of the humans at the keyboard (up, not watching), read once per drive: they do not move while the stand-ins decide.
 var _human_feet := PackedVector3Array()
@@ -28,9 +23,6 @@ var _shared_leader: Variant = null
 
 ## The caches that have loot on them this drive, or null when not worked out yet.
 var _stocked_caches: Variant = null
-
-func _team() -> Array:
-	return _roster if _roster_live else game.survivors()
 
 func _take_roster() -> void:
 	_roster = game.survivors()
@@ -65,7 +57,7 @@ func _drive_each() -> void:
 		# of the tick before is applied again (a view, a walk and a held trigger are states, not
 		# events), seats alternating so half the team thinks on each tick. Anyone down, pinned,
 		# shoving or mid-mend decides every tick, as does the first tick.
-		var kept: Variant = _state.get(player.player_id, {}).get("last_command")
+		var kept: Variant = (_state.get(player.player_id, _NO_MEMORY) as Dictionary).get("last_command")
 		if kept is GSFpsCommand and player.is_up() and not player.is_pinned() and player.using == &"" \
 				and game.phase != game.Phase.IDLE:
 			var turn: int = game.current_tick() + _seat(player)
@@ -219,14 +211,16 @@ func _fight(player, command: GSFpsCommand, memory: Dictionary, danger: GSNpcInst
 	_choose_slot(player, danger)
 	var crowd := _crowd_within(player, game.config.bot_shove_range)
 
-	if crowd >= 2 or (danger.def.id == ZzNpcs.COMMON and danger.position().distance_to(player.feet()) < 1.3):
+	var feet: Vector3 = player.feet()
+	var gap := danger.position().distance_to(feet)
+	if crowd >= 2 or (danger.def.id == ZzNpcs.COMMON and gap < 1.3):
 		player.shove_held = (game.current_tick() % 10) < 2
 
 	command.set_button(ZzNetCommand.BUTTON_FIRE, _fire_ok(player, memory, danger))
 	# Backpedal from anything in its face; otherwise keep with the team (or its post) while
 	# shooting.
-	if danger.position().distance_to(player.feet()) < 2.5:
-		_move_world(player, command, player.feet() - danger.position())
+	if gap < 2.5:
+		_move_world(player, command, feet - danger.position())
 	elif game.is_survival():
 		_hold_post(player, command, memory)
 	else:
@@ -241,12 +235,13 @@ func _defib_body(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 
 	var body = null
 	var best: float = game.config.bot_defib_reach
+	var feet: Vector3 = player.feet()
 
 	for other in _team():
 		if other == player or not game.defib_body_ok(other):
 			continue
 
-		var gap: float = other.feet().distance_to(player.feet())
+		var gap: float = other.feet().distance_to(feet)
 
 		if gap < best:
 			best = gap
@@ -335,9 +330,10 @@ func _loot(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 
 	var best := Vector3.INF
 	var best_gap := INF
+	var feet: Vector3 = player.feet()
 
 	for at: Vector3 in _caches_with_loot():
-		var gap := at.distance_to(player.feet())
+		var gap := at.distance_to(feet)
 
 		if gap > 4.0 and gap < best_gap:
 			best = at
@@ -356,7 +352,8 @@ func _hold_choke(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 
 	var post := _clear_of_humans(player, _hold_of(player))
 
-	if Vector2(post.x - player.feet().x, post.z - player.feet().z).length() > 2.0:
+	var feet: Vector3 = player.feet()
+	if Vector2(post.x - feet.x, post.z - feet.z).length() > 2.0:
 		_walk_to(player, command, post, memory)
 
 	return true
@@ -365,18 +362,19 @@ func _hold_choke(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 func _support(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 	var best = null
 	var best_health := INF
+	var feet: Vector3 = player.feet()
 
 	for other in _team():
 		if other == player or not other.is_up() or other.watching:
 			continue
 
-		var h: float = other.health_fraction() + other.feet().distance_to(player.feet()) * 0.002
+		var h: float = other.health_fraction() + other.feet().distance_to(feet) * 0.002
 
 		if h < best_health:
 			best = other
 			best_health = h
 
-	if best == null or best.feet().distance_to(player.feet()) <= game.config.bot_follow_near:
+	if best == null or best.feet().distance_to(feet) <= game.config.bot_follow_near:
 		return false
 
 	_walk_to(player, command, best.feet(), memory)
@@ -487,9 +485,10 @@ func _seat(player) -> int:
 func _hold_post(player, command: GSFpsCommand, memory: Dictionary) -> void:
 	var post := _clear_of_humans(player, _hold_of(player))
 	# Close enough to the post to stand still, unless that is a person's elbow: then on to the cleared spot.
-	var slack := 2.0 if _clear_of_humans(player, player.feet()) == player.feet() else 0.5
+	var feet: Vector3 = player.feet()
+	var slack := 2.0 if _clear_of_humans(player, feet) == feet else 0.5
 
-	if Vector2(post.x - player.feet().x, post.z - player.feet().z).length() > slack:
+	if Vector2(post.x - feet.x, post.z - feet.z).length() > slack:
 		_walk_to(player, command, post, memory)
 
 ## Personal space round a person at the keyboard: a post (or a start seat standing in for one) on
@@ -624,9 +623,10 @@ func _restock(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 
 	var best := Vector3.INF
 	var best_gap := 70.0
+	var feet: Vector3 = player.feet()
 
 	for at: Vector3 in _caches_with_loot():
-		var gap := at.distance_to(player.feet())
+		var gap := at.distance_to(feet)
 
 		if gap < best_gap:
 			best = at
@@ -712,87 +712,13 @@ func _fire_ok(player, memory: Dictionary, npc: GSNpcInstance) -> bool:
 	if held != null and ZzWeapons.explosive(held.id) and npc.position().distance_to(player.feet()) < game.config.bot_blast_safe:
 		return false
 	var at: Vector3 = memory["target_at"] if memory.get("target_at", Vector3.INF) != Vector3.INF else _aim_point(npc)
-	if not aim.trigger(game.now(), player.eye_position().distance_to(at)):
+	var eye: Vector3 = player.eye_position()
+	if not aim.trigger(game.now(), eye.distance_to(at)):
 		return false
 	if _friend_in_the_way(player, at):
 		return false
-	aim.note_shot(player.eye_position(), at, game.now())
+	aim.note_shot(eye, at, game.now())
 	return true
-
-## Whether another survivor stands in the line from [param player]'s eye to [param at].
-##
-## [b]Without it the stand-ins were their own worst enemy.[/b] Four of them bunched in the
-## start room's doorway shot through each other at the first crowd, and with friendly fire on
-## they lost the practice street three times in a minute; with it off, the same seed got them
-## to the switch. A person does not fire through a friend's back, so neither does a stand-in.
-##
-## [b]Against the friend's hitboxes, not only their middle.[/b] Survivors do not collide, so a
-## friend is often right beside the gun, shoulder to shoulder or half inside it. Their middle
-## is then well off the line while their head and chest are on it: with the middle-only test
-## four stand-ins dealt each other 200 to 500 points in every minute measured. A friend whose
-## hitbox holds the eye itself is skipped, because the shot passes through them (`GSCombatManager.pass_through_sets`).
-##
-## [b]Under the server's `mp_teammate_passthrough`.[/b] At 2 every shot passes through every
-## survivor, so nobody is in the way and a stand-in that held fire for a friend in the line
-## stood behind them doing nothing while the horde arrived. At 0 a friend holding the muzzle
-## is hit like anybody, so that friend is in the way after all.
-func _friend_in_the_way(player, at: Vector3) -> bool:
-	var level := _pass_through_level()
-
-	if level >= GSDamageRules.PASS_THROUGH_ALWAYS:
-		return false
-
-	var eye: Vector3 = player.eye_position()
-
-	if _round_passes_bodies(player):
-		at = eye + (at - eye).normalized() * (eye.distance_to(at) + game.config.bot_penetration_reach)
-
-	var reach := eye.distance_to(at)
-	var cone := tan(deg_to_rad(game.config.bot_friend_cone_degrees))
-
-	for other in _team():
-		if other == player or not other.is_alive() or other.watching:
-			continue
-
-		var middle: Vector3 = other.feet() + Vector3(0.0, 0.9, 0.0)
-		var off := Geometry3D.get_closest_point_to_segment(middle, eye, at).distance_to(middle)
-
-		# Only somebody between the gun and the target, not behind either.
-		if (middle - eye).dot(at - eye) > 0.0 and middle.distance_to(eye) <= reach and off < game.config.bot_friend_clearance:
-			return true
-
-		# Nowhere near the line: no hitbox of theirs can be on it. A dozen stand-ins each
-		# testing every friend's every hitbox every shot was most of what they cost.
-		if off > 2.5 + reach * cone:
-			continue
-
-		var set_node: GSHitboxSet = other.hitboxes
-
-		if set_node == null or not is_instance_valid(set_node):
-			continue
-
-		# A friend this close, holding the muzzle or not: the command fires a few ticks after this decision, and a stand-in that
-		# walks on in between has the friend at its muzzle by then (23 damage in headless_run, a friend 0.19 m away).
-		if Vector2(middle.x - eye.x, middle.z - eye.z).length() < FRIEND_NEAR:
-			return true
-
-		if level >= GSDamageRules.PASS_THROUGH_AT_MUZZLE and _holds_muzzle(set_node, eye):
-			continue
-
-		for box in set_node.hitboxes():
-			if not box.enabled:
-				continue
-
-			var half := maxf(0.0, box.height * 0.5 - box.radius) if box.shape == GSHitbox.Shape.CAPSULE else 0.0
-			var low: Vector3 = box.global_transform * Vector3(0.0, -half, 0.0)
-			var high: Vector3 = box.global_transform * Vector3(0.0, half, 0.0)
-			var near := Geometry3D.get_closest_points_between_segments(eye, at, low, high)
-			var along: float = eye.distance_to(near[0])
-
-			if near[0].distance_to(near[1]) < box.radius + 0.1 + along * cone:
-				return true
-
-	return false
 
 ## Whether [param player] is one of the stand-ins that go to [param friend], pinned or down. On a
 ## survival map only the `bot_helpers` nearest standing survivors do, and anybody within
@@ -826,23 +752,31 @@ func _downed_now() -> Array:
 
 func _pinned_friend(player):
 	var best = null
+	var feet: Vector3 = player.feet()
+	var best_gap := INF
 
 	for other in _pinned_now():
 		if other != player and other.is_pinned() and other.is_alive():
-			if best == null or other.feet().distance_to(player.feet()) < best.feet().distance_to(player.feet()):
+			var gap: float = other.feet().distance_to(feet)
+			if best == null or gap < best_gap:
 				best = other
+				best_gap = gap
 
 	return best
 
 func _downed_friend(player):
 	var best = null
+	var feet: Vector3 = player.feet()
+	var best_gap := INF
 
 	for other in _downed_now():
 		if other != player and other.is_down() and not other.is_pinned():
-			if other.feet().distance_to(player.feet()) > 40.0:
+			var gap: float = other.feet().distance_to(feet)
+			if gap > 40.0:
 				continue
-			if best == null or other.feet().distance_to(player.feet()) < best.feet().distance_to(player.feet()):
+			if best == null or gap < best_gap:
 				best = other
+				best_gap = gap
 
 	return best
 
@@ -868,7 +802,7 @@ func _aim_at(player, command: GSFpsCommand, npc: GSNpcInstance) -> void:
 	var memory := _memory(player)
 	var aim: GSBotAim = memory["aim"]
 	var eye: Vector3 = player.eye_position()
-	var at := _shot_point(player, npc)
+	var at := _shot_point(player, npc, eye)
 	var was: Vector3 = memory["target_at"]
 	var velocity := (at - was) / _dt if aim.target_id == npc.instance_id and was != Vector3.INF and _dt > 0.0 else Vector3.ZERO
 	memory["target_at"] = at
@@ -1097,14 +1031,13 @@ func _pick_up(player, command: GSFpsCommand, memory: Dictionary, reach: float = 
 		_give_up_pick(memory, loot, kept)
 		kept = -1
 
+	var feet: Vector3 = player.feet()
+	var ignoring: bool = game.now() < float(memory.get("pick_ignore_until", 0.0))
 	for id: int in loot.entries:
 		var e: Dictionary = loot.entries[id]
-		var gap: float = (e["at"] as Vector3).distance_to(player.feet())
+		var gap: float = (e["at"] as Vector3).distance_to(feet)
 
-		if id == int(memory.get("pick_ignore", -1)) and game.now() < float(memory.get("pick_ignore_until", 0.0)):
-			continue
-
-		if game.now() < float(memory.get("pick_ignore_until", 0.0)) and (e["at"] as Vector3).distance_to(memory.get("pick_ignore_at", Vector3.INF)) < 6.5:
+		if ignoring and (id == int(memory.get("pick_ignore", -1)) or (e["at"] as Vector3).distance_to(memory.get("pick_ignore_at", Vector3.INF)) < 6.5):
 			continue
 
 		if gap > best_gap and id != kept:
@@ -1213,10 +1146,11 @@ func _pick_up_drop(player, command: GSFpsCommand, memory: Dictionary, reach: flo
 
 	var at := Vector3.INF
 	var best_gap := reach
+	var feet: Vector3 = player.feet()
 
 	for d: Dictionary in layer.drops.snapshot():
 		var pos: Vector3 = (d["at"] as Transform3D).origin
-		var gap := pos.distance_to(player.feet())
+		var gap := pos.distance_to(feet)
 
 		if gap > best_gap or not _wants_weapon(player, StringName(d["state"]["id"])):
 			continue
@@ -1302,13 +1236,14 @@ func _get_out_of_hazards(player, command: GSFpsCommand) -> void:
 	if game.hazards == null:
 		return
 
+	var feet: Vector3 = player.feet()
 	for id: int in game.hazards.areas:
 		var a: Dictionary = game.hazards.areas[id]
 
 		if a["kind"] == &"heal":
 			continue
 
-		var away: Vector3 = player.feet() - (a["at"] as Vector3)
+		var away: Vector3 = feet - (a["at"] as Vector3)
 		away.y = 0.0
 
 		if away.length() < float(a["radius"]) + 0.5:

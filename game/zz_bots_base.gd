@@ -10,6 +10,8 @@ const ZzNetCommand := preload("net/zz_net_command.gd")
 
 const ZzNpcs := preload("zz_npcs.gd")
 
+const ZzPlayer := preload("zz_player.gd")
+
 const ZzUnstick := preload("zz_unstick.gd")
 
 const ZzWeapons := preload("zz_weapons.gd")
@@ -19,6 +21,8 @@ const ZzWeapons := preload("zz_weapons.gd")
 ## graph (`ZzHorde.nav`), so it goes round a car rather than into it. [b]It aims and shoots like the family's bots[/b]: gs-bot's [GSBotAim], one per stand-in, on the game's [GSBotSettings] (`bot_difficulty` and every `bot_*` setting, the same names as every game's). So its view turns at `bot_turn_rate` rather than snapping, its first shots at a new zombie miss by `bot_aim_error` and settle, and it fires only `bot_reaction` after it first saw that zombie -- a stand-in that turns and fires on the tick a leaper lands is a stand-in a player can tell is a machine.
 
 const CHANNEL := "zz.bots"
+## What a stand-in with no memory yet reads: one shared empty one, not a new one a stand-in a tick.
+const _NO_MEMORY: Dictionary = {}
 
 ## Metres from the eye within which any friend makes a stand-in hold fire, whichever way it aims.
 const FRIEND_NEAR := 0.5
@@ -32,6 +36,12 @@ const BOT_NAMES := ["Rook", "Marlow", "Juno", "Hask", "Petra", "Odell", "Sable",
 
 ## The game (`zz_game.gd`), untyped: it preloads this file.
 var game = null
+
+## The survivors, and which are pinned or down, read once per [method drive]: every stand-in asks, so
+## at a hundred of them the list was rebuilt and walked ten thousand times a tick. Null outside a drive.
+var _roster: Array[ZzPlayer] = []
+
+var _roster_live := false
 
 ## player id -> {path, path_at, goal, aim (GSBotAim), now, target_at, stuck_at, stuck_tick}
 var _state: Dictionary = {}
@@ -117,3 +127,6 @@ func _holds_muzzle(set_node: GSHitboxSet, eye: Vector3) -> bool:
 			return false
 
 	return true
+
+func _team() -> Array[ZzPlayer]:
+	return _roster if _roster_live else game.survivors()

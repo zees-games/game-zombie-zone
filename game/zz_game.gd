@@ -290,10 +290,10 @@ func apply_pass_through() -> void:
 
 
 func world_mask() -> int:
-	if physics == null:
-		return 1
-
-	return physics.layer_mask(&"world") | physics.layer_mask(&"prop") | physics.layer_mask(&"barricade")
+	if physics != _world_mask_of:
+		_world_mask_of = physics
+		_world_mask_bits = 1 if physics == null else physics.layer_mask(&"world") | physics.layer_mask(&"prop") | physics.layer_mask(&"barricade")
+	return _world_mask_bits
 
 
 ## What a body lands on: [method world_mask] and the clip a stair's ramp is made of.

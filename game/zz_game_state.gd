@@ -236,6 +236,9 @@ var harm_gate: Callable = Callable()
 var match_node: GSMatch = null
 var random: GSRandomManager = null
 var physics: GSPhysicsLayout = null
+## [method world_mask] for [member _world_mask_of], worked out once a layout: it is asked for every sight ray.
+var _world_mask_of: GSPhysicsLayout = null
+var _world_mask_bits: int = 1
 var effects: GSFxManager = null
 var spectate: ZzSpectate = null
 var progress: ZzProgress = null

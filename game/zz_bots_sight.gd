@@ -25,17 +25,18 @@ func _threat(player) -> GSNpcInstance:
 	var eye: Vector3 = player.eye_position()
 	var horde: Variant = game.horde
 
+	var feet: Vector3 = player.feet()
+
 	if horde.threat_is_native():
 		return _threat_native(player, memory, horde.ranked_threats(
-				player.feet(), eye, game.config.bot_sight, game.config.bot_calm_radius))
+				feet, eye, game.config.bot_sight, game.config.bot_calm_radius), eye)
 
-	var near: Array = horde.zombies_near(player.feet(), game.config.bot_sight)
+	var near: Array = horde.zombies_near(feet, game.config.bot_sight)
 	# Sorted as one packed key (millimetres above, the index below) rather than with a lambda,
 	# which was a script call per comparison: six thousand a frame at wave 7.
 	var keys := PackedInt64Array()
 	var calm_radius: float = game.config.bot_calm_radius
 	var close_sq := calm_radius * calm_radius
-	var feet: Vector3 = player.feet()
 	var calm := true
 
 	for i in near.size():
@@ -62,18 +63,18 @@ func _threat(player) -> GSNpcInstance:
 	# behind a wall.
 	for n in mini(keys.size(), 10):
 		var npc: GSNpcInstance = near[keys[n] & 0xFFF]
-		if _sees(player, _aim_point(npc)) or _sees(player, _head_point(npc)):
+		if _sees_from(player.flashed, eye, _aim_point(npc)) or _sees_from(player.flashed, eye, _head_point(npc)):
 			best = npc
 			break
 
 	return _threat_noted(player, memory, best, calm)
 
 ## [method _threat] off gs-sim's ranking of [param ranked] (the ten it would rather shoot, best first).
-func _threat_native(player, memory: Dictionary, ranked: Array[GSNpcInstance]) -> GSNpcInstance:
+func _threat_native(player, memory: Dictionary, ranked: Array[GSNpcInstance], eye: Vector3) -> GSNpcInstance:
 	var best: GSNpcInstance = null
 
 	for npc in ranked:
-		if _sees(player, _aim_point(npc)) or _sees(player, _head_point(npc)):
+		if _sees_from(player.flashed, eye, _aim_point(npc)) or _sees_from(player.flashed, eye, _head_point(npc)):
 			best = npc
 			break
 
@@ -102,24 +103,28 @@ func _head_point(npc: GSNpcInstance) -> Vector3:
 ## Where to shoot [param npc] from [param player]'s eye: the chest, or the head when only the
 ## head shows (over a window's boards, a person aims there; aimed at the chest, every shot
 ## went into the planks and the crowd at the window was never thinned).
-func _shot_point(player, npc: GSNpcInstance) -> Vector3:
+func _shot_point(player, npc: GSNpcInstance, eye: Vector3) -> Vector3:
 	var chest := _aim_point(npc)
-	if _sees(player, chest):
+	if _sees_from(player.flashed, eye, chest):
 		return chest
 	var head := _head_point(npc)
-	return head if _sees(player, head) else chest
+	return head if _sees_from(player.flashed, eye, head) else chest
 
 func _sees(player, at: Vector3) -> bool:
+	return _sees_from(player.flashed, player.eye_position(), at)
+
+## [method _sees] with the looker's eye (and whether it is flashed) already in hand: a look down a ranked list asks it once, not twice a ray.
+func _sees_from(flashed: bool, eye: Vector3, at: Vector3) -> bool:
 	# A flashed stand-in sees nothing; smoke stops sight the way it does for zombies.
-	if player.flashed:
+	if flashed:
 		return false
 
 	var senses: Object = game.horde.senses if game.horde != null else null
 
-	if senses != null and senses.sight_blocked(player.eye_position(), at):
+	if senses != null and senses.sight_blocked(eye, at):
 		return false
 
-	return game.clear_between(player.eye_position(), at)
+	return game.clear_between(eye, at)
 
 func _crowd_within(player, reach: float) -> int:
 	if game.horde == null:
@@ -157,3 +162,78 @@ func _pass_through_level() -> int:
 	if game == null or game.combat == null or game.combat.rules == null:
 		return GSDamageRules.PASS_THROUGH_AT_MUZZLE
 	return game.combat.rules.pass_through_level()
+
+## Whether another survivor stands in the line from [param player]'s eye to [param at].
+##
+## [b]Without it the stand-ins were their own worst enemy.[/b] Four of them bunched in the
+## start room's doorway shot through each other at the first crowd, and with friendly fire on
+## they lost the practice street three times in a minute; with it off, the same seed got them
+## to the switch. A person does not fire through a friend's back, so neither does a stand-in.
+##
+## [b]Against the friend's hitboxes, not only their middle.[/b] Survivors do not collide, so a
+## friend is often right beside the gun, shoulder to shoulder or half inside it. Their middle
+## is then well off the line while their head and chest are on it: with the middle-only test
+## four stand-ins dealt each other 200 to 500 points in every minute measured. A friend whose
+## hitbox holds the eye itself is skipped, because the shot passes through them (`GSCombatManager.pass_through_sets`).
+##
+## [b]Under the server's `mp_teammate_passthrough`.[/b] At 2 every shot passes through every
+## survivor, so nobody is in the way and a stand-in that held fire for a friend in the line
+## stood behind them doing nothing while the horde arrived. At 0 a friend holding the muzzle
+## is hit like anybody, so that friend is in the way after all.
+func _friend_in_the_way(player: ZzPlayer, at: Vector3) -> bool:
+	var level := _pass_through_level()
+
+	if level >= GSDamageRules.PASS_THROUGH_ALWAYS:
+		return false
+
+	var eye: Vector3 = player.eye_position()
+
+	if _round_passes_bodies(player):
+		at = eye + (at - eye).normalized() * (eye.distance_to(at) + game.config.bot_penetration_reach)
+
+	var reach := eye.distance_to(at)
+	var cone := tan(deg_to_rad(game.config.bot_friend_cone_degrees))
+
+	for other in _team():
+		if other == player or not other.is_alive() or other.watching:
+			continue
+
+		var middle: Vector3 = other.feet() + Vector3(0.0, 0.9, 0.0)
+		var off := Geometry3D.get_closest_point_to_segment(middle, eye, at).distance_to(middle)
+
+		# Only somebody between the gun and the target, not behind either.
+		if (middle - eye).dot(at - eye) > 0.0 and middle.distance_to(eye) <= reach and off < game.config.bot_friend_clearance:
+			return true
+
+		# Nowhere near the line: no hitbox of theirs can be on it. A dozen stand-ins each
+		# testing every friend's every hitbox every shot was most of what they cost.
+		if off > 2.5 + reach * cone:
+			continue
+
+		var set_node: GSHitboxSet = other.hitboxes
+
+		if set_node == null or not is_instance_valid(set_node):
+			continue
+
+		# A friend this close, holding the muzzle or not: the command fires a few ticks after this decision, and a stand-in that
+		# walks on in between has the friend at its muzzle by then (23 damage in headless_run, a friend 0.19 m away).
+		if Vector2(middle.x - eye.x, middle.z - eye.z).length() < FRIEND_NEAR:
+			return true
+
+		if level >= GSDamageRules.PASS_THROUGH_AT_MUZZLE and _holds_muzzle(set_node, eye):
+			continue
+
+		for box in set_node.hitboxes():
+			if not box.enabled:
+				continue
+
+			var half := maxf(0.0, box.height * 0.5 - box.radius) if box.shape == GSHitbox.Shape.CAPSULE else 0.0
+			var low: Vector3 = box.global_transform * Vector3(0.0, -half, 0.0)
+			var high: Vector3 = box.global_transform * Vector3(0.0, half, 0.0)
+			var near := Geometry3D.get_closest_points_between_segments(eye, at, low, high)
+			var along: float = eye.distance_to(near[0])
+
+			if near[0].distance_to(near[1]) < box.radius + 0.1 + along * cone:
+				return true
+
+	return false
