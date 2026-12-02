@@ -752,10 +752,12 @@ func _print_perf(game: ZzGame, wall: PackedFloat64Array, phys_ms: float, draws: 
 	for v in wall:
 		worst = maxf(worst, v)
 	var vp := get_viewport().get_visible_rect().size
-	print("PERF " + JSON.stringify({
+	var perf := {
 		"map": game.map.doc.get("id", "?"), "zombies": _count, "frames": wall.size(),
 		"p50_ms": pct.call(wall, 0.5), "p95_ms": pct.call(wall, 0.95), "p99_ms": pct.call(wall, 0.99), "stall_ms": worst,
 		"load_s": _load_s, "rss_mb": rss_kb / 1024.0, "phys_ms": phys_ms, "draws": draws,
 		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"gpu": RenderingServer.get_video_adapter_name(), "driver": RenderingServer.get_current_rendering_driver_name(),
-		"resolution": "%dx%d" % [vp.x, vp.y], "godot": Engine.get_version_info().get("string", "")}))
+		"resolution": "%dx%d" % [vp.x, vp.y], "godot": Engine.get_version_info().get("string", "")}
+	GSGameGpuMem.merge_into(perf)
+	print("PERF " + JSON.stringify(perf))
