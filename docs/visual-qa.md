@@ -36,7 +36,7 @@ Each frame's line has `hop` (the largest part move, `part` names it), `shown`, `
 
 ## Where a fix lives
 
-ZZ owns the client's presentation (`game/zz_client*.gd`, `game/zz_view_grip.gd`), the infected's views and bodies (`npcs/zz_zombie_view.gd`, `npcs/zz_zombie_body.gd`, `assets/zombies/`) and its weapon defs (`game/zz_weapons.gd`). Fixes elsewhere get a nightly item with the clip, the frame numbers and the sheet:
+ZZ owns the client's presentation (`game/zz_client*.gd`), the infected's views and bodies (`npcs/zz_zombie_view.gd`, `npcs/zz_zombie_body.gd`, `assets/zombies/`) and its weapon defs (`game/zz_weapons.gd`). Fixes elsewhere get a nightly item with the clip, the frame numbers and the sheet:
 - the view model, weapon poses and the held world gun and its flash (`ZeeWorldModel`): zee-gs-weapons;
 - the weapon art: zz-modern-weapons;
 - the figure, arms, grip and hold pose: gs-player-char.

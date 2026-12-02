@@ -158,11 +158,16 @@ func _check_client_wheel(client: ZzClient) -> void:
 func _check_client_endings(client: ZzClient, rules: ZzEndCameraRules, spot: Vector3) -> void:
 	var arms: GSPlayerViewArms = client.view_arms
 	var arms_up: bool = arms != null and arms.get_parent() != null and arms.get_parent() is Node3D and not (arms.get_parent() is Camera3D)
-	_check(arms_up and not arms.shown and not arms.arms().visible, "the first-person arms are mounted under a yaw pivot, hidden while up")
+	# Up, the arms show only as the held arms on the weapon's grip (cl_viewarms_held), and then the view model's own are off:
+	# one pair of hands, never two.
+	var one_pair: bool = not client._held_on or (client.view_model != null and not client.view_model.show_arms)
+	_check(arms_up and arms.shown == client._held_on and (client._held_on or not arms.arms().visible) and one_pair,
+		"the first-person arms are mounted under a pivot, up only holding the weapon (held %s)" % client._held_on)
 	_hurt(client.game, client.player, 500.0)
 	for _i in 12:
 		await get_tree().process_frame
-	_check(client.player.is_down() and not arms.shown, "and still hidden while propped up (the weapon draws its own hands)", str(client.player.is_down()))
+	_check(client.player.is_down() and not client._arms_downed and arms.shown == client._held_on,
+		"propped up the crawling arms stay hidden (the weapon's hands are drawn)", str(client.player.is_down()))
 	_check(arms.get_parent().global_position.distance_to(client.camera.global_position) < 0.01, "at the eye")
 	rules.enabled = 0.0
 	client.game.map_ending.emit(true, 1.0, 0.4, spot)

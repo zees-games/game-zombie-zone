@@ -3,7 +3,10 @@ extends "zz_client_ending.gd"
 ## The own first-person view of [zz_client.gd]: the camera's motion (slide roll, sprint widening and landing dip,
 ## [ZzViewMotion]; the eased drop to the floor when downed), which [method _present_rig] adds, and the view arms.
 
-const ZzViewGrip := preload("zz_view_grip.gd")
+## gs-player-char's held view arms (API 64): the grip a view model's hands make. Loaded by path so an older shell parses
+## this file and keeps the view model's own arms.
+const HELD_ARMS_LEVEL := 64
+const HELD_ARMS_SCRIPT := "res://addons/gs_player_char/nodes/gs_held_view_arms.gd"
 const ZzViewMotion := preload("zz_view_motion.gd")
 const DOWN_EASE_SECONDS := 0.25
 
@@ -61,8 +64,9 @@ func is_spectating() -> bool:
 
 
 ## Your crawling arms while down in first person. The pivot turns with the yaw only: under the pitch they would swing with the look.
-var cl_viewarms_held: bool = false
+var cl_viewarms_held: bool = true
 var _held_grip: GSViewGrip = null
+var _held_arms_script: Script = null
 var _held_on: bool = false
 var _arms_downed: bool = false
 
@@ -99,14 +103,29 @@ func _present_view_arms(delta: float, yaw: float) -> void:
 	view_arms.tick(Vector2(velocity.x, velocity.z).length(), delta)
 
 
-## `cl_viewarms_held 1` (opt-in): the arms hold the weapon where the view model measured its grip, in place of
+## `cl_viewarms_held 1` (the default; 0 for the view model's own arms): the survivor's arms hold the weapon where the view model measured its grip, in place of
 ## the view model's own hands.
 func _on_hands_reached(anchor: Node3D, grip: Vector3, fore: Vector3, pose: StringName) -> void:
-	_held_grip = ZzViewGrip.update(_held_grip, anchor, grip, fore, pose)
+	if _held_arms_script == null:
+		_held_arms_script = load(HELD_ARMS_SCRIPT)
+	_held_grip = _held_arms_script.call(&"grip_for", _held_grip, anchor, grip, fore, pose)
+
+
+## Takes [param model]'s hands for the held arms and sizes its hands frame for them, when this shell has them.
+func _take_held_hands(model: Node3D) -> void:
+	if not held_arms_available():
+		return
+	model.connect(&"hands_reached", _on_hands_reached)
+	load(HELD_ARMS_SCRIPT).call(&"fit_view_model", model)  # perf-lint: allow dynamic_call gs-player-char 64 API, once per weapon
+
+
+## Whether this shell's gs-player-char has the held view arms.
+static func held_arms_available() -> bool:
+	return GSAddonApi.build_level("gs_player_char") >= HELD_ARMS_LEVEL and ResourceLoader.exists(HELD_ARMS_SCRIPT)
 
 
 func _present_held_hands() -> void:
-	var opted := cl_viewarms_held and ZzViewGrip.available()
+	var opted := cl_viewarms_held and held_arms_available()
 	if view_model != null and is_instance_valid(view_model):
 		view_model.show_arms = not opted
 

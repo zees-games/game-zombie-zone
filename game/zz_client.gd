@@ -1176,8 +1176,7 @@ func _arm_locally(weapon_id: StringName) -> void:
 		view_model.name = "ViewModel"
 		view_model.feel_rules = game.feel_rules
 		camera.add_child(view_model)
-		if ZzViewGrip.available():
-			view_model.hands_reached.connect(_on_hands_reached)
+		_take_held_hands(view_model)
 
 		weapons = ZeeWeaponRig.new()
 		weapons.name = "Weapons"
@@ -1631,7 +1630,7 @@ func _bind_crosshair_console() -> void:
 				func() -> String: return "1" if cl_weapon_views_deferred else "0",
 				func(v: String) -> void: cl_weapon_views_deferred = v.to_int() != 0)
 			(held_sources[0] as GSConsoleLocal).add_var(&"cl_viewarms_held",
-				"1 draws the held weapon in the first-person arms (default 0)",
+				"1 draws the held weapon in the first-person arms (default 1)",
 				func() -> String: return "1" if cl_viewarms_held else "0",
 				func(v: String) -> void: cl_viewarms_held = v.to_int() != 0)
 	if console != null:
