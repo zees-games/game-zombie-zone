@@ -238,9 +238,8 @@ func _build_world_view() -> void:
 	_warm_zombies()
 
 
-## Draws every zombie look once under the cover, so the first one of a kind to walk into view
-## does not compile its shader mid-play: nothing of them is in the tree until the server spawns
-## one, and the gate only warms what it can find.
+## Draws every zombie look (and the weapon flashes) once under the cover, so the first to show does not compile
+## its shader mid-play: nothing of them is in the tree until spawned, and the gate only warms what it can find.
 func _warm_zombies() -> void:
 	if gate == null:
 		return
@@ -257,7 +256,6 @@ func _warm_zombies() -> void:
 
 	for kind: StringName in ZzZombieReads.make_kinds():
 		var variants := ZzZombieView.common_variety() if kind == ZzNpcs.COMMON else 1
-
 		for variant in variants:
 			var look := ZzZombieView.look_for(kind, variant)
 			materials.append(ZzZombieView._material_for(look))
@@ -276,7 +274,6 @@ func _warm_zombies() -> void:
 	for kind: StringName in [ZzNpcs.MUTANT, ZzNpcs.OIL_MONSTER]:
 		if not ZzNpcs.specials().has(kind):
 			continue
-
 		var own := ZzWorldView.view_for(kind)
 		world_view.add_child(own)
 		own.build(kind, 0)
@@ -286,6 +283,9 @@ func _warm_zombies() -> void:
 	if world_view.ragdolls != null:
 		world_view.ragdolls.prewarm()
 
+	# The first shot's flash compiled its shaders in its own frame (489 ms); by name, as gs-weapon < 73 has none.
+	if GSAddonApi.build_level("gs_weapon") >= 73:
+		materials.append_array((GSWeaponMuzzle as Script).call(&"warm_items"))  # perf-lint: allow dynamic_call once at load
 	gate.warm_up(materials)
 
 	if waited:
