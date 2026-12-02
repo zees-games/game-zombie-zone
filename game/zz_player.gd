@@ -708,8 +708,8 @@ func present_beacon(delta: float, at: Vector3, local_view: bool, period: float) 
 
 
 ## Draws this player for one frame at [param at]: standing, crouched, or on the floor. Returns
-## whether anything was shown.
-func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool = false) -> bool:
+## whether anything was shown. With [param batch] the figure is queued on it for the caller's `flush` (`ZzClient.present_frame`).
+func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool = false, batch: GSHumanoidFigureBatch = null) -> bool:
 	var shown := not hidden and is_alive() and not watching
 
 	if figure == null:
@@ -742,17 +742,18 @@ func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool 
 		# Down is on the floor, crawling: the person's crawl clip (the zombies' own, same rig),
 		# slowed to the crawling pace. It used to be the standing figure tipped onto its back,
 		# which slid along the ground lying flat (the first play test, 1:44).
-		figure.set_motion({
-			"on_floor": controller.state.mode == GSFpsState.Mode.GROUND,
-			"vertical": velocity.y,
-			"crouched": controller.state.crouch_fraction > 0.5,
-			"downed": is_down(),
-			"propped": is_down() and not is_crawling(),
-			"sprinting": controller.state.sprinting and not is_down(),
-			# The view's pitch bends the figure's spine and gun arm (gs-player-char people.md).
-			"aim": deg_to_rad(controller.state.pitch),
-		})
-		figure.pose(at, deg_to_rad(controller.state.yaw), Vector2(velocity.x, velocity.z).length())
+		var state := controller.state
+		var down := is_down()
+		_motion["on_floor"] = state.mode == GSFpsState.Mode.GROUND
+		_motion["vertical"] = velocity.y
+		_motion["crouched"] = state.crouch_fraction > 0.5
+		_motion["downed"] = down
+		_motion["propped"] = down and not is_crawling()
+		_motion["sprinting"] = state.sprinting and not down
+		# The view's pitch bends the figure's spine and gun arm (gs-player-char people.md).
+		_motion["aim"] = deg_to_rad(state.pitch)
+		figure.set_motion(_motion)
+		figure.pose(at, deg_to_rad(state.yaw), Vector2(velocity.x, velocity.z).length(), batch)
 		figure.show_defib(using == &"defib")
 		figure.show_box(carried_count, use_fraction if using == &"deploy" else 0.0, box_out)
 

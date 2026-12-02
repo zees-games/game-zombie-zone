@@ -192,6 +192,10 @@ var in_end_area: bool = false
 
 ## What other people see this player as. Client side.
 var figure: ZzFigure = null
+## The figure's motion, filled in place every drawn frame (the figure keeps the reference and reads it when animated).
+var _motion: Dictionary[String, Variant] = {
+	"on_floor": false, "vertical": 0.0, "crouched": false, "downed": false, "propped": false, "sprinting": false, "aim": 0.0,
+}
 ## The name and health pill floating over this survivor for the others to read (gs-ui).
 var _tag: GSHealthTag = null
 

@@ -2253,6 +2253,9 @@ static func present_frame(
 		return 0
 
 	var shown := 0
+	var colour := p_game.side_colour(ZzGame.SURVIVORS)
+	var camera: Camera3D = own.get_viewport().get_camera_3d() if own != null and own.is_inside_tree() else null
+	var batch := _survivor_batch  # every figure queued, then animated in one go: each native bone step once for all
 
 	for key: StringName in p_game.players:
 		var body: ZzPlayer = p_game.players[key]
@@ -2262,7 +2265,6 @@ static func present_frame(
 
 		var mine := body == own
 		var at := drawn_position(body, networked and not mine)
-		var colour := p_game.side_colour(ZzGame.SURVIVORS)
 		var legs := mine and first_person and own_legs and body != watched and body.is_alive()
 		var hidden := (mine and first_person and not legs) or body == watched
 
@@ -2271,16 +2273,15 @@ static func present_frame(
 				and Vector2(at.x - own.global_position.x, at.z - own.global_position.z).length() < NEAR_EYE:
 			hidden = true
 
-		var drawn := body.present_body(hidden, at, colour, legs)
-
-		if drawn:
-			shown += 1
+		var drawn := body.present_body(hidden, at, colour, legs, batch)
+		shown += int(drawn)
 
 		# The others' names and health over their heads; your own, never.
-		body.present_tag(drawn and not mine and body != watched, at, own.get_viewport().get_camera_3d() if own != null and own.is_inside_tree() else null, delta)
+		body.present_tag(drawn and not mine and body != watched, at, camera, delta)
 
 		var _pinged := body.present_beacon(delta, at, mine and first_person, 2.0)
 
+	var _animated := batch.flush()
 	return shown
 
 

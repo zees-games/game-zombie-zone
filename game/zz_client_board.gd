@@ -4,6 +4,10 @@ extends "zz_client_boot.gd"
 ## split off so each file stays a size the efficiency gate allows.
 
 
+## The survivors' figures `present_frame` queues and animates together at its end (gs-player-char).
+static var _survivor_batch := GSHumanoidFigureBatch.new()
+
+
 static func drawn_position(body: ZzPlayer, remote: bool) -> Vector3:
 	if remote or body.controller == null:
 		return body.global_position
