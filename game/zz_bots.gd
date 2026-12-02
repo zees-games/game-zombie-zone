@@ -10,14 +10,6 @@ func describe_personas() -> Dictionary:
 
 	return out
 
-## Which survivors are pinned or down, read once per [method drive] beside [member _roster].
-var _pinned: Array = []
-
-var _downed: Array = []
-
-## Feet of the humans at the keyboard (up, not watching), read once per drive: they do not move while the stand-ins decide.
-var _human_feet := PackedVector3Array()
-
 ## The leader that holds for every stand-in this drive (a route to follow, so it does not depend on who asks), or null (not worked out yet, or none).
 var _shared_leader: Variant = null
 
@@ -26,15 +18,24 @@ var _stocked_caches: Variant = null
 
 func _take_roster() -> void:
 	_roster = game.survivors()
-	_pinned = []
-	_downed = []
+	_pinned.clear()
+	_downed.clear()
 	_stocked_caches = null
-	_human_feet = PackedVector3Array()
+	_human_feet.clear()
 	_shared_leader = null
 
-	for other in _roster:
-		if not other.is_bot and other.is_up() and not other.watching:
-			_human_feet.append(other.feet())
+	var count := _roster.size()
+	_roster_feet.resize(count)
+	_roster_standing.resize(count)
+
+	for i in count:
+		var other := _roster[i]
+		var at := other.feet()
+		var standing := other.is_up() and not other.watching
+		_roster_feet[i] = at
+		_roster_standing[i] = 1 if standing else 0
+		if not other.is_bot and standing:
+			_human_feet.append(at)
 		if other.is_pinned() and other.is_alive():
 			_pinned.append(other)
 		if other.is_down() and not other.is_pinned():
@@ -268,11 +269,16 @@ func _defib_body(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 	var best: float = game.config.bot_defib_reach
 	var feet: Vector3 = player.feet()
 
-	for other in _team():
+	var team := _team()
+	var feet_of := _team_feet(team)
+
+	for i in team.size():
+		var other := team[i]
+
 		if other == player or not game.defib_body_ok(other):
 			continue
 
-		var gap: float = other.feet().distance_to(feet)
+		var gap: float = feet_of[i].distance_to(feet)
 
 		if gap < best:
 			best = gap
@@ -393,22 +399,30 @@ func _hold_choke(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 func _support(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 	var best = null
 	var best_health := INF
+	var best_at := Vector3.ZERO
 	var feet: Vector3 = player.feet()
+	var team := _team()
+	var feet_of := _team_feet(team)
+	var standing := _team_standing(team)
 
-	for other in _team():
-		if other == player or not other.is_up() or other.watching:
+	for i in team.size():
+		var other := team[i]
+
+		if standing[i] == 0 or other == player:
 			continue
 
-		var h: float = other.health_fraction() + other.feet().distance_to(feet) * 0.002
+		var at := feet_of[i]
+		var h: float = other.health_fraction() + at.distance_to(feet) * 0.002
 
 		if h < best_health:
 			best = other
 			best_health = h
+			best_at = at
 
-	if best == null or best.feet().distance_to(feet) <= game.config.bot_follow_near:
+	if best == null or best_at.distance_to(feet) <= game.config.bot_follow_near:
 		return false
 
-	_walk_to(player, command, best.feet(), memory)
+	_walk_to(player, command, best_at, memory)
 	return true
 
 ## Walks the map's posts (or its spawns) one after another: always somewhere to go.
@@ -751,66 +765,6 @@ func _fire_ok(player, memory: Dictionary, npc: GSNpcInstance) -> bool:
 	aim.note_shot(eye, at, game.now())
 	return true
 
-## Whether [param player] is one of the stand-ins that go to [param friend], pinned or down. On a
-## survival map only the `bot_helpers` nearest standing survivors do, and anybody within
-## `bot_helper_radius`: everyone walking to one friend left the posts empty and downed the whole
-## team at one door. Elsewhere the team stays together and all answer.
-func _answers(player, friend) -> bool:
-	if not game.is_survival() or game.config.bot_helpers <= 0:
-		return true
-
-	var at: Vector3 = friend.feet()
-	var mine: float = player.feet().distance_to(at)
-
-	if mine <= game.config.bot_helper_radius:
-		return true
-
-	var closer := 0
-
-	for other in _team():
-		if other == friend or other == player or other.is_down() or other.is_pinned() or not other.is_alive():
-			continue
-		if other.feet().distance_to(at) < mine:
-			closer += 1
-
-	return closer < game.config.bot_helpers
-
-func _pinned_now() -> Array:
-	return _pinned if _roster_live else _team()
-
-func _downed_now() -> Array:
-	return _downed if _roster_live else _team()
-
-func _pinned_friend(player):
-	var best = null
-	var feet: Vector3 = player.feet()
-	var best_gap := INF
-
-	for other in _pinned_now():
-		if other != player and other.is_pinned() and other.is_alive():
-			var gap: float = other.feet().distance_to(feet)
-			if best == null or gap < best_gap:
-				best = other
-				best_gap = gap
-
-	return best
-
-func _downed_friend(player):
-	var best = null
-	var feet: Vector3 = player.feet()
-	var best_gap := INF
-
-	for other in _downed_now():
-		if other != player and other.is_down() and not other.is_pinned():
-			var gap: float = other.feet().distance_to(feet)
-			if gap > 40.0:
-				continue
-			if best == null or gap < best_gap:
-				best = other
-				best_gap = gap
-
-	return best
-
 ## Where the nearest sitting sleeper within [param reach] is, or INF.
 func _sleeper_near(player, reach: float) -> Vector3:
 	if game.horde == null:
@@ -979,16 +933,25 @@ func _leader(player):
 	var best_flow := -INF
 	var humans := false
 
-	for other in _team():
-		if other.is_up() and not other.is_bot and not other.watching:
+	var team := _team()
+	var feet_of := _team_feet(team)
+	var standing := _team_standing(team)
+
+	for i in team.size():
+		if standing[i] != 0 and not team[i].is_bot:
 			humans = true
 			break
 
-	for other in _team():
-		if not other.is_up() or other.watching or (humans and other.is_bot):
+	var routed: bool = flow != null and flow.has_route()
+	var mine: Vector3 = player.feet()
+
+	for i in team.size():
+		var other := team[i]
+
+		if standing[i] == 0 or (humans and other.is_bot):
 			continue
 
-		var f: float = flow.flow_of(other.feet()) if flow != null and flow.has_route() else -other.feet().distance_to(player.feet())
+		var f: float = flow.flow_of(feet_of[i]) if routed else -feet_of[i].distance_to(mine)
 
 		if best == null or f > best_flow:
 			best = other

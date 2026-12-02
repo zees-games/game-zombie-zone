@@ -43,6 +43,20 @@ var _roster: Array[ZzPlayer] = []
 
 var _roster_live := false
 
+## Which survivors are pinned or down, read once per [method drive] beside [member _roster].
+var _pinned: Array[ZzPlayer] = []
+
+var _downed: Array[ZzPlayer] = []
+
+## Feet of the humans at the keyboard (up, not watching), read once per drive: they do not move while the stand-ins decide.
+var _human_feet := PackedVector3Array()
+
+## [member _roster]'s feet and "up, not watching", index for index, read once per drive: nobody moves while the
+## stand-ins decide (a command only lands on the controller), so the team loops read these instead of asking each survivor.
+var _roster_feet := PackedVector3Array()
+
+var _roster_standing := PackedByteArray()
+
 ## player id -> {path, path_at, goal, aim (GSBotAim), now, target_at, stuck_at, stuck_tick}
 var _state: Dictionary = {}
 
@@ -130,3 +144,95 @@ func _holds_muzzle(set_node: GSHitboxSet, eye: Vector3) -> bool:
 
 func _team() -> Array[ZzPlayer]:
 	return _roster if _roster_live else game.survivors()
+
+## [param team]'s feet, index for index: the drive's copy, or read now outside a drive.
+func _team_feet(team: Array[ZzPlayer]) -> PackedVector3Array:
+	if _roster_live:
+		return _roster_feet
+
+	var out := PackedVector3Array()
+	out.resize(team.size())
+
+	for i in team.size():
+		out[i] = team[i].feet()
+
+	return out
+
+## 1 where [param team]'s survivor is up and not watching, index for index: the drive's copy, or read now outside a drive.
+func _team_standing(team: Array[ZzPlayer]) -> PackedByteArray:
+	if _roster_live:
+		return _roster_standing
+
+	var out := PackedByteArray()
+	out.resize(team.size())
+
+	for i in team.size():
+		out[i] = 1 if team[i].is_up() and not team[i].watching else 0
+
+	return out
+
+## Whether [param player] is one of the stand-ins that go to [param friend], pinned or down. On a
+## survival map only the `bot_helpers` nearest standing survivors do, and anybody within
+## `bot_helper_radius`: everyone walking to one friend left the posts empty and downed the whole
+## team at one door. Elsewhere the team stays together and all answer.
+func _answers(player: ZzPlayer, friend: ZzPlayer) -> bool:
+	if not game.is_survival() or game.config.bot_helpers <= 0:
+		return true
+
+	var at: Vector3 = friend.feet()
+	var mine: float = player.feet().distance_to(at)
+
+	if mine <= game.config.bot_helper_radius:
+		return true
+
+	var closer := 0
+
+	var team := _team()
+	var feet_of := _team_feet(team)
+
+	# Not down, not pinned and alive is up and not pinned (Life is UP, DOWN or DEAD).
+	for i in team.size():
+		var other := team[i]
+
+		if other == friend or other == player or not other.is_up() or other.is_pinned():
+			continue
+		if feet_of[i].distance_to(at) < mine:
+			closer += 1
+
+	return closer < game.config.bot_helpers
+
+func _pinned_now() -> Array[ZzPlayer]:
+	return _pinned if _roster_live else _team()
+
+func _downed_now() -> Array[ZzPlayer]:
+	return _downed if _roster_live else _team()
+
+func _pinned_friend(player: ZzPlayer) -> ZzPlayer:
+	var best: ZzPlayer = null
+	var feet: Vector3 = player.feet()
+	var best_gap := INF
+
+	for other in _pinned_now():
+		if other != player and other.is_pinned() and other.is_alive():
+			var gap: float = other.feet().distance_to(feet)
+			if best == null or gap < best_gap:
+				best = other
+				best_gap = gap
+
+	return best
+
+func _downed_friend(player: ZzPlayer) -> ZzPlayer:
+	var best: ZzPlayer = null
+	var feet: Vector3 = player.feet()
+	var best_gap := INF
+
+	for other in _downed_now():
+		if other != player and other.is_down() and not other.is_pinned():
+			var gap: float = other.feet().distance_to(feet)
+			if gap > 40.0:
+				continue
+			if best == null or gap < best_gap:
+				best = other
+				best_gap = gap
+
+	return best

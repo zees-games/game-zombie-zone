@@ -310,8 +310,9 @@ func is_alive() -> bool:
 	return life != Life.DEAD and (health == null or health.alive)
 
 
+## [method is_alive] inlined: UP is never DEAD, and this is asked thousands of times a frame.
 func is_up() -> bool:
-	return life == Life.UP and is_alive()
+	return life == Life.UP and (health == null or health.alive)
 
 
 func is_down() -> bool:
@@ -519,12 +520,11 @@ func muzzle_position() -> Vector3:
 
 
 func eye_position() -> Vector3:
-	if is_down():
-		return controller.state.position + Vector3(0.0, EYE_DOWN, 0.0)
+	var state := controller.state
+	if life == Life.DOWN:
+		return state.position + Vector3(0.0, EYE_DOWN, 0.0)
 
-	var crouch := controller.state.crouch_fraction if controller != null else 0.0
-	var height := lerpf(EYE_HEIGHT, BODY_CROUCH - 0.15, crouch)
-	return controller.state.position + Vector3(0.0, height, 0.0)
+	return state.position + Vector3(0.0, lerpf(EYE_HEIGHT, BODY_CROUCH - 0.15, state.crouch_fraction), 0.0)
 
 
 ## Which way they are looking, as a unit vector. From yaw and pitch, never a camera.
