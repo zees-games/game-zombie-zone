@@ -135,7 +135,9 @@ func _decide(player, command: GSFpsCommand) -> void:
 	if downed != null and not _answers(player, downed):
 		downed = null
 
+	var threat_cost := GSFrameCost.now()
 	var danger := _threat(player)
+	GSFrameCost.add(&"zz.bots.threat", threat_cost)
 	var close_danger := danger != null and danger.position().distance_to(player.feet()) < 4.0
 
 	if downed != null and not close_danger:
@@ -154,7 +156,9 @@ func _decide(player, command: GSFpsCommand) -> void:
 
 	# 3. Threats.
 	if danger != null:
+		var fight_cost := GSFrameCost.now()
 		_fight(player, command, memory, danger)
+		GSFrameCost.add(&"zz.bots.fight", fight_cost)
 		return
 
 	# 4. Itself.
@@ -178,15 +182,26 @@ func _decide(player, command: GSFpsCommand) -> void:
 		return
 
 	# Something useful lying near.
-	if _pick_up(player, command, memory):
+	var pick_cost := GSFrameCost.now()
+	var picking := _pick_up(player, command, memory)
+	GSFrameCost.add(&"zz.bots.pick", pick_cost)
+
+	if picking:
 		return
 
 	# A survival map: mend, restock, hold.
 	if game.is_survival():
-		if _mend(player, command, memory) or _restock(player, command, memory):
+		var stock_cost := GSFrameCost.now()
+		var stocking: bool = _mend(player, command, memory) or _restock(player, command, memory)
+		GSFrameCost.add(&"zz.bots.stock", stock_cost)
+
+		if stocking:
 			return
+
+		var act_cost := GSFrameCost.now()
 		if not _objective(player, command, memory) and not persona_act(player, command, memory):
 			_hold_post(player, command, memory)
+		GSFrameCost.add(&"zz.bots.act", act_cost)
 		return
 
 	# 5. The team, or the objective.
