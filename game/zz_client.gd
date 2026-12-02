@@ -282,6 +282,7 @@ func _warm_zombies() -> void:
 
 	if GSAddonApi.build_level("gs_weapon") >= 73:  # the first shot's flash compiled 489 ms of shaders; by name (< 73 has none)
 		materials.append_array((GSWeaponMuzzle as Script).call(&"warm_items"))  # perf-lint: allow dynamic_call once at load
+	materials.append_array(ZeeShotFx.warm())  # tracers, sparks, marks, brass: a bot's first shot compiled 4 (252 ms, staging02)
 	gate.warm_up(materials)
 
 	if waited:
@@ -1226,9 +1227,8 @@ func _arm_locally(weapon_id: StringName) -> void:
 		var _ding := audio.play(ZzAudio.PICKUP)
 
 
-## Builds every offered weapon's view once on a spare under the cover (zee-gs-weapons'
-## ZeeWeaponViewWarm; the first draw of each gun otherwise loads its model mid-play); the load
-## gate's `weapons` reason holds until it is done.
+## Builds every offered weapon's view once on a spare under the cover (zee-gs-weapons' ZeeWeaponViewWarm; the first draw
+## of each gun otherwise loads its model mid-play); the load gate's `weapons` reason holds until it is done.
 func _prewarm_weapons(held_id: StringName) -> void:
 	if _prewarmed or view_model == null or camera == null:
 		return
