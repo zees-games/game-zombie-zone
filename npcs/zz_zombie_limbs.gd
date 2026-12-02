@@ -161,13 +161,16 @@ static func attach(body: Node3D, kind: StringName, variant: int, max_health: flo
 
 ## Cuts [param view]'s limbs once under the loading cover (gs-npc 12 GSNpcGibs.prebake), so the first kill of its
 ## body finds the cuts cached and does not skin every vertex in its frame. 0 on an older gs-npc or an undrawn view.
+## The torso too: a chest blast's upper-body gib skinned most of the body in the kill's tick (gib 85 ms, staging02).
 static func prebake(view: Node3D, kind: StringName) -> int:
 	var sk: Skeleton3D = view.get(&"_skeleton")
 	if sk == null or not GSNpcGibs.drawn() or GSAddonApi.build_level("gs_npc") < PREBAKE_LEVEL:
 		return 0
+	var defs := defs_for(kind, 0.0)
+	defs["torso"] = ZzZombieView.TORSO_GIB
 	# By name: an older gs-npc has no prebake and must still parse.
 	var gibs: Script = GSNpcGibs
-	return int(gibs.call(&"prebake", sk, view.get(&"_model"), String(view.get(&"body_id")), defs_for(kind, 0.0)))
+	return int(gibs.call(&"prebake", sk, view.get(&"_model"), String(view.get(&"body_id")), defs))
 
 
 ## Adds a first sever's cut materials (flesh, muscle, bone, marrow) and its blood spray's to [param into], so the
