@@ -1,29 +1,8 @@
 # gd-perf
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-game/grenades/zz_blind_ledger.gd::<members>::untyped_array	2
-game/grenades/zz_grenade.gd::step::dynamic_call	1
-game/grenades/zz_grenade.gd::step::untyped_array	1
-game/grenades/zz_grenade_blast.gd::detonate::alloc	6
-game/grenades/zz_grenade_blast.gd::detonate::dynamic_call	2
-game/grenades/zz_grenade_blast.gd::detonate::untyped_array	1
 game/grenades/zz_grenade_cloud.gd::defs::alloc	1
 game/grenades/zz_grenade_cloud.gd::defs::string_build	1
 game/grenades/zz_grenade_cloud.gd::show::untyped_array	1
-game/grenades/zz_grenade_rules.gd::fields::alloc	10
-game/grenades/zz_grenade_rules.gd::fields::untyped_array	1
-game/grenades/zz_utility_zones.gd::_burn::dynamic_call	2
-game/grenades/zz_utility_zones.gd::_burn::untyped_array	1
-game/grenades/zz_utility_zones.gd::_emit::alloc	1
-game/grenades/zz_utility_zones.gd::describe::untyped_array	1
-game/grenades/zz_utility_zones.gd::detonate::alloc	2
-game/grenades/zz_utility_zones.gd::detonate::dynamic_call	2
-game/grenades/zz_utility_zones.gd::is_utility::alloc	1
-game/grenades/zz_utility_zones.gd::is_utility::dynamic_call	1
-game/grenades/zz_utility_zones.gd::los_from_ray::dynamic_call	1
-game/grenades/zz_utility_zones.gd::utility_ids::alloc	1
-game/grenades/zz_utility_zones.gd::utility_ids::untyped_array	1
-game/grenades/zz_utility_zones.gd::victim::alloc	1
-game/grenades/zz_utility_zones.gd::victim::untyped_array	1
 game/net/zz_event.gd::_validate::string_build	1
 game/net/zz_events.gd::_get_surface::alloc	1
 game/net/zz_events.gd::_get_surface::untyped_array	1
@@ -1348,7 +1327,6 @@ game/zz_map.gd::local_world_prefix::string_build	1
 game/zz_map.gd::playable_region::alloc	10
 game/zz_map.gd::playable_region::dynamic_call	1
 game/zz_map.gd::playable_region::untyped_array	2
-game/zz_map.gd::prop_containing::untyped_array	1
 game/zz_map.gd::read_nav_extra::alloc	6
 game/zz_map.gd::read_nav_extra::string_build	3
 game/zz_map.gd::read_nav_extra::untyped_array	1

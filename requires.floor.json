@@ -7,12 +7,13 @@
     "gs_fx": 13,
     "gs_game": 68,
     "gs_lighting": 11,
-    "gs_map": 36,
+    "gs_map": 44,
     "gs_npc": 8,
     "gs_npc_ai": 6,
     "gs_player_char": 53,
     "gs_player_controller": 39,
     "gs_ui": 29,
+    "gs_weapon": 71,
     "zee_weapons": 11
   }
 }

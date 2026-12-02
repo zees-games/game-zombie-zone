@@ -894,12 +894,7 @@ addons/zee_weapons/view/zee_weapon_sound.gd
 addons/zee_weapons/view/zee_weapon_view_warm.gd
 addons/zee_weapons/view/zee_world_model.gd
 addons/zee_weapons/view/zee_world_wall_ray.gd
-game/grenades/zz_blind_ledger.gd
-game/grenades/zz_grenade_blast.gd
 game/grenades/zz_grenade_cloud.gd
-game/grenades/zz_grenade.gd
-game/grenades/zz_grenade_rules.gd
-game/grenades/zz_utility_zones.gd
 game/net/zz_event.gd
 game/net/zz_events.gd
 game/net/zz_events_map_fx.gd

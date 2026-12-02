@@ -1,8 +1,7 @@
 extends RefCounted
 
-## Zombie Zone's own grenade code (fc-weapons has its own): the game depends on no FC addon.
+## Visuals for the gs-weapon grenade stack (GSGrenade, GSUtilityZones); the game depends on no FC addon.
 
-const ZzUtilityZones := preload("zz_utility_zones.gd")
 
 ## Client visuals of the utility grenades through gs-fx: smoke and fire clouds, and the blind flash the player's flash settings cap.
 ## The cloud scenes ship in `fx/` beside this script; [method add_defs] takes another folder only to override them.
@@ -53,7 +52,7 @@ static func flash_decay_ms(seconds: float) -> int:
 	return clampi(int(seconds * 1000.0), BLIND_MIN_MS, BLIND_MAX_MS)
 
 
-## Shows an [signal ZzUtilityZones.effect] on [param fx]; a blind only for [param own_id]. Returns the cloud, or null.
+## Shows an [signal GSUtilityZones.effect] on [param fx]; a blind only for [param own_id]. Returns the cloud, or null.
 static func show(fx: GSFxManager, tree: SceneTree, info: Dictionary, own_id: int) -> Node:
 	if fx == null or fx.catalogue == null:
 		return null
@@ -61,15 +60,15 @@ static func show(fx: GSFxManager, tree: SceneTree, info: Dictionary, own_id: int
 	var seconds := float(info["seconds"])
 	var strength := clampf(float(info.get("strength", 1.0)), 0.0, 1.0)
 	match int(info["fx"]):
-		ZzUtilityZones.Fx.BLIND:
+		GSUtilityZones.Fx.BLIND:
 			var def := fx.catalogue.find(BLIND_ID)
 			if int(info["victim"]) == own_id and def != null:
 				# The decay is set per flash: it is how long this blind lasts.
 				def.flash_decay_ms = flash_decay_ms(seconds)
 				def.flash_peak = maxf(strength, 0.05)
 				var _shown := fx.flash(BLIND_ID)
-		ZzUtilityZones.Fx.SMOKE, ZzUtilityZones.Fx.FIRE:
-			var id := SMOKE_ID if int(info["fx"]) == ZzUtilityZones.Fx.SMOKE else FIRE_ID
+		GSUtilityZones.Fx.SMOKE, GSUtilityZones.Fx.FIRE:
+			var id := SMOKE_ID if int(info["fx"]) == GSUtilityZones.Fx.SMOKE else FIRE_ID
 			var scale := Vector3.ONE * float(info["radius"]) * 0.5
 			var cloud := fx.spawn(id, Transform3D(Basis.IDENTITY.scaled(scale), info["position"]))
 			if cloud != null and tree != null:

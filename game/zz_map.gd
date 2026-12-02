@@ -1986,37 +1986,12 @@ func bounds() -> AABB:
 ## Which prop a physics query hit, from the collider and the shape index it reported; -1 for
 ## anything that is not a prop.
 func prop_from_hit(collider: Object, shape_index: int) -> int:
-	if collider == null or collider != _furniture:
-		return -1
-
-	var owner_id := _furniture.shape_find_owner(shape_index)
-	var node := _furniture.shape_owner_get_owner(owner_id) as Node
-
-	if node == null or not node.has_meta(&"zz_prop"):
-		return -1
-
-	return int(node.get_meta(&"zz_prop"))
+	return GSMapPropQuery.from_hit(_furniture, &"zz_prop", collider, shape_index)
 
 ## Which prop [param point] is on, within [constant HIT_MARGIN]: a shot that stopped
 ## on furniture. -1 for none.
 func prop_containing(point: Vector3) -> int:
-	for index in range(props.size()):
-		var prop: Dictionary = props[index]
-		var size: Vector3 = prop["size"]
-		var local: Vector3 = (prop["transform"] as Transform3D).affine_inverse() * point
-		var half := size * 0.5 + Vector3.ONE * HIT_MARGIN
-		var pieces := catalogue.pieces_of(prop["id"]) if catalogue != null else []
-
-		if not pieces.is_empty():
-			if GSPropPieces.contains(pieces, local, HIT_MARGIN):
-				return index
-			continue
-
-		if absf(local.x) <= half.x and local.y >= -HIT_MARGIN and local.y <= size.y + HIT_MARGIN \
-				and absf(local.z) <= half.z:
-			return index
-
-	return -1
+	return GSMapPropQuery.containing(props, catalogue, point, HIT_MARGIN)
 
 func prop_id(index: int) -> StringName:
 	return (props[index] as Dictionary)["id"] if index >= 0 and index < props.size() else &""

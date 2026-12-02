@@ -4,9 +4,6 @@ const CHANNEL := "zz.grenades"
 const ZzHazards := preload("zz_hazards.gd")
 const ZzNpcs := preload("zz_npcs.gd")
 
-const ZzGrenade := preload("grenades/zz_grenade.gd")
-const ZzGrenadeRules := preload("grenades/zz_grenade_rules.gd")
-const ZzUtilityZones := preload("grenades/zz_utility_zones.gd")
 
 ## Thrown grenades with a `kind` (frag, sticky, flash, smoke, incendiary), flown and blown on the server.
 ## The code is the game's own (game/grenades/), so no other game's weapon addon is needed; a weapon pack only
@@ -16,10 +13,10 @@ const FLASH := &"flash"
 const SMOKE := &"smoke"
 
 var game = null
-var rules: ZzGrenadeRules = ZzGrenadeRules.new()
+var rules: GSGrenadeRules = GSGrenadeRules.new()
 
 ## Victims, line of sight, blind ledger and fire pulses as the thrower.
-var zones: ZzUtilityZones = null
+var zones: GSUtilityZones = null
 ## id -> {g, def}
 var _flying: Dictionary = {}
 ## `{at, reach, until}` of each going-off grenade and burning fire: who [member zones] may hurt or blind.
@@ -30,10 +27,10 @@ var _blockers: Dictionary = {}
 
 func _init(p_game: Object) -> void:
 	game = p_game
-	zones = ZzUtilityZones.new()
+	zones = GSUtilityZones.new()
 	zones.rules = rules
 	zones.victims = _victims_at_large
-	zones.los = ZzUtilityZones.los_from_ray(_blocked)
+	zones.los = GSUtilityZones.los_from_ray(_blocked)
 	zones.damage = _damage
 	# The blast's own damage goes through the same callable, so a frag, a fire pulse and a flash's victims share one rule.
 	zones.apply_blast_damage = true
@@ -55,7 +52,7 @@ func count() -> int:
 
 ## Takes a thrown spawn: flies it from the next tick, and tells clients to draw the arc.
 func throw(player: Object, spawn: GSWeaponSpawn, def: GSWeaponDef) -> void:
-	var g: Object = ZzGrenade.from_spawn(spawn, def, rules)
+	var g: Object = GSGrenade.from_spawn(spawn, def, rules)
 	# The clients draw the arc under the hazards' gravity, so the server flies it under the same.
 	g.set(&"gravity", ZzHazards.GRAVITY * spawn.gravity_scale)
 	g.set(&"owner_entity", player.entity_id)
@@ -113,7 +110,7 @@ func _trace(from: Vector3, to: Vector3) -> Dictionary:
 	return {} if hit.is_empty() else {"position": hit["position"], "normal": hit["normal"]}
 
 
-## World geometry only, as ZzUtilityZones.los_from_ray wants it: true when the ray hits.
+## World geometry only, as GSUtilityZones.los_from_ray wants it: true when the ray hits.
 func _blocked(from: Vector3, direction: Vector3, dist: float) -> bool:
 	return game.ray_hit(from, from + direction * dist) != Vector3.INF
 
@@ -140,7 +137,7 @@ func _go_off(id: int, g: Object, def: GSWeaponDef) -> void:
 		game.horde.lure(at, blinded, reach)
 
 
-## Every survivor and zombie near a going-off grenade or a fire still burning, as ZzUtilityZones wants them.
+## Every survivor and zombie near a going-off grenade or a fire still burning, as GSUtilityZones wants them.
 func _victims_at_large() -> Array:
 	var out: Array = []
 	var seen := {}
