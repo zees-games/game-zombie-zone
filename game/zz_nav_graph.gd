@@ -100,19 +100,14 @@ func _init(p_data: GSNpcNavData = null) -> void:
 const LEG_FLANK := 0.35
 
 
-## A leg is walkable when its centre line and both flanks are, not the line alone.
+## Legs shorter than this across test the centre line only.
+const LEG_FLANK_MIN := 0.5
+
+
+## A leg is walkable when its centre line and both flanks are, not the line alone. One native call for
+## the three when GameSpice Sim answers for the filter ([method can_walk_flanked]).
 func can_walk_straight(a: Vector3, b: Vector3, corridor: float = -1.0) -> bool:
-	if not super(a, b, corridor):
-		return false
-
-	var along := b - a
-	along.y = 0.0
-
-	if along.length() < 0.5:
-		return true
-
-	var side := Vector3(-along.z, 0.0, along.x).normalized() * LEG_FLANK
-	return super(a + side, b + side, corridor) and super(a - side, b - side, corridor)
+	return can_walk_flanked(a, b, corridor, LEG_FLANK, LEG_FLANK_MIN)
 
 
 ## The flag on a point a brute's body does not fit at; the brute's definition excludes it.
@@ -676,6 +671,7 @@ func _clear_native(keep_bots: bool) -> void:
 	var key := _native_key(bot_filter)
 	var kept: Variant = _native.get(key) if keep_bots else null
 	_native.clear()
+	_unbind_line()
 	_patched.clear()
 
 	if not keep_bots:
