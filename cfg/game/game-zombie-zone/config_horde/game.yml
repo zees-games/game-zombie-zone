@@ -166,6 +166,8 @@
 # bot_stuck_radius: 0.8
 # Path points ahead of it a stand-in smooths its route over (`zz_bot_smooth_horizon`). [2..]
 # bot_smooth_horizon: 16
+# Unmoved-goal route refreshes all stand-ins may search in one tick, the rest waiting on their old route (0 =... [0..]
+# bot_paths_per_tick: 0
 
 # --- Difficulty
 # 0 easy, 1 normal, 2 advanced, 3 expert. Scales what a zombie's hit does, how much a special can take, and f...
@@ -250,6 +252,8 @@
 # native_pacing: true
 # ZzGame.clear_between (the horde's, the stand-ins' and the turrets' line of sight) asked through gs-sim's `G...
 # native_sight: true
+# Each idle weapon tick (no button, no switch) joined into one gs-sim `GSSimWeaponIdleBatch` per tick when th...
+# native_weapon_idle: true
 # Most stand-ins a server keeps at once (people not counted); 0 is no cap. Each costs about 0.2 ms a tick at ... [0..]
 # bot_max: 0
 # A stand-in with nothing pressed, nothing switching or reloading, ticks its weapon every this many ticks (st... [1..]

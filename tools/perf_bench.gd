@@ -22,6 +22,21 @@ func _select(game: Object) -> void:
 	if args.has("weapon-idle"):
 		game.get("config").set("native_weapon_idle", int(args["weapon-idle"]) != 0)
 		say("native_weapon_idle %s" % game.get("config").get("native_weapon_idle"))
+	if args.has("set"):
+		_set_config(game.get("config"), String(args["set"]))
+
+
+## `--set name=value[,name=value..]` sets ZzConfig fields for an A/B, each converted to the field's own type.
+func _set_config(config: Object, pairs: String) -> void:
+	for pair: String in pairs.split(",", false):
+		var at := pair.find("=")
+		var key := pair.substr(0, at).strip_edges()
+		if at < 0 or not key in config:
+			say("--set %s: no such config field" % pair)
+			continue
+		var old: Variant = config.get(key)
+		config.set(key, type_convert(str_to_var(pair.substr(at + 1)), typeof(old)))
+		say("config %s = %s" % [key, config.get(key)])
 
 
 ## Motor A/B switches (all default to the game's own settings): `--native 1` GSFpsMotor.native_tick, `--native-full 1`

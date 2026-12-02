@@ -18,8 +18,7 @@ func bot_persona_set() -> GSProfileSet:
 	return _persona_set
 
 
-## The pool a stand-in's character is drawn from: every enabled persona profile by its weight, or the
-## server's `zz_bot_personas` list.
+## The pool a stand-in's character is drawn from: every enabled persona profile by its weight, or the server's `zz_bot_personas` list.
 func personas() -> GSBotPersonaPool:
 	if _personas == null:
 		_personas = GSBotPersonaPool.new()
@@ -815,8 +814,7 @@ func _team_damage_hit(damage: GSDamage) -> void:
 		damage.context["reflected_from"] = victim.entity_id
 
 
-## Seconds [param player_id] has played, for deciding who is new: lifetime where progress is
-## kept, otherwise this session's.
+## Seconds [param player_id] has played, for deciding who is new: lifetime where progress is kept, otherwise this session's.
 func _playtime_of(player: ZzPlayer) -> float:
 	var held := progress.playtime_of(player.player_id) if progress != null else 0.0
 	return maxf(held, player.session_seconds)
@@ -1686,8 +1684,7 @@ func assign_class(player: ZzPlayer) -> void:
 	player_classed.emit(player.player_id, StringName(id), StringName(skin))
 
 
-## Puts [param player] in a class on this end. The sprint rules re-apply on tracking, so the class's
-## own numbers go on after them.
+## Puts [param player] in a class on this end. The sprint rules re-apply on tracking, so the class's own numbers go on after them.
 func set_class(player: ZzPlayer, id: StringName, skin: StringName, def: GSPlayerClassDef) -> void:
 	player.apply_class(id, skin, def)
 	combat_feel.track_tunables(player.controller.tunables)
@@ -1854,8 +1851,7 @@ func _begin_play() -> void:
 			notice.emit("Make for the shelter.")
 		return
 
-	# A survival map's horde is the hold's (it starts on the next tick); an exodus map's is the
-	# director's, from now.
+	# A survival map's horde is the hold's (it starts on the next tick); an exodus map's is the director's, from now.
 	if horde != null and not is_survival():
 		horde.start_pacing(false)
 
@@ -2199,8 +2195,7 @@ func bash_barricade(id: String, amount: float) -> void:
 		GSLog.info(CHANNEL, "a barricade broke", {"id": id})
 		return
 
-	# Told in steps of a sixteenth: a crowd at a window is a hit every tick, and a message per
-	# hit to every client is the whole wire.
+	# Told in steps of a sixteenth: a crowd at a window is a hit every tick, and a message per hit to every client is the whole wire.
 	if floori(before * 16.0) != floori(after * 16.0):
 		map.set_barricade(id, true, after)
 		barricade_changed.emit(id, after, true)
@@ -2791,8 +2786,7 @@ func cancel_use(player: ZzPlayer) -> void:
 		var _free := player.controller.remove_modifier(ZzController.BUSY)
 
 
-## The survivor [param player] is looking at within [param reach]: one who is down when
-## [param down] is true, one who is up otherwise.
+## The survivor [param player] is looking at within [param reach]: one who is down when [param down] is true, one who is up otherwise.
 func _looked_at_survivor(player: ZzPlayer, reach: float, down: bool) -> ZzPlayer:
 	var eye := player.eye_position()
 	var aim := player.aim_direction()
@@ -3590,6 +3584,7 @@ func _disarm(player: ZzPlayer) -> void:
 func _advance_weapons() -> void:
 	if combat == null:
 		return
+	var cost := GSFrameCost.now()
 	_carry_update()
 	weapon_idle.begin(config.native_weapon_idle)
 	for id: StringName in players:
@@ -3617,8 +3612,10 @@ func _advance_weapons() -> void:
 		for shot in outcome.shots:
 			shot.attacker = player.entity_id
 			shot.tick = _tick
+			var shot_cost := GSFrameCost.now()
 			_shoot_toys(shot)
 			var _resolved := combat.resolve_shot(shot)
+			GSFrameCost.add(&"zz.weapons.resolve", shot_cost)
 			if progress != null:
 				progress.report_shot(_resolved)
 			_mark_shot(shot)
@@ -3633,6 +3630,7 @@ func _advance_weapons() -> void:
 			for spawn in outcome.spawns:
 				_throw(player, spawn)
 	weapon_idle.finish()
+	GSFrameCost.add(&"zz.weapons", cost)
 
 
 ## Tells the world where [param shot] left marks (see [signal shot_marked]); nothing on a client or when no one listens.
@@ -3884,6 +3882,7 @@ func _step(delta: float) -> void:
 	if pins != null:
 		pins.steer(delta)
 
+	var cost := GSFrameCost.now()
 	for id: StringName in players:
 		var player: ZzPlayer = players[id]
 
@@ -3903,6 +3902,7 @@ func _step(delta: float) -> void:
 			if progress != null:
 				progress.add_playtime(id, delta)
 
+	GSFrameCost.add(&"zz.players", cost)
 	_advance_weapons()
 
 	if map != null and map.mechanics != null:

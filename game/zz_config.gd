@@ -45,8 +45,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## half health and a sidearm. 0 never: the dead watch until the map ends.
 @export_range(0.0, 600.0, 5.0, "or_greater") var rescue_seconds: float = 75.0
 
-## Whether a survivor below the map's floor plane is put back on the last ground they stood on
-## (`zz_fall_rescue`); off, they die at the kill height.
+## Whether a survivor below the map's floor plane is put back on the last ground they stood on (`zz_fall_rescue`); off, they die at the kill height.
 @export var fall_rescue: bool = true
 
 ## Seconds a survivor may push on the world without moving before they are put back on the last ground (0 off).
@@ -356,8 +355,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 @export var box_labels: bool = false
 
 ## Instakill, the first named box: the duration it lasts (seconds, uniform between; a negative
-## minimum or maximum leaves boxes.json's own), and what a special takes per hit as a multiple of
-## its damage (a common simply dies).
+## minimum or maximum leaves boxes.json's own), and what a special takes per hit as a multiple of its damage (a common simply dies).
 @export var box_instakill_min: float = -1.0
 @export var box_instakill_max: float = -1.0
 @export_range(1.0, 100.0, 0.5, "or_greater") var box_instakill_special_scale: float = 4.0
@@ -473,8 +471,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## Which maps this server may play, by id. Empty means every one it has.
 @export var map_ids: PackedStringArray = PackedStringArray()
 
-## Whether the next map is drawn at random (seeded) rather than taken in order; a campaign
-## map's `next` always wins over both.
+## Whether the next map is drawn at random (seeded) rather than taken in order; a campaign map's `next` always wins over both.
 @export var shuffle_maps: bool = false
 
 ## The file that says which maps this server ROTATES: `cfg/maps.yml` (gs-map's `GSMapRotationFile`), looked for in the
@@ -642,6 +639,9 @@ const ZzConfigText := preload("zz_config_text.gd")
 
 ## Path points ahead of it a stand-in smooths its route over (`zz_bot_smooth_horizon`).
 @export_range(2, 64, 1, "or_greater") var bot_smooth_horizon: int = 16
+
+## Unmoved-goal route refreshes all stand-ins may search in one tick, the rest waiting on their old route (0 = unlimited).
+@export_range(0, 64, 1, "or_greater") var bot_paths_per_tick: int = 0
 
 # Watching
 

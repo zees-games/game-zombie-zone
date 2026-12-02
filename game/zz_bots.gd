@@ -42,11 +42,19 @@ func _take_roster() -> void:
 
 	_roster_live = true
 
+## Route searches this tick may still spend on refreshing a route whose goal has not moved
+## ([member ZzConfig.bot_paths_per_tick]; negative = unlimited).
+var _path_refreshes_left: int = -1
+
 ## One tick of every stand-in's decisions, as commands on their controllers.
 func drive(_delta: float) -> void:
+	var cost := GSFrameCost.now()
 	_take_roster()
+	var cap: int = game.config.bot_paths_per_tick
+	_path_refreshes_left = cap if cap > 0 else -1
 	_drive_each()
 	_roster_live = false
+	GSFrameCost.add(&"zz.bots", cost)
 
 func _drive_each() -> void:
 	for player in _roster:
@@ -845,9 +853,9 @@ func _walk_to(player, command: GSFpsCommand, goal: Vector3, memory: Dictionary) 
 	# An empty path (unreachable goal, or arrived) retries at most every 0.5 s: searching the
 	# whole graph every tick for an unreachable post cost 9 ms a tick on Boat Escape.
 	var age: float = game.now() - float(memory["path_at"])
+	var moved := (memory["goal"] as Vector3).distance_to(goal) > 2.0
 
-	if nav != null and nav.is_ready() and (age > 1.0 \
-			or (memory["goal"] as Vector3).distance_to(goal) > 2.0 or (path.is_empty() and age > 0.5)):
+	if nav != null and nav.is_ready() and (moved or ((age > 1.0 or (path.is_empty() and age > 0.5)) and _may_refresh_path())):
 		# Its own filter: the graph keeps the last searcher's, and a zombie's would send a
 		# stand-in off a balcony.
 		var kept = nav.filter
@@ -855,7 +863,9 @@ func _walk_to(player, command: GSFpsCommand, goal: Vector3, memory: Dictionary) 
 			nav.filter = nav.bot_filter
 		# Smoothed only at its head, like the zombies': it repaths every second, so the rest of a
 		# forty-point path was smoothed and thrown away.
+		var cost := GSFrameCost.now()
 		path = nav.find_smooth_path(here, goal, 2.5, true, game.config.bot_smooth_horizon)
+		GSFrameCost.add(&"zz.bots.path", cost)
 		nav.filter = kept
 		memory["path"] = path
 		memory["path_at"] = game.now()
@@ -895,6 +905,17 @@ func _walk_to(player, command: GSFpsCommand, goal: Vector3, memory: Dictionary) 
 
 	_move_world(player, command, heading)
 	_unstick(player, command, memory)
+
+## Whether a routine route refresh (the goal has not moved) may search this tick. Stand-ins that began
+## together refresh together every second: 30 searches in one tick were a 28 ms tick. Past the cap the
+## refresh waits for a later tick, keeping its old route meanwhile, and the refreshes spread themselves out.
+func _may_refresh_path() -> bool:
+	if _path_refreshes_left < 0:
+		return true
+	if _path_refreshes_left == 0:
+		return false
+	_path_refreshes_left -= 1
+	return true
 
 func _follow(player, command: GSFpsCommand, memory: Dictionary) -> void:
 	var leader = _leader(player)
@@ -1007,7 +1028,9 @@ func _can_walk_to(player, at: Vector3) -> bool:
 	if nav.has_method(&"relabel"):
 		nav.filter = nav.bot_filter
 	# Not partial: a way to the nearest point of another piece of the graph is a path that ends short of the item, and a stand-in that took it stood there until the idle watchdog.
+	var cost := GSFrameCost.now()
 	var path: PackedVector3Array = nav.find_smooth_path(player.feet(), at, 2.5, false, 2)
+	GSFrameCost.add(&"zz.bots.reach", cost)
 	nav.filter = kept
 	return not path.is_empty()
 
