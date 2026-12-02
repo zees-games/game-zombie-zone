@@ -166,7 +166,7 @@
 # bot_stuck_radius: 0.8
 # Path points ahead of it a stand-in smooths its route over (`zz_bot_smooth_horizon`). [2..]
 # bot_smooth_horizon: 16
-# Unmoved-goal route refreshes all stand-ins may search in one tick, the rest waiting on their old route (0 =... [0..]
+# Route searches stand-ins that still have a route may make in one tick, the rest keep it (0 = unlimited). [0..]
 # bot_paths_per_tick: 3
 
 # --- Difficulty

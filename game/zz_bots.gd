@@ -42,7 +42,7 @@ func _take_roster() -> void:
 
 	_roster_live = true
 
-## Route searches the tick [member _path_budget_tick] may still spend on refreshing a route whose goal has not moved
+## Route searches the tick [member _path_budget_tick] may still spend on stand-ins that already have a route
 ## ([member ZzConfig.bot_paths_per_tick]). Keyed to the sim tick, not reset in [method drive]: a caller that walks a
 ## stand-in outside the drive (a suite, a probe) still gets each new tick's budget.
 var _path_refreshes_left: int = 0
@@ -878,9 +878,9 @@ func _walk_to(player, command: GSFpsCommand, goal: Vector3, memory: Dictionary) 
 	var age: float = game.now() - float(memory["path_at"])
 	var moved := (memory["goal"] as Vector3).distance_to(goal) > 2.0
 
-	# Only a refresh of a route it still has waits on the budget: a stand-in without one (new goal, arrived,
-	# unreachable) would stand still meanwhile, so its search is never deferred.
-	if nav != null and nav.is_ready() and (moved or (path.is_empty() and age > 0.5) or (age > 1.0 and _may_refresh_path())):
+	# Only a stand-in that still has a route waits on the budget, moved goal or not (a wave start moved 11 goals: 17 ms);
+	# one without a route (arrived, unreachable) would stand still meanwhile, so its search is never deferred.
+	if nav != null and nav.is_ready() and ((path.is_empty() and (moved or age > 0.5)) or ((moved or age > 1.0) and _may_refresh_path())):
 		# Its own filter: the graph keeps the last searcher's, and a zombie's would send a
 		# stand-in off a balcony.
 		var kept = nav.filter
@@ -931,7 +931,7 @@ func _walk_to(player, command: GSFpsCommand, goal: Vector3, memory: Dictionary) 
 	_move_world(player, command, heading)
 	_unstick(player, command, memory)
 
-## Whether a routine route refresh (the goal has not moved) may search this tick. Stand-ins that began
+## Whether a stand-in with a route may search a new one this tick. Stand-ins that began
 ## together refresh together every second: 30 searches in one tick were a 28 ms tick. Past the cap the
 ## refresh waits for a later tick, keeping its old route meanwhile, and the refreshes spread themselves out.
 func _may_refresh_path() -> bool:

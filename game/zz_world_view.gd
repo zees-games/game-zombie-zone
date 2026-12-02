@@ -83,8 +83,7 @@ func drop_survivor(figure: Node3D, death: GSPlayerDeath, velocity: Vector3) -> G
 	if ragdolls == null or figure == null or not figure.is_inside_tree():
 		return null
 	ragdolls.rules.collision_mask = ragdoll_mask
-	# The gun in the hand leaves the body first and falls as a short-lived prop (sv_ragdoll_weapon_drop);
-	# the hand's copy hides so the ragdoll is not copied with it raised.
+	# The gun in the hand leaves the body first and falls as a short-lived prop (sv_ragdoll_weapon_drop); the hand's copy hides so the ragdoll is not copied with it raised.
 	var gun: Variant = figure.get(&"held")
 	if gun is Node3D and is_instance_valid(gun) and (gun as Node3D).is_inside_tree() and (gun as Node3D).visible:
 		if ragdolls.drop_prop(gun as Node3D, velocity) != null:
@@ -709,7 +708,9 @@ func _refresh_fade() -> void:
 
 func present(delta: float, listener: Vector3) -> void:
 	_refresh_fade()
+	var cost := GSFrameCost.now()
 	_present_zombies(delta, listener)
+	GSFrameCost.add(&"zz.client.zombies", cost)
 	_present_corpses(delta)
 	_present_loot(delta)
 	_present_hazards(delta)
@@ -767,8 +768,7 @@ func _present_zombies(delta: float, listener: Vector3) -> void:
 		if int(entry["voice"]) != 0:
 			audio.move(int(entry["voice"]), at)
 
-		# Further than this nobody is listening; the audio layer would cull it anyway, and
-		# not asking saves forty calls a frame.
+		# Further than this nobody is listening; the audio layer would cull it anyway, and not asking saves forty calls a frame.
 		if at.distance_to(listener) > 45.0:
 			continue
 

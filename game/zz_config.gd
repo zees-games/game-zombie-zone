@@ -640,7 +640,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## Path points ahead of it a stand-in smooths its route over (`zz_bot_smooth_horizon`).
 @export_range(2, 64, 1, "or_greater") var bot_smooth_horizon: int = 16
 
-## Unmoved-goal route refreshes all stand-ins may search in one tick, the rest waiting on their old route (0 = unlimited).
+## Route searches stand-ins that still have a route may make in one tick, the rest keep it (0 = unlimited).
 @export_range(0, 64, 1, "or_greater") var bot_paths_per_tick: int = 3
 
 # Watching

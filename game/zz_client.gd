@@ -6,8 +6,7 @@ const ScopePrefs := preload("res://addons/gs_weapon/view/gs_weapon_scope_prefs.g
 func _ready() -> void:
 	if await _sim_host_first():
 		return
-	# First, before anything can be drawn: the map, the player and the camera arrive after this node is in the tree. The platform puts the loading cover up, held until the player exists and the camera is current, and finds the link.
-	# Decoding the world's textures inline costs ~8 s on the biggest map; the user's own `--map_load_threads` wins.
+	# First, before anything can be drawn: the map, the player and the camera arrive after this node is in the tree. The platform puts the loading cover up, held until the player exists and the camera is current, and finds the link. Decoding the world's textures inline costs ~8 s on the biggest map; the user's own `--map_load_threads` wins.
 	_own_map_threads()
 	platform = GSGameClient.new()
 	platform.name = "Platform"
@@ -23,13 +22,11 @@ func _ready() -> void:
 	if gate.indicator != null and "margin_bottom" in gate.indicator:  # older gs-core has no margin
 		gate.indicator.margin_bottom = ZzHud.CORNER_TOP
 	gate.hold(&"map", "Loading the map")
-	# Connected, the cover waits for the server's word on what this survivor holds, so the view model is
-	# drawn (and its materials warmed) before the player is shown; the gate's timeout is the backstop.
+	# Connected, the cover waits for the server's word on what this survivor holds, so the view model is drawn (and its materials warmed) before the player is shown; the gate's timeout is the backstop.
 	# The survivor is on the map (its first server position applied), not at a mirror's default in the void.
 	gate.require(&"placed", _is_placed, "Placing you")
 	gate.require(&"weapon", func() -> bool: return _offline or _armed_told, "Arming")
-	# And for the server's map: until it is built from the server's document the world is this end's own
-	# default map, which the survivor (placed on the server's) is not standing in.
+	# And for the server's map: until it is built from the server's document the world is this end's own default map, which the survivor (placed on the server's) is not standing in.
 	gate.require(&"server_map", func() -> bool: return _offline or _server_map_told, "Loading the map")
 	# Judged again right before each draw, after everything that moves the survivor this frame.
 	RenderingServer.frame_pre_draw.connect(_guard_placed)
@@ -84,8 +81,7 @@ func _ready() -> void:
 		GSLog.result(CHANNEL, "the netcode", _build_netcode())
 
 
-# The load gate is the platform's. Covered also means the horde does not act: offline the world ticks itself, so the director, waves, clocks and damage would work on the survivor in front of a picture;
-# [member ZzGame.hold_clock] steps only the bodies then. Connected, the server owns all of that; what is left to hold is this end's sampling and keys, which wait on [method _covered].
+# The load gate is the platform's. Covered also means the horde does not act: offline the world ticks itself, so the director, waves, clocks and damage would work on the survivor in front of a picture; [member ZzGame.hold_clock] steps only the bodies then. Connected, the server owns all of that; what is left to hold is this end's sampling and keys, which wait on [method _covered].
 
 ## Covered from the moment a map starts clearing until it is rebuilt, the first build and every
 ## later one (a vote's, the map menu's, a server's next).
@@ -1858,7 +1854,9 @@ func _own_legs() -> bool:
 func _process(delta: float) -> void:
 	if _touch != null:
 		_touch.call(&"sync", _touch_busy(), _gun_in_hand())
+	var cost := GSFrameCost.now()  # spans for the process scripts, 6.8 ms a frame no span named (zz-physics-spikes)
 	var _shown := present_frame(net, game, player, not third_person, delta, -1.0, _watched_through_eyes(), _own_legs())
+	GSFrameCost.add(&"zz.client.survivors", cost)
 	# After the frame's poses, so the position the server just applied is the one judged and no frame of the void is drawn.
 	_guard_placed()
 
@@ -1870,8 +1868,10 @@ func _process(delta: float) -> void:
 
 	_present_flashlights()
 
+	cost = GSFrameCost.now()
 	if world_view != null:
 		world_view.present(delta, camera.global_position)
+	GSFrameCost.add(&"zz.client.world", cost)
 
 	_follow_daylight(delta)
 	_present_water()
