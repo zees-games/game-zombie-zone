@@ -183,7 +183,7 @@ func _pose_of(key: String) -> Transform3D:
 	var at := body.global_position
 
 	if authoritative:
-		at = body.controller.render_state().position
+		at = body.controller.render_position()
 
 	var state := body.controller.state
 	var basis := Basis.from_euler(Vector3(deg_to_rad(state.pitch), deg_to_rad(state.yaw), 0.0))

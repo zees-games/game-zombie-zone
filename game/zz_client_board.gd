@@ -8,7 +8,7 @@ static func drawn_position(body: ZzPlayer, remote: bool) -> Vector3:
 	if remote or body.controller == null:
 		return body.global_position
 
-	return body.controller.render_state().position
+	return body.controller.render_position()
 
 
 
