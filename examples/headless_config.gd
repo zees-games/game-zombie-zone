@@ -325,10 +325,10 @@ func _standins(binder: GSGameConfigBinder, console: GSConsole, config: ZzConfig)
 	console.set_cvar("zz_bot_shove_range", "2.5")
 	console.set_cvar("zz_bot_smooth_horizon", "24")
 	_check(is_equal_approx(config.bot_shove_range, 2.5) and config.bot_smooth_horizon == 24, "zz_bot_shove_range and zz_bot_smooth_horizon change the live config")
-	_check(config.bot_paths_per_tick == 0, "stand-ins refresh every aged route by default (0 = unlimited)")
-	console.set_cvar("zz_bot_paths_per_tick", "3")
-	_check(config.bot_paths_per_tick == 3, "zz_bot_paths_per_tick caps unmoved route refreshes a tick")
+	_check(config.bot_paths_per_tick == 3, "stand-ins refresh at most 3 unmoved routes a tick by default")
 	console.set_cvar("zz_bot_paths_per_tick", "0")
+	_check(config.bot_paths_per_tick == 0, "zz_bot_paths_per_tick 0 lifts the route refresh budget")
+	console.set_cvar("zz_bot_paths_per_tick", "3")
 
 
 ## Horde, footing and medkit-aim numbers moved out of their files keep the old constants as defaults, and a cvar changes the live config.

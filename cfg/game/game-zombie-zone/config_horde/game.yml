@@ -167,7 +167,7 @@
 # Path points ahead of it a stand-in smooths its route over (`zz_bot_smooth_horizon`). [2..]
 # bot_smooth_horizon: 16
 # Unmoved-goal route refreshes all stand-ins may search in one tick, the rest waiting on their old route (0 =... [0..]
-# bot_paths_per_tick: 0
+# bot_paths_per_tick: 3
 
 # --- Difficulty
 # 0 easy, 1 normal, 2 advanced, 3 expert. Scales what a zombie's hit does, how much a special can take, and f...

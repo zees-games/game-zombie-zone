@@ -42,16 +42,17 @@ func _take_roster() -> void:
 
 	_roster_live = true
 
-## Route searches this tick may still spend on refreshing a route whose goal has not moved
-## ([member ZzConfig.bot_paths_per_tick]; negative = unlimited).
-var _path_refreshes_left: int = -1
+## Route searches the tick [member _path_budget_tick] may still spend on refreshing a route whose goal has not moved
+## ([member ZzConfig.bot_paths_per_tick]). Keyed to the sim tick, not reset in [method drive]: a caller that walks a
+## stand-in outside the drive (a suite, a probe) still gets each new tick's budget.
+var _path_refreshes_left: int = 0
+
+var _path_budget_tick: int = -1
 
 ## One tick of every stand-in's decisions, as commands on their controllers.
 func drive(_delta: float) -> void:
 	var cost := GSFrameCost.now()
 	_take_roster()
-	var cap: int = game.config.bot_paths_per_tick
-	_path_refreshes_left = cap if cap > 0 else -1
 	_drive_each()
 	_roster_live = false
 	GSFrameCost.add(&"zz.bots", cost)
@@ -855,7 +856,9 @@ func _walk_to(player, command: GSFpsCommand, goal: Vector3, memory: Dictionary) 
 	var age: float = game.now() - float(memory["path_at"])
 	var moved := (memory["goal"] as Vector3).distance_to(goal) > 2.0
 
-	if nav != null and nav.is_ready() and (moved or ((age > 1.0 or (path.is_empty() and age > 0.5)) and _may_refresh_path())):
+	# Only a refresh of a route it still has waits on the budget: a stand-in without one (new goal, arrived,
+	# unreachable) would stand still meanwhile, so its search is never deferred.
+	if nav != null and nav.is_ready() and (moved or (path.is_empty() and age > 0.5) or (age > 1.0 and _may_refresh_path())):
 		# Its own filter: the graph keeps the last searcher's, and a zombie's would send a
 		# stand-in off a balcony.
 		var kept = nav.filter
@@ -910,10 +913,20 @@ func _walk_to(player, command: GSFpsCommand, goal: Vector3, memory: Dictionary) 
 ## together refresh together every second: 30 searches in one tick were a 28 ms tick. Past the cap the
 ## refresh waits for a later tick, keeping its old route meanwhile, and the refreshes spread themselves out.
 func _may_refresh_path() -> bool:
-	if _path_refreshes_left < 0:
+	var cap: int = game.config.bot_paths_per_tick
+
+	if cap <= 0:
 		return true
+
+	var tick: int = game.current_tick()
+
+	if tick != _path_budget_tick:
+		_path_budget_tick = tick
+		_path_refreshes_left = cap
+
 	if _path_refreshes_left == 0:
 		return false
+
 	_path_refreshes_left -= 1
 	return true
 
