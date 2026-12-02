@@ -13,12 +13,15 @@ func _configure() -> void:
 
 
 ## The client boots into the catalogue's first map: change to the pinned one the way the map menu does, then wait for its world.
+## `--weapon-idle 0|1` then sets [member ZzConfig.native_weapon_idle] (the idle weapon ticks' gs-sim batch) for an A/B.
 func _select(game: Object) -> void:
-	if map == "" or String(game.get("map").call("id")) == map:
-		return
-	var changed: GSResult = await game.call("change_map_now", StringName(map))
-	say("map %s: %s" % [map, "ok" if changed.ok else changed.error.message])
-	await wait_gate(120.0)
+	if map != "" and String(game.get("map").call("id")) != map:
+		var changed: GSResult = await game.call("change_map_now", StringName(map))
+		say("map %s: %s" % [map, "ok" if changed.ok else changed.error.message])
+		await wait_gate(120.0)
+	if args.has("weapon-idle"):
+		game.get("config").set("native_weapon_idle", int(args["weapon-idle"]) != 0)
+		say("native_weapon_idle %s" % game.get("config").get("native_weapon_idle"))
 
 
 ## Motor A/B switches (all default to the game's own settings): `--native 1` GSFpsMotor.native_tick, `--native-full 1`

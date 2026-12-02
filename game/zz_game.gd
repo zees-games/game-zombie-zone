@@ -3590,17 +3590,13 @@ func _disarm(player: ZzPlayer) -> void:
 func _advance_weapons() -> void:
 	if combat == null:
 		return
-
 	_carry_update()
-
+	weapon_idle.begin(config.native_weapon_idle)
 	for id: StringName in players:
 		var player: ZzPlayer = players[id]
-
 		if player.weapons == null or not player.is_alive() or player.watching:
 			continue
-
 		var command := weapon_command_for(player)
-
 		if player.is_bot:
 			# Nobody watches a stand-in's crosshair, so its idle ticks skip the spread context.
 			player.weapons.arsenal.crosshair_cone = false
@@ -3614,6 +3610,8 @@ func _advance_weapons() -> void:
 		command.yaw = player.controller.state.yaw
 		command.pitch = player.controller.state.pitch
 		weapon_layer.knife_input(player, command)
+		if weapon_idle.took(player, command, _tick):
+			continue
 		var outcome := player.weapons.simulate_tick(command, _tick)
 
 		for shot in outcome.shots:
@@ -3634,6 +3632,7 @@ func _advance_weapons() -> void:
 		if authoritative and hazards != null:
 			for spawn in outcome.spawns:
 				_throw(player, spawn)
+	weapon_idle.finish()
 
 
 ## Tells the world where [param shot] left marks (see [signal shot_marked]); nothing on a client or when no one listens.
@@ -3732,7 +3731,6 @@ func _bot_motor_asleep(player: ZzPlayer) -> bool:
 func _bot_weapon_idle(player: ZzPlayer, command: GSWeaponCommand) -> bool:
 	var every := config.bot_weapon_idle_every
 	var arsenal := player.weapons.arsenal
-
 	var held := arsenal.current()
 
 	if every <= 1 or held == null or command.buttons != 0 or arsenal.is_switching() or arsenal.is_reloading():
@@ -3999,6 +3997,8 @@ func set_prop_force_override(text: String) -> bool:
 var _roll_victims: Array = []
 ## The sight and first-hit rays behind [method clear_between] and [method ray_hit].
 var sight_rays := ZzSightRay.new()
+## The idle weapon ticks joined to gs-sim's batch ([member ZzConfig.native_weapon_idle]).
+var weapon_idle := preload("zz_weapon_idle_lane.gd").new()
 var _roll_by_id: Dictionary = {}
 
 
