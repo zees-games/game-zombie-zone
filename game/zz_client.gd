@@ -267,6 +267,7 @@ func _warm_zombies() -> void:
 				var view := ZzZombieView.new()
 				world_view.add_child(view)
 				view.build(kind, variant)
+				ZzWorldView.ZzZombieLimbs.prebake(view, kind)
 				view.queue_free()
 
 	# The mutant and the oil monster draw their own models: build one of each so the glb loads and
@@ -283,8 +284,7 @@ func _warm_zombies() -> void:
 	if world_view.ragdolls != null:
 		world_view.ragdolls.prewarm()
 
-	# The first shot's flash compiled its shaders in its own frame (489 ms); by name, as gs-weapon < 73 has none.
-	if GSAddonApi.build_level("gs_weapon") >= 73:
+	if GSAddonApi.build_level("gs_weapon") >= 73:  # the first shot's flash compiled 489 ms of shaders; by name (< 73 has none)
 		materials.append_array((GSWeaponMuzzle as Script).call(&"warm_items"))  # perf-lint: allow dynamic_call once at load
 	gate.warm_up(materials)
 

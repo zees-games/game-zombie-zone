@@ -159,6 +159,21 @@ static func attach(body: Node3D, kind: StringName, variant: int, max_health: flo
 	return limbs
 
 
+## Cuts [param view]'s limbs once under the loading cover (gs-npc 12 GSNpcGibs.prebake), so the first kill of its
+## body finds the cuts cached and does not skin every vertex in its frame. 0 on an older gs-npc or an undrawn view.
+static func prebake(view: Node3D, kind: StringName) -> int:
+	var sk: Skeleton3D = view.get(&"_skeleton")
+	if sk == null or not GSNpcGibs.drawn() or GSAddonApi.build_level("gs_npc") < PREBAKE_LEVEL:
+		return 0
+	# By name: an older gs-npc has no prebake and must still parse.
+	var gibs: Script = GSNpcGibs
+	return int(gibs.call(&"prebake", sk, view.get(&"_model"), String(view.get(&"body_id")), defs_for(kind, 0.0)))
+
+
+## The gs-npc API level with GSNpcGibs.prebake.
+const PREBAKE_LEVEL := 12
+
+
 ## The drawn zombie takes over cutting its own limbs, and shows the ones already gone.
 static func bind_view(body: Node3D, view: Node3D) -> void:
 	var limbs: GSNpcLimbs = body.get(&"limbs")
