@@ -306,8 +306,6 @@ game/zz_bots.gd::_pulse_trigger::dynamic_call	1
 game/zz_bots.gd::_pulse_trigger::untyped_param	1
 game/zz_bots.gd::_restock::untyped_array	1
 game/zz_bots.gd::_restock::untyped_param	1
-game/zz_bots.gd::_round_passes_bodies::dynamic_call	2
-game/zz_bots.gd::_round_passes_bodies::untyped_param	1
 game/zz_bots.gd::_route_goal::alloc	2
 game/zz_bots.gd::_route_goal::dynamic_call	2
 game/zz_bots.gd::_route_goal::untyped_array	3
@@ -359,6 +357,8 @@ game/zz_bots_base.gd::forget::dynamic_call	1
 game/zz_bots_sight.gd::_aim_point::dynamic_call	1
 game/zz_bots_sight.gd::_crowd_within::untyped_param	1
 game/zz_bots_sight.gd::_head_point::dynamic_call	1
+game/zz_bots_sight.gd::_round_passes_bodies::dynamic_call	2
+game/zz_bots_sight.gd::_round_passes_bodies::untyped_param	1
 game/zz_bots_sight.gd::_sees::untyped_param	1
 game/zz_bots_sight.gd::_shot_point::untyped_param	1
 game/zz_bots_sight.gd::_threat::dynamic_call	1

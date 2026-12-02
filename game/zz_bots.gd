@@ -20,6 +20,12 @@ var _downed: Array = []
 
 var _roster_live := false
 
+## Feet of the humans at the keyboard (up, not watching), read once per drive: they do not move while the stand-ins decide.
+var _human_feet := PackedVector3Array()
+
+## The leader that holds for every stand-in this drive (a route to follow, so it does not depend on who asks), or null (not worked out yet, or none).
+var _shared_leader: Variant = null
+
 ## The caches that have loot on them this drive, or null when not worked out yet.
 var _stocked_caches: Variant = null
 
@@ -31,8 +37,12 @@ func _take_roster() -> void:
 	_pinned = []
 	_downed = []
 	_stocked_caches = null
+	_human_feet = PackedVector3Array()
+	_shared_leader = null
 
 	for other in _roster:
+		if not other.is_bot and other.is_up() and not other.watching:
+			_human_feet.append(other.feet())
 		if other.is_pinned() and other.is_alive():
 			_pinned.append(other)
 		if other.is_down() and not other.is_pinned():
@@ -489,18 +499,23 @@ const PERSONAL_SPACE := 3.0
 ## [param post] moved out to [constant PERSONAL_SPACE] from any human survivor it is closer than, along the way
 ## from them to it (spread by seat when it is on them, so two stand-ins do not take the same spot).
 func _clear_of_humans(player, post: Vector3) -> Vector3:
-	for other in _team():
-		if other.is_bot or not other.is_up() or other.watching:
-			continue
+	var humans := _human_feet
 
-		var off := Vector3(post.x - other.feet().x, 0.0, post.z - other.feet().z)
+	if not _roster_live:
+		humans = PackedVector3Array()
+		for other in _team():
+			if not other.is_bot and other.is_up() and not other.watching:
+				humans.append(other.feet())
+
+	for at: Vector3 in humans:
+		var off := Vector3(post.x - at.x, 0.0, post.z - at.z)
 
 		if off.length() >= PERSONAL_SPACE:
 			continue
 
 		var seat := float(_seat(player))
 		var dir := off.normalized() if off.length() > 0.1 else Vector3(cos(seat * 2.39996), 0.0, sin(seat * 2.39996))
-		post = Vector3(other.feet().x, post.y, other.feet().z) + dir * PERSONAL_SPACE
+		post = Vector3(at.x, post.y, at.z) + dir * PERSONAL_SPACE
 
 	return post
 
@@ -779,28 +794,6 @@ func _friend_in_the_way(player, at: Vector3) -> bool:
 
 	return false
 
-## Whether the held weapon's round goes on through a body it hits (a friend behind the target is then hit too).
-func _round_passes_bodies(player) -> bool:
-	var rules: Object = game.combat if game != null else null
-
-	if rules == null or not rules.penetration_enabled or not rules.penetration_players:
-		return false
-
-	var held: GSWeaponDef = player.weapons.current_def() if player.weapons != null else null
-	var arsenal: Object = player.weapons.arsenal if player.weapons != null else null
-
-	if held == null or arsenal == null or not arsenal.has_method("round_for"):
-		return false
-
-	var ammo := arsenal.call("round_for", held.id) as GSWeaponAmmoType
-	return ammo != null and ammo.penetration > 0.0
-
-## The level the server's combat manager judges shots under (its `mp_teammate_passthrough`).
-func _pass_through_level() -> int:
-	if game == null or game.combat == null or game.combat.rules == null:
-		return GSDamageRules.PASS_THROUGH_AT_MUZZLE
-	return game.combat.rules.pass_through_level()
-
 ## Whether [param player] is one of the stand-ins that go to [param friend], pinned or down. On a
 ## survival map only the `bot_helpers` nearest standing survivors do, and anybody within
 ## `bot_helper_radius`: everyone walking to one friend left the posts empty and downed the whole
@@ -986,6 +979,12 @@ func _follow(player, command: GSFpsCommand, memory: Dictionary) -> void:
 ## Whom to keep up with: the human furthest along, or, with no humans, the bot furthest along —
 ## which is how a team of stand-ins walks a map at all.
 func _leader(player):
+	var flow = game.horde.director.flow if game.horde != null and game.horde.director != null else null
+	var shared: bool = _roster_live and flow != null and flow.has_route()
+
+	if shared and _shared_leader != null:
+		return _shared_leader
+
 	var best = null
 	var best_flow := -INF
 	var humans := false
@@ -994,8 +993,6 @@ func _leader(player):
 		if other.is_up() and not other.is_bot and not other.watching:
 			humans = true
 			break
-
-	var flow = game.horde.director.flow if game.horde != null and game.horde.director != null else null
 
 	for other in _team():
 		if not other.is_up() or other.watching or (humans and other.is_bot):
@@ -1006,6 +1003,9 @@ func _leader(player):
 		if best == null or f > best_flow:
 			best = other
 			best_flow = f
+
+	if shared:
+		_shared_leader = best
 
 	return best
 

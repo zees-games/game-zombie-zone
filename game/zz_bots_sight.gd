@@ -135,3 +135,25 @@ func _crowd_within(player, reach: float) -> int:
 			n += 1
 
 	return n
+
+## Whether the held weapon's round goes on through a body it hits (a friend behind the target is then hit too).
+func _round_passes_bodies(player) -> bool:
+	var rules: Object = game.combat if game != null else null
+
+	if rules == null or not rules.penetration_enabled or not rules.penetration_players:
+		return false
+
+	var held: GSWeaponDef = player.weapons.current_def() if player.weapons != null else null
+	var arsenal: Object = player.weapons.arsenal if player.weapons != null else null
+
+	if held == null or arsenal == null or not arsenal.has_method("round_for"):
+		return false
+
+	var ammo := arsenal.call("round_for", held.id) as GSWeaponAmmoType
+	return ammo != null and ammo.penetration > 0.0
+
+## The level the server's combat manager judges shots under (its `mp_teammate_passthrough`).
+func _pass_through_level() -> int:
+	if game == null or game.combat == null or game.combat.rules == null:
+		return GSDamageRules.PASS_THROUGH_AT_MUZZLE
+	return game.combat.rules.pass_through_level()
