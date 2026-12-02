@@ -3,10 +3,9 @@ extends "zz_suite.gd"
 const ZzWeapons := preload("../game/zz_weapons.gd")
 const IdleLane := preload("../game/zz_weapon_idle_lane.gd")
 
-## The server's idle weapon ticks joined to gs-sim's `GSSimWeaponIdleBatch` ([member ZzConfig.native_weapon_idle], on by
-## default): the posture row read from the controller state is gs-weapon's bridge's to the bit, and a survivor ticked
-## through the lane keeps the same weapon state as one ticked plainly over a seeded stream of commands and postures.
-## Without the library the lane stays off (the plain tick); [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## The idle weapon ticks joined to gs-sim's `GSSimWeaponIdleBatch` ([member ZzConfig.native_weapon_idle]) keep the same
+## weapon state as a plain tick over a seeded stream of commands and postures. Without the library the lane stays off;
+## [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 4
 const CHECKS := 12

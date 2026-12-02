@@ -1,8 +1,7 @@
 extends RefCounted
-## The zombie warm-up's files read on the loader's threads ([GSThreadedReads]) while the client builds the world:
-## asked in [method setup] (zz_client's _ready), waited for under the load gate in [method load_all] (its
-## _warm_zombies), held until the warm-up has built from them. `prewarm_scenes_threaded` off, or reads that are
-## not threaded (the web engine), asks nothing and the warm-up loads them inline as before.
+## The zombie warm-up's files, read on the loader's threads ([GSThreadedReads]): asked in [method setup], waited for in
+## [method load_all]. With `prewarm_scenes_threaded` off, or on the web engine, nothing is asked and the warm-up loads
+## them inline.
 
 const ZzNpcs := preload("zz_npcs.gd")
 const ZzZombieView := preload("../npcs/zz_zombie_view.gd")

@@ -4,11 +4,9 @@ const ZzMapDoc := preload("../game/zz_map_doc.gd")
 const ZzNpcs := preload("../game/zz_npcs.gd")
 const ZzNavGraph := preload("../game/zz_nav_graph.gd")
 
-## The horde's navigation graph built in gs-sim ([member GSNpcNavBuilder.native_nav], gs-game's shared cvar `npc_native_nav`,
-## on by default) is the script build's on real maps: the same points, areas, flags, edges and cover; also the shared switches.
-## Without the library the parity half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
-## Last, gs-npc's straight-line walk ([code]GSSimNavLine[/code], the smoothing's [method ZzNavGraph.can_walk_straight]
-## with its flanks) against the script walk over seeded legs on each map's graph, with a few cut edges, and its cost.
+## The horde's navigation graph built in gs-sim ([member GSNpcNavBuilder.native_nav], cvar `npc_native_nav`) is the script
+## build's on real maps, and so is gs-npc's [code]GSSimNavLine[/code] straight walk. Without the library the parity half is
+## skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 4
 const CHECKS := 22

@@ -165,21 +165,7 @@ func _pass_through_level() -> int:
 
 ## Whether another survivor stands in the line from [param player]'s eye to [param at].
 ##
-## [b]Without it the stand-ins were their own worst enemy.[/b] Four of them bunched in the
-## start room's doorway shot through each other at the first crowd, and with friendly fire on
-## they lost the practice street three times in a minute; with it off, the same seed got them
-## to the switch. A person does not fire through a friend's back, so neither does a stand-in.
-##
-## [b]Against the friend's hitboxes, not only their middle.[/b] Survivors do not collide, so a
-## friend is often right beside the gun, shoulder to shoulder or half inside it. Their middle
-## is then well off the line while their head and chest are on it: with the middle-only test
-## four stand-ins dealt each other 200 to 500 points in every minute measured. A friend whose
-## hitbox holds the eye itself is skipped, because the shot passes through them (`GSCombatManager.pass_through_sets`).
-##
-## [b]Under the server's `mp_teammate_passthrough`.[/b] At 2 every shot passes through every
-## survivor, so nobody is in the way and a stand-in that held fire for a friend in the line
-## stood behind them doing nothing while the horde arrived. At 0 a friend holding the muzzle
-## is hit like anybody, so that friend is in the way after all.
+## Tested against hitboxes, not middles; a friend holding the eye is skipped. Nobody is in the way at `mp_teammate_passthrough` 2.
 func _friend_in_the_way(player: ZzPlayer, at: Vector3) -> bool:
 	var level := _pass_through_level()
 
