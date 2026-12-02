@@ -280,8 +280,8 @@ func simulate(tick: int, delta: float) -> void:
 
 ## The motor's tick at the weapon's ADS pace while the rig says it is aimed. Server, offline and a
 ## predicting client all come through here and read the same rig rule, so the prediction agrees.
-## The top speed is scaled for the one tick and put back (the tunables are shared, and every
-## motor modifier slot is taken: gs-player-controller's admin set fills the 32).
+## The top speed is scaled for the one tick on the motor's [code]max_speed_scale[/code] and put back
+## (every motor modifier slot is taken: gs-player-controller's admin set fills the 32).
 func step_controller(tick: int, delta: float) -> void:
 	var rig := weapons if weapons != null else view_rig
 	var tunables := controller.tunables
@@ -291,10 +291,12 @@ func step_controller(tick: int, delta: float) -> void:
 		controller.simulate_tick(tick, delta)
 		return
 
-	var kept := tunables.max_speed
-	tunables.max_speed = kept * clampf(scale, 0.05, 1.0)
+	# The aim pace on the motor (gs-player-controller API 66): the same bits as max_speed set to the product, with no
+	# tunables revision bump, so the native caches and a batch's slot keep. Back to 1.0 after, as the replays expect.
+	var motor := controller.motor
+	motor.max_speed_scale = clampf(scale, 0.05, 1.0)
 	controller.simulate_tick(tick, delta)
-	tunables.max_speed = kept
+	motor.max_speed_scale = 1.0
 
 
 func delta_for_tick() -> float:
