@@ -27,6 +27,8 @@ var _aim_sent: Dictionary = {}
 ## Entity ids whose drop key was last stepped released: stepping a released key again changes nothing,
 ## and [method GSWeaponDropKey.step] resolves the drop rules first (about 80 us a call), so it is skipped.
 var _drop_up: Dictionary = {}
+## Each survivor's use key, by entity id (kept here, not as a meta on the game read and written per tick).
+var _use_keys: Dictionary[int, GSWeaponUseKey] = {}
 var game = null
 
 
@@ -48,12 +50,38 @@ func build() -> void:
 	drops.keep_slots = KEEP_SLOTS
 	drops.look_of = _look
 	game.add_child(drops)
+	if drops.is_authority:
+		_warm_drops(drops)
 	_build_knives()
 	if not drops.is_authority:
 		var panel := ZzPickupPanel.new()
 		panel.name = "PickupPanel"
 		panel.game = game
 		game.add_child(panel)
+
+
+## Bodies parked per offered weapon by [method _warm_drops]: a death drops what the survivor held, and
+## deaths come together (a down wave), so one spare left the next drop building its model in the tick.
+const DROP_POOL_DEPTH := 2
+## Milliseconds a frame [method _warm_drops] may spend building bodies.
+const DROP_WARM_SLICE_MSEC := 3
+
+
+## Parks drop bodies for every offered weapon a slice a frame, so a death or a throw takes a built body
+## instead of building a RigidBody3D and its model inside the tick (133 ms on zz_stadium). Ends when the layer leaves the tree.
+func _warm_drops(layer: GSWeaponDrops) -> void:
+	var ids: Array[StringName] = []  # perf-lint: allow alloc once at build
+	for def: GSWeaponDef in ZzWeapons.offered_defs():
+		ids.append(def.id)
+	var next := 0
+	while next < ids.size():
+		await layer.get_tree().process_frame
+		if not is_instance_valid(layer) or not layer.is_inside_tree() or layer != drops:
+			return
+		var until := Time.get_ticks_msec() + DROP_WARM_SLICE_MSEC
+		while next < ids.size() and Time.get_ticks_msec() < until:
+			layer.prewarm(ids[next], DROP_POOL_DEPTH)
+			next += 1
 
 
 func _build_knives() -> void:
@@ -181,12 +209,10 @@ func take(player) -> void:
 func use_key(player, held: bool, delta: float) -> bool:
 	if drops == null or drops.count() == 0 or not _free(player):
 		return false
-	var keys: Dictionary = game.get_meta(&"use_keys", {})
-	game.set_meta(&"use_keys", keys)
-	var key: GSWeaponUseKey = keys.get(player.entity_id)
+	var key: GSWeaponUseKey = _use_keys.get(player.entity_id)
 	if key == null:
 		key = GSWeaponUseKey.new()
-		keys[player.entity_id] = key
+		_use_keys[player.entity_id] = key
 	return key.step(drops, player.weapons.arsenal, player.eye_position(), player.aim_direction(), player.entity_id, held, delta, player.class_def)
 
 

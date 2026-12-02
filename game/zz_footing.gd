@@ -11,59 +11,90 @@ const CHANNEL := "zz.footing"
 ## Metres below the lowest floor that count as out of the map, when the kill height is deeper.
 const FALL_DEPTH := 4.0
 
+const ZzPlayer := preload("zz_player.gd")
+const ZzConfig := preload("zz_config.gd")
+
 var rescued: int = 0
 
-var _seen: Dictionary = {}
+## One survivor's watch: typed, so the per-tick read is field access, not Dictionary lookups.
+class Watch:
+	var safe: Array[Vector3] = []
+	var since: float = 0.0
+	var stuck: float = 0.0
+	var anchor: Vector3 = Vector3.ZERO
+	var warps: int = 0
+
+var _seen: Dictionary[StringName, Watch] = {}
+## [method floor_plane] for the last map asked, keyed like its cache on the map (water count, mover count),
+## kept here so the per-survivor read builds no key array and asks no meta.
+var _plane_map: Object = null
+var _plane_water: int = -1
+var _plane_movers: int = -2
+var _plane: float = -INF
 
 
 ## One player's tick on the authority. Returns whether the player was moved.
-func advance(game: Node, player: Object, delta: float) -> bool:
-	var map: Object = game.get("map")
-	if map == null or player.get("controller") == null:
+func advance(game: Node, player: ZzPlayer, delta: float) -> bool:
+	var map: ZzMap = game.get(&"map")
+	var controller := player.controller
+	if map == null or controller == null:
 		return false
-	var config: Object = game.get("config")
-	var fall_rescue: bool = config.get("fall_rescue")
-	var stuck_seconds: float = config.get("stuck_rescue_seconds")
-	var id: StringName = player.get("player_id")
-	var rec: Dictionary = _seen.get(id, {})
-	if rec.is_empty():
-		rec = {"safe": [], "since": 0.0, "stuck": 0.0, "anchor": player.call(&"feet"), "warps": int(player.get("warps"))}
+	var config: ZzConfig = game.get(&"config")
+	var id := player.player_id
+	var rec: Watch = _seen.get(id)
+	var feet := player.feet()
+	if rec == null:
+		rec = Watch.new()
+		rec.anchor = feet
+		rec.warps = player.warps
 		_seen[id] = rec
 	# A teleport that is not ours (a rescue, a respawn) restarts the watch.
-	if int(player.get("warps")) != rec["warps"]:
-		rec["warps"] = int(player.get("warps"))
-		rec["anchor"] = player.call(&"feet")
-		rec["stuck"] = 0.0
+	if player.warps != rec.warps:
+		rec.warps = player.warps
+		rec.anchor = feet
+		rec.stuck = 0.0
 
-	var feet: Vector3 = player.call(&"feet")
-	if not feet.is_finite() or (fall_rescue and out_of_map(map, feet)):
+	if not feet.is_finite() or (config.fall_rescue and _out_of_map(map, feet)):
 		return _put_back(game, player, rec, "fell" if feet.is_finite() else "not a number", feet)
 
-	var state: Object = player.get("controller").get("state")
-	var grounded: bool = state != null and int(state.get("ground_ticks")) > 0
-	rec["since"] += delta
-	var safe: Array = rec["safe"]
-	if grounded and rec["since"] >= float(config.get("footing_sample_every")) and (safe.is_empty() or (safe[-1] as Vector3).distance_to(feet) >= float(config.get("footing_sample_move"))):
-		rec["since"] = 0.0
+	var state := controller.state
+	var grounded := state != null and state.ground_ticks > 0
+	rec.since += delta
+	var safe := rec.safe
+	if grounded and rec.since >= config.footing_sample_every and (safe.is_empty() or safe[-1].distance_to(feet) >= config.footing_sample_move):
+		rec.since = 0.0
 		safe.append(feet)
-		if safe.size() > int(config.get("footing_keep")):
+		if safe.size() > config.footing_keep:
 			safe.pop_front()
 
-	if stuck_seconds <= 0.0 or not bool(player.call(&"is_up")) or bool(player.call(&"is_pinned")):
-		rec["stuck"] = 0.0
-		rec["anchor"] = feet
+	var stuck_seconds := config.stuck_rescue_seconds
+	if stuck_seconds <= 0.0 or not player.is_up() or player.is_pinned():
+		rec.stuck = 0.0
+		rec.anchor = feet
 		return false
-	var command: Variant = player.get("controller").get("current_command")
-	var pushing: bool = command != null and (command.get("move") as Vector2).length() > 0.5
-	var flat := Vector2(feet.x - (rec["anchor"] as Vector3).x, feet.z - (rec["anchor"] as Vector3).z)
-	if flat.length() > float(config.get("footing_progress")) or not pushing:
-		rec["anchor"] = feet
-		rec["stuck"] = 0.0
+	var command := controller.current_command
+	var pushing := command != null and command.move.length() > 0.5
+	var flat := Vector2(feet.x - rec.anchor.x, feet.z - rec.anchor.z)
+	if flat.length() > config.footing_progress or not pushing:
+		rec.anchor = feet
+		rec.stuck = 0.0
 		return false
-	rec["stuck"] += delta
-	if rec["stuck"] >= stuck_seconds:
+	rec.stuck += delta
+	if rec.stuck >= stuck_seconds:
 		return _put_back(game, player, rec, "stuck", feet)
 	return false
+
+
+## [method out_of_map] through this net's own floor-plane cache.
+func _out_of_map(map: ZzMap, feet: Vector3) -> bool:
+	var water := map.water_boxes.size()
+	var movers := map.mechanics.mover_count() if map.mechanics != null else -1
+	if map != _plane_map or water != _plane_water or movers != _plane_movers:
+		_plane = floor_plane(map)
+		_plane_map = map
+		_plane_water = water
+		_plane_movers = movers
+	return feet.y < _plane and feet.y >= map.kill_height()
 
 
 func forget(player_id: StringName) -> void:
@@ -127,28 +158,27 @@ static func _mechanics_low(map: Object) -> float:
 	return low
 
 
-func _put_back(game: Node, player: Object, rec: Dictionary, why: String, feet: Vector3) -> bool:
-	var map: Object = game.get("map")
+func _put_back(game: Node, player: ZzPlayer, rec: Watch, why: String, feet: Vector3) -> bool:
+	var map: ZzMap = game.get(&"map")
 	var at := Vector3.ZERO
-	var yaw := float(player.get("controller").get("state").get("yaw"))
+	var yaw := player.controller.state.yaw
 	var found := false
-	var safe: Array = rec["safe"]
 	# The oldest sample far enough from here is clear of whatever held them; the newest may be the trap's own mouth.
-	for p: Vector3 in safe:
+	for p: Vector3 in rec.safe:
 		if p.distance_to(feet) >= 1.0 and not out_of_map(map, p):
 			at = p
 			found = true
 			break
 	if not found:
-		var spot: Array = map.call(&"spawn", "survivors", 0)
+		var spot: Array = map.spawn("survivors", 0)
 		at = spot[0]
 		yaw = float(spot[1])
-	player.call(&"place_at", at, yaw)
-	rec["stuck"] = 0.0
-	rec["anchor"] = at
-	rec["warps"] = int(player.get("warps"))
+	player.place_at(at, yaw)
+	rec.stuck = 0.0
+	rec.anchor = at
+	rec.warps = player.warps
 	rescued += 1
-	GSLog.warn(CHANNEL, "a survivor was put back on the ground", {"player": String(player.get("player_id")), "why": why,
+	GSLog.warn(CHANNEL, "a survivor was put back on the ground", {"player": String(player.player_id), "why": why,
 		"from": "%.1f,%.1f,%.1f" % [feet.x, feet.y, feet.z] if feet.is_finite() else "nan", "to": "%.1f,%.1f,%.1f" % [at.x, at.y, at.z],
-		"map": String(map.call(&"id"))})
+		"map": String(map.id())})
 	return true

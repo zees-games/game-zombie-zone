@@ -170,6 +170,19 @@ static func prebake(view: Node3D, kind: StringName) -> int:
 	return int(gibs.call(&"prebake", sk, view.get(&"_model"), String(view.get(&"body_id")), defs_for(kind, 0.0)))
 
 
+## Adds a first sever's cut materials (flesh, muscle, bone, marrow) and its blood spray's to [param into], so the
+## loading cover compiles them and the kill's tick does not (gs_npc.gibs.gib 85 ms, staging02). Builds no RNG-drawn
+## cut: cut_face uses randi(), and the warm must not shift seeded play.
+static func warm_gib_items(into: Array) -> void:
+	into.append(GSNpcGibs.flesh_material())
+	into.append(GSNpcGibs.muscle_material())
+	into.append(GSNpcGibs.bone_material())
+	into.append(GSNpcGibs.marrow_material())
+	var spray := GSNpcGibs.blood(true, Vector3.UP)
+	var _sprayed := GSRenderWarmup.collect(spray, into)
+	spray.free()
+
+
 ## The gs-npc API level with GSNpcGibs.prebake.
 const PREBAKE_LEVEL := 12
 

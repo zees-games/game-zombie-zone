@@ -72,13 +72,8 @@ func _before_tick(tick: int) -> void:
 
 ## What the ground does to somebody standing on it: a lift or a swinging door carries them, in
 ## the state, because the next tick starts from `state.position`.
-func _ride(tick: int, state: GSFpsState) -> void:
-	if state.mode != GSFpsState.Mode.GROUND or state.ground_id == 0 or not mechanics_fn.is_valid():
-		return
-
-	var mech: Variant = mechanics_fn.call()
-
-	if mech == null:
+func _ride(tick: int, state: GSFpsState, mech: Object) -> void:
+	if mech == null or state.mode != GSFpsState.Mode.GROUND or state.ground_id == 0:
 		return
 
 	var moved: Vector3 = mech.carry(state.ground_id, state.position, tick)
@@ -90,9 +85,7 @@ func _ride(tick: int, state: GSFpsState) -> void:
 
 ## A map's push and gravity volumes, in the state so a replayed tick gives the server's answer. A push lifts the velocity along
 ## its direction to its speed (standing in it adds no more), a gravity volume scales the fall that tick's gravity took.
-func _volume_forces(state: GSFpsState) -> void:
-	var mech: Variant = mechanics_fn.call() if mechanics_fn.is_valid() else null
-
+func _volume_forces(state: GSFpsState, mech: Object) -> void:
 	if mech == null or state.mode == GSFpsState.Mode.NOCLIP:
 		return
 
@@ -121,15 +114,15 @@ func _on_simulated(tick: int, state: GSFpsState) -> void:
 	if controller.motor == null:
 		return
 
-	_ride(tick, state)
-	_volume_forces(state)
+	# The map's mechanics once per tick for the ride, the volumes and the ladders (was a Callable call each).
+	var mech: Object = mechanics_fn.call() if mechanics_fn.is_valid() else null
+	_ride(tick, state, mech)
+	_volume_forces(state, mech)
 	_downed_tick(state)
 
 	swim.update(controller.motor, state)
-	if mechanics_fn.is_valid():
-		var mech: Variant = mechanics_fn.call()
-		if mech != null:
-			ladder.volumes = mech.ladder_boxes()
+	if mech != null:
+		ladder.volumes = mech.ladder_boxes()
 	var cmd := controller.current_command
 	if cmd != null:
 		var view := GSFpsMotor._view_basis(state.yaw, 0.0)
