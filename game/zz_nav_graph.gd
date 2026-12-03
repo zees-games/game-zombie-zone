@@ -652,7 +652,16 @@ func _without_steep(index: int, base: PackedInt32Array, both: bool) -> PackedInt
 ## anything that changes the links or the flags clears it and it is built on first use again.
 func warm_bot_search() -> void:
 	# Its pieces too, which the first unreachable goal would build on the main thread (255 ms on gm_balkans).
-	GSNpcNavPieces.of(_native_for(bot_filter), data.points.size())
+	var astar := _native_for(bot_filter)
+	GSNpcNavPieces.of(astar, data.points.size())
+	# And the native search and line walker snapshots, stored as meta on the AStar3D so adopting carries them: the
+	# first stand-in's smoothed walk loaded both on the main thread (2.4 s physics frame on gm_balkans).
+	GSNpcNavNativeSearch.prepare(astar)
+	var was := filter
+	filter = bot_filter
+	_bind_line(astar)
+	filter = was
+	_unbind_line()
 
 
 ## Whether the stand-ins' search is built and current.
@@ -673,6 +682,8 @@ func bot_search_twin() -> RefCounted:
 	twin._ladder = _ladder.duplicate()
 	twin.bot_filter = bot_filter
 	twin.steep = steep
+	twin.use_native_search = use_native_search
+	twin.memo_legs = memo_legs
 	twin._bot_epoch = _bot_epoch
 	return twin
 
