@@ -7,6 +7,7 @@ const ZzPossession := preload("zz_possession.gd")
 const ZzPropForce := preload("zz_prop_force.gd")
 const ZzPropCarry := preload("zz_prop_carry.gd")
 const ZzCarry := preload("zz_carry.gd")
+const ZzMotorRows := preload("zz_motor_rows.gd")
 const ZzClasses := preload("zz_classes.gd")
 const ZzBots := preload("zz_bots.gd")
 const ZzBotProfiles := preload("zz_bot_profiles.gd")
@@ -494,6 +495,10 @@ var tick_us_total: int = 0
 var horde_per_frame: bool = false
 var _horde_frame: int = -1
 var _horde_owed: int = 0
+## The players' loop's motor batch ([member ZzConfig.motor_batch]).
+var _motor_rows := ZzMotorRows.new()
+## The players' motor batch, kept across ticks (its rows and resident slots are reused).
+var _motor_batch: GSFpsMotorBatch = null
 ## The last per-frame horde tick's cost, µs (tools/bench.gd reads it).
 var horde_frame_us: int = 0
 

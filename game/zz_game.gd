@@ -3890,7 +3890,7 @@ func _step(delta: float) -> void:
 			if not _bot_motor_asleep(player):
 				var owed := _bot_motor_owed(player, delta)
 				if owed >= 0.0:
-					player.simulate(_tick, delta + owed)
+					player.simulate(_tick, delta + owed, _motor_rows.at(_tick, delta, config.motor_batch))
 			_advance_water(player, delta)
 
 			if authoritative:

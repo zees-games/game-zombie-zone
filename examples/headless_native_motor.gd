@@ -3,18 +3,22 @@ extends GSGameCheckSuite
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzController := preload("../game/zz_controller.gd")
 const ZzPlayer := preload("../game/zz_player.gd")
+const ZzMotorRows := preload("../game/zz_motor_rows.gd")
 
 ## A survivor's motor in gs-sim ([member GSFpsMotor.native_tick], on by default) moves as the script motor: same
 ## seeded inputs, under every modifier (limp, tag, boxes, knocks, down, busy), same bytes every tick, whole or halved.
+## The players' loop's motor batch (`zz_motor_batch`, game/zz_motor_rows.gd) makes the same bytes too.
 ## Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
-const SECTIONS := 3
-const CHECKS := 6
+const SECTIONS := 4
+const CHECKS := 9
 const TICK_RATE := 64
 const TICKS := 2400
 
 ## [tick, on, modifier]: what the game adds and removes during a round, on a fixed schedule.
 var _schedule: Array[Array] = []
+var _batch: GSFpsMotorBatch = null
+var _aimed := 0
 var _entered := 0
 var _finished := 0
 
@@ -60,6 +64,16 @@ func _run() -> void:
 	print("the tick's two halves native against the script")
 	first = _first_difference(script_run, await _replay(1, stream))
 	_check(first < 0, "every tick's state is the same bytes", "first differs at tick %d" % first)
+	_finished += 1
+
+	_entered += 1
+	print("the players' loop's motor batch against the script")
+	_batch = GSFpsMotorBatch.new()
+	var batch_run: Array[PackedByteArray] = await _replay(3, stream)
+	_check(_batch.rows > TICKS / 2, "most ticks ran as batch rows", "%d rows in %d ticks" % [_batch.rows, TICKS])
+	first = _first_difference(script_run, batch_run)
+	_check(first < 0, "every tick's state is the same bytes", "first differs at tick %d" % first)
+	_check(_aimed > TICKS / 8, "some ticks ran at the aimed pace", "%d ticks" % _aimed)
 	_finished += 1
 
 	GSFpsMotor.native_tick = true
@@ -133,10 +147,12 @@ func _stream(seed: int, ticks: int) -> Array[GSFpsCommand]:
 	return out
 
 
-## [param way] 0 all script, 1 the native halves, 2 the whole tick native: each tick's state as bytes.
+## [param way] 0 all script, 1 the native halves, 2 the whole tick native, 3 the motor batch: each tick's state as bytes.
+## Every way runs some stretches at an aimed pace ([member GSFpsMotor.max_speed_scale], as [method ZzPlayer.step_controller]).
 func _replay(way: int, stream: Array[GSFpsCommand]) -> Array[PackedByteArray]:
 	GSFpsMotor.native_tick = way > 0
-	GSFpsMotor.native_full = way == 2
+	GSFpsMotor.native_full = way >= 2
+	_aimed = 0
 	var controller := ZzController.new()
 	controller.tick_rate = TICK_RATE
 	controller.drive = GSFpsController.Drive.EXTERNAL
@@ -161,7 +177,13 @@ func _replay(way: int, stream: Array[GSFpsCommand]) -> Array[PackedByteArray]:
 		c.buttons = stream[tick].buttons
 		c.yaw = stream[tick].yaw
 		controller.apply_command(c)
-		controller.simulate_tick(tick, delta)
+		var aimed := tick % 270 >= 90 and tick % 270 < 180
+		if aimed:
+			controller.motor.max_speed_scale = 0.6
+			_aimed += 1
+		var batch: GSFpsMotorBatch = _batch if way == 3 and _batch.start(delta) else null
+		ZzMotorRows.tick(controller, tick, delta, batch)
+		controller.motor.max_speed_scale = 1.0
 		var s := controller.state
 		out.append(var_to_bytes([
 			s.position, s.velocity, s.mode, s.ground_normal, s.ground_id, s.crouch_fraction, s.sprinting, s.stamina,

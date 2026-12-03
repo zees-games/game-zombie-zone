@@ -5,6 +5,7 @@ extends CharacterBody3D
 const ZzWeapons := preload("zz_weapons.gd")
 const ZzClasses := preload("zz_classes.gd")
 const ZzConfig := preload("zz_config.gd")
+const ZzMotorRows := preload("zz_motor_rows.gd")
 const ZzSlideRules := preload("zz_slide_rules.gd")
 const ZzController := preload("zz_controller.gd")
 const ZzWaterRules := preload("zz_water_rules.gd")
