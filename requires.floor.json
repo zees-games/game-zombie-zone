@@ -2,6 +2,7 @@
   "format": 1,
   "addons": {
     "gs_audio": 27,
+    "gs_bot": 61,
     "gs_cloud": 41,
     "gs_core": 58,
     "gs_fx": 13,

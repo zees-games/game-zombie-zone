@@ -1,9 +1,7 @@
 extends RefCounted
-## Plans the navigation notes' routes on a worker ([member ZzNavNotes.background] hosts): the notes' drops and climbs go on
-## a copy of the zombies' graph ([method _copy]), which relabels its pieces, builds its unfiltered search
-## and finds the routes there, while the graph keeps its searches on the main thread. Done on the main thread, the
-## search build alone was a 9.8 s frame on gm_balkans (588k points). The graph takes it all in when it lands
-## ([method _adopt]); a suite (no background) plans inline with [method routes] as before.
+## Plans the navigation notes' routes on a worker: the links go on a copy of the zombies' graph ([method _copy]), which
+## relabels, builds its unfiltered search and finds the routes (on the main thread that was a 9.8 s frame on gm_balkans),
+## and the graph takes them in when it lands ([method _adopt]). Without background the notes plan inline ([method routes_on]).
 
 const _Self := preload("zz_nav_plan_thread.gd")
 
@@ -39,7 +37,7 @@ static func begin(on: Variant, put: Callable, origins: PackedVector3Array, homes
 
 func _build() -> void:
 	_put.call(_twin)
-	_found = routes_on(_twin, _origins, _homes)
+	routes_on(_twin, _origins, _homes, _found)
 
 
 func done() -> bool:
@@ -71,10 +69,10 @@ func release() -> void:
 	_twin = null
 
 
-## Every unfiltered whole route of at least three points from each of [param origins] to each of [param homes] on
-## [param on] (any graph), in that order. Its [member GSNpcNavGraph.filter] is restored.
-static func routes_on(on: Variant, origins: PackedVector3Array, homes: PackedVector3Array) -> Array[PackedVector3Array]:
-	var out: Array[PackedVector3Array] = []
+## Appends to [param out] every unfiltered whole route of at least three points from each of [param origins] to each of
+## [param homes] on [param on] (any graph), in that order. Its [member GSNpcNavGraph.filter] is restored.
+static func routes_on(on: Variant, origins: PackedVector3Array, homes: PackedVector3Array,
+		out: Array[PackedVector3Array]) -> void:
 	var saved_filter: GSNpcNavFilter = on.filter
 	on.filter = null
 
@@ -86,16 +84,15 @@ static func routes_on(on: Variant, origins: PackedVector3Array, homes: PackedVec
 				out.append(path)
 
 	on.filter = saved_filter
-	return out
 
 
 ## [method bot_search_twin] with the zombies' links and switches too, for a worker to put the notes' links on and plan
 ## the routes on while [param on] keeps its searches on the main thread.
 static func _copy(on: Variant) -> Variant:
 	var twin: Variant = on.bot_search_twin()
-	twin._down = on._down.duplicate()
-	twin._up = on._up.duplicate()
-	twin._linked = on._linked.duplicate()
+	twin._down = on._down.duplicate()  # perf-lint: allow alloc the twin owns its links (the worker adds to them), once per plan
+	twin._up = on._up.duplicate()  # perf-lint: allow alloc the twin owns its links (the worker adds to them), once per plan
+	twin._linked = on._linked.duplicate()  # perf-lint: allow alloc the twin owns its links (the worker adds to them), once per plan
 	twin.drop_count = on.drop_count
 	twin.up_count = on.up_count
 	twin.allow_ladders = on.allow_ladders
@@ -127,21 +124,33 @@ static func _adopt(on: Variant, twin: Variant) -> bool:
 	if astar == null:
 		return true
 
-	var stale: Dictionary = {}  # perf-lint: allow alloc once per plan landing
-
 	for i: int in on._bad:
-		stale[i] = true
+		_sync_weight(on, astar, i)
 
 	for i: int in twin._bad:
-		stale[i] = true
-
-	for i: int in stale:
-		var now: float = float((on._bad[i] as Array)[1]) if on._bad.has(i) else 1.0
-
-		if astar.has_point(i) and astar.get_point_weight_scale(i) != now:
-			astar.set_point_weight_scale(i, now)
-			GSNpcNavNativeSearch.sync_weight(astar, i)
+		if not on._bad.has(i):
+			_sync_weight(on, astar, i)
 
 	on._native[key] = astar
 	on._patched[astar.get_instance_id()] = true
 	return true
+
+
+## Sets point [param i]'s weight on [param astar] to what [param on]'s bad points say now (1 when it is not one).
+static func _sync_weight(on: Variant, astar: AStar3D, i: int) -> void:
+	var now: float = float((on._bad[i] as Array)[1]) if on._bad.has(i) else 1.0
+
+	if astar.has_point(i) and astar.get_point_weight_scale(i) != now:
+		astar.set_point_weight_scale(i, now)
+		GSNpcNavNativeSearch.sync_weight(astar, i)
+
+
+## Puts [method ZzNavNotes.link_pairs]' answer on [param graph] (a `ZzNavGraph`, or a worker's copy of it) and labels its pieces again.
+static func put_links(graph: Variant, drops: PackedInt32Array, climbs: PackedInt32Array) -> void:
+	for i in range(0, drops.size(), 2):
+		graph.add_drop(drops[i], drops[i + 1])
+
+	for i in range(0, climbs.size(), 2):
+		graph.add_climb(climbs[i], climbs[i + 1])
+
+	graph.relabel()

@@ -32,6 +32,7 @@ const ZzNavPrune := preload("zz_nav_prune.gd")
 const ZzBody := preload("zz_player_state.gd")
 const ZzNavBake := preload("zz_nav_bake.gd")
 const ZzNavPlanThread := preload("zz_nav_plan_thread.gd")
+const ZzNavGraph := preload("zz_nav_graph.gd")
 
 enum State { OFF, WAITING, ANNOTATING, READY, FAILED, BAKING }
 
@@ -237,6 +238,7 @@ func _bake() -> bool:
 		_bot_result = null
 		# A method Callable, not a lambda: a quit mid-bake frees the server's pending callback after
 		# the script languages are gone, and a lambda's captured state then aborts the process (134).
+		bot.take_in_async = true # the first sync of a big map's mesh stalled the frame 4.6 s
 		var started := bot.bake_in_background(_root, agent, _mask, [], _on_bot_baked)
 
 		if not started.ok:
@@ -359,10 +361,12 @@ func plan(graph, zombie_spawns: PackedVector3Array, posts: PackedVector3Array) -
 	var empty := all_chokes.is_empty() or posts.is_empty() or zombie_spawns.is_empty()
 
 	# The links, the pieces, the unfiltered search and the routes on a worker; the graph keeps its searches meanwhile.
-	if background and not empty and GSPlatform.has_threads() and graph.has_method(&"bot_search_twin"):
+	if background and not empty and GSPlatform.has_threads() and graph is ZzNavGraph:
 		graph.allow_climb = bool(_config.zombie_climb)
-		var pairs := link_pairs(graph)
-		_planning = ZzNavPlanThread.begin(graph, func(on: Variant) -> void: put_links(on, pairs),
+		var drops := PackedInt32Array()
+		var climbs := PackedInt32Array()
+		link_pairs(graph, _make_link_test(), drops, climbs)
+		_planning = ZzNavPlanThread.begin(graph, func(on: Variant) -> void: ZzNavPlanThread.put_links(on, drops, climbs),
 			_sample(zombie_spawns, 6), _sample(posts, 6))
 		return
 
@@ -371,7 +375,7 @@ func plan(graph, zombie_spawns: PackedVector3Array, posts: PackedVector3Array) -
 	if empty:
 		return
 
-	routes = ZzNavPlanThread.routes_on(graph, _sample(zombie_spawns, 6), _sample(posts, 6))
+	ZzNavPlanThread.routes_on(graph, _sample(zombie_spawns, 6), _sample(posts, 6), routes)
 	_choose_chokes(graph)
 
 
@@ -404,9 +408,15 @@ func land_plan() -> int:
 
 ## Which of [member all_chokes] the [member routes] pass, in route order, with where to stand behind each.
 func _choose_chokes(graph: Variant) -> void:
-	var found: Dictionary = {}
-	var order_sum: Dictionary = {}
-	var passes: Array = []
+	var count := all_chokes.size()
+	# Per choke: routes passing it, the sum of where along them (0..1), its index in chokes (-1: not chosen).
+	var found := PackedInt32Array(); found.resize(count)
+	var order_sum := PackedFloat64Array(); order_sum.resize(count)
+	var index_of := PackedInt32Array(); index_of.resize(count)
+	index_of.fill(-1)
+	# The chokes passed, in the order first passed (what found.keys() was); per route, (metres along, choke) by metres.
+	var picked: Array[int]
+	var passes: Array[PackedVector2Array]
 
 	for r in routes.size():
 		var path := routes[r]
@@ -417,9 +427,9 @@ func _choose_chokes(graph: Variant) -> void:
 			along.append(along[i - 1] + path[i].distance_to(path[i - 1]))
 
 		var total := maxf(along[along.size() - 1], 0.001)
-		var here: Array = []
+		var here := PackedVector2Array()
 
-		for ci in all_chokes.size():
+		for ci in count:
 			var at: Vector3 = all_chokes[ci]["at"]
 			var best := INF
 			var best_i := -1
@@ -432,63 +442,62 @@ func _choose_chokes(graph: Variant) -> void:
 					best_i = i
 
 			if best_i >= 0 and best <= ON_ROUTE:
-				found[ci] = int(found.get(ci, 0)) + 1
-				order_sum[ci] = float(order_sum.get(ci, 0.0)) + along[best_i] / total
-				here.append([along[best_i], ci])
+				if found[ci] == 0:
+					picked.append(ci)
 
-		here.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+				found[ci] += 1
+				order_sum[ci] += along[best_i] / total
+				here.append(Vector2(along[best_i], ci))  # along is float32 already, ci far below 2^24: both exact
+
+		here.sort()
 		passes.append(here)
 
-	var picked: Array = found.keys()
-	picked.sort_custom(func(a: int, b: int) -> bool: return int(found[a]) > int(found[b]))
+	picked.sort_custom(func(a: int, b: int) -> bool: return found[a] > found[b])
 
 	if picked.size() > MAX_CHOKES:
 		picked.resize(MAX_CHOKES)
 
 	picked.sort_custom(func(a: int, b: int) -> bool:
-		return float(order_sum[a]) / float(found[a]) < float(order_sum[b]) / float(found[b]))
-
-	var index_of: Dictionary = {}
+		return order_sum[a] / float(found[a]) < order_sum[b] / float(found[b]))
 
 	for ci: int in picked:
-		var c: Dictionary = all_chokes[ci]
+		var c := all_chokes[ci]
 		index_of[ci] = chokes.size()
-		chokes.append({
+		chokes.append({  # perf-lint: allow alloc the record chokes keeps, at most MAX_CHOKES once per plan
 			"at": c["at"], "width": float(c["width"]), "traffic": float(c["traffic"]),
-			"order": float(order_sum[ci]) / float(found[ci]), "routes": int(found[ci]),
+			"order": order_sum[ci] / float(found[ci]), "routes": found[ci],
 			"hold": Vector3.INF, "fallback": -1, "overrun": false, "source": ci,
 		})
 
 	_link_chokes(graph, passes, index_of)
-	GSLog.info(CHANNEL, "navigation notes planned", {
+	GSLog.info(CHANNEL, "navigation notes planned", {  # perf-lint: allow alloc one log line per plan
 		"routes": routes.size(), "chokes": chokes.size(), "found": all_chokes.size(),
 		"drops": drops_applied, "climbs": climbs_applied,
 	})
 
 
-## For each chosen choke, the next one toward the post on the same route ([param passes] per route, from
-## [method _choose_chokes]) and the place to stand behind it.
-func _link_chokes(graph: Variant, passes: Array, index_of: Dictionary) -> void:
+## Per chosen choke: the next one toward the post on its route ([param passes]: [method _choose_chokes]'s) and its hold.
+func _link_chokes(graph: Variant, passes: Array[PackedVector2Array], index_of: PackedInt32Array) -> void:
 	for r in routes.size():
 		var path := routes[r]
-		var here: Array = passes[r]
+		var here := passes[r]
 
 		for k in here.size():
-			var ci: int = here[k][1]
+			var ci := int(here[k].y)
 
-			if not index_of.has(ci):
+			if index_of[ci] < 0:
 				continue
 
-			var entry: Dictionary = chokes[index_of[ci]]
+			var entry := chokes[index_of[ci]]
 
 			if entry["hold"] == Vector3.INF:
-				entry["hold"] = _stand_behind(graph, path, float(here[k][0]), entry["at"])
+				entry["hold"] = _stand_behind(graph, path, here[k].x, entry["at"])
 
 			if int(entry["fallback"]) < 0:
 				for j in range(k + 1, here.size()):
-					var next_ci: int = here[j][1]
+					var next_ci := int(here[j].y)
 
-					if index_of.has(next_ci) and index_of[next_ci] != index_of[ci]:
+					if index_of[next_ci] >= 0 and index_of[next_ci] != index_of[ci]:
 						entry["fallback"] = index_of[next_ci]
 						break
 
@@ -559,17 +568,22 @@ func apply_links(graph) -> void:
 		return
 
 	graph.allow_climb = bool(_config.zombie_climb)
-	put_links(graph, link_pairs(graph))
-
-
-## The drops (with `zz_zombie_drops`) and the jump ups as [param graph]'s points, the ones a ledge or wall blocks left out
-## (the ray tests, so on the main thread): [the drops' high, low, ...] and [the climbs' low, high, ...]. Counts them in
-## [member drops_applied] and [member climbs_applied].
-func link_pairs(graph: Variant) -> Array[PackedInt32Array]:
 	var drops := PackedInt32Array()
 	var climbs := PackedInt32Array()
-	# A link joins two floors by a diagonal the grid prune never saw; a ledge or wall on it is a path no body takes.
-	var blocked: Callable = ZzNavPrune.edge_test(link_world.direct_space_state, link_mask, link_passable) if link_world != null and link_mask != 0 else Callable()
+	link_pairs(graph, _make_link_test(), drops, climbs)
+	ZzNavPlanThread.put_links(graph, drops, climbs)
+
+
+## The ray test a link must pass ([method link_pairs]): a link joins two floors by a diagonal the grid prune never saw,
+## and a ledge or wall on it is a path no body takes. Invalid without a [member link_world].
+func _make_link_test() -> Callable:
+	return ZzNavPrune.edge_test(link_world.direct_space_state, link_mask, link_passable) if link_world != null and link_mask != 0 else Callable()
+
+
+## The drops (with `zz_zombie_drops`) and the jump ups as [param graph]'s points, the ones [param blocked]
+## ([method _make_link_test]; ray tests, so on the main thread) refuses left out, appended to [param drops] (high, low, ...)
+## and [param climbs] (low, high, ...). Counts them in [member drops_applied] and [member climbs_applied].
+func link_pairs(graph: Variant, blocked: Callable, drops: PackedInt32Array, climbs: PackedInt32Array) -> void:
 
 	if bool(_config.zombie_drops):
 		for pair: Array in _drops:
@@ -591,21 +605,6 @@ func link_pairs(graph: Variant) -> Array[PackedInt32Array]:
 
 	drops_applied = drops.size() / 2
 	climbs_applied = climbs.size() / 2
-	return [drops, climbs]
-
-
-## Puts [method link_pairs]' answer on [param graph] (a `ZzNavGraph`, or a worker's copy of it) and labels its pieces again.
-static func put_links(graph: Variant, pairs: Array[PackedInt32Array]) -> void:
-	var drops := pairs[0]
-	var climbs := pairs[1]
-
-	for i in range(0, drops.size(), 2):
-		graph.add_drop(drops[i], drops[i + 1])
-
-	for i in range(0, climbs.size(), 2):
-		graph.add_climb(climbs[i], climbs[i + 1])
-
-	graph.relabel()
 
 
 func _link_blocked(blocked: Callable, graph, from: int, to: int) -> bool:

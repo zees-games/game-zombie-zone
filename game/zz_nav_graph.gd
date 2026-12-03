@@ -699,10 +699,9 @@ func bot_search_stale(twin: Variant) -> int:
 	return why.find(true) + 1
 
 
-## Drops the cached native searches. [param keep_bots] keeps the stand-ins' one when the change is to something it does
-## not read (the drops, the climbs, NARROW, the zombies' switches): rebuilding it was a second 1.4 s stall when the
-## notes landed.
-## [param keep_plain] keeps the unfiltered one too, for a change only a filter reads (NARROW).
+## Drops the cached native searches. [param keep_bots] keeps the stand-ins' one for a change it does not read (drops,
+## climbs, NARROW, switches; rebuilding it was a 1.4 s stall when the notes landed), [param keep_plain] the unfiltered
+## one for a change only a filter reads (NARROW).
 func _clear_native(keep_bots: bool, keep_plain: bool = false) -> void:
 	var key := _native_key(bot_filter)
 	var kept: Variant = _native.get(key) if keep_bots else null
