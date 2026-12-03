@@ -301,7 +301,6 @@ game/zz_bots_base.gd::_memory::untyped_array	1
 game/zz_bots_base.gd::_memory::untyped_param	1
 game/zz_bots_base.gd::_seed_of::untyped_param	1
 game/zz_bots_base.gd::forget::dynamic_call	1
-game/zz_bots_loot.gd::_best_pick::untyped_array	1
 game/zz_bots_loot.gd::_fire_ok::untyped_array	1
 game/zz_bots_loot.gd::_pick_up::untyped_array	1
 game/zz_bots_loot.gd::_pick_up_drop::alloc	1

@@ -154,7 +154,7 @@ func _best_pick(player: ZzPlayer, loot: ZzLoot, reach: float, kept: int, ignore_
 	var best_gap := reach
 	var feet: Vector3 = player.feet()
 	for id: int in loot.entries:
-		var e: Dictionary = loot.entries[id]
+		var e := loot.entries[id] as Dictionary
 		var gap: float = (e["at"] as Vector3).distance_to(feet)
 
 		if id == ignore_id or (e["at"] as Vector3).distance_to(ignore_at) < 6.5:
