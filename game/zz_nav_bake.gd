@@ -55,6 +55,7 @@ func bake_in_background(root: Node3D, agent: Dictionary = {}, mask: int = 0, bod
 	var source: NavigationMeshSourceGeometryData3D = parsed.value
 
 	if _cache_load(source) or not GSPlatform.has_threads():
+		_landing = last_bake_cached
 		var res := _take_in() if last_bake_cached else bake_now(source)
 		if done.is_valid():
 			done.call(res)
@@ -104,6 +105,7 @@ func _on_tile(generation: int, base: NavigationMesh, parts: Array[NavigationMesh
 		return
 
 	_baking = false
+	_landing = true
 	var res := _joined(parts)
 
 	if done.is_valid():
