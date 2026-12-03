@@ -879,6 +879,16 @@ func zombies_near(point: Vector3, radius: float) -> Array[GSNpcInstance]:
 
 	return out
 
+## Whether a living zombie stands inside [param zone]: [method zombies_near]'s answer for the zone, without its list.
+func any_zombie_in(zone: AABB) -> bool:
+	for i in crowd.near(zone.get_center(), zone.size.length() * 0.5, _near_scratch):
+		var npc := _crowd_npcs[i]
+
+		if npc.is_alive() and zone.has_point(npc.position()):
+			return true
+
+	return false
+
 ## Hostile zombies alive that count as "infected left": everything but a sleeper still sitting. Cached for a second.
 func infected_left() -> int:
 	if _time - _left_at < 1.0:

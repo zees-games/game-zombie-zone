@@ -649,17 +649,15 @@ func _mechanics_points() -> PackedVector3Array:
 
 
 ## Whether a survivor or a zombie is inside [param zone]; doors wait for nobody in their way.
+## Every auto door asks this each tick, so it walks the roster and the crowd in place: no points array, no zombie list.
 func _mechanics_occupied(zone: AABB) -> bool:
-	for point in _mechanics_points():
-		if zone.has_point(point):
+	for id: StringName in players:
+		var p: ZzPlayer = players[id]
+
+		if p.is_alive() and not p.watching and zone.has_point(p.feet() + Vector3.UP * 0.9):
 			return true
 
-	if horde != null:
-		for npc in horde.zombies_near(zone.get_center(), zone.size.length() * 0.5):
-			if zone.has_point(npc.position()):
-				return true
-
-	return false
+	return horde != null and horde.any_zombie_in(zone)
 
 
 ## Where whoever stands in [param zone] is, the one nearest its centre (a survivor or a zombie), or null.
