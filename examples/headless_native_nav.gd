@@ -8,8 +8,11 @@ const ZzNavGraph := preload("../game/zz_nav_graph.gd")
 ## build's on real maps, and so is gs-npc's [code]GSSimNavLine[/code] straight walk. Without the library the parity half is
 ## skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
-const SECTIONS := 4
-const CHECKS := 22
+const SECTIONS := 5
+const CHECKS := 27
+## The search parity's checks: two per map and the library one.
+const SEARCH_CHECKS := 5
+const SEARCH_PAIRS := 2000
 ## The walk parity's checks: three per map and the library one.
 const WALK_CHECKS := 7
 const WALK_LEGS := 3000
@@ -72,7 +75,7 @@ func _run() -> void:
 		print("  gs-sim's navigation build or gs-npc's switch is not there: the parity half is skipped")
 		_check(OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_finished += 1
-		_report_sections(_entered, _finished, SECTIONS - 2, CHECKS - 9 - WALK_CHECKS)
+		_report_sections(_entered, _finished, SECTIONS - 3, CHECKS - 9 - WALK_CHECKS - SEARCH_CHECKS)
 		return
 	_check(true, "the library has the navigation build")
 	_finished += 1
@@ -92,6 +95,14 @@ func _run() -> void:
 	_check(native_line or OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library has the line walk (GS_SIM_REQUIRE_NATIVE=1)")
 	for i in MAPS.size():
 		_walk_parity(MAPS[i], _graphs[i] if i < _graphs.size() else null)
+	_finished += 1
+
+	_entered += 1
+	print("the path search: gs-sim's against AStar3D.get_id_path on each map's graph")
+	_check(ClassDB.class_exists(GSNpcNavNativeSearch.NATIVE_CLASS) or OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1",
+		"the library has the path search (GS_SIM_REQUIRE_NATIVE=1)")
+	for i in MAPS.size():
+		_search_parity(MAPS[i], _graphs[i] if i < _graphs.size() else null)
 	_finished += 1
 
 	_report_sections(_entered, _finished, SECTIONS, CHECKS)
@@ -167,6 +178,63 @@ func _walk_parity(id: String, data: GSNpcNavData) -> void:
 		"%d of %d" % [bound, filters.size()])
 	_check(differ == 0, "%s: the native walk answers as the script over %d legs with cut edges" % [id, legs], "%d differ" % differ)
 	_check(walkable > legs * 0.1 and walkable < legs * 0.9, "%s: the legs test both answers" % id, "%d of %d walkable" % [walkable, legs])
+
+
+## One map's search parity: two checks. Every filter's native id path is the engine's, partial and unreachable pairs
+## included, before and after stall weights change under it.
+func _search_parity(id: String, data: GSNpcNavData) -> void:
+	if data == null or data.points.size() < 100:
+		for i in 2:
+			_check(true, "%s: search parity skipped without its graph" % id)
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = WALK_SEED + 1
+	var n := data.points.size()
+	var graph := ZzNavGraph.new(data)
+	var filters: Array[GSNpcNavFilter] = [GSNpcNavFilter.cautious(), graph.bot_filter, null]
+	var loaded := 0
+	var differ := 0
+	var found := 0
+	var partial_found := 0
+	var native_usec := 0
+	var engine_usec := 0
+	var pairs := 0
+	for f in filters:
+		var astar: AStar3D = graph._native_for(f)
+		GSNpcNavNativeSearch.prepare(astar)
+		if GSNpcNavNativeSearch.is_native(astar):
+			loaded += 1
+		for phase in 2:
+			if phase == 1:
+				for k in 40:
+					var w := rng.randi_range(0, n - 1)
+					astar.set_point_weight_scale(w, astar.get_point_weight_scale(w) * rng.randf_range(1.5, 8.0))
+					GSNpcNavNativeSearch.sync_weight(astar, w)
+			for k in SEARCH_PAIRS / 2:
+				var a := rng.randi_range(0, n - 1)
+				var b := rng.randi_range(0, n - 1)
+				var partial := k % 2 == 1
+				var t0 := Time.get_ticks_usec()
+				var engine := astar.get_id_path(a, b, partial)
+				engine_usec += Time.get_ticks_usec() - t0
+				t0 = Time.get_ticks_usec()
+				var native := GSNpcNavNativeSearch.id_path(astar, a, b, partial)
+				native_usec += Time.get_ticks_usec() - t0
+				pairs += 1
+				if engine != native:
+					differ += 1
+				if not engine.is_empty():
+					found += 1
+					if partial and engine[engine.size() - 1] != b:
+						partial_found += 1
+	print("  navsearch bench: %s, %d points, %d pairs: native %.3f ms/path, AStar3D %.3f ms/path, %d found, %d partial (native %s)" % [
+		id, n, pairs, native_usec / 1000.0 / pairs, engine_usec / 1000.0 / pairs, found, partial_found,
+		"loaded" if loaded > 0 else "off"])
+	var native_on := GSNpcNavNativeSearch.available()
+	_check(loaded == (filters.size() if native_on else 0), "%s: the native search loads for every filter while the library has it" % id,
+		"%d of %d" % [loaded, filters.size()])
+	_check(differ == 0 and found > 0 and found < pairs, "%s: the native search answers the engine's ids over %d pairs" % [id, pairs],
+		"%d differ, %d of %d found" % [differ, found, pairs])
 
 
 ## One map's whole job, script then native: four checks. 1 when both built a graph of a hundred points or more.
