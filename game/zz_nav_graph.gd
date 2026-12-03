@@ -490,6 +490,29 @@ func _fill_reach(edges: Array[PackedInt32Array], pieces: int) -> void:
 	_reach_words = words
 
 
+## Its own piece and every piece [member _reach] says it leads to: [method connected] answers per piece, so gs-npc's
+## partial-path end reads those pieces' points instead of asking it point by point.
+func _pieces_reached(label: int) -> PackedInt32Array:
+	var out := PackedInt32Array([label])  # perf-lint: allow alloc once per partial plan
+
+	if _reach.is_empty() or label < 0:
+		return out
+
+	var row := label * _reach_words
+
+	for w in _reach_words:
+		var bits := _reach[row + w]
+
+		if bits == 0:
+			continue
+
+		for b in 64:
+			if (bits >> b) & 1 == 1 and w * 64 + b != label:
+				out.append(w * 64 + b)
+
+	return out
+
+
 ## Whether a zombie at point [param a] can walk to point [param b]. One way, like its edges: the top of a ledge is
 ## connected to its foot, the foot is not connected to the top.
 func connected(a: int, b: int) -> bool:

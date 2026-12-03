@@ -834,7 +834,11 @@ func _walk_to(player, command: GSFpsCommand, goal: Vector3, memory: Dictionary) 
 
 	# Only a stand-in that still has a route waits on the budget, moved goal or not (a wave start moved 11 goals: 17 ms);
 	# one without a route (arrived, unreachable) would stand still meanwhile, so its search is never deferred.
-	if nav != null and nav.is_ready() and ((path.is_empty() and (moved or age > 0.5)) or ((moved or age > 1.0) and _may_refresh_path())):
+	# One whose last route was partial (an unreachable goal) and who walked it to its end has no better place to be: it
+	# waits on the budget too, not a search every 0.5 s past it (partial ends that are reached doubled the searches a tick).
+	var short: bool = memory["partial"]
+
+	if nav != null and nav.is_ready() and ((path.is_empty() and not short and (moved or age > 0.5)) or ((moved or age > 1.0) and _may_refresh_path())):
 		# Its own filter: the graph keeps the last searcher's, and a zombie's would send a
 		# stand-in off a balcony.
 		var kept = nav.filter
@@ -845,6 +849,7 @@ func _walk_to(player, command: GSFpsCommand, goal: Vector3, memory: Dictionary) 
 		var cost := GSFrameCost.now()
 		path = nav.find_smooth_path(here, goal, 2.5, true, game.config.bot_smooth_horizon)
 		GSFrameCost.add(&"zz.bots.path", cost)
+		memory["partial"] = nav.last_partial
 		nav.filter = kept
 		memory["path"] = path
 		memory["path_at"] = game.now()

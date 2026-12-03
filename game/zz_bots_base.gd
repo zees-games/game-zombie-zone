@@ -86,7 +86,7 @@ static func _seed_of(player) -> int:
 func _memory(player) -> Dictionary:
 	if not _state.has(player.player_id):
 		_state[player.player_id] = {
-			"path": PackedVector3Array(), "path_at": -100.0, "goal": Vector3.INF,
+			"path": PackedVector3Array(), "path_at": -100.0, "goal": Vector3.INF, "partial": false,
 			"aim": GSBotAim.new(_seed_of(player), GSBotSettings.of(game)), "now": NAN,
 			"target_at": Vector3.INF, "stuck_at": Vector3.INF, "stuck_time": 0.0, "use_until": -1.0,
 		}

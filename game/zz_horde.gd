@@ -398,11 +398,11 @@ func _keep_reaching() -> void:
 	var kept := PackedVector3Array()
 
 	if not nodes.is_empty():
+		# One connected() pass per piece of the ground, not per point (4 000 points by 33 survivors was 136 000 calls).
+		var reaches := spawner.nav.reaching(_spawn_ground_nodes, nodes)
 		for i in spawn_ground.size():
-			for node in nodes:
-				if spawner.nav.connected(_spawn_ground_nodes[i], node):
-					kept.append(spawn_ground[i])
-					break
+			if reaches[i] == 1:
+				kept.append(spawn_ground[i])
 
 	director.spawn_points = kept if not kept.is_empty() else spawn_ground
 
