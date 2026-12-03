@@ -237,3 +237,14 @@ func _pick_think(native: bool) -> void:
 	if think != think_native:
 		think_native = think
 		think_core = ClassDB.instantiate(NATIVE_THINK) if think else preload("../npcs/zz_think_core.gd").new()
+
+
+## Whether a living zombie stands inside [param zone]: `zombies_near`'s answer for the zone, without its list.
+func any_zombie_in(zone: AABB) -> bool:
+	for i in crowd.near(zone.get_center(), zone.size.length() * 0.5, _near_scratch):
+		var npc := _crowd_npcs[i]
+
+		if npc.is_alive() and zone.has_point(npc.position()):
+			return true
+
+	return false

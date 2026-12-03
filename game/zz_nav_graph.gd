@@ -617,7 +617,8 @@ func _without_steep(index: int, base: PackedInt32Array, both: bool) -> PackedInt
 ## first stand-in that walks does not ([method ZzNavDerive.run]). The same build as on first use, so the same paths;
 ## anything that changes the links or the flags clears it and it is built on first use again.
 func warm_bot_search() -> void:
-	var _astar := _native_for(bot_filter)
+	# Its pieces too, which the first unreachable goal would build on the main thread (255 ms on gm_balkans).
+	GSNpcNavPieces.of(_native_for(bot_filter), data.points.size())
 
 
 ## Whether the stand-ins' search is built and current.
