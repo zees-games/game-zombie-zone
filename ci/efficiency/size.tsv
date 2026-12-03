@@ -29,9 +29,7 @@ game/net/zz_net_bridge.gd	2273
 game/net/zz_net_bridge.gd::_on_world_event	110
 game/net/zz_net_bridge.gd::attach	162
 game/zz_audio.gd::sound_catalogue	117
-game/zz_bots.gd	1347
 game/zz_bots.gd::_decide	96
-game/zz_bots.gd::_pick_up	106
 game/zz_boxes.gd	1218
 game/zz_client.gd	2532
 game/zz_client.gd::_build_netcode	121
