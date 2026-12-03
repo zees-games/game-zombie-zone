@@ -279,11 +279,8 @@ func _warm_zombies() -> void:
 	if world_view.ragdolls != null:
 		world_view.ragdolls.prewarm()  # a first death compiles the bone bodies' materials and shapes; here, not at the kill
 
-	if GSAddonApi.build_level("gs_weapon") >= 73:  # the first shot's flash compiled 489 ms of shaders; by name (< 73 has none)
-		materials.append_array((GSWeaponMuzzle as Script).call(&"warm_items"))  # perf-lint: allow dynamic_call once at load
 	ZzWorldView.ZzZombieLimbs.warm_gib_items(materials)  # first sever's cut materials + spray (gib 85 ms, staging02)
-	materials.append_array(ZeeShotFx.warm())  # tracers, sparks, marks, brass: a bot's first shot compiled 4 (252 ms, staging02)
-	gate.warm_up(materials)
+	preload("zz_play_warm.gd").warm(gate, materials)
 
 	if waited:
 		_zombie_reads.release()
