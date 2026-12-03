@@ -267,7 +267,7 @@
 # A calm stand-in far from every person decides every this many ticks (staggered). 2 is the pace of every sta... [2..]
 # bot_decide_every_far: 4
 # Players' motors tick through gs-player-controller's motor batch: each motor's whole tick in one native call...
-# motor_batch: true
+# motor_batch: false
 # A drawn solo world moves the horde once per drawn frame, with up to this many ticks' time, rather than once... [0..]
 # horde_frame_ticks: 4
 # A drawn solo world's cap on physics steps per drawn frame (the engine's is 8): a frame slower than this man... [0..]
