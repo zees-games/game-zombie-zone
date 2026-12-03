@@ -3,6 +3,8 @@ extends GSGamePerfBench
 ## Solo-client benchmark (gs-game's GSGamePerfBench: see it for the flags and the report). Runs the offline client on the
 ## pinned map with `--bots N` stand-ins; windowed on a GPU box through tools/perf_bench.sh, not headless.
 
+const ZzNavNotes := preload("res://game/zz_nav_notes.gd")
+
 
 func _configure() -> void:
 	client_scene = "res://game/zz.tscn"
