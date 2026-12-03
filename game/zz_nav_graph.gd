@@ -64,6 +64,11 @@ var _patched: Dictionary = {}
 ## a copy ([method bot_search_twin]) is taken in only while it still matches ([method adopt_bot_search]).
 var _bot_epoch: int = 0
 
+## Counts every clearing of the searches ([method _clear_native]); [member _copied_epoch] is the count a twin was copied
+## at (zz_nav_plan_thread.gd), and its plan is taken in only while they match.
+var _link_epoch: int = 0
+var _copied_epoch: int = -1
+
 ## The graph a twin was copied from ([method bot_search_twin]); null on a graph in use.
 var _twin_of: GSNpcNavData = null
 
@@ -199,14 +204,20 @@ func mark_narrow(space: PhysicsDirectSpaceState3D, mask: int, radius: float = 0.
 	if data.flags.size() != data.points.size():
 		data.flags.resize(data.points.size())
 
+	var changed := false
+
 	for i in data.points.size():
 		query.transform = Transform3D(Basis.IDENTITY, data.points[i] + Vector3(0.0, 0.12 + shape.height * 0.5, 0.0))
 		var narrow := not space.intersect_shape(query, 1).is_empty()
 		var flags := data.flags[i]
-		data.flags[i] = (flags | NARROW) if narrow else (flags & ~NARROW)
+		var now := (flags | NARROW) if narrow else (flags & ~NARROW)
+		changed = changed or now != flags
+		data.flags[i] = now
 		count += 1 if narrow else 0
 
-	_clear_native(true)
+	# The flags only change filtered searches: the zombies' plain one stays (its rebuild was seconds on gm_balkans).
+	if changed:
+		_clear_native(true, true)
 	return count
 
 
@@ -691,15 +702,23 @@ func bot_search_stale(twin: Variant) -> int:
 ## Drops the cached native searches. [param keep_bots] keeps the stand-ins' one when the change is to something it does
 ## not read (the drops, the climbs, NARROW, the zombies' switches): rebuilding it was a second 1.4 s stall when the
 ## notes landed.
-func _clear_native(keep_bots: bool) -> void:
+## [param keep_plain] keeps the unfiltered one too, for a change only a filter reads (NARROW).
+func _clear_native(keep_bots: bool, keep_plain: bool = false) -> void:
 	var key := _native_key(bot_filter)
 	var kept: Variant = _native.get(key) if keep_bots else null
+	var plain_key := _native_key(null)
+	var plain: Variant = _native.get(plain_key) if keep_plain else null
 	_native.clear()
 	_unbind_line()
 	_patched.clear()
+	_link_epoch += 1
 
 	if not keep_bots:
 		_bot_epoch += 1
+
+	if plain != null:
+		_native[plain_key] = plain
+		_patched[(plain as AStar3D).get_instance_id()] = true
 
 	if kept == null:
 		return

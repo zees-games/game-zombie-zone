@@ -31,6 +31,7 @@ const CHANNEL := "zz.nav"
 const ZzNavPrune := preload("zz_nav_prune.gd")
 const ZzBody := preload("zz_player_state.gd")
 const ZzNavBake := preload("zz_nav_bake.gd")
+const ZzNavPlanThread := preload("zz_nav_plan_thread.gd")
 
 enum State { OFF, WAITING, ANNOTATING, READY, FAILED, BAKING }
 
@@ -123,6 +124,10 @@ var link_world: World3D = null
 var link_passable: Array[RID] = []
 var drops_applied: int = 0
 var climbs_applied: int = 0
+## The plan on a worker ([member background] with threads), until [method land_plan] takes it.
+var _planning: ZzNavPlanThread = null
+## Plans a clear dropped while their worker ran: waited for once done, never taken.
+var _dropped: Array[ZzNavPlanThread] = []
 
 
 ## Starts: bakes and annotates [param root]'s colliders once the physics space has them.
@@ -155,6 +160,11 @@ func clear() -> void:
 	_load.clear()
 	_drops.clear()
 	_climbs.clear()
+
+	if _planning != null:
+		_dropped.append(_planning)
+		_planning = null
+
 	_annotator = null
 	_root = null
 	_world = null
@@ -343,27 +353,57 @@ func plan(graph, zombie_spawns: PackedVector3Array, posts: PackedVector3Array) -
 		return
 
 	_collect_links()
-	apply_links(graph)
 	all_chokes = annotations.chokepoints.duplicate()
 	chokes.clear()
 	routes.clear()
+	var empty := all_chokes.is_empty() or posts.is_empty() or zombie_spawns.is_empty()
 
-	if all_chokes.is_empty() or posts.is_empty() or zombie_spawns.is_empty():
+	# The links, the pieces, the unfiltered search and the routes on a worker; the graph keeps its searches meanwhile.
+	if background and not empty and GSPlatform.has_threads() and graph.has_method(&"bot_search_twin"):
+		graph.allow_climb = bool(_config.zombie_climb)
+		var pairs := link_pairs(graph)
+		_planning = ZzNavPlanThread.begin(graph, func(on: Variant) -> void: put_links(on, pairs),
+			_sample(zombie_spawns, 6), _sample(posts, 6))
 		return
 
-	var saved_filter = graph.filter
-	graph.filter = null
-	var origins := _sample(zombie_spawns, 6)
-	var homes := _sample(posts, 6)
+	apply_links(graph)
 
-	for o: Vector3 in origins:
-		for h: Vector3 in homes:
-			var path: PackedVector3Array = graph.find_path(o, h, 2.5, true)
+	if empty:
+		return
 
-			if path.size() >= 3 and not graph.last_partial:
-				routes.append(path)
+	routes = ZzNavPlanThread.routes_on(graph, _sample(zombie_spawns, 6), _sample(posts, 6))
+	_choose_chokes(graph)
 
-	graph.filter = saved_filter
+
+## Whether a plan runs on a worker ([method land_plan] takes it).
+func planning() -> bool:
+	return _planning != null
+
+
+## Takes in the worker's plan once it is done: 1 when it landed, 0 while there is none or it runs, -1 when the graph
+## changed meanwhile and nothing was taken (plan again).
+func land_plan() -> int:
+	for i in range(_dropped.size() - 1, -1, -1):
+		if _dropped[i].done():
+			_dropped[i].release()
+			_dropped.remove_at(i)
+
+	if _planning == null or not _planning.done():
+		return 0
+
+	var job := _planning
+	_planning = null
+
+	if not job.finish():
+		return -1
+
+	routes = job.routes
+	_choose_chokes(job.graph)
+	return 1
+
+
+## Which of [member all_chokes] the [member routes] pass, in route order, with where to stand behind each.
+func _choose_chokes(graph: Variant) -> void:
 	var found: Dictionary = {}
 	var order_sum: Dictionary = {}
 	var passes: Array = []
@@ -419,7 +459,16 @@ func plan(graph, zombie_spawns: PackedVector3Array, posts: PackedVector3Array) -
 			"hold": Vector3.INF, "fallback": -1, "overrun": false, "source": ci,
 		})
 
-	# The next choke toward the post on the same route, and the place to stand behind each.
+	_link_chokes(graph, passes, index_of)
+	GSLog.info(CHANNEL, "navigation notes planned", {
+		"routes": routes.size(), "chokes": chokes.size(), "found": all_chokes.size(),
+		"drops": drops_applied, "climbs": climbs_applied,
+	})
+
+
+## For each chosen choke, the next one toward the post on the same route ([param passes] per route, from
+## [method _choose_chokes]) and the place to stand behind it.
+func _link_chokes(graph: Variant, passes: Array, index_of: Dictionary) -> void:
 	for r in routes.size():
 		var path := routes[r]
 		var here: Array = passes[r]
@@ -442,11 +491,6 @@ func plan(graph, zombie_spawns: PackedVector3Array, posts: PackedVector3Array) -
 					if index_of.has(next_ci) and index_of[next_ci] != index_of[ci]:
 						entry["fallback"] = index_of[next_ci]
 						break
-
-	GSLog.info(CHANNEL, "navigation notes planned", {
-		"routes": routes.size(), "chokes": chokes.size(), "found": all_chokes.size(),
-		"drops": drops_applied, "climbs": climbs_applied,
-	})
 
 
 func _sample(list: PackedVector3Array, count: int) -> PackedVector3Array:
@@ -515,6 +559,15 @@ func apply_links(graph) -> void:
 		return
 
 	graph.allow_climb = bool(_config.zombie_climb)
+	put_links(graph, link_pairs(graph))
+
+
+## The drops (with `zz_zombie_drops`) and the jump ups as [param graph]'s points, the ones a ledge or wall blocks left out
+## (the ray tests, so on the main thread): [the drops' high, low, ...] and [the climbs' low, high, ...]. Counts them in
+## [member drops_applied] and [member climbs_applied].
+func link_pairs(graph: Variant) -> Array[PackedInt32Array]:
+	var drops := PackedInt32Array()
+	var climbs := PackedInt32Array()
 	# A link joins two floors by a diagonal the grid prune never saw; a ledge or wall on it is a path no body takes.
 	var blocked: Callable = ZzNavPrune.edge_test(link_world.direct_space_state, link_mask, link_passable) if link_world != null and link_mask != 0 else Callable()
 
@@ -525,16 +578,32 @@ func apply_links(graph) -> void:
 
 			if high >= 0 and low >= 0 and high != low and absf(graph.data.points[high].y - graph.data.points[low].y) > 0.8 \
 					and not _link_blocked(blocked, graph, high, low):
-				graph.add_drop(high, low)
-				drops_applied += 1
+				drops.append(high)
+				drops.append(low)
 
 	for pair: Array in _climbs:
 		var low: int = _point_at(graph, pair[0])
 		var high: int = _point_at(graph, pair[1])
 
 		if high >= 0 and low >= 0 and high != low and not _link_blocked(blocked, graph, low, high):
-			graph.add_climb(low, high)
-			climbs_applied += 1
+			climbs.append(low)
+			climbs.append(high)
+
+	drops_applied = drops.size() / 2
+	climbs_applied = climbs.size() / 2
+	return [drops, climbs]
+
+
+## Puts [method link_pairs]' answer on [param graph] (a `ZzNavGraph`, or a worker's copy of it) and labels its pieces again.
+static func put_links(graph: Variant, pairs: Array[PackedInt32Array]) -> void:
+	var drops := pairs[0]
+	var climbs := pairs[1]
+
+	for i in range(0, drops.size(), 2):
+		graph.add_drop(drops[i], drops[i + 1])
+
+	for i in range(0, climbs.size(), 2):
+		graph.add_climb(climbs[i], climbs[i + 1])
 
 	graph.relabel()
 

@@ -19,11 +19,32 @@ func _select(game: Object) -> void:
 		var changed: GSResult = await game.call("change_map_now", StringName(map))
 		say("map %s: %s" % [map, "ok" if changed.ok else changed.error.message])
 		await wait_gate(120.0)
+	await _wait_nav(game, 120.0)
 	if args.has("weapon-idle"):
 		game.get("config").set("native_weapon_idle", int(args["weapon-idle"]) != 0)
 		say("native_weapon_idle %s" % game.get("config").get("native_weapon_idle"))
 	if args.has("set"):
 		_set_config(game.get("config"), String(args["set"]))
+
+
+## Waits for the horde's navigation notes and their plan (and the bot nav bake before them, which the gate covered), so the
+## record measures play, not the one-off build; says the worst frame of the wait.
+func _wait_nav(game: Object, limit: float) -> void:
+	var horde: Object = game.get("horde")
+	if horde == null:
+		return
+	var notes: Object = horde.get("notes")
+	var t0 := Time.get_ticks_msec()
+	var worst := 0.0
+	var last := Time.get_ticks_usec()
+	while (int(notes.get("state")) < ZzNavNotes.State.READY or bool(horde.call("plan_pending"))) \
+			and Time.get_ticks_msec() - t0 < int(limit * 1000.0):
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+	say("nav ready after %.1f s (state %d), worst frame meanwhile %.1f ms" % [(Time.get_ticks_msec() - t0) / 1000.0,
+		int(notes.get("state")), worst])
 
 
 ## `--set name=value[,name=value..]` sets ZzConfig fields for an A/B, each converted to the field's own type.
