@@ -64,6 +64,7 @@
 /addons/gs_props
 /addons/zee_weapons
 /addons/gs_spawn
+/addons/gs_timer
 
 # The maps are zombie-zone-maps, a repository and a pack of their own.
 # bootstrap-link: zombie-zone-maps/maps ci
@@ -97,6 +98,13 @@
 # natural-disasters is not a Zombie Zone dependency either (nothing here names its classes); a local
 # link to it (one was committed as an absolute symlink in 84443e9) stays out. Same trailing * reason.
 /addons/natural_disasters*
+
+# Dev-box links to another game's converted worlds and art libraries (leaked into the repository as
+# absolute symlinks in 4f8b74a). This game's worlds come from zombie-zone-maps (/world, /.stores above).
+/worlds
+/worlds_dm
+/model-library
+/pbr-library
 
 # Exports
 build/
