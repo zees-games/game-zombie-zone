@@ -311,6 +311,9 @@ static func gait_for(speed: float, prior: StringName, gait: Dictionary = {}) -> 
 	return prior
 
 
+## Per second, how fast the kneel of a ground strike comes on.
+const KNEEL_RATE := 4.0
+
 ## One frame: the clip for [param anim], the pose over it, and the flags drawn.
 func present(delta: float, anim: int, flags: int) -> void:
 	if _model == null:
@@ -325,6 +328,7 @@ func present(delta: float, anim: int, flags: int) -> void:
 
 	var striking := anim == ZzZombieBody.Anim.ATTACK or anim == ZzZombieBody.Anim.STRIKE_DOWN
 	var prior := _strike_phase
+	_kneel = move_toward(_kneel, 1.0, delta * KNEEL_RATE) if anim == ZzZombieBody.Anim.STRIKE_DOWN else 0.0
 	_pick_base_clip(anim)
 	_advance_strike(striking, delta)
 
@@ -337,7 +341,8 @@ func present(delta: float, anim: int, flags: int) -> void:
 		_trail(at)
 
 	# A new swing starts its clip over, so the swing's frames follow the brain's swing.
-	if striking and _strike_phase < prior and _anim != null and _anim.has_animation(_qualified(_want_clip)):
+	# A downed-survivor strike is posed by hand over whatever clip is playing: restarting that clip each swing popped the bones.
+	if striking and anim != ZzZombieBody.Anim.STRIKE_DOWN and _strike_phase < prior and _anim != null and _anim.has_animation(_qualified(_want_clip)):
 		_clip = &""
 
 	_pace_to_ground()
@@ -744,47 +749,6 @@ func _pose_shamble() -> void:
 	_pitch_limb("UpperLeg" + drag, -0.2 * k)
 	_pitch_limb("LowerLeg" + drag, float(n["trail"]) * k * (0.75 + 0.25 * roll))
 	_pitch_limb("Foot" + drag, 0.3 * k)
-
-
-## How far into the blow it is: 0 at rest, rising to 1 on the swing's landing frame.
-func _strike_curve() -> float:
-	var p := _strike_phase
-
-	if p < HIT_AT:
-		return -0.35 * sin(p / HIT_AT * PI * 0.5)
-
-	var q := (p - HIT_AT) / (1.0 - HIT_AT)
-	return lerpf(1.0, 0.0, clampf(q * 1.6, 0.0, 1.0)) if q < 0.625 else 0.0
-
-
-## Swings [param bone]'s tip forward by [param angle] (negative backward) about the body's own side
-## axis, whatever the bone's own axes are. The kit faces +Z in skeleton space.
-func _pitch(bone: StringName, angle: float) -> void:
-	var index: int = _bones.get(bone, _limbs.get(String(bone), -1))
-
-	if index >= 0:
-		_pitch_index(index, angle)
-
-
-## Kneeling over a downed survivor: knees bent, chest folded over, both arms raised on the windup
-## and driven down on the landing frame.
-func _pose_ground_strike() -> void:
-	var hit := _strike_curve()
-	var hips: int = _bones.get(&"Hips", -1)
-
-	if hips >= 0:
-		# From the rest origin, not the current pose: no clip writes the hips' position, so adding
-		# to it sank the body 0.3 per frame until only the feet were left.
-		_skeleton.set_bone_pose_position(hips, _skeleton.get_bone_rest(hips).origin + Vector3(0.0, -0.32 * float(_look["height"]) / 1.75, 0.0))
-
-	_pitch(&"Abdomen", 0.5 + 0.5 * hit)
-	_pitch(&"Torso", 0.4 + 0.4 * hit)
-	_pitch(&"Head", 0.3)
-
-	for side in [&".L", &".R"]:
-		_pitch(StringName("UpperLeg" + side), 0.9)
-		_pitch(StringName("LowerLeg" + side), -1.3)
-		_pitch(StringName("UpperArm" + side), 1.7 - 0.7 * hit)
 
 
 ## A crawler's swing: a lunge of the chest and both arms onto the landing frame.

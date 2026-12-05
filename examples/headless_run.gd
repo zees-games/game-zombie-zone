@@ -16,6 +16,7 @@ const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 const ZzEvents := preload("../game/net/zz_events.gd")
 const ZzWorldView := preload("../game/zz_world_view.gd")
 const ZzTestToys := preload("zz_test_toys.gd")
+const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 
 ## The simulation, headless: the documents, the navigation, the horde and every special, the
 ## downs and the hands, the boxes, the objectives and how a map is won and lost.
@@ -29,7 +30,7 @@ const ZzTestToys := preload("zz_test_toys.gd")
 
 const SECTIONS := 57
 
-const CHECKS := 468
+const CHECKS := 469
 
 
 
@@ -1160,6 +1161,7 @@ func _test_every_kind_animates() -> void:
 	var missing: Array = []
 	var flat: Array = []
 	var sunk: Array = []
+	var afloat: Array = []
 	var dark: Array = []
 	var bodies: Array = []
 	var counted := 0
@@ -1206,17 +1208,13 @@ func _test_every_kind_animates() -> void:
 
 		# A pose written every frame must not build on its own last frame: held 120 times, the
 		# ground strike sank every body through the floor, leaving feet.
-		var hips: int = view._bones.get(&"Hips", -1)
+		var strike: Dictionary = ZzStrikeDownProbe.faults(view, kind)
 
-		if hips >= 0:
-			view._pose(ZzZombieBody.Anim.STRIKE_DOWN)
-			var settled: float = view._skeleton.get_bone_pose_position(hips).y
+		if strike["afloat"] != "":
+			afloat.append(strike["afloat"])
 
-			for _i in 120:
-				view._pose(ZzZombieBody.Anim.STRIKE_DOWN)
-
-			if absf(view._skeleton.get_bone_pose_position(hips).y - settled) > 0.001:
-				sunk.append("%s %.2f -> %.2f" % [kind, settled, view._skeleton.get_bone_pose_position(hips).y])
+		if strike["sunk"] != "":
+			sunk.append(strike["sunk"])
 
 		var arm: int = view._bones.get(&"UpperArm.L", -1)
 
@@ -1239,6 +1237,7 @@ func _test_every_kind_animates() -> void:
 	_check(dark.is_empty(), "every kind's body keeps a self-light and none glows over its whole skin", str(dark))
 	_check(missing.is_empty(), "every state of every kind resolves to a clip the kit has", str(missing))
 	_check(flat.is_empty(), "the pin, leap, reach, reel and ground strike each pose the arms", str(flat))
+	_check(afloat.is_empty(), "a ground strike keeps the lowest foot on the floor", str(afloat))
 	_check(sunk.is_empty(), "a held ground strike does not sink the body frame after frame", str(sunk))
 	root.queue_free()
 	_finished()

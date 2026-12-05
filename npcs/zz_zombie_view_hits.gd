@@ -126,3 +126,93 @@ func _camera_side() -> float:
 	if cam == null or body == null:
 		return 1.0
 	return 1.0 if (cam.global_position - body.global_position).dot(global_transform.basis.x) >= 0.0 else -1.0
+
+
+## The share of the swing the blow takes to come down onto its landing frame.
+const LAND := 0.37
+
+
+## How far into the blow it is: 0 at rest, rising to 1 on the swing's landing frame.
+func _strike_curve() -> float:
+	var p := _strike_phase
+
+	# The blow comes down over LAND of the swing, not in one frame: a snap from the windup to the landing turned the arms and the
+	# spine under them about 150 degrees in four frames (the matrix's bone_pop on every strike_down).
+	if p < HIT_AT - LAND:
+		return -0.35 * sin(p / (HIT_AT - LAND) * PI * 0.5)
+
+	if p < HIT_AT:
+		return lerpf(-0.35, 1.0, smoothstep(0.0, 1.0, (p - (HIT_AT - LAND)) / LAND))
+
+	var q := (p - HIT_AT) / (1.0 - HIT_AT)
+	return lerpf(1.0, 0.0, clampf(q * 1.6, 0.0, 1.0)) if q < 0.625 else 0.0
+
+
+## Swings [param bone]'s tip forward by [param angle] (negative backward) about the body's own side
+## axis, whatever the bone's own axes are. The kit faces +Z in skeleton space.
+func _pitch(bone: StringName, angle: float) -> void:
+	var index: int = _bones.get(bone, _limbs.get(String(bone), -1))
+
+	if index >= 0:
+		_pitch_index(index, angle)
+
+
+## Kneeling over a downed survivor: knees bent, chest folded over, both arms raised on the windup
+## and driven down on the landing frame.
+func _pose_ground_strike() -> void:
+	var before := _snapshot_pose() if _kneel < 1.0 else []
+	_kneel_pose()
+
+	if not before.is_empty():
+		_ease_pose(before, _kneel)
+
+	_seat_on_floor()
+
+
+## The bones' rotations and the hips' position as they stand.
+func _snapshot_pose() -> Array:
+	var rots: Array = []
+
+	for i in _skeleton.get_bone_count():
+		rots.append(_skeleton.get_bone_pose_rotation(i))
+
+	var hips: int = _bones.get(&"Hips", -1)
+	return [rots, _skeleton.get_bone_pose_position(hips) if hips >= 0 else Vector3.ZERO]
+
+
+## Each bone part of the way [param weight] from the [param before] snapshot to the pose it was just given.
+func _ease_pose(before: Array, weight: float) -> void:
+	var rots: Array = before[0]
+
+	for i in rots.size():
+		_skeleton.set_bone_pose_rotation(i, (rots[i] as Quaternion).slerp(_skeleton.get_bone_pose_rotation(i), weight))
+
+	var hips: int = _bones.get(&"Hips", -1)
+
+	if hips >= 0:
+		_skeleton.set_bone_pose_position(hips, (before[1] as Vector3).lerp(_skeleton.get_bone_pose_position(hips), weight))
+
+
+func _kneel_pose() -> void:
+	var hit := _strike_curve()
+	var hips: int = _bones.get(&"Hips", -1)
+
+	if hips >= 0:
+		# From the rest origin, not the current pose: no clip writes the hips' position, so adding
+		# to it sank the body 0.3 per frame until only the feet were left.
+		_skeleton.set_bone_pose_position(hips, _skeleton.get_bone_rest(hips).origin + Vector3(0.0, -0.32 * float(_look["height"]) / 1.75, 0.0))
+
+	# Each bone the clip leaves alone starts from its rest, or the pitches below pile up frame after frame and spin it.
+	for bone: StringName in [&"Abdomen", &"Torso", &"Head", &"UpperLeg.L", &"UpperLeg.R", &"LowerLeg.L", &"LowerLeg.R", &"UpperArm.L", &"UpperArm.R"]:
+		var index: int = _bones.get(bone, _limbs.get(String(bone), -1))
+		if index >= 0 and not _clip_keys_rotation(index):
+			_skeleton.set_bone_pose_rotation(index, _skeleton.get_bone_rest(index).basis.get_rotation_quaternion())
+
+	_pitch(&"Abdomen", 0.5 + 0.5 * hit)
+	_pitch(&"Torso", 0.4 + 0.4 * hit)
+	_pitch(&"Head", 0.3)
+
+	for side in [&".L", &".R"]:
+		_pitch(StringName("UpperLeg" + side), 0.9)
+		_pitch(StringName("LowerLeg" + side), -1.3)
+		_pitch(StringName("UpperArm" + side), 1.7 - 0.7 * hit)

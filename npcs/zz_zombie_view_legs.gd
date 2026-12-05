@@ -55,6 +55,26 @@ static func pelvis_track(clip: Animation, bone: String) -> int:
 	return found
 
 
+## Whether the playing clip keys [param bone]'s rotation. A bone it leaves alone keeps what the last pose wrote, so a pose that
+## turns it from its current rotation each frame turns it further every frame instead of holding one angle.
+func _clip_keys_rotation(bone: int) -> bool:
+	if _anim == null or not _anim.has_animation(_qualified(_clip)):
+		return false
+	var clip := _anim.get_animation(_qualified(_clip))
+	var name := "rot:" + _skeleton.get_bone_name(bone)
+	var by_bone: Dictionary = _pelvis_tracks.get(clip, {})
+	if not by_bone.has(name):
+		var found := false
+		var suffix := ":" + name.substr(4)
+		for t in clip.get_track_count():
+			if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D and String(clip.track_get_path(t)).ends_with(suffix):
+				found = true
+				break
+		by_bone[name] = found
+		_pelvis_tracks[clip] = by_bone
+	return bool(by_bone[name])
+
+
 ## A standing clip's legs: the bone the thighs hang from back on the clip's key (or rest), then
 ## each ankle the clip puts under the floor bent up onto it, the hips left where the clip has them.
 func _ground_feet() -> void:
@@ -87,6 +107,39 @@ func _ground_feet() -> void:
 		if ankle.y < floor_y:
 			GSHumanoidIk.two_bone_to(_skeleton, leg[0], leg[1], leg[2], Vector3(ankle.x, floor_y, ankle.z), Vector3(0.0, 0.0, 1.0), 1.0)
 		_lift_foot_bone(int(leg[5]), floor_y)
+
+
+const SEATED := 0.01
+
+
+## A kneeling pose's hips lowered until the lowest ankle is on the floor: the fixed drop of the pose leaves the feet of a tall or
+## long-legged body (the historical monsters' trex and raptor) a third of a metre in the air.
+func _seat_on_floor() -> void:
+	var legs := _leg_chains()
+	var hips: int = _bones.get(&"Hips", -1)
+	if legs.is_empty() or hips < 0:
+		return
+	# The bone that carries the thighs: the hips when they are above the thigh, else the thigh's own parent.
+	var mover := _skeleton.get_bone_parent(int(legs[0][0]))
+	var walk := mover
+	while walk >= 0:
+		if walk == hips:
+			mover = hips
+			break
+		walk = _skeleton.get_bone_parent(walk)
+	var above := _skeleton.get_bone_parent(mover)
+	# A few passes: the hips' own parent may be scaled or tilted, so one move can fall short of the drop it was asked for.
+	for _pass in 4:
+		var gap := INF
+		for leg: Array in legs:
+			var ankle := GSHumanoidIk.global_pose(_skeleton, leg[1]) * (leg[2] as Vector3)
+			gap = minf(gap, ankle.y - (leg[3] as Vector3).y)
+		if gap <= SEATED or is_inf(gap):
+			return
+		var down := Vector3(0.0, -gap, 0.0)
+		if above >= 0:
+			down = GSHumanoidIk.global_pose(_skeleton, above).basis.inverse() * down
+		_skeleton.set_bone_pose_position(mover, _skeleton.get_bone_pose_position(mover) + down)
 
 
 ## The foot bone hangs from Root, not from the shin, so bending the leg does not move it: a clip

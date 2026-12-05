@@ -254,6 +254,8 @@ var _hunch: float = 0.0
 ## Seconds since the attack state began, and where in the swing that puts it (0 to 1).
 var _strike_t: float = 0.0
 var _strike_phase: float = 0.0
+## How far into the kneeling ground strike the body is, 0 standing to 1 knelt: the pose eases in instead of snapping.
+var _kneel: float = 1.0
 var _scale: float = 1.0
 
 ## A death being drawn: the reaction's id, which way the hit pushed, how hard, and the seed.
