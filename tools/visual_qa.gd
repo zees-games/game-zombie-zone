@@ -11,6 +11,13 @@ const ZzWeapons := preload("../game/zz_weapons.gd")
 const ZzAvatars := preload("../game/zz_avatars.gd")
 ## What a run captures: the run and --list read the same lists.
 const Plan := preload("visual_qa_plan.gd")
+const Limits := preload("visual_qa_limits.gd")
+const SMOOTH := preload("res://addons/gs_game/qa/gs_game_anim_smoothness.gd")
+const AVATAR := preload("res://addons/gs_game/qa/gs_game_avatar_check.gd")
+const VIEWMODEL := preload("res://addons/gs_game/qa/gs_game_viewmodel_check.gd")
+## Clips that are quick on purpose: the smoothness limits widen (smooth_fast_tolerance) for them.
+## The zombie clips that keep both feet under the body; the rest lie, crawl, leap, fly or are carried, so the floor check does not apply.
+const ZOMBIE_STANDING: PackedStringArray = ["idle", "walk", "run", "shamble", "attack", "block", "throw", "rage", "vomit", "flinch", "scream", "spit", "zap"]
 
 ## Your own body draws only in the outside views; the view model (ZeeViewModel's view_layer 20) only in the first-person one.
 const BODY_LAYER := 1 << 18
@@ -60,6 +67,8 @@ var _done := false
 var _views := GSGameVisualQaViews.new()
 var _eye: Camera3D = null
 var _frames: Array[Dictionary] = []
+var _poses: Array = []
+var _vm_rows: Dictionary = {}
 var _body := GSClipMetrics.new()
 ## The floor's height under the survivor for this clip, from the first frame it stood on it (NAN until then).
 var _floor_y := NAN
@@ -420,6 +429,8 @@ func _capture(clip: String, count: int, step: Callable) -> void:
 	var dir := "%s/%s/_frames/%s" % [ProjectSettings.globalize_path(_out), _subject, clip]
 	DirAccess.make_dir_recursive_absolute(dir)
 	_frames.clear()
+	_poses.clear()
+	_vm_rows.clear()
 	if _zombie == null:
 		_body = GSClipMetrics.new()
 		_floor_y = NAN
@@ -476,7 +487,9 @@ func _sample(i: int) -> Dictionary:
 	var t := float(i) / float(fps)
 	var out := {"t": snappedf(t, 0.001)}
 	if _zombie != null:
-		_body.add(_body.pose_sample(t, _zombie_skeleton(), _zpos, not _zdead))
+		var zs: Dictionary = _body.pose_sample(t, _zombie_skeleton(), _zpos, not _zdead and _clip in ZOMBIE_STANDING)
+		_body.add(zs)
+		_poses.append(zs.get("rotations", []))
 		return out
 	var feet: Vector3 = _local.call("feet")
 	var figure: Node = _local.get("figure")
@@ -489,10 +502,13 @@ func _sample(i: int) -> Dictionary:
 	var on_floor := int(_local.get("controller").get("state").get("mode")) == GSFpsState.Mode.GROUND
 	if is_nan(_floor_y) and on_floor:
 		_floor_y = feet.y
-	var sample: Dictionary = _body.pose_sample(t, _skeleton if is_instance_valid(_skeleton) else null, feet, on_floor)
+	# A downed survivor lies on the floor: two feet within reach of it is not the contract.
+	var sample: Dictionary = _body.pose_sample(t, _skeleton if is_instance_valid(_skeleton) else null, feet,
+		on_floor and _clip != "downed")
 	if not is_nan(_floor_y):
 		sample["ground_y"] = _floor_y
 	_body.add(sample)
+	_poses.append(sample.get("rotations", []))
 	_carry_sample(figure, out)
 	# Untyped on purpose: a typed local holding a freed node is itself the script error.
 	var cam = _client.get("camera")
@@ -527,7 +543,24 @@ func _sample(i: int) -> Dictionary:
 	if seq != null:
 		out["phase"] = String(seq.call("phase_at", out["reload"]))
 	_hop_sample(model, inverse, scoped, out)
+	if shown and not scoped and i % 4 == 0:
+		_vm_sample(cam as Camera3D, model, weapon as Node3D)
 	return out
+
+
+## The shared view-model rows (one weapon drawn, the hand on its grip, its share of the screen, aim, nothing floating) for
+## this frame; the worst frame of each check is kept for the verdict.
+func _vm_sample(cam: Camera3D, model: Object, weapon: Node3D) -> void:
+	var arms := (model as Node).find_child("Arms", true, false) as Node3D
+	var weapons: Array[Node3D] = [weapon]
+	var limits := GSClipMetrics.limits_for("res://tools/filmstrip_thresholds.json", _clip)
+	Limits.viewmodel(limits, ZzWeapons.tier_of(StringName(_subject)), _clip)
+	for row in VIEWMODEL.inspect(cam, weapons, arms, limits):
+		var check := String(row["check"])
+		if row.get("skip", false):
+			continue
+		if not _vm_rows.has(check) or (_vm_rows[check].get("pass", true) and not row.get("pass", true)):
+			_vm_rows[check] = row
 
 
 ## The largest hop of a hand or weapon part in the eye's frame since the last frame, and the wall retract's amount, into [param out].
@@ -611,7 +644,7 @@ func _finish(count: int) -> void:
 					at = n
 			if longest > _limit("hidden_frames"):
 				fail.append("weapon hidden %d frames to #%d" % [longest, at])
-	var limits := GSClipMetrics.limits_for("res://tools/filmstrip_thresholds.json", "")
+	var limits := GSClipMetrics.limits_for("res://tools/filmstrip_thresholds.json", _clip)
 	for row in _body.evaluate(limits):
 		if row.get("skip", false) or String(row.get("check", "")) == "framing":
 			continue
@@ -625,13 +658,45 @@ func _finish(count: int) -> void:
 			notes.append(line)
 		else:
 			fail.append(line)
+	var shared: Array[Dictionary] = _shared_rows()
+	for row in shared:
+		if row.get("skip", false):
+			continue
+		var check := String(row["check"])
+		worst[check] = row.get("value")
+		if not row.get("pass", true):
+			fail.append("%s %s > %s %s" % [check, str(row.get("value")), str(row.get("limit")), String(row.get("note", ""))])
 	var verdict := {"item": _subject, "clip": _clip, "frames": count, "fps": fps, "pass": fail.is_empty(), "fail": fail,
 		"notes": notes, "worst": worst}
 	print("VISUALQA " + JSON.stringify(verdict))
 	print("ANIMFRAMES " + JSON.stringify({"item": _subject, "clip": _clip, "frames": _frames}))
 
 
-# The infected.
+## The shared avatar, smoothness and view-model rows of the clip just captured.
+func _shared_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var limits := GSClipMetrics.limits_for("res://tools/filmstrip_thresholds.json", _clip)
+	var skeleton: Skeleton3D = null
+	if _zombie != null:
+		skeleton = _zombie_skeleton()
+	elif is_instance_valid(_skeleton):
+		skeleton = _skeleton
+	if skeleton != null and not _poses.is_empty():
+		var names := PackedStringArray()
+		for b in skeleton.get_bone_count():
+			names.append(skeleton.get_bone_name(b))
+		var lim: Dictionary = Limits.smooth(limits, _clip, names, _zombie != null)
+		rows.append_array(SMOOTH.evaluate(_poses.slice(1), names, float(fps), lim))
+	var figure: Node = _zombie if _zombie != null else _local.get("figure") if _local != null else null
+	if figure is Node3D:
+		var expect: Dictionary = {}
+		expect.merge(limits.get("avatar", {}), true)
+		# Low-poly weapons ship flat-colored: a generic mesh name is fine, "weapon#N" (the pistol box) is not.
+		expect["flat_ok"] = ["Object_*", "@MeshInstance3D@*"]
+		rows.append_array(AVATAR.inspect(figure as Node3D, expect))
+	for check in _vm_rows:
+		rows.append(_vm_rows[check])
+	return rows
 
 
 func _run_zombies() -> void:

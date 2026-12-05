@@ -89,6 +89,13 @@
    ],
    "clips": [
     {
+     "from": "literal",
+     "values": [
+      "walk",
+      "flinch"
+     ]
+    },
+    {
      "from": "grep",
      "glob": "npcs/zz_zombie_brain*.gd",
      "pattern": "Anim\\.([A-Z_]+)",

@@ -410,16 +410,19 @@
   "zombie": {
    "clips": {
     "bloater": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
      "run",
      "idle",
      "dead",
-     "vomit",
-     "walk"
+     "vomit"
     ],
     "brute": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -429,6 +432,8 @@
      "throw"
     ],
     "common": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -442,6 +447,8 @@
      "shamble"
     ],
     "crawler": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -452,6 +459,8 @@
      "grab"
     ],
     "leaper": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -463,13 +472,14 @@
      "pin"
     ],
     "mutant": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
      "run",
      "idle",
      "dead",
-     "walk",
      "zap",
      "fly",
      "charge_up",
@@ -477,6 +487,8 @@
      "slam"
     ],
     "oil_monster": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -484,10 +496,11 @@
      "idle",
      "dead",
      "spit",
-     "walk",
      "eat"
     ],
     "ram": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -500,6 +513,8 @@
      "pin"
     ],
     "rider": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -511,16 +526,19 @@
      "pin"
     ],
     "riot": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
      "run",
      "idle",
      "dead",
-     "walk",
      "block"
     ],
     "screamer": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -530,6 +548,8 @@
      "scream"
     ],
     "sleeper": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -540,6 +560,8 @@
      "rage"
     ],
     "spitter": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -549,6 +571,8 @@
      "spit"
     ],
     "strangler": [
+     "walk",
+     "flinch",
      "strike_down",
      "attack",
      "stagger",
@@ -3363,6 +3387,26 @@
   },
   {
    "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "walk",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
    "clip": "strike_down",
    "covered_by": [
     "tools/visual_qa.gd"
@@ -3473,6 +3517,26 @@
   },
   {
    "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "walk",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
    "clip": "strike_down",
    "covered_by": [
     "tools/visual_qa.gd"
@@ -3563,6 +3627,26 @@
   },
   {
    "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "strangler",
+   "scene_clip": "walk",
+   "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "strangler",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
    "clip": "strike_down",
    "covered_by": [
     "tools/visual_qa.gd"
@@ -3630,6 +3714,26 @@
    "item": "strangler",
    "scene_clip": "tongue",
    "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "walk",
+   "scene_item": "zombie_bloater"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_bloater"
   },
   {
    "category": "zombie",
@@ -3707,9 +3811,19 @@
    "covered_by": [
     "tools/visual_qa.gd"
    ],
-   "item": "bloater",
+   "item": "ram",
    "scene_clip": "walk",
-   "scene_item": "zombie_bloater"
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_ram"
   },
   {
    "category": "zombie",
@@ -3813,6 +3927,26 @@
   },
   {
    "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "spitter",
+   "scene_clip": "walk",
+   "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "spitter",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
    "clip": "strike_down",
    "covered_by": [
     "tools/visual_qa.gd"
@@ -3880,6 +4014,26 @@
    "item": "spitter",
    "scene_clip": "spit",
    "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "walk",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_rider"
   },
   {
    "category": "zombie",
@@ -3973,6 +4127,26 @@
   },
   {
    "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "brute",
+   "scene_clip": "walk",
+   "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "brute",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
    "clip": "strike_down",
    "covered_by": [
     "tools/visual_qa.gd"
@@ -4040,6 +4214,26 @@
    "item": "brute",
    "scene_clip": "throw",
    "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "walk",
+   "scene_item": "zombie_sleeper"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_sleeper"
   },
   {
    "category": "zombie",
@@ -4123,6 +4317,26 @@
   },
   {
    "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "screamer",
+   "scene_clip": "walk",
+   "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "screamer",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
    "clip": "strike_down",
    "covered_by": [
     "tools/visual_qa.gd"
@@ -4190,6 +4404,26 @@
    "item": "screamer",
    "scene_clip": "scream",
    "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "walk",
+   "scene_item": "zombie_crawler"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_crawler"
   },
   {
    "category": "zombie",
@@ -4273,6 +4507,26 @@
   },
   {
    "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "walk",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
    "clip": "strike_down",
    "covered_by": [
     "tools/visual_qa.gd"
@@ -4329,16 +4583,6 @@
    ],
    "item": "riot",
    "scene_clip": "die",
-   "scene_item": "zombie_riot"
-  },
-  {
-   "category": "zombie",
-   "clip": "walk",
-   "covered_by": [
-    "tools/visual_qa.gd"
-   ],
-   "item": "riot",
-   "scene_clip": "walk",
    "scene_item": "zombie_riot"
   },
   {
@@ -4353,6 +4597,26 @@
   },
   {
    "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "walk",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
    "clip": "strike_down",
    "covered_by": [
     "tools/visual_qa.gd"
@@ -4409,16 +4673,6 @@
    ],
    "item": "mutant",
    "scene_clip": "die",
-   "scene_item": "zombie_mutant"
-  },
-  {
-   "category": "zombie",
-   "clip": "walk",
-   "covered_by": [
-    "tools/visual_qa.gd"
-   ],
-   "item": "mutant",
-   "scene_clip": "walk",
    "scene_item": "zombie_mutant"
   },
   {
@@ -4470,6 +4724,26 @@
    "item": "mutant",
    "scene_clip": "slam",
    "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "walk",
+   "scene_item": "zombie_oil_monster"
+  },
+  {
+   "category": "zombie",
+   "clip": "flinch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "flinch",
+   "scene_item": "zombie_oil_monster"
   },
   {
    "category": "zombie",
@@ -4543,16 +4817,6 @@
   },
   {
    "category": "zombie",
-   "clip": "walk",
-   "covered_by": [
-    "tools/visual_qa.gd"
-   ],
-   "item": "oil_monster",
-   "scene_clip": "walk",
-   "scene_item": "zombie_oil_monster"
-  },
-  {
-   "category": "zombie",
    "clip": "eat",
    "covered_by": [
     "tools/visual_qa.gd"
@@ -4563,7 +4827,7 @@
   }
  ],
  "scenes": {
-  "tools/visual_qa.gd": 384
+  "tools/visual_qa.gd": 408
  },
  "summary": {
   "avatar": {
@@ -4585,37 +4849,12 @@
    "waived": 16
   },
   "zombie": {
-   "covered": 120,
+   "covered": 144,
    "missing": 0,
-   "required": 120,
+   "required": 144,
    "waived": 0
   }
  },
- "uncatalogued": [
-  "zombie_bloater/flinch",
-  "zombie_brute/flinch",
-  "zombie_brute/walk",
-  "zombie_common/flinch",
-  "zombie_common/walk",
-  "zombie_crawler/flinch",
-  "zombie_crawler/walk",
-  "zombie_leaper/flinch",
-  "zombie_leaper/walk",
-  "zombie_mutant/flinch",
-  "zombie_oil_monster/flinch",
-  "zombie_ram/flinch",
-  "zombie_ram/walk",
-  "zombie_rider/flinch",
-  "zombie_rider/walk",
-  "zombie_riot/flinch",
-  "zombie_screamer/flinch",
-  "zombie_screamer/walk",
-  "zombie_sleeper/flinch",
-  "zombie_sleeper/walk",
-  "zombie_spitter/flinch",
-  "zombie_spitter/walk",
-  "zombie_strangler/flinch",
-  "zombie_strangler/walk"
- ],
+ "uncatalogued": [],
  "unused_waivers": []
 }

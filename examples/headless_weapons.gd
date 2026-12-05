@@ -328,10 +328,13 @@ func _test_r_reloads() -> void:
 	_check(me.view_rig._reload_fraction(me.view_rig._last_tick) >= 0.0 and me.view_rig._reload_started >= 0,
 		"and the view model is handed a reload to play")
 	var takes := me.view_rig.arsenal.ticks_for(held.def, held.def.reload_ticks)
-	await _frames(takes - 3)
+	# Half its time, not "takes - 3": the world arsenal counts simulation ticks and a loaded box runs a few of them
+	# inside one physics frame, so 87 frames of 90 was sometimes already full (zz-headless-weapons-1).
+	var early := maxi(takes / 2, 1)
+	await _frames(early)
 	_check(me.weapons.arsenal.current().magazine < held.def.magazine, "not full before its time",
-		"%d frames of %d" % [takes - 3, takes])
-	await _frames(8)
+		"%d frames of %d" % [early, takes])
+	await _frames(takes - early + 8)
 	_check(me.weapons.arsenal.current().magazine == held.def.magazine and _reserve(me.weapons) == reserve_before - missing,
 		"full after it, %d taken from the reserve" % missing, "%d / %d" % [me.weapons.arsenal.current().magazine, _reserve(me.weapons)])
 	_check(_hud_magazine() == held.def.magazine and _hud_reserve() == reserve_before - missing,
