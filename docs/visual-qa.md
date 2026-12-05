@@ -11,9 +11,9 @@ bash addons/gs_game/tools/gs_game_visual_qa.sh --shot tools/visual_qa_shot.sh [-
     [--only zz_m4,zz_glock|all|none] [--clips idle,fire] [--avatar] [--zombies common,brute|all]
 ```
 
-- Items are `ZzWeapons` ids (`zz_m4`, `zz_glock`, `zz_bat`; `all` is `ZzWeapons.offered_defs()`), held in turn with the carry weight limit off. Each one's clips: idle, draw (from the knife, or the pistol for a melee weapon), sprint, ads, fire (trigger held 0.8 s), reload (3.2 s). Melee and thrown weapons have no ads or reload.
-- `--avatar` adds the survivor's locomotion with the M4 held, driven through the real input actions: walk, strafe, run, crouch, jump (item `avatar`).
-- `--zombies` plays every infected kind (`all` is the fourteen `ZzPacks.RESERVED` kinds) on a bare grey stage: walk, run, attack, flinch (hit at 0.4 s and 1.1 s), die (limp at 0.4 s). Item `zombie_<kind>`.
+- Items are `ZzWeapons` ids (`zz_m4`, `zz_glock`, `zz_bat`; `all` is `ZzWeapons.offered_defs()`), held in turn with the carry weight limit off. Each one's clips: idle, draw (from the knife, or the pistol for a melee weapon), sprint, ads, fire (trigger held 0.8 s), reload (3.2 s), inspect, shove (the shove key's 0.1 s, every weapon), carry (a walk into a sprint and a stop: the `tp`/`op` carry strip). Melee and thrown weapons have no ads or reload. The first-person view is the game's own: the client camera's FOV, view model, arms and map light, sampled every drawn frame.
+- `--avatar` adds the survivor's locomotion with the M4 held, driven through the real input actions: walk, strafe, run, crouch, jump, downed (the game's `_go_down`, a crawl, `_revive`), heal (hurt to 40 % with a medkit, the heal key held) (item `avatar`); then each of the six skins (`ZzAvatars.SKINS`) idle and walking (item `skin_a` and so on).
+- `--zombies` plays every infected kind (`all` is the fourteen `ZzPacks.RESERVED` kinds) on a bare grey stage: idle, walk, run, attack, stagger, strike_down, flinch (hit at 0.4 s and 1.1 s), die (limp at 0.4 s), plus every Anim the kind's own brain sets (`KIND_CLIPS`: the common's shamble, feed, sit; the leaper's crouch, leap, pin; and so on). Item `zombie_<kind>`.
 - `tools/visual_qa.gd` is its own capture scene, not a `GSGameVisualQaCapture`: the survivor is staged in the real offline client, which needs awaited setup (client start, world draw, weapon switch over physics ticks) that the capture class's synchronous `_build`/`_stage` hooks cannot wait on. Its outside views are the shared `GSGameVisualQaViews`, as FC's are. One process cannot hold both the client and the stage, so `tools/visual_qa_shot.sh` runs gs-game's shot twice, once for the survivor and once with `--zombies`.
 
 | | survivor | infected |
@@ -40,3 +40,7 @@ ZZ owns the client's presentation (`game/zz_client*.gd`), the infected's views a
 - the view model, weapon poses and the held world gun and its flash (`ZeeWorldModel`): zee-gs-weapons;
 - the weapon art: zz-modern-weapons;
 - the figure, arms, grip and hold pose: gs-player-char.
+
+## The scene matrix
+
+`tools/scene_matrix.preset.json` lists what ZZ uses: the 28 modern-pack weapons and fists by every clip (melee and thrown ones waive ads and reload), the survivor's locomotion and states, the six skins, and each of the fourteen infected kinds by the Anims its brains set (`npcs/zz_zombie_brain*.gd` for all, `addons/zz_mutants/brains/<kind>.gd` and `npcs/zz_common_brain.gd` for each). `bash addons/gs_game/tools/gs_game_scene_matrix.sh` runs `tools/visual_qa.gd --list`, writes `tools/scene_matrix.json` and exits 0 only when every pair is planned or waived (gs-game's `docs/visual-qa.md`, "The scene matrix"). A new Anim in a brain or a new weapon fails it until `tools/visual_qa_plan.gd` (the lists the capture and `--list` share) has it.

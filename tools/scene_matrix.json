@@ -1,0 +1,4621 @@
+{
+ "game": "zz",
+ "inventory": {
+  "avatar": {
+   "clips": {
+    "survivor": [
+     "walk",
+     "strafe",
+     "run",
+     "crouch",
+     "jump",
+     "downed",
+     "heal"
+    ]
+   },
+   "items": [
+    "survivor"
+   ]
+  },
+  "skin": {
+   "clips": {
+    "skin_a": [
+     "idle",
+     "walk"
+    ],
+    "skin_b": [
+     "idle",
+     "walk"
+    ],
+    "skin_c": [
+     "idle",
+     "walk"
+    ],
+    "skin_e": [
+     "idle",
+     "walk"
+    ],
+    "skin_f": [
+     "idle",
+     "walk"
+    ],
+    "skin_k": [
+     "idle",
+     "walk"
+    ]
+   },
+   "items": [
+    "skin_a",
+    "skin_b",
+    "skin_c",
+    "skin_e",
+    "skin_f",
+    "skin_k"
+   ]
+  },
+  "weapon": {
+   "clips": {
+    "fists": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_aa12": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_ak": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_axe": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_bat": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_bren": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_crowbar": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_deagle": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_dmr": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_frag": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_glock": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_hunting": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_knife": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_lmg": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_m4": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_m79": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_machete": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_mp5": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_p90": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_pistol": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_revolver": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_rpg": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_scar": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_shotgun": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_sledge": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_smg": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_sniper": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_spas": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ],
+    "zz_vss": [
+     "idle",
+     "draw",
+     "sprint",
+     "ads",
+     "fire",
+     "reload",
+     "inspect",
+     "shove",
+     "carry"
+    ]
+   },
+   "items": [
+    "zz_aa12",
+    "zz_ak",
+    "zz_axe",
+    "zz_bat",
+    "zz_bren",
+    "zz_crowbar",
+    "zz_deagle",
+    "zz_dmr",
+    "zz_frag",
+    "zz_glock",
+    "zz_hunting",
+    "zz_knife",
+    "zz_lmg",
+    "zz_m4",
+    "zz_m79",
+    "zz_machete",
+    "zz_mp5",
+    "zz_p90",
+    "zz_pistol",
+    "zz_revolver",
+    "zz_rpg",
+    "zz_scar",
+    "zz_shotgun",
+    "zz_sledge",
+    "zz_smg",
+    "zz_sniper",
+    "zz_spas",
+    "zz_vss",
+    "fists"
+   ]
+  },
+  "zombie": {
+   "clips": {
+    "bloater": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "vomit",
+     "walk"
+    ],
+    "brute": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "throw"
+    ],
+    "common": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "rage",
+     "leap",
+     "sit",
+     "feed",
+     "shamble"
+    ],
+    "crawler": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "crawl",
+     "grab"
+    ],
+    "leaper": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "leap",
+     "crouch",
+     "pin"
+    ],
+    "mutant": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "walk",
+     "zap",
+     "fly",
+     "charge_up",
+     "dive",
+     "slam"
+    ],
+    "oil_monster": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "spit",
+     "walk",
+     "eat"
+    ],
+    "ram": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "rage",
+     "charge",
+     "carry",
+     "pin"
+    ],
+    "rider": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "leap",
+     "crouch",
+     "pin"
+    ],
+    "riot": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "walk",
+     "block"
+    ],
+    "screamer": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "scream"
+    ],
+    "sleeper": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "cry",
+     "rage"
+    ],
+    "spitter": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "spit"
+    ],
+    "strangler": [
+     "strike_down",
+     "attack",
+     "stagger",
+     "run",
+     "idle",
+     "dead",
+     "tongue"
+    ]
+   },
+   "items": [
+    "common",
+    "leaper",
+    "strangler",
+    "bloater",
+    "ram",
+    "spitter",
+    "rider",
+    "brute",
+    "sleeper",
+    "screamer",
+    "crawler",
+    "riot",
+    "mutant",
+    "oil_monster"
+   ]
+  }
+ },
+ "pairs": [
+  {
+   "category": "avatar",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "survivor",
+   "scene_clip": "walk",
+   "scene_item": "avatar"
+  },
+  {
+   "category": "avatar",
+   "clip": "strafe",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "survivor",
+   "scene_clip": "strafe",
+   "scene_item": "avatar"
+  },
+  {
+   "category": "avatar",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "survivor",
+   "scene_clip": "run",
+   "scene_item": "avatar"
+  },
+  {
+   "category": "avatar",
+   "clip": "crouch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "survivor",
+   "scene_clip": "crouch",
+   "scene_item": "avatar"
+  },
+  {
+   "category": "avatar",
+   "clip": "jump",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "survivor",
+   "scene_clip": "jump",
+   "scene_item": "avatar"
+  },
+  {
+   "category": "avatar",
+   "clip": "downed",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "survivor",
+   "scene_clip": "downed",
+   "scene_item": "avatar"
+  },
+  {
+   "category": "avatar",
+   "clip": "heal",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "survivor",
+   "scene_clip": "heal",
+   "scene_item": "avatar"
+  },
+  {
+   "category": "skin",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_a",
+   "scene_clip": "idle",
+   "scene_item": "skin_a"
+  },
+  {
+   "category": "skin",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_a",
+   "scene_clip": "walk",
+   "scene_item": "skin_a"
+  },
+  {
+   "category": "skin",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_b",
+   "scene_clip": "idle",
+   "scene_item": "skin_b"
+  },
+  {
+   "category": "skin",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_b",
+   "scene_clip": "walk",
+   "scene_item": "skin_b"
+  },
+  {
+   "category": "skin",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_c",
+   "scene_clip": "idle",
+   "scene_item": "skin_c"
+  },
+  {
+   "category": "skin",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_c",
+   "scene_clip": "walk",
+   "scene_item": "skin_c"
+  },
+  {
+   "category": "skin",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_e",
+   "scene_clip": "idle",
+   "scene_item": "skin_e"
+  },
+  {
+   "category": "skin",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_e",
+   "scene_clip": "walk",
+   "scene_item": "skin_e"
+  },
+  {
+   "category": "skin",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_f",
+   "scene_clip": "idle",
+   "scene_item": "skin_f"
+  },
+  {
+   "category": "skin",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_f",
+   "scene_clip": "walk",
+   "scene_item": "skin_f"
+  },
+  {
+   "category": "skin",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_k",
+   "scene_clip": "idle",
+   "scene_item": "skin_k"
+  },
+  {
+   "category": "skin",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "skin_k",
+   "scene_clip": "walk",
+   "scene_item": "skin_k"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_aa12",
+   "scene_clip": "idle",
+   "scene_item": "zz_aa12"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_aa12",
+   "scene_clip": "draw",
+   "scene_item": "zz_aa12"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_aa12",
+   "scene_clip": "sprint",
+   "scene_item": "zz_aa12"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_aa12",
+   "scene_clip": "ads",
+   "scene_item": "zz_aa12"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_aa12",
+   "scene_clip": "fire",
+   "scene_item": "zz_aa12"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_aa12",
+   "scene_clip": "reload",
+   "scene_item": "zz_aa12"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_aa12",
+   "scene_clip": "inspect",
+   "scene_item": "zz_aa12"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_aa12",
+   "scene_clip": "shove",
+   "scene_item": "zz_aa12"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_aa12",
+   "scene_clip": "carry",
+   "scene_item": "zz_aa12"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_ak",
+   "scene_clip": "idle",
+   "scene_item": "zz_ak"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_ak",
+   "scene_clip": "draw",
+   "scene_item": "zz_ak"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_ak",
+   "scene_clip": "sprint",
+   "scene_item": "zz_ak"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_ak",
+   "scene_clip": "ads",
+   "scene_item": "zz_ak"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_ak",
+   "scene_clip": "fire",
+   "scene_item": "zz_ak"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_ak",
+   "scene_clip": "reload",
+   "scene_item": "zz_ak"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_ak",
+   "scene_clip": "inspect",
+   "scene_item": "zz_ak"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_ak",
+   "scene_clip": "shove",
+   "scene_item": "zz_ak"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_ak",
+   "scene_clip": "carry",
+   "scene_item": "zz_ak"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_axe",
+   "scene_clip": "idle",
+   "scene_item": "zz_axe"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_axe",
+   "scene_clip": "draw",
+   "scene_item": "zz_axe"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_axe",
+   "scene_clip": "sprint",
+   "scene_item": "zz_axe"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [],
+   "item": "zz_axe",
+   "scene_clip": "ads",
+   "scene_item": "zz_axe",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_axe",
+   "scene_clip": "fire",
+   "scene_item": "zz_axe"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [],
+   "item": "zz_axe",
+   "scene_clip": "reload",
+   "scene_item": "zz_axe",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_axe",
+   "scene_clip": "inspect",
+   "scene_item": "zz_axe"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_axe",
+   "scene_clip": "shove",
+   "scene_item": "zz_axe"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_axe",
+   "scene_clip": "carry",
+   "scene_item": "zz_axe"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bat",
+   "scene_clip": "idle",
+   "scene_item": "zz_bat"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bat",
+   "scene_clip": "draw",
+   "scene_item": "zz_bat"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bat",
+   "scene_clip": "sprint",
+   "scene_item": "zz_bat"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [],
+   "item": "zz_bat",
+   "scene_clip": "ads",
+   "scene_item": "zz_bat",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bat",
+   "scene_clip": "fire",
+   "scene_item": "zz_bat"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [],
+   "item": "zz_bat",
+   "scene_clip": "reload",
+   "scene_item": "zz_bat",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bat",
+   "scene_clip": "inspect",
+   "scene_item": "zz_bat"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bat",
+   "scene_clip": "shove",
+   "scene_item": "zz_bat"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bat",
+   "scene_clip": "carry",
+   "scene_item": "zz_bat"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bren",
+   "scene_clip": "idle",
+   "scene_item": "zz_bren"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bren",
+   "scene_clip": "draw",
+   "scene_item": "zz_bren"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bren",
+   "scene_clip": "sprint",
+   "scene_item": "zz_bren"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bren",
+   "scene_clip": "ads",
+   "scene_item": "zz_bren"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bren",
+   "scene_clip": "fire",
+   "scene_item": "zz_bren"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bren",
+   "scene_clip": "reload",
+   "scene_item": "zz_bren"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bren",
+   "scene_clip": "inspect",
+   "scene_item": "zz_bren"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bren",
+   "scene_clip": "shove",
+   "scene_item": "zz_bren"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_bren",
+   "scene_clip": "carry",
+   "scene_item": "zz_bren"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_crowbar",
+   "scene_clip": "idle",
+   "scene_item": "zz_crowbar"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_crowbar",
+   "scene_clip": "draw",
+   "scene_item": "zz_crowbar"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_crowbar",
+   "scene_clip": "sprint",
+   "scene_item": "zz_crowbar"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [],
+   "item": "zz_crowbar",
+   "scene_clip": "ads",
+   "scene_item": "zz_crowbar",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_crowbar",
+   "scene_clip": "fire",
+   "scene_item": "zz_crowbar"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [],
+   "item": "zz_crowbar",
+   "scene_clip": "reload",
+   "scene_item": "zz_crowbar",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_crowbar",
+   "scene_clip": "inspect",
+   "scene_item": "zz_crowbar"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_crowbar",
+   "scene_clip": "shove",
+   "scene_item": "zz_crowbar"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_crowbar",
+   "scene_clip": "carry",
+   "scene_item": "zz_crowbar"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_deagle",
+   "scene_clip": "idle",
+   "scene_item": "zz_deagle"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_deagle",
+   "scene_clip": "draw",
+   "scene_item": "zz_deagle"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_deagle",
+   "scene_clip": "sprint",
+   "scene_item": "zz_deagle"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_deagle",
+   "scene_clip": "ads",
+   "scene_item": "zz_deagle"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_deagle",
+   "scene_clip": "fire",
+   "scene_item": "zz_deagle"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_deagle",
+   "scene_clip": "reload",
+   "scene_item": "zz_deagle"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_deagle",
+   "scene_clip": "inspect",
+   "scene_item": "zz_deagle"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_deagle",
+   "scene_clip": "shove",
+   "scene_item": "zz_deagle"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_deagle",
+   "scene_clip": "carry",
+   "scene_item": "zz_deagle"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_dmr",
+   "scene_clip": "idle",
+   "scene_item": "zz_dmr"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_dmr",
+   "scene_clip": "draw",
+   "scene_item": "zz_dmr"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_dmr",
+   "scene_clip": "sprint",
+   "scene_item": "zz_dmr"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_dmr",
+   "scene_clip": "ads",
+   "scene_item": "zz_dmr"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_dmr",
+   "scene_clip": "fire",
+   "scene_item": "zz_dmr"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_dmr",
+   "scene_clip": "reload",
+   "scene_item": "zz_dmr"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_dmr",
+   "scene_clip": "inspect",
+   "scene_item": "zz_dmr"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_dmr",
+   "scene_clip": "shove",
+   "scene_item": "zz_dmr"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_dmr",
+   "scene_clip": "carry",
+   "scene_item": "zz_dmr"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_frag",
+   "scene_clip": "idle",
+   "scene_item": "zz_frag"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_frag",
+   "scene_clip": "draw",
+   "scene_item": "zz_frag"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_frag",
+   "scene_clip": "sprint",
+   "scene_item": "zz_frag"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [],
+   "item": "zz_frag",
+   "scene_clip": "ads",
+   "scene_item": "zz_frag",
+   "waived": "a thrown grenade has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_frag",
+   "scene_clip": "fire",
+   "scene_item": "zz_frag"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [],
+   "item": "zz_frag",
+   "scene_clip": "reload",
+   "scene_item": "zz_frag",
+   "waived": "a thrown grenade has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_frag",
+   "scene_clip": "inspect",
+   "scene_item": "zz_frag"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_frag",
+   "scene_clip": "shove",
+   "scene_item": "zz_frag"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_frag",
+   "scene_clip": "carry",
+   "scene_item": "zz_frag"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_glock",
+   "scene_clip": "idle",
+   "scene_item": "zz_glock"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_glock",
+   "scene_clip": "draw",
+   "scene_item": "zz_glock"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_glock",
+   "scene_clip": "sprint",
+   "scene_item": "zz_glock"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_glock",
+   "scene_clip": "ads",
+   "scene_item": "zz_glock"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_glock",
+   "scene_clip": "fire",
+   "scene_item": "zz_glock"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_glock",
+   "scene_clip": "reload",
+   "scene_item": "zz_glock"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_glock",
+   "scene_clip": "inspect",
+   "scene_item": "zz_glock"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_glock",
+   "scene_clip": "shove",
+   "scene_item": "zz_glock"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_glock",
+   "scene_clip": "carry",
+   "scene_item": "zz_glock"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_hunting",
+   "scene_clip": "idle",
+   "scene_item": "zz_hunting"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_hunting",
+   "scene_clip": "draw",
+   "scene_item": "zz_hunting"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_hunting",
+   "scene_clip": "sprint",
+   "scene_item": "zz_hunting"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_hunting",
+   "scene_clip": "ads",
+   "scene_item": "zz_hunting"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_hunting",
+   "scene_clip": "fire",
+   "scene_item": "zz_hunting"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_hunting",
+   "scene_clip": "reload",
+   "scene_item": "zz_hunting"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_hunting",
+   "scene_clip": "inspect",
+   "scene_item": "zz_hunting"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_hunting",
+   "scene_clip": "shove",
+   "scene_item": "zz_hunting"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_hunting",
+   "scene_clip": "carry",
+   "scene_item": "zz_hunting"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_knife",
+   "scene_clip": "idle",
+   "scene_item": "zz_knife"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_knife",
+   "scene_clip": "draw",
+   "scene_item": "zz_knife"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_knife",
+   "scene_clip": "sprint",
+   "scene_item": "zz_knife"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [],
+   "item": "zz_knife",
+   "scene_clip": "ads",
+   "scene_item": "zz_knife",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_knife",
+   "scene_clip": "fire",
+   "scene_item": "zz_knife"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [],
+   "item": "zz_knife",
+   "scene_clip": "reload",
+   "scene_item": "zz_knife",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_knife",
+   "scene_clip": "inspect",
+   "scene_item": "zz_knife"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_knife",
+   "scene_clip": "shove",
+   "scene_item": "zz_knife"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_knife",
+   "scene_clip": "carry",
+   "scene_item": "zz_knife"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_lmg",
+   "scene_clip": "idle",
+   "scene_item": "zz_lmg"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_lmg",
+   "scene_clip": "draw",
+   "scene_item": "zz_lmg"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_lmg",
+   "scene_clip": "sprint",
+   "scene_item": "zz_lmg"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_lmg",
+   "scene_clip": "ads",
+   "scene_item": "zz_lmg"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_lmg",
+   "scene_clip": "fire",
+   "scene_item": "zz_lmg"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_lmg",
+   "scene_clip": "reload",
+   "scene_item": "zz_lmg"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_lmg",
+   "scene_clip": "inspect",
+   "scene_item": "zz_lmg"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_lmg",
+   "scene_clip": "shove",
+   "scene_item": "zz_lmg"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_lmg",
+   "scene_clip": "carry",
+   "scene_item": "zz_lmg"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m4",
+   "scene_clip": "idle",
+   "scene_item": "zz_m4"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m4",
+   "scene_clip": "draw",
+   "scene_item": "zz_m4"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m4",
+   "scene_clip": "sprint",
+   "scene_item": "zz_m4"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m4",
+   "scene_clip": "ads",
+   "scene_item": "zz_m4"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m4",
+   "scene_clip": "fire",
+   "scene_item": "zz_m4"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m4",
+   "scene_clip": "reload",
+   "scene_item": "zz_m4"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m4",
+   "scene_clip": "inspect",
+   "scene_item": "zz_m4"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m4",
+   "scene_clip": "shove",
+   "scene_item": "zz_m4"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m4",
+   "scene_clip": "carry",
+   "scene_item": "zz_m4"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m79",
+   "scene_clip": "idle",
+   "scene_item": "zz_m79"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m79",
+   "scene_clip": "draw",
+   "scene_item": "zz_m79"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m79",
+   "scene_clip": "sprint",
+   "scene_item": "zz_m79"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m79",
+   "scene_clip": "ads",
+   "scene_item": "zz_m79"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m79",
+   "scene_clip": "fire",
+   "scene_item": "zz_m79"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m79",
+   "scene_clip": "reload",
+   "scene_item": "zz_m79"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m79",
+   "scene_clip": "inspect",
+   "scene_item": "zz_m79"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m79",
+   "scene_clip": "shove",
+   "scene_item": "zz_m79"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_m79",
+   "scene_clip": "carry",
+   "scene_item": "zz_m79"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_machete",
+   "scene_clip": "idle",
+   "scene_item": "zz_machete"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_machete",
+   "scene_clip": "draw",
+   "scene_item": "zz_machete"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_machete",
+   "scene_clip": "sprint",
+   "scene_item": "zz_machete"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [],
+   "item": "zz_machete",
+   "scene_clip": "ads",
+   "scene_item": "zz_machete",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_machete",
+   "scene_clip": "fire",
+   "scene_item": "zz_machete"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [],
+   "item": "zz_machete",
+   "scene_clip": "reload",
+   "scene_item": "zz_machete",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_machete",
+   "scene_clip": "inspect",
+   "scene_item": "zz_machete"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_machete",
+   "scene_clip": "shove",
+   "scene_item": "zz_machete"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_machete",
+   "scene_clip": "carry",
+   "scene_item": "zz_machete"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_mp5",
+   "scene_clip": "idle",
+   "scene_item": "zz_mp5"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_mp5",
+   "scene_clip": "draw",
+   "scene_item": "zz_mp5"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_mp5",
+   "scene_clip": "sprint",
+   "scene_item": "zz_mp5"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_mp5",
+   "scene_clip": "ads",
+   "scene_item": "zz_mp5"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_mp5",
+   "scene_clip": "fire",
+   "scene_item": "zz_mp5"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_mp5",
+   "scene_clip": "reload",
+   "scene_item": "zz_mp5"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_mp5",
+   "scene_clip": "inspect",
+   "scene_item": "zz_mp5"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_mp5",
+   "scene_clip": "shove",
+   "scene_item": "zz_mp5"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_mp5",
+   "scene_clip": "carry",
+   "scene_item": "zz_mp5"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_p90",
+   "scene_clip": "idle",
+   "scene_item": "zz_p90"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_p90",
+   "scene_clip": "draw",
+   "scene_item": "zz_p90"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_p90",
+   "scene_clip": "sprint",
+   "scene_item": "zz_p90"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_p90",
+   "scene_clip": "ads",
+   "scene_item": "zz_p90"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_p90",
+   "scene_clip": "fire",
+   "scene_item": "zz_p90"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_p90",
+   "scene_clip": "reload",
+   "scene_item": "zz_p90"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_p90",
+   "scene_clip": "inspect",
+   "scene_item": "zz_p90"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_p90",
+   "scene_clip": "shove",
+   "scene_item": "zz_p90"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_p90",
+   "scene_clip": "carry",
+   "scene_item": "zz_p90"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_pistol",
+   "scene_clip": "idle",
+   "scene_item": "zz_pistol"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_pistol",
+   "scene_clip": "draw",
+   "scene_item": "zz_pistol"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_pistol",
+   "scene_clip": "sprint",
+   "scene_item": "zz_pistol"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_pistol",
+   "scene_clip": "ads",
+   "scene_item": "zz_pistol"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_pistol",
+   "scene_clip": "fire",
+   "scene_item": "zz_pistol"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_pistol",
+   "scene_clip": "reload",
+   "scene_item": "zz_pistol"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_pistol",
+   "scene_clip": "inspect",
+   "scene_item": "zz_pistol"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_pistol",
+   "scene_clip": "shove",
+   "scene_item": "zz_pistol"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_pistol",
+   "scene_clip": "carry",
+   "scene_item": "zz_pistol"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_revolver",
+   "scene_clip": "idle",
+   "scene_item": "zz_revolver"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_revolver",
+   "scene_clip": "draw",
+   "scene_item": "zz_revolver"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_revolver",
+   "scene_clip": "sprint",
+   "scene_item": "zz_revolver"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_revolver",
+   "scene_clip": "ads",
+   "scene_item": "zz_revolver"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_revolver",
+   "scene_clip": "fire",
+   "scene_item": "zz_revolver"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_revolver",
+   "scene_clip": "reload",
+   "scene_item": "zz_revolver"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_revolver",
+   "scene_clip": "inspect",
+   "scene_item": "zz_revolver"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_revolver",
+   "scene_clip": "shove",
+   "scene_item": "zz_revolver"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_revolver",
+   "scene_clip": "carry",
+   "scene_item": "zz_revolver"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_rpg",
+   "scene_clip": "idle",
+   "scene_item": "zz_rpg"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_rpg",
+   "scene_clip": "draw",
+   "scene_item": "zz_rpg"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_rpg",
+   "scene_clip": "sprint",
+   "scene_item": "zz_rpg"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_rpg",
+   "scene_clip": "ads",
+   "scene_item": "zz_rpg"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_rpg",
+   "scene_clip": "fire",
+   "scene_item": "zz_rpg"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_rpg",
+   "scene_clip": "reload",
+   "scene_item": "zz_rpg"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_rpg",
+   "scene_clip": "inspect",
+   "scene_item": "zz_rpg"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_rpg",
+   "scene_clip": "shove",
+   "scene_item": "zz_rpg"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_rpg",
+   "scene_clip": "carry",
+   "scene_item": "zz_rpg"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_scar",
+   "scene_clip": "idle",
+   "scene_item": "zz_scar"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_scar",
+   "scene_clip": "draw",
+   "scene_item": "zz_scar"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_scar",
+   "scene_clip": "sprint",
+   "scene_item": "zz_scar"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_scar",
+   "scene_clip": "ads",
+   "scene_item": "zz_scar"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_scar",
+   "scene_clip": "fire",
+   "scene_item": "zz_scar"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_scar",
+   "scene_clip": "reload",
+   "scene_item": "zz_scar"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_scar",
+   "scene_clip": "inspect",
+   "scene_item": "zz_scar"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_scar",
+   "scene_clip": "shove",
+   "scene_item": "zz_scar"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_scar",
+   "scene_clip": "carry",
+   "scene_item": "zz_scar"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_shotgun",
+   "scene_clip": "idle",
+   "scene_item": "zz_shotgun"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_shotgun",
+   "scene_clip": "draw",
+   "scene_item": "zz_shotgun"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_shotgun",
+   "scene_clip": "sprint",
+   "scene_item": "zz_shotgun"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_shotgun",
+   "scene_clip": "ads",
+   "scene_item": "zz_shotgun"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_shotgun",
+   "scene_clip": "fire",
+   "scene_item": "zz_shotgun"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_shotgun",
+   "scene_clip": "reload",
+   "scene_item": "zz_shotgun"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_shotgun",
+   "scene_clip": "inspect",
+   "scene_item": "zz_shotgun"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_shotgun",
+   "scene_clip": "shove",
+   "scene_item": "zz_shotgun"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_shotgun",
+   "scene_clip": "carry",
+   "scene_item": "zz_shotgun"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sledge",
+   "scene_clip": "idle",
+   "scene_item": "zz_sledge"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sledge",
+   "scene_clip": "draw",
+   "scene_item": "zz_sledge"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sledge",
+   "scene_clip": "sprint",
+   "scene_item": "zz_sledge"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [],
+   "item": "zz_sledge",
+   "scene_clip": "ads",
+   "scene_item": "zz_sledge",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sledge",
+   "scene_clip": "fire",
+   "scene_item": "zz_sledge"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [],
+   "item": "zz_sledge",
+   "scene_clip": "reload",
+   "scene_item": "zz_sledge",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sledge",
+   "scene_clip": "inspect",
+   "scene_item": "zz_sledge"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sledge",
+   "scene_clip": "shove",
+   "scene_item": "zz_sledge"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sledge",
+   "scene_clip": "carry",
+   "scene_item": "zz_sledge"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_smg",
+   "scene_clip": "idle",
+   "scene_item": "zz_smg"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_smg",
+   "scene_clip": "draw",
+   "scene_item": "zz_smg"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_smg",
+   "scene_clip": "sprint",
+   "scene_item": "zz_smg"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_smg",
+   "scene_clip": "ads",
+   "scene_item": "zz_smg"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_smg",
+   "scene_clip": "fire",
+   "scene_item": "zz_smg"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_smg",
+   "scene_clip": "reload",
+   "scene_item": "zz_smg"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_smg",
+   "scene_clip": "inspect",
+   "scene_item": "zz_smg"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_smg",
+   "scene_clip": "shove",
+   "scene_item": "zz_smg"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_smg",
+   "scene_clip": "carry",
+   "scene_item": "zz_smg"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sniper",
+   "scene_clip": "idle",
+   "scene_item": "zz_sniper"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sniper",
+   "scene_clip": "draw",
+   "scene_item": "zz_sniper"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sniper",
+   "scene_clip": "sprint",
+   "scene_item": "zz_sniper"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sniper",
+   "scene_clip": "ads",
+   "scene_item": "zz_sniper"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sniper",
+   "scene_clip": "fire",
+   "scene_item": "zz_sniper"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sniper",
+   "scene_clip": "reload",
+   "scene_item": "zz_sniper"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sniper",
+   "scene_clip": "inspect",
+   "scene_item": "zz_sniper"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sniper",
+   "scene_clip": "shove",
+   "scene_item": "zz_sniper"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_sniper",
+   "scene_clip": "carry",
+   "scene_item": "zz_sniper"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_spas",
+   "scene_clip": "idle",
+   "scene_item": "zz_spas"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_spas",
+   "scene_clip": "draw",
+   "scene_item": "zz_spas"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_spas",
+   "scene_clip": "sprint",
+   "scene_item": "zz_spas"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_spas",
+   "scene_clip": "ads",
+   "scene_item": "zz_spas"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_spas",
+   "scene_clip": "fire",
+   "scene_item": "zz_spas"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_spas",
+   "scene_clip": "reload",
+   "scene_item": "zz_spas"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_spas",
+   "scene_clip": "inspect",
+   "scene_item": "zz_spas"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_spas",
+   "scene_clip": "shove",
+   "scene_item": "zz_spas"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_spas",
+   "scene_clip": "carry",
+   "scene_item": "zz_spas"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_vss",
+   "scene_clip": "idle",
+   "scene_item": "zz_vss"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_vss",
+   "scene_clip": "draw",
+   "scene_item": "zz_vss"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_vss",
+   "scene_clip": "sprint",
+   "scene_item": "zz_vss"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_vss",
+   "scene_clip": "ads",
+   "scene_item": "zz_vss"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_vss",
+   "scene_clip": "fire",
+   "scene_item": "zz_vss"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_vss",
+   "scene_clip": "reload",
+   "scene_item": "zz_vss"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_vss",
+   "scene_clip": "inspect",
+   "scene_item": "zz_vss"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_vss",
+   "scene_clip": "shove",
+   "scene_item": "zz_vss"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "zz_vss",
+   "scene_clip": "carry",
+   "scene_item": "zz_vss"
+  },
+  {
+   "category": "weapon",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "fists",
+   "scene_clip": "idle",
+   "scene_item": "fists"
+  },
+  {
+   "category": "weapon",
+   "clip": "draw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "fists",
+   "scene_clip": "draw",
+   "scene_item": "fists"
+  },
+  {
+   "category": "weapon",
+   "clip": "sprint",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "fists",
+   "scene_clip": "sprint",
+   "scene_item": "fists"
+  },
+  {
+   "category": "weapon",
+   "clip": "ads",
+   "covered_by": [],
+   "item": "fists",
+   "scene_clip": "ads",
+   "scene_item": "fists",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "fire",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "fists",
+   "scene_clip": "fire",
+   "scene_item": "fists"
+  },
+  {
+   "category": "weapon",
+   "clip": "reload",
+   "covered_by": [],
+   "item": "fists",
+   "scene_clip": "reload",
+   "scene_item": "fists",
+   "waived": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "clip": "inspect",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "fists",
+   "scene_clip": "inspect",
+   "scene_item": "fists"
+  },
+  {
+   "category": "weapon",
+   "clip": "shove",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "fists",
+   "scene_clip": "shove",
+   "scene_item": "fists"
+  },
+  {
+   "category": "weapon",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "fists",
+   "scene_clip": "carry",
+   "scene_item": "fists"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "attack",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "run",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "idle",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "die",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "rage",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "rage",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "leap",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "leap",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "sit",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "sit",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "feed",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "feed",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "shamble",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "common",
+   "scene_clip": "shamble",
+   "scene_item": "zombie_common"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "attack",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "run",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "idle",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "die",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "leap",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "leap",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "crouch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "crouch",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "pin",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "leaper",
+   "scene_clip": "pin",
+   "scene_item": "zombie_leaper"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "strangler",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "strangler",
+   "scene_clip": "attack",
+   "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "strangler",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "strangler",
+   "scene_clip": "run",
+   "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "strangler",
+   "scene_clip": "idle",
+   "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "strangler",
+   "scene_clip": "die",
+   "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
+   "clip": "tongue",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "strangler",
+   "scene_clip": "tongue",
+   "scene_item": "zombie_strangler"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_bloater"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "attack",
+   "scene_item": "zombie_bloater"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_bloater"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "run",
+   "scene_item": "zombie_bloater"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "idle",
+   "scene_item": "zombie_bloater"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "die",
+   "scene_item": "zombie_bloater"
+  },
+  {
+   "category": "zombie",
+   "clip": "vomit",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "vomit",
+   "scene_item": "zombie_bloater"
+  },
+  {
+   "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "bloater",
+   "scene_clip": "walk",
+   "scene_item": "zombie_bloater"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "attack",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "run",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "idle",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "die",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "rage",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "rage",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "charge",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "charge",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "carry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "carry",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "pin",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "ram",
+   "scene_clip": "pin",
+   "scene_item": "zombie_ram"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "spitter",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "spitter",
+   "scene_clip": "attack",
+   "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "spitter",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "spitter",
+   "scene_clip": "run",
+   "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "spitter",
+   "scene_clip": "idle",
+   "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "spitter",
+   "scene_clip": "die",
+   "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
+   "clip": "spit",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "spitter",
+   "scene_clip": "spit",
+   "scene_item": "zombie_spitter"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "attack",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "run",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "idle",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "die",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "leap",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "leap",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "crouch",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "crouch",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "pin",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "rider",
+   "scene_clip": "pin",
+   "scene_item": "zombie_rider"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "brute",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "brute",
+   "scene_clip": "attack",
+   "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "brute",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "brute",
+   "scene_clip": "run",
+   "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "brute",
+   "scene_clip": "idle",
+   "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "brute",
+   "scene_clip": "die",
+   "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
+   "clip": "throw",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "brute",
+   "scene_clip": "throw",
+   "scene_item": "zombie_brute"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_sleeper"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "attack",
+   "scene_item": "zombie_sleeper"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_sleeper"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "run",
+   "scene_item": "zombie_sleeper"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "idle",
+   "scene_item": "zombie_sleeper"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "die",
+   "scene_item": "zombie_sleeper"
+  },
+  {
+   "category": "zombie",
+   "clip": "cry",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "cry",
+   "scene_item": "zombie_sleeper"
+  },
+  {
+   "category": "zombie",
+   "clip": "rage",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "sleeper",
+   "scene_clip": "rage",
+   "scene_item": "zombie_sleeper"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "screamer",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "screamer",
+   "scene_clip": "attack",
+   "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "screamer",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "screamer",
+   "scene_clip": "run",
+   "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "screamer",
+   "scene_clip": "idle",
+   "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "screamer",
+   "scene_clip": "die",
+   "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
+   "clip": "scream",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "screamer",
+   "scene_clip": "scream",
+   "scene_item": "zombie_screamer"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_crawler"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "attack",
+   "scene_item": "zombie_crawler"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_crawler"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "run",
+   "scene_item": "zombie_crawler"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "idle",
+   "scene_item": "zombie_crawler"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "die",
+   "scene_item": "zombie_crawler"
+  },
+  {
+   "category": "zombie",
+   "clip": "crawl",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "crawl",
+   "scene_item": "zombie_crawler"
+  },
+  {
+   "category": "zombie",
+   "clip": "grab",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "crawler",
+   "scene_clip": "grab",
+   "scene_item": "zombie_crawler"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "attack",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "run",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "idle",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "die",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "walk",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
+   "clip": "block",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "riot",
+   "scene_clip": "block",
+   "scene_item": "zombie_riot"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "attack",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "run",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "idle",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "die",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "walk",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "zap",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "zap",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "fly",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "fly",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "charge_up",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "charge_up",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "dive",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "dive",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "slam",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "mutant",
+   "scene_clip": "slam",
+   "scene_item": "zombie_mutant"
+  },
+  {
+   "category": "zombie",
+   "clip": "strike_down",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "strike_down",
+   "scene_item": "zombie_oil_monster"
+  },
+  {
+   "category": "zombie",
+   "clip": "attack",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "attack",
+   "scene_item": "zombie_oil_monster"
+  },
+  {
+   "category": "zombie",
+   "clip": "stagger",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "stagger",
+   "scene_item": "zombie_oil_monster"
+  },
+  {
+   "category": "zombie",
+   "clip": "run",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "run",
+   "scene_item": "zombie_oil_monster"
+  },
+  {
+   "category": "zombie",
+   "clip": "idle",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "idle",
+   "scene_item": "zombie_oil_monster"
+  },
+  {
+   "category": "zombie",
+   "clip": "dead",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "die",
+   "scene_item": "zombie_oil_monster"
+  },
+  {
+   "category": "zombie",
+   "clip": "spit",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "spit",
+   "scene_item": "zombie_oil_monster"
+  },
+  {
+   "category": "zombie",
+   "clip": "walk",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "walk",
+   "scene_item": "zombie_oil_monster"
+  },
+  {
+   "category": "zombie",
+   "clip": "eat",
+   "covered_by": [
+    "tools/visual_qa.gd"
+   ],
+   "item": "oil_monster",
+   "scene_clip": "eat",
+   "scene_item": "zombie_oil_monster"
+  }
+ ],
+ "scenes": {
+  "tools/visual_qa.gd": 384
+ },
+ "summary": {
+  "avatar": {
+   "covered": 7,
+   "missing": 0,
+   "required": 7,
+   "waived": 0
+  },
+  "skin": {
+   "covered": 12,
+   "missing": 0,
+   "required": 12,
+   "waived": 0
+  },
+  "weapon": {
+   "covered": 245,
+   "missing": 0,
+   "required": 261,
+   "waived": 16
+  },
+  "zombie": {
+   "covered": 120,
+   "missing": 0,
+   "required": 120,
+   "waived": 0
+  }
+ },
+ "uncatalogued": [
+  "zombie_bloater/flinch",
+  "zombie_brute/flinch",
+  "zombie_brute/walk",
+  "zombie_common/flinch",
+  "zombie_common/walk",
+  "zombie_crawler/flinch",
+  "zombie_crawler/walk",
+  "zombie_leaper/flinch",
+  "zombie_leaper/walk",
+  "zombie_mutant/flinch",
+  "zombie_oil_monster/flinch",
+  "zombie_ram/flinch",
+  "zombie_ram/walk",
+  "zombie_rider/flinch",
+  "zombie_rider/walk",
+  "zombie_riot/flinch",
+  "zombie_screamer/flinch",
+  "zombie_screamer/walk",
+  "zombie_sleeper/flinch",
+  "zombie_sleeper/walk",
+  "zombie_spitter/flinch",
+  "zombie_spitter/walk",
+  "zombie_strangler/flinch",
+  "zombie_strangler/walk"
+ ],
+ "unused_waivers": []
+}

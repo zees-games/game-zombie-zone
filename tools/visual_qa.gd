@@ -3,31 +3,26 @@ extends SceneTree
 ## Zombie Zone's visual QA capture (docs/visual-qa.md; the loop is gs-game's docs/visual-qa.md): weapons in the survivor's hands,
 ## the survivor's locomotion and every infected kind's clips, frame by frame in three views for tools/visual_qa_shot.sh.
 ## User args: --out DIR --fps N [--only id,id|all|none] [--clips a,b] [--avatar] [--zombies kind,kind|all] (more: docs/comment-notes.md).
+## --list prints the (item, clip) pairs a run would capture as VISUALQA_PLAN lines and quits: the scene matrix gate's input
+## (tools/scene_matrix.preset.json, gs-game's docs/visual-qa.md "The scene matrix"). It honours --only and --clips and lists
+## the survivor, every skin and every infected kind, as `--avatar --zombies all` would capture them.
 
 const ZzWeapons := preload("../game/zz_weapons.gd")
+const ZzAvatars := preload("../game/zz_avatars.gd")
+## What a run captures: the run and --list read the same lists.
+const Plan := preload("visual_qa_plan.gd")
 
 ## Your own body draws only in the outside views; the view model (ZeeViewModel's view_layer 20) only in the first-person one.
 const BODY_LAYER := 1 << 18
 const VIEW_LAYER := 1 << 19
 const ALL_LAYERS := 0xFFFFF
-## Where the survivor stands for every clip (tools/filmstrip_scenarios.json's defaults: open ground on the offline map).
-const WEAPON_CLIPS: PackedStringArray = ["idle", "draw", "sprint", "ads", "fire", "reload", "inspect"]
-## A clip that needs a magazine or a sight: melee and thrown weapons have neither.
-const NEEDS_GUN: PackedStringArray = ["ads", "reload"]
-const NO_GUN_TIERS: Array[StringName] = [&"melee", &"thrown"]
-const AVATAR_KEYS := {"walk": [&"gs_fps_forward"], "strafe": [&"gs_fps_left"], "run": [&"gs_fps_forward", &"gs_fps_sprint"],
-	"crouch": [&"gs_fps_crouch"], "jump": [&"gs_fps_jump"]}
 const MOVE_KEYS: Array[StringName] = [&"gs_fps_forward", &"gs_fps_back", &"gs_fps_left", &"gs_fps_right",
 	&"gs_fps_sprint", &"gs_fps_crouch", &"gs_fps_jump", &"gs_fps_walk"]
 const SPRINT_KEYS: Array[StringName] = [&"gs_fps_forward", &"gs_fps_sprint"]
-const ZOMBIE_CLIPS: PackedStringArray = ["walk", "run", "attack", "flinch", "die"]
-const ZOMBIE_KINDS: Array[StringName] = [&"common", &"leaper", &"strangler", &"bloater", &"ram", &"spitter", &"rider", &"brute",
-	&"sleeper", &"screamer", &"crawler", &"riot", &"mutant", &"oil_monster"]
-## The zombie body's Anim each infected clip plays (npcs/zz_zombie_body.gd); flinch and die are events over an idle.
-const ZOMBIE_ANIM := {"walk": "WALK", "run": "RUN", "attack": "ATTACK", "flinch": "IDLE", "die": "IDLE"}
 ## Seconds per clip (frames = seconds * fps).
 const SECONDS := {"idle": 1.0, "draw": 1.4, "sprint": 1.8, "ads": 1.6, "fire": 1.6, "reload": 3.2, "inspect": 3.2,
-	"walk": 2.4, "strafe": 2.4, "run": 2.4, "crouch": 2.0, "jump": 1.6,
+	"shove": 1.4, "carry": 3.0,
+	"walk": 2.4, "strafe": 2.4, "run": 2.4, "crouch": 2.0, "jump": 1.6, "downed": 3.6, "heal": 6.0,
 	"z_walk": 3.0, "z_run": 2.0, "z_attack": 2.4, "z_flinch": 2.0, "z_die": 3.0}
 ## Failure limits. Metres per frame at 30 fps for a step (_limit scales it to --fps), frames at 30 fps for a duration.
 ## view_pop_m: a hand or weapon part jumping between frames in the eye's frame; view_kick_m: the same while firing (a recoil
@@ -40,7 +35,10 @@ const PER_STEP: PackedStringArray = ["view_pop_m"]
 const PER_COUNT: PackedStringArray = ["hidden_frames"]
 ## The infected's pace on the stage: zz_npcs.gd's common walk and run. A special's own pace differs, so only the common one's
 ## foot slide is judged; the others' slide row is printed as a note.
-const ZOMBIE_SPEED := {"walk": 1.1, "run": 6.3, "attack": 0.0, "flinch": 0.0, "die": 0.0}
+## Shamble plays the walk at 0.7, crawl and block theirs at their own rate; a clip not listed stands still.
+const ZOMBIE_SPEED := {"walk": 1.1, "run": 6.3, "shamble": 0.77, "crawl": 0.6, "block": 0.88, "charge": 7.0, "carry": 5.0}
+## Seconds of an infected clip with no z_ entry in SECONDS.
+const ZOMBIE_SECONDS := 2.4
 
 var fps := 60
 ## Seconds to wait for the map's delivered world before capturing anyway (it fails loudly).
@@ -49,6 +47,7 @@ var _out := "res://screenshots/visual_qa"
 var _only := "all"
 var _anims: PackedStringArray = []
 var _avatar := false
+var _list := false
 var _zombies: Array[StringName] = []
 var _client: Node = null
 var _game: Object = null
@@ -75,6 +74,8 @@ var _clip := ""
 var _fire := false
 var _reload := false
 var _aim := false
+var _shove := false
+var _heal := false
 var _zombie: Node3D = null
 var _zpos := Vector3.ZERO
 var _zanim := 0
@@ -101,12 +102,16 @@ func _initialize() -> void:
 				_anims = value.split(",", false)
 			"--zombies":
 				if value == "all":
-					_zombies = ZOMBIE_KINDS.duplicate()
+					_zombies = Plan.ZOMBIE_KINDS.duplicate()
 				else:
 					for kind in value.split(",", false):
 						_zombies.append(StringName(kind))
 			"--avatar":
 				_avatar = true
+				i += 1
+				continue
+			"--list":
+				_list = true
 				i += 1
 				continue
 			_:
@@ -116,6 +121,10 @@ func _initialize() -> void:
 	if fps < 15:
 		printerr("visual_qa: --fps must be at least 15, not %d" % fps)
 		quit(2)
+		return
+	if _list:
+		Plan.print_plan(_only, _anims)
+		quit(0)
 		return
 	if not _zombies.is_empty():
 		return
@@ -129,6 +138,8 @@ func _initialize() -> void:
 
 
 func _process(_delta: float) -> bool:
+	if _list:
+		return true
 	if _started:
 		return _done
 	if not _zombies.is_empty():
@@ -164,6 +175,7 @@ func _wait(seconds: float) -> void:
 		await process_frame
 
 
+
 # The survivor.
 
 
@@ -195,31 +207,29 @@ func _run_survivor() -> void:
 	var cam := _client.get("camera") as Camera3D
 	_views.setup(root, root.world_3d, cam.environment if cam != null else null)
 	await _wait(1.0)
-	var ids: Array[StringName] = []
-	if _only == "all":
-		for def in ZzWeapons.offered_defs():
-			ids.append(def.id)
-	elif _only != "none":
-		for id in _only.split(",", false):
-			ids.append(StringName(id))
-	var clips: PackedStringArray = _anims if not _anims.is_empty() else WEAPON_CLIPS
-	for id in ids:
+	for id in Plan.weapon_ids(_only):
 		_subject = String(id)
 		if not await _hold(id):
 			_missing("all", "could not bring %s into hand" % id)
 			continue
-		var gun := not (ZzWeapons.tier_of(id) in NO_GUN_TIERS)
-		for clip in clips:
-			# --clips is shared with the infected (walk, die): a weapon takes only its own clips.
-			if not WEAPON_CLIPS.has(clip) or (clip in NEEDS_GUN and not gun):
-				continue
+		for clip in Plan.weapon_clips(id, _anims):
 			await _weapon_clip(id, clip)
 	if _avatar:
 		_subject = "avatar"
 		var held := &"zz_m4"
 		if await _hold(held):
-			for clip: String in AVATAR_KEYS:
+			for clip in Plan.avatar_clips(_anims):
 				await _avatar_clip(clip)
+				# Downed puts the downed weapon out: the rifle back for the next clip.
+				if clip == "downed" and not await _hold(held):
+					_missing(clip, "could not bring %s back into hand" % held)
+			var worn: StringName = _local.get("class_skin")
+			for skin in ZzAvatars.SKINS:
+				_subject = String(skin)
+				_local.set("class_skin", skin)
+				for clip in Plan.wanted(Plan.SKIN_CLIPS, _anims):
+					await _avatar_clip(clip)
+			_local.set("class_skin", worn)
 		else:
 			_missing("all", "could not bring %s into hand" % held)
 	_release_all()
@@ -303,19 +313,64 @@ func _weapon_clip(id: StringName, clip: String) -> void:
 			await _capture(clip, count, func(i: int) -> void:
 				if i == _count(0.1):
 					model.call("inspect"))
+		"shove":
+			# The key holds _shoving for 0.1 s (zz_client); the game's _shove reads it as the server's shove_held.
+			await _capture(clip, count, func(i: int) -> void:
+				_shove = i >= _count(0.1) and i < _count(0.2))
+		"carry":
+			# A walk into a sprint and back to a stop: the outside views' carry strip with this weapon in hand.
+			var walk_keys: Array[StringName] = [&"gs_fps_forward"]
+			var sprint_keys: Array[StringName] = [&"gs_fps_sprint"]
+			await _capture(clip, count, func(i: int) -> void:
+				_press(walk_keys, i >= _count(0.15) and i < _count(2.4))
+				_press(sprint_keys, i >= _count(1.2) and i < _count(2.4)))
+			_local.call("place_at", _stand, _stand_yaw)
 		_:
 			await _capture(clip, count, func(_i: int) -> void: pass)
 	_release_all()
 	await _wait(0.4)
 
 
-## A locomotion clip with the rifle held: the keys from 0.15 s to 1.5 s (jump: one press); put back where it stood after.
+## A locomotion clip with the rifle held: the keys from 0.15 s to 1.5 s (jump: one press; idle: none); put back where it
+## stood after. downed and heal are the game's own state changes (_avatar_state).
 func _avatar_clip(clip: String) -> void:
+	if clip in Plan.AVATAR_STATES:
+		await _avatar_state(clip)
+		return
 	var keys: Array[StringName] = []
-	keys.assign(AVATAR_KEYS[clip])
+	keys.assign(Plan.AVATAR_KEYS.get(clip, []))
 	var until := _count(0.25) if clip == "jump" else _count(1.5)
 	await _capture(clip, _count(float(SECONDS[clip])), func(i: int) -> void:
 		_press(keys, i >= _count(0.15) and i < until))
+	_release_all()
+	await _wait(0.5)
+	_local.call("place_at", _stand, _stand_yaw)
+	await _wait(0.3)
+
+
+## downed: the game's _go_down at 0.2 s, a crawl forward from 0.6 s, _revive at 3.0 s. heal: hurt to 40 % with one medkit,
+## the heal key held until the kit is done (sv medkit_seconds).
+func _avatar_state(clip: String) -> void:
+	var count := _count(float(SECONDS[clip]))
+	var health: Object = _local.get("health")
+	if clip == "downed":
+		var forward: Array[StringName] = [&"gs_fps_forward"]
+		await _capture(clip, count, func(i: int) -> void:
+			if i == _count(0.2):
+				_game.call("_go_down", _local, &"visual_qa", &"visual_qa")
+			elif i == _count(3.0):
+				_game.call("_revive", _local, null)
+			_press(forward, i >= _count(0.6) and i < _count(2.8)))
+		if bool(_local.call("is_down")):
+			_game.call("_revive", _local, null)
+	else:
+		_local.set("medkits", maxi(int(_local.get("medkits")), 1))
+		health.set("health", float(health.get("max_health")) * 0.4)
+		await _wait(0.2)
+		var hold := _count(float(SECONDS[clip]) - 0.4)
+		await _capture(clip, count, func(i: int) -> void:
+			_heal = i >= _count(0.1) and i < hold)
+	health.set("invulnerable", true)
 	_release_all()
 	await _wait(0.5)
 	_local.call("place_at", _stand, _stand_yaw)
@@ -334,6 +389,8 @@ func _release_all() -> void:
 	_fire = false
 	_reload = false
 	_aim = false
+	_shove = false
+	_heal = false
 	_press(MOVE_KEYS, false)
 	_apply_buttons()
 
@@ -344,6 +401,8 @@ func _apply_buttons() -> void:
 	_client.set("_firing", _fire)
 	_client.set("_reloading", _reload)
 	_client.set("_aiming", _aim)
+	_client.set("_shoving", _shove)
+	_client.set("_healing", _heal)
 
 
 func _missing(clip: String, why: String) -> void:
@@ -607,26 +666,26 @@ func _run_zombies() -> void:
 	_views.setup(root, root.world_3d)
 	var body: GDScript = load("res://npcs/zz_zombie_body.gd")
 	var anim_enum: Dictionary = body.get_script_constant_map()["Anim"]
-	var clips: PackedStringArray = _anims if not _anims.is_empty() else ZOMBIE_CLIPS
 	for kind in _zombies:
 		_zkind = kind
 		_subject = "zombie_%s" % kind
-		for clip in clips:
-			if not ZOMBIE_ANIM.has(clip):
+		for clip in Plan.zombie_clips(kind, _anims):
+			if not anim_enum.has(Plan.zombie_anim(clip)):
+				_missing(clip, "the body has no Anim %s" % Plan.zombie_anim(clip))
 				continue
 			_build_zombie(kind)
 			if _zombie == null:
 				_missing(clip, "no view for %s" % kind)
 				break
-			_zanim = int(anim_enum[ZOMBIE_ANIM[clip]])
-			_zspeed = float(ZOMBIE_SPEED[clip])
+			_zanim = int(anim_enum[Plan.zombie_anim(clip)])
+			_zspeed = float(ZOMBIE_SPEED.get(clip, 0.0))
 			for _i in 6:
 				_zombie.call("present", 1.0 / float(fps), _zanim, 0)
 				await process_frame
 			var flinch_at: Array[int] = [_count(0.4), _count(1.1)]
 			var die_at := _count(0.4)
 			_zdead = false
-			await _capture(clip, _count(float(SECONDS["z_" + clip])), func(i: int) -> void:
+			await _capture(clip, _count(float(SECONDS.get("z_" + clip, ZOMBIE_SECONDS))), func(i: int) -> void:
 				if clip == "flinch" and i in flinch_at:
 					_zombie.call("flinch")
 				elif clip == "die" and i == die_at:

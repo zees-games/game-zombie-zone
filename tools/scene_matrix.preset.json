@@ -1,0 +1,216 @@
+{
+ "game": "zz",
+ "categories": {
+  "weapon": {
+   "items": [
+    {
+     "from": "glob",
+     "glob": "addons/zz_modern_weapons/assets/zz_*.glb"
+    },
+    {
+     "from": "literal",
+     "values": [
+      "fists"
+     ]
+    }
+   ],
+   "clips": [
+    {
+     "from": "literal",
+     "values": [
+      "idle",
+      "draw",
+      "sprint",
+      "ads",
+      "fire",
+      "reload",
+      "inspect",
+      "shove",
+      "carry"
+     ]
+    }
+   ]
+  },
+  "avatar": {
+   "items": [
+    {
+     "from": "literal",
+     "values": [
+      "survivor"
+     ]
+    }
+   ],
+   "clips": [
+    {
+     "from": "literal",
+     "values": [
+      "walk",
+      "strafe",
+      "run",
+      "crouch",
+      "jump",
+      "downed",
+      "heal"
+     ]
+    }
+   ],
+   "scene_item": "avatar"
+  },
+  "skin": {
+   "items": [
+    {
+     "from": "gd_const",
+     "file": "game/zz_avatars.gd",
+     "name": "SKINS"
+    }
+   ],
+   "clips": [
+    {
+     "from": "literal",
+     "values": [
+      "idle",
+      "walk"
+     ]
+    }
+   ]
+  },
+  "zombie": {
+   "items": [
+    {
+     "from": "gd_const",
+     "file": "game/zz_packs.gd",
+     "name": "RESERVED"
+    }
+   ],
+   "clips": [
+    {
+     "from": "grep",
+     "glob": "npcs/zz_zombie_brain*.gd",
+     "pattern": "Anim\\.([A-Z_]+)",
+     "case": "lower"
+    },
+    {
+     "from": "grep",
+     "glob": "addons/zz_mutants/brains/{id}.gd",
+     "pattern": "Anim\\.([A-Z_]+)",
+     "case": "lower",
+     "optional": true
+    },
+    {
+     "from": "grep",
+     "glob": "npcs/zz_{id}_brain.gd",
+     "pattern": "Anim\\.([A-Z_]+)",
+     "case": "lower",
+     "optional": true
+    }
+   ],
+   "scene_item": "zombie_{id}",
+   "clip_map": {
+    "dead": "die"
+   }
+  }
+ },
+ "scenes": [
+  {
+   "script": "tools/visual_qa.gd"
+  }
+ ],
+ "waive": [
+  {
+   "category": "weapon",
+   "item": "zz_knife",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_knife",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_machete",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_machete",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_bat",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_bat",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_crowbar",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_crowbar",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_axe",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_axe",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_sledge",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_sledge",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_frag",
+   "clip": "ads",
+   "why": "a thrown grenade has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "zz_frag",
+   "clip": "reload",
+   "why": "a thrown grenade has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "fists",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "fists",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  }
+ ]
+}
