@@ -50,8 +50,10 @@ static func wanted(clips: PackedStringArray, anims: PackedStringArray) -> Packed
 static func weapon_ids(only: String) -> Array[StringName]:
 	var ids: Array[StringName] = []
 	if only == "all":
-		for def in ZzWeapons.offered_defs():
-			ids.append(def.id)
+		# A pack's weapons count even while `weapons.legacy` hides them from the pools (the medieval pack is on by default).
+		for def in ZzWeapons.all_defs():
+			if ZzWeapons.offered(def.id) or ZzPacks.pack_of.has(String(def.id)):
+				ids.append(def.id)
 	elif only != "none":
 		for id in only.split(",", false):
 			ids.append(StringName(id))
@@ -83,6 +85,16 @@ static func zombie_clips(kind: StringName, anims: PackedStringArray) -> PackedSt
 	return wanted(all, anims)
 
 
+## The monsters the installed packs add (zz_historical_monsters by default), each drawn as the game's body it names: the
+## packs are scanned first, as zz_game does. They play the clips every body has (ZOMBIE_CLIPS), not a kind's own.
+static func pack_monster_ids() -> Array[StringName]:
+	var _packs := ZzPacks.scan()
+	var ids: Array[StringName] = []
+	for m in ZzPacks.monsters:
+		ids.append(m.id)
+	return ids
+
+
 static func zombie_anim(clip: String) -> String:
 	return String(ZOMBIE_ANIM.get(clip, clip.to_upper()))
 
@@ -103,5 +115,8 @@ static func print_plan(only: String, anims: PackedStringArray) -> void:
 	for kind in ZOMBIE_KINDS:
 		for clip in zombie_clips(kind, anims):
 			pairs.append(PackedStringArray(["zombie_%s" % kind, clip]))
+	for id in pack_monster_ids():
+		for clip in wanted(ZOMBIE_CLIPS, anims):
+			pairs.append(PackedStringArray(["zombie_%s" % id, clip]))
 	for line in GSGameVisualQaCapture.plan_lines("tools/visual_qa.gd", pairs):
 		print(line)

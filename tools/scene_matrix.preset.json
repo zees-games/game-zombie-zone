@@ -8,6 +8,11 @@
      "glob": "addons/zz_modern_weapons/assets/zz_*.glb"
     },
     {
+     "from": "gd_const",
+     "file": "addons/zz_medieval_weapons/config/zz_medieval_config.gd",
+     "name": "IDS"
+    },
+    {
      "from": "literal",
      "values": [
       "fists"
@@ -108,6 +113,31 @@
    "clip_map": {
     "dead": "die"
    }
+  },
+  "pack_monster": {
+   "items": [
+    {
+     "from": "gd_const",
+     "file": "addons/zz_historical_monsters/core/zhm_config.gd",
+     "name": "SPECIES"
+    }
+   ],
+   "clips": [
+    {
+     "from": "literal",
+     "values": [
+      "idle",
+      "walk",
+      "run",
+      "attack",
+      "stagger",
+      "strike_down",
+      "flinch",
+      "die"
+     ]
+    }
+   ],
+   "scene_item": "zombie_zhm_{id}"
   }
  },
  "scenes": [
@@ -209,6 +239,102 @@
   {
    "category": "weapon",
    "item": "fists",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "longsword",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "longsword",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "round_shield",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "round_shield",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "battle_axe",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "battle_axe",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "mace",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "mace",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "spear",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "spear",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "dagger",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "dagger",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "war_axe",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "war_axe",
+   "clip": "reload",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "double_axe",
+   "clip": "ads",
+   "why": "a melee weapon has no sight and no magazine"
+  },
+  {
+   "category": "weapon",
+   "item": "double_axe",
    "clip": "reload",
    "why": "a melee weapon has no sight and no magazine"
   }

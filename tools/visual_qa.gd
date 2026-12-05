@@ -103,6 +103,7 @@ func _initialize() -> void:
 			"--zombies":
 				if value == "all":
 					_zombies = Plan.ZOMBIE_KINDS.duplicate()
+					_zombies.append_array(Plan.pack_monster_ids())
 				else:
 					for kind in value.split(",", false):
 						_zombies.append(StringName(kind))
@@ -634,6 +635,8 @@ func _finish(count: int) -> void:
 
 
 func _run_zombies() -> void:
+	# A pack monster is drawn as the body it names once the packs are scanned (ZzPackViews aliases), as zz_game does.
+	var _packs := Plan.pack_monster_ids()
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
