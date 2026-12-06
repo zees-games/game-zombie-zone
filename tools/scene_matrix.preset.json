@@ -149,7 +149,12 @@
  },
  "scenes": [
   {
-   "script": "tools/visual_qa.gd"
+   "script": "tools/visual_qa.gd",
+   "logs": "screenshots/visual_qa/capture.log",
+   "prefix": "VISUALQA",
+   "forbid": {
+    "played": false
+   }
   }
  ],
  "waive": [
