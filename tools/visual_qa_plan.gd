@@ -49,7 +49,16 @@ static func wanted(clips: PackedStringArray, anims: PackedStringArray) -> Packed
 ## --only's weapons; all: the ones the game offers, so the packs are scanned first as zz_game does.
 static func weapon_ids(only: String) -> Array[StringName]:
 	var ids: Array[StringName] = []
-	if only == "all":
+	if only.begins_with("all:"):
+		# "all:2/4": the second of four equal slices of every weapon, so a full pass fits several captures.
+		var part := only.substr(4).split("/")
+		var all := weapon_ids("all")
+		var n := maxi(int(part[1]) if part.size() > 1 else 1, 1)
+		var k := clampi(int(part[0]) - 1, 0, n - 1)
+		for i in all.size():
+			if i % n == k:
+				ids.append(all[i])
+	elif only == "all":
 		# A pack's weapons count even while `weapons.legacy` hides them from the pools (the medieval pack is on by default).
 		for def in ZzWeapons.all_defs():
 			if ZzWeapons.offered(def.id) or ZzPacks.pack_of.has(String(def.id)):

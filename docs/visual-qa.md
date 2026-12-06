@@ -8,7 +8,7 @@ Run as gamedev from the checkout or a `~/wt` worktree:
 
 ```
 bash addons/gs_game/tools/gs_game_visual_qa.sh --shot tools/visual_qa_shot.sh [--fresh all|zz_m4,zombie_common] -- \
-    [--only zz_m4,zz_glock|all|none] [--clips idle,fire] [--avatar] [--zombies common,brute|all]
+    [--only zz_m4,zz_glock|all|all:K/N|none] [--clips idle,fire] [--avatar] [--zombies common,brute|all]
 ```
 
 - Items are `ZzWeapons` ids (`zz_m4`, `zz_glock`, `zz_bat`; `all` is `ZzWeapons.offered_defs()`), held in turn with the carry weight limit off. Each one's clips: idle, draw (from the knife, or the pistol for a melee weapon), sprint, ads, fire (trigger held 0.8 s), reload (3.2 s), inspect, shove (the shove key's 0.1 s, every weapon), carry (a walk into a sprint and a stop: the `tp`/`op` carry strip). Melee and thrown weapons have no ads or reload. The first-person view is the game's own: the client camera's FOV, view model, arms and map light, sampled every drawn frame.
@@ -21,6 +21,8 @@ bash addons/gs_game/tools/gs_game_visual_qa.sh --shot tools/visual_qa_shot.sh [-
 | `fp` | the client's own camera: arms and view model, your own body left out | the victim's eye, 1.8 m in front at 1.6 m |
 | `tp` | behind-right of your body, which the client hides in first person and the capture poses and shows (`ZzPlayer.present_body`) | behind-right |
 | `op` | an opponent 4 m in front at eye height | the same |
+
+`--only all:K/N` runs the K-th of N slices of the weapon list, so the full matrix can be sharded across the GPU boxes (full coverage = `all:1/4`..`all:4/4`, plus `--only none --avatar` and `--only none --zombies all`). `tools/visual_qa_shot.sh` passes `--zz-director-enabled=false --zz-wanderer-density=0 --zz-escape-grace-seconds=600 --zz-survival-warmup-seconds=300` so no horde disturbs a clip.
 
 Output is the shared layout under `screenshots/visual_qa/`. Every frame's numbers are an `ANIMFRAMES {json}` line in `capture.log`. Post with `bash addons/gs_game/tools/gs_game_visual_qa_post.sh <review-key> --variant before|after [--only zz_m4,zombie_common] [--clips fire] [--fails]`.
 

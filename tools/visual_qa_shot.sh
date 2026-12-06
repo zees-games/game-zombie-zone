@@ -16,7 +16,10 @@ for ((i = 0; i < ${#args[@]}; i++)); do
   esac
 done
 rc=0
-capture() { bash "$shot" --script tools/visual_qa.gd --keep '^ANIMFRAMES ' -- "$@" || rc=$?; }
+# No horde while the clips run: a clip is judged on the survivor alone, and zombies arriving after the grace (or the
+# director's mobs) hit the player (a staggered, moved body, a hidden gun) in the middle of a clip.
+quiet=(--zz-director-enabled=false --zz-wanderer-density=0 --zz-escape-grace-seconds=600 --zz-survival-warmup-seconds=300)
+capture() { bash "$shot" --script tools/visual_qa.gd --keep '^ANIMFRAMES ' -- "${quiet[@]}" "$@" || rc=$?; }
 # --only none without --avatar leaves no survivor clip, so only the infected run.
 [[ " ${survivor[*]} " == *" --only none "* && " ${survivor[*]} " != *" --avatar "* ]] || capture "${survivor[@]}"
 [[ -z $zombies ]] || capture "${survivor[@]}" --zombies "$zombies"

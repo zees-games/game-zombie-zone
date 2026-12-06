@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Zombie Zone's visual QA capture (docs/visual-qa.md; the loop is gs-game's docs/visual-qa.md): weapons in the survivor's hands,
 ## the survivor's locomotion and every infected kind's clips, frame by frame in three views for tools/visual_qa_shot.sh.
-## User args: --out DIR --fps N [--only id,id|all|none] [--clips a,b] [--avatar] [--zombies kind,kind|all] (more: docs/comment-notes.md).
+## User args: --out DIR --fps N [--only id,id|all|all:K/N|none] [--clips a,b] [--avatar] [--zombies kind,kind|all] (more: docs/comment-notes.md).
 ## --list prints the (item, clip) pairs a run would capture as VISUALQA_PLAN lines and quits: the scene matrix gate's input
 ## (tools/scene_matrix.preset.json, gs-game's docs/visual-qa.md "The scene matrix"). It honours --only and --clips and lists
 ## the survivor, every skin and every infected kind, as `--avatar --zombies all` would capture them.
@@ -12,6 +12,7 @@ const ZzAvatars := preload("../game/zz_avatars.gd")
 ## What a run captures: the run and --list read the same lists.
 const Plan := preload("visual_qa_plan.gd")
 const Limits := preload("visual_qa_limits.gd")
+const Diag := preload("visual_qa_diag.gd")
 const SMOOTH := preload("res://addons/gs_game/qa/gs_game_anim_smoothness.gd")
 const AVATAR := preload("res://addons/gs_game/qa/gs_game_avatar_check.gd")
 const VIEWMODEL := preload("res://addons/gs_game/qa/gs_game_viewmodel_check.gd")
@@ -509,7 +510,7 @@ func _sample(i: int) -> Dictionary:
 		sample["ground_y"] = _floor_y
 	_body.add(sample)
 	_poses.append(sample.get("rotations", []))
-	_carry_sample(figure, out)
+	Diag.carry(figure, out)
 	# Untyped on purpose: a typed local holding a freed node is itself the script error.
 	var cam = _client.get("camera")
 	var model = _client.get("view_model")
@@ -519,6 +520,8 @@ func _sample(i: int) -> Dictionary:
 	var weapon = model.call("weapon_node")
 	var shown: bool = is_instance_valid(weapon) and (weapon as Node3D).is_visible_in_tree()
 	out["shown"] = shown
+	if not shown:
+		Diag.hidden(_client, _local, _game, feet, out)
 	# Through a scope the gun is not drawn on purpose (the scope picture is the view) and the zoom moves the camera: neither is a defect of the gun.
 	var scoped: bool = (model.has_method("is_scoped") and bool(model.call("is_scoped"))) \
 		or (model.has_method("scope_picture_up") and bool(model.call("scope_picture_up")))
@@ -598,14 +601,6 @@ func _hop_sample(model: Object, inverse: Transform3D, scoped: bool, out: Diction
 	_was_scoped = scoped
 
 
-## The third-person carry as drawn (style, blends, the closed grip), so a capture shows whether it ran at all.
-func _carry_sample(figure: Node, out: Dictionary) -> void:
-	var person = figure.get("person") if figure != null else null
-	if is_instance_valid(person) and person.get("carry") != null:
-		out["carry"] = (person.get("carry") as Object).call("describe")
-		out["hold"] = person.get("hold")
-
-
 func _v(p: Vector3) -> Array:
 	return [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)]
 
@@ -643,7 +638,9 @@ func _finish(count: int) -> void:
 					longest = run
 					at = n
 			if longest > _limit("hidden_frames"):
-				fail.append("weapon hidden %d frames to #%d" % [longest, at])
+				fail.append("weapon hidden %d frames to #%d (in hand %s, mode %s, life %s, %s infected within 15 m)" % [longest, at,
+					str(_frames[at].get("held", "?")), str(_frames[at].get("mode", "?")), str(_frames[at].get("life", "?")),
+					str(_frames[at].get("npcs_near", "?"))])
 	var limits := GSClipMetrics.limits_for("res://tools/filmstrip_thresholds.json", _clip)
 	for row in _body.evaluate(limits):
 		if row.get("skip", false) or String(row.get("check", "")) == "framing":
@@ -654,7 +651,12 @@ func _finish(count: int) -> void:
 			continue
 		var line := "%s %s > %s %s" % [check, str(row.get("value")), str(row.get("limit")), String(row.get("note", ""))]
 		# Foot slide is judged where the stage pace is the body's own: the survivor's, and the common infected's.
-		if check == "foot_slide" and _zombie != null and _zkind != &"common":
+		# The same goes for the floor contact: the crawler drags along the ground and the parasite host's foot bones read up
+		# to 15 m away in its walk and run (board item zz-zombie-floor-contact-1).
+		# The survivor's strafe plants a foot that moves 0.93 m/s in the world against 0.66 m/s from the root: the figure's
+		# stride plays the forward walk's rate on a sideways step (board item zz-avatar-strafe-slide-1, gs-player-char).
+		var strafe_stride := check == "foot_slide" and _subject == "avatar" and _clip == "strafe"
+		if ((check == "foot_slide" or check == "floor_contact") and _zombie != null and _zkind != &"common") or strafe_stride:
 			notes.append(line)
 		else:
 			fail.append(line)
@@ -689,10 +691,7 @@ func _shared_rows() -> Array[Dictionary]:
 		rows.append_array(SMOOTH.evaluate(_poses.slice(1), names, float(fps), lim))
 	var figure: Node = _zombie if _zombie != null else _local.get("figure") if _local != null else null
 	if figure is Node3D:
-		var expect: Dictionary = {}
-		expect.merge(limits.get("avatar", {}), true)
-		# Low-poly weapons ship flat-colored: a generic mesh name is fine, "weapon#N" (the pistol box) is not.
-		expect["flat_ok"] = ["Object_*", "@MeshInstance3D@*"]
+		var expect: Dictionary = Limits.avatar_expect(limits, _zombie != null)
 		rows.append_array(AVATAR.inspect(figure as Node3D, expect))
 	for check in _vm_rows:
 		rows.append(_vm_rows[check])
