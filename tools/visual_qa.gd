@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Zombie Zone's visual QA capture (docs/visual-qa.md; the loop is gs-game's docs/visual-qa.md): weapons in the survivor's hands,
 ## the survivor's locomotion and every infected kind's clips, frame by frame in three views for tools/visual_qa_shot.sh.
-## User args: --out DIR --fps N [--only id,id|all|all:K/N|none] [--clips a,b] [--avatar] [--zombies kind,kind|all] (more: docs/comment-notes.md).
+## User args: --out DIR --fps N [--only id,id|all|all:K/N|none] [--clips a,b] [--avatar] [--zombies kind,kind|packs|all] (more: docs/comment-notes.md).
 ## --list prints the (item, clip) pairs a run would capture as VISUALQA_PLAN lines and quits: the scene matrix gate's input
 ## (tools/scene_matrix.preset.json, gs-game's docs/visual-qa.md "The scene matrix"). It honours --only and --clips and lists
 ## the survivor, every skin and every infected kind, as `--avatar --zombies all` would capture them.
@@ -115,8 +115,12 @@ func _initialize() -> void:
 					_zombies = Plan.ZOMBIE_KINDS.duplicate()
 					_zombies.append_array(Plan.pack_monster_ids())
 				else:
+					# "packs": every monster the installed packs add (a shard of its own, tools/avatar_qa_shards.sh).
 					for kind in value.split(",", false):
-						_zombies.append(StringName(kind))
+						if kind == "packs":
+							_zombies.append_array(Plan.pack_monster_ids())
+						else:
+							_zombies.append(StringName(kind))
 			"--avatar":
 				_avatar = true
 				i += 1
