@@ -25,9 +25,10 @@ static func smooth(limits: Dictionary, clip: String, names: PackedStringArray, z
 			ignore.append(n)
 	lim["ignore_bones"] = ignore
 	if zombie:
-		# The zombies are stepped, lurching animations: legs and heads swing far between frames by design.
-		lim["smooth_pop_deg"] = maxf(float(lim.get("smooth_pop_deg", 12.0)), 81.0)
-		lim["smooth_snap_min_deg"] = maxf(float(lim.get("smooth_snap_min_deg", 6.0)), 116.0)
+		# The zombies lurch: a head or a leg swings 30 deg between frames. The clips' own legs and heads are smoothed
+		# (zz_clip_smooth.gd) and the shamble's IK legs are turn-limited, so nothing past these limits is clip data.
+		lim["smooth_pop_deg"] = maxf(float(lim.get("smooth_pop_deg", 12.0)), 45.0)
+		lim["smooth_snap_min_deg"] = maxf(float(lim.get("smooth_snap_min_deg", 6.0)), 75.0)
 	else:
 		# The survivor's legs are solved by IK: a knee bends fast at heel strike and when a clip switches.
 		lim["smooth_pop_deg"] = maxf(float(lim.get("smooth_pop_deg", 12.0)), 30.0)

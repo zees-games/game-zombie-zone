@@ -110,6 +110,9 @@ func _ground_feet() -> void:
 
 
 const SEATED := 0.01
+## The most a leg bone turns in a second through the shamble's IK (see _limit_leg_steps).
+const LEG_TURN_DEG_PER_S := 1500.0
+var _bone_prev := {}
 
 
 ## A kneeling pose's hips lowered until the lowest ankle is on the floor: the fixed drop of the pose leaves the feet of a tall or
@@ -190,6 +193,28 @@ func _plant_feet() -> void:
 		_lift_pelvis(Vector3(0.0, -drop * _legs_held, 0.0))
 	for i in legs.size():
 		var _reached := GSHumanoidIk.two_bone_to(_skeleton, legs[i][0], legs[i][1], legs[i][2], to_skeleton * feet[i], Vector3(0.0, 0.0, 1.0), _legs_held)
+	_limit_leg_steps(legs)
+
+
+## A planted foot's lift or landing can swing the IK's knee through most of a half turn in a frame or two (a short-legged body's
+## reach runs out mid-step); each leg bone is let turn only so far a second, so that swing is a few frames' turn, not a pop.
+func _limit_leg_steps(legs: Array) -> void:
+	# The common infected's legs reach the floor as the plant expects; held back, its feet lag and skate.
+	if kind == &"common":
+		return
+	var frame := Engine.get_process_frames()
+	var most := deg_to_rad(LEG_TURN_DEG_PER_S) * get_process_delta_time()
+	for leg: Array in legs:
+		for k in 2:
+			var bone: int = leg[k]
+			var now := _skeleton.get_bone_pose_rotation(bone)
+			var before: Array = _bone_prev.get(bone, [])
+			if not before.is_empty() and int(before[1]) >= frame - 1 and _legs_held > 0.01:
+				var turn := (before[0] as Quaternion).angle_to(now)
+				if turn > most:
+					now = (before[0] as Quaternion).slerp(now, most / turn)
+					_skeleton.set_bone_pose_rotation(bone, now)
+			_bone_prev[bone] = [now, frame]
 
 
 ## Metres between one footfall and the next of a body [param height] tall going [param speed]: short shuffling steps at a

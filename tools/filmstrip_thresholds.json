@@ -10,12 +10,6 @@
     "clip_frames_max": 0
   },
   "clips": {
-    "strike_down": {
-      "pop_deg": 182.0
-    },
-    "pin": {
-      "pop_deg": 182.0
-    },
     "vomit": {
       "pop_deg": 165.0
     },

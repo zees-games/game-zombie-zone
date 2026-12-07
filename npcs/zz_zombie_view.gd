@@ -328,7 +328,7 @@ func present(delta: float, anim: int, flags: int) -> void:
 
 	var striking := anim == ZzZombieBody.Anim.ATTACK or anim == ZzZombieBody.Anim.STRIKE_DOWN
 	var prior := _strike_phase
-	_kneel = move_toward(_kneel, 1.0, delta * KNEEL_RATE) if anim == ZzZombieBody.Anim.STRIKE_DOWN else 0.0
+	_kneel = move_toward(_kneel, 1.0, delta * KNEEL_RATE) if anim == ZzZombieBody.Anim.STRIKE_DOWN or anim == ZzZombieBody.Anim.PIN else 0.0
 	_pick_base_clip(anim)
 	_advance_strike(striking, delta)
 
@@ -581,6 +581,10 @@ func _play(clip: StringName, _rate: float) -> void:
 	if not _anim.has_animation(name):
 		return
 
+	# A hit clip keys no legs, so they stay as the clip before it left them: that clip picks up from the phase it left, not from its own.
+	var hit_ends := String(_clip).begins_with("ual_hit") and LOOPING.has(clip)
+	var leaving := _anim.current_animation_position / maxf(_anim.current_animation_length, 0.01) if String(clip).begins_with("ual_hit") else _resume_phase
+	_resume_phase = leaving
 	_clip = clip
 	_anim.play(name, 0.15)
 
@@ -591,6 +595,8 @@ func _play(clip: StringName, _rate: float) -> void:
 	# A looping real clip starts at this body's own phase, not at frame zero with its neighbours.
 	if LOOPING.has(clip) and String(clip).begins_with("ual_"):
 		_anim.seek(fposmod(float(variant) * 0.618034, 1.0) * _anim.current_animation_length, true)
+	if hit_ends:
+		_anim.seek(_resume_phase * _anim.current_animation_length, true)
 
 
 ## The kind's shape and stance over whatever the clip is doing: its bones' scales, a hunch, the
@@ -635,7 +641,7 @@ func _pose(anim: int) -> void:
 	elif anim == ZzZombieBody.Anim.ATTACK and _look.get("clips", {}).get(&"attack", &"") == &"crawl":
 		_pose_lunge()
 	elif anim == ZzZombieBody.Anim.PIN:
-		_pose_hold()
+		_pose_held()
 	elif anim == ZzZombieBody.Anim.LEAP:
 		_pose_leap()
 	elif anim == ZzZombieBody.Anim.TONGUE:
@@ -758,6 +764,16 @@ func _pose_lunge() -> void:
 
 	for side in [&".L", &".R"]:
 		_pitch(StringName("UpperArm" + side), 0.9 * hit)
+
+
+## A special holding a survivor, posed from the rest stance and eased in from what the clip was doing.
+func _pose_held() -> void:
+	var before := _snapshot_pose() if _kneel < 1.0 else []
+	_all_to_rest()
+	_pose_hold()
+
+	if not before.is_empty():
+		_ease_pose(before, _kneel)
 
 
 ## A special holding a survivor: the rider grips the head with its legs wrapped and rocks, the ram

@@ -169,6 +169,13 @@ func _pose_ground_strike() -> void:
 	_seat_on_floor()
 
 
+## Every bone back to its rest rotation. A posed hold or strike is made of its own pitches, so the clip under it (a scratch
+## whose arms and fingers swing 50 degrees a frame) must not show through: it was the bone_pop of the strike_down and the pin.
+func _all_to_rest() -> void:
+	for i in _skeleton.get_bone_count():
+		_skeleton.set_bone_pose_rotation(i, _skeleton.get_bone_rest(i).basis.get_rotation_quaternion())
+
+
 ## The bones' rotations and the hips' position as they stand.
 func _snapshot_pose() -> Array:
 	var rots: Array = []
@@ -202,11 +209,8 @@ func _kneel_pose() -> void:
 		# to it sank the body 0.3 per frame until only the feet were left.
 		_skeleton.set_bone_pose_position(hips, _skeleton.get_bone_rest(hips).origin + Vector3(0.0, -0.32 * float(_look["height"]) / 1.75, 0.0))
 
-	# Each bone the clip leaves alone starts from its rest, or the pitches below pile up frame after frame and spin it.
-	for bone: StringName in [&"Abdomen", &"Torso", &"Head", &"UpperLeg.L", &"UpperLeg.R", &"LowerLeg.L", &"LowerLeg.R", &"UpperArm.L", &"UpperArm.R"]:
-		var index: int = _bones.get(bone, _limbs.get(String(bone), -1))
-		if index >= 0 and not _clip_keys_rotation(index):
-			_skeleton.set_bone_pose_rotation(index, _skeleton.get_bone_rest(index).basis.get_rotation_quaternion())
+	# The whole body starts from its rest, whatever the clip keys: the pitches below are the strike.
+	_all_to_rest()
 
 	_pitch(&"Abdomen", 0.5 + 0.5 * hit)
 	_pitch(&"Torso", 0.4 + 0.4 * hit)

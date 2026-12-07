@@ -184,6 +184,9 @@ const UAL_FOR := {&"idle": &"ual_zombie_idle", &"walk": &"ual_zombie_walk", &"ru
 const JOG_BELOW := 4.2
 const JOG_NATURAL := 3.6
 const CROUCH_NATURAL := 1.4
+## How many times a clip's leg and head keys are averaged with their neighbours.
+const SMOOTH_PASSES := 2
+const ZzClipSmooth := preload("zz_clip_smooth.gd")
 const UAL_LIBRARY := "res://addons/gs_player_char/people/people_ual.res"
 const UAL_FROM := "res://addons/gs_player_char/people/people_matt.glb"
 
@@ -248,6 +251,8 @@ var _owed: float = 0.0
 var _frame: int = 0
 var _flinch: float = 0.0
 var _flinch_side: float = 1.0
+## How far through its loop the clip was when a hit clip took over (see _play).
+var _resume_phase := 0.0
 ## Where the flinch's shot landed ([constant ZzZombieLimbs.HIT_CHEST] and kin): 3 an arm, 4 a leg buckles the knee.
 var _flinch_region: int = 2
 var _hunch: float = 0.0
@@ -436,6 +441,7 @@ static func _library(id: StringName) -> AnimationLibrary:
 			for clip in player.get_animation_list():
 				var animation := player.get_animation(clip)
 				animation.loop_mode = Animation.LOOP_LINEAR if LOOPING.has(StringName(clip)) else Animation.LOOP_NONE
+				_soften(StringName(clip), animation)
 				var _added := library.add_animation(StringName(clip), animation)
 
 		probe.free()
@@ -484,6 +490,7 @@ static func _with_ual(id: StringName, skeleton: Skeleton3D, library: AnimationLi
 				animation.loop_mode = Animation.LOOP_LINEAR if LOOPING.has(StringName(clip)) else Animation.LOOP_NONE
 				if String(clip).begins_with("ual_hit"):
 					_hold_legs(animation)
+				_soften(clip, animation)
 				var _added := merged.add_animation(clip, animation)
 		_libraries[key] = merged
 
@@ -527,6 +534,14 @@ static func _rests_with_pelvis(from: Dictionary, skeleton: Skeleton3D) -> Dictio
 	var out := from.duplicate()
 	out[PELVIS_IMPORTED] = from[PELVIS]
 	return out
+
+
+## The legs' and head's swing of [param animation] with its kinks taken out (see [ZzClipSmooth]); a fall or a launch is left as it is.
+static func _soften(clip: StringName, animation: Animation) -> void:
+	var name := String(clip)
+
+	if not (name.contains("death") or name.contains("knockback") or name.contains("die")):
+		ZzClipSmooth.smooth(animation, SMOOTH_PASSES)
 
 
 ## A flinch is played where the body stands: its leg tracks are dropped so the legs keep the idle stance.
