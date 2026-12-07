@@ -115,12 +115,9 @@ func _initialize() -> void:
 					_zombies = Plan.ZOMBIE_KINDS.duplicate()
 					_zombies.append_array(Plan.pack_monster_ids())
 				else:
-					# "packs": every monster the installed packs add (a shard of its own, tools/avatar_qa_shards.sh).
 					for kind in value.split(",", false):
-						if kind == "packs":
-							_zombies.append_array(Plan.pack_monster_ids())
-						else:
-							_zombies.append(StringName(kind))
+						if kind == "packs": _zombies.append_array(Plan.pack_monster_ids())
+						else: _zombies.append(StringName(kind))
 			"--avatar":
 				_avatar = true
 				i += 1
