@@ -372,3 +372,16 @@ If you made one of these assets and want it removed, open an issue.
 ## License
 
 MIT. See [LICENSE](LICENSE). The Kenney and Quaternius art and the OpenGameArt sounds are CC0, which is public domain.
+
+## Status: work in progress
+
+Zombie Zone is still a big work in progress and in active development. A lot of features work, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 95k lines of GDScript, built on roughly 61 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
+
+| Works today | Not ready yet |
+| --- | --- |
+| Co-operative play through a city at night, shelter to shelter, or holding a map for ten waves | Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
+| Directed zombies, special infected and random loot boxes | Bile jars draw zombies, but the commons they splash are not yet attacked by the others |
+| Offline play against bots and a local dedicated server (`./game.sh`, `./game.sh online`) | Finales with a rescue vehicle and multi-floor maps with stairs are not built yet |
+| A full headless test suite (`./game.sh test`) | Balance (difficulty, mob frequency, box effects) is still being tuned |
+
+Report problems on the [issue tracker](https://github.com/zees-games/game-zombie-zone/issues).
