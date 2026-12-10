@@ -1,6 +1,7 @@
 extends GSGameHud
 
 const ZzGame := preload("zz_game.gd")
+const ZzDownsPips := preload("zz_downs_pips.gd")
 
 const ZzPlayer := preload("zz_player.gd")
 

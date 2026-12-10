@@ -1,4 +1,3 @@
-class_name ZzShotSound
 extends Node
 
 ## A gun's report: gs-audio's recorded, layered shot ([GSShotPlayer]) in the game's own mixer, picked by the weapon's

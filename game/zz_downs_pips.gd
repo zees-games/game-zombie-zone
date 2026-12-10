@@ -1,4 +1,3 @@
-class_name ZzDownsPips
 extends GSHudPiece
 
 ## The downs a survivor has left, as a chip over the health plate: DOWNS and one dot per life, filled

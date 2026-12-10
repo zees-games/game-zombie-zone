@@ -2,6 +2,7 @@ extends GSGameAudio
 
 const ZzPaths := preload("zz_paths.gd")
 const ZzCues := preload("zz_cues.gd")
+const ZzShotSoundScript := preload("zz_shot_sound.gd")
 const ZzNpcProfiles := preload("zz_npc_profiles.gd")
 
 ## What this game makes a noise about, and the noise, on the client.
@@ -101,7 +102,7 @@ var _brute_handle := 0
 var _brute_level := 0.0
 var _brute_target := 0.0
 ## The recorded, layered gun reports; the synthesised `weapon_shot` family is only the fallback.
-var shots: ZzShotSound = null
+var shots: ZzShotSoundScript = null
 
 ## kind -> {key -> cue id}, read from the profiles on first use.
 var _cues: Dictionary = {}
@@ -419,7 +420,7 @@ func setup() -> GSResult:
 	var _moods := setup_moods(DEFAULT_MOOD, null, &"amb_night")
 	ambient.map_moods = MAP_MOOD
 
-	shots = ZzShotSound.new()
+	shots = ZzShotSoundScript.new()
 	shots.name = "Shots"
 	if not shots.setup(manager):
 		shots.free()

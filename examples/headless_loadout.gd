@@ -4,6 +4,7 @@ extends "zz_suite.gd"
 ## The HUD's loadout row: the slot dictionaries it takes, one picture per slot, the weight line, and its footprint.
 
 const SECTIONS := 4
+const ZzDownsPips := preload("res://game/zz_downs_pips.gd")
 const CHECKS := 16
 
 
