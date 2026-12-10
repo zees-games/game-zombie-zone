@@ -185,6 +185,9 @@ func _test_poses() -> void:
 		view.build(c[0], 2)
 		view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
 		view._strike_phase = ZzZombieView.HIT_AT + 0.05
+		# present() leaves a body that is not kneeling at _kneel 0, where the kneel eases in from the clip's own pose and moves nothing; the
+		# poses are checked at the settled kneel (_kneel 1), which is what a strike_down holds a moment after it starts.
+		view._kneel = 1.0
 		var before := _snapshot(view)
 		view.call(c[1])
 		var arms := 0
