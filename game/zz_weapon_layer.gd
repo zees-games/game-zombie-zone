@@ -51,6 +51,7 @@ func build() -> void:
 	drops.look_of = _look
 	game.add_child(drops)
 	if drops.is_authority:
+		drops_warming = true
 		_warm_drops(drops)
 	_build_knives()
 	if not drops.is_authority:
@@ -65,6 +66,9 @@ func build() -> void:
 const DROP_POOL_DEPTH := 2
 ## Milliseconds a frame [method _warm_drops] may spend building bodies.
 const DROP_WARM_SLICE_MSEC := 3
+## True from [method build] on the server until [method _warm_drops] has parked every offered weapon's
+## bodies (and so loaded their models into the model cache: most of a round start's static memory).
+var drops_warming := false
 
 
 ## Parks drop bodies for every offered weapon a slice a frame, so a death or a throw takes a built body
@@ -77,11 +81,13 @@ func _warm_drops(layer: GSWeaponDrops) -> void:
 	while next < ids.size():
 		await layer.get_tree().process_frame
 		if not is_instance_valid(layer) or not layer.is_inside_tree() or layer != drops:
+			drops_warming = false
 			return
 		var until := Time.get_ticks_msec() + DROP_WARM_SLICE_MSEC
 		while next < ids.size() and Time.get_ticks_msec() < until:
 			layer.prewarm(ids[next], DROP_POOL_DEPTH)
 			next += 1
+	drops_warming = false
 
 
 func _build_knives() -> void:

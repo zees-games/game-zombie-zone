@@ -25,6 +25,8 @@ const TICK_RATE := 64
 const BUILD_TICKS := 4
 ## No tick after that may take longer (ms). `--max-tick-ms N` overrides.
 const MAX_TICK_MS := 1000.0
+## Frames the round start's loading may take before the soak gives up waiting for it.
+const LOAD_WAIT_FRAMES := 3000
 
 var _game: ZzGame
 var _goals: StuckMeter
@@ -54,6 +56,28 @@ func _arg(name: String, fallback: String) -> String:
 	return fallback
 
 
+## Waits (bounded, on the state) for the round start's loading, so the leak baseline is taken after it.
+func _wait_for_load() -> bool:
+	var waited := 0
+	while _game.weapon_layer.drops_warming and waited < LOAD_WAIT_FRAMES:
+		await get_tree().physics_frame
+		waited += 1
+	if _game.weapon_layer.drops_warming:
+		_fail("the weapon drop pool was still warming after %d frames" % waited)
+		return false
+	print("SOAKLOAD drop pool warm after %d frames, static %d MB" % [waited, OS.get_static_memory_usage() / 1048576])
+	return true
+
+
+func _add_bots(count: int) -> void:
+	_game.zombie_killed.connect(_on_killed)
+	_game.player_died.connect(func(_id: StringName, _by: StringName, _why: StringName) -> void: _deaths += 1)
+	_game.player_hurt.connect(func(_id: StringName, amount: float, _from: Vector3) -> void: _damage += amount)
+	for i in range(count):
+		var player := _game.add_player(StringName("u%d" % (100 + i)), "Bot%d" % i)
+		player.is_bot = true
+
+
 func _run() -> void:
 	var map_id := StringName(_arg("map", String(DEFAULT_MAP)))
 	var cfg := GSBotSoakConfig.new()
@@ -72,12 +96,7 @@ func _run() -> void:
 		_fail("no map %s" % map_id)
 		return
 	cfg.bots = int(_arg("bots", str(maxi(int(doc.get("survivors", 4)), 1))))
-	_game.zombie_killed.connect(_on_killed)
-	_game.player_died.connect(func(_id: StringName, _by: StringName, _why: StringName) -> void: _deaths += 1)
-	_game.player_hurt.connect(func(_id: StringName, amount: float, _from: Vector3) -> void: _damage += amount)
-	for i in range(cfg.bots):
-		var player := _game.add_player(StringName("u%d" % (100 + i)), "Bot%d" % i)
-		player.is_bot = true
+	_add_bots(cfg.bots)
 	_game.start()
 	_goals = StuckMeter.new(_game)
 	if _game.loot != null:
@@ -94,6 +113,9 @@ func _run() -> void:
 	soak.stats_fn = func() -> Dictionary: return {"kills": _kills, "deaths": _deaths, "damage": _damage}
 	soak.object_count_fn = func() -> int: return int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	soak.step_fn = func(delta: float) -> void: _step(soak, delta)
+
+	if not await _wait_for_load():
+		return
 
 	var delta := 1.0 / float(TICK_RATE)
 	while not soak.is_done():
