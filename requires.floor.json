@@ -1,16 +1,10 @@
 {
   "format": 1,
   "addons": {
-    "gs_audio": 27,
     "gs_bot": 61,
-    "gs_cloud": 41,
-    "gs_core": 58,
-    "gs_fx": 13,
-    "gs_game": 68,
     "gs_lighting": 11,
     "gs_map": 44,
     "gs_npc": 15,
-    "gs_npc_ai": 6,
     "gs_player_char": 65,
     "gs_player_controller": 66,
     "gs_ui": 29,
