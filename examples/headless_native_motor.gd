@@ -39,7 +39,7 @@ func _run() -> void:
 		print("  gs-sim's motor module is not loaded: the native half is skipped")
 		_check(OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_finished += 1
-		_report_sections(_entered, _finished, SECTIONS - 2, 2)
+		_report_sections(_entered, _finished, 1, 2)
 		return
 	_check(true, "the library has the whole tick")
 	_finished += 1
