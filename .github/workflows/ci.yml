@@ -21,7 +21,7 @@ on:
 # would share a concurrency group and cancel itself. A suite added to examples/ goes in one of the two lists.
 jobs:
     validate:
-        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1.4.9
+        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1.4.14
         with:
             suite-timeout: 900
             profiles: true
