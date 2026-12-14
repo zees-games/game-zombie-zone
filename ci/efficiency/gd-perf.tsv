@@ -1352,15 +1352,6 @@ game/zz_map_doc.gd::wire_form::alloc	2
 game/zz_map_doc.gd::wire_form::untyped_array	2
 game/zz_map_doc_base.gd::_ints::alloc	1
 game/zz_map_doc_base.gd::_ints::untyped_array	2
-game/zz_map_drop.gd::_take::alloc	6
-game/zz_map_drop.gd::_take::dynamic_call	4
-game/zz_map_drop.gd::_take::string_build	5
-game/zz_map_drop.gd::_take::untyped_array	2
-game/zz_map_drop.gd::accept::untyped_array	1
-game/zz_map_drop.gd::lines::untyped_array	1
-game/zz_map_drop.gd::make::alloc	1
-game/zz_map_drop.gd::make::dynamic_call	6
-game/zz_map_drop.gd::make::string_build	1
 game/zz_map_light.gd::light_document::alloc	6
 game/zz_map_light.gd::light_document::untyped_array	1
 game/zz_map_objects.gd::<members>::untyped_var	1

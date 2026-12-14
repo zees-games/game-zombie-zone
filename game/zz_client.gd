@@ -69,7 +69,7 @@ func _ready() -> void:
 	_build_chat()
 	_build_audio()
 	_build_settings()
-	map_drop = ZzMapDrop.attach(self, game, _say_drop)
+	map_import = preload("zz_map_import.gd").build(self, game, chat, settings.menu if settings != null else null)
 	_build_touch()
 	_build_killcam()
 	_build_world_view()
@@ -306,13 +306,6 @@ func _read_box_colours() -> void:
 
 
 # Offline
-
-## A dropped map's line: in the chat, or the log before there is one.
-func _say_drop(line: String) -> void:
-	if chat != null:
-		chat.notice(line)
-	else:
-		print(line)
 
 
 func _start_offline() -> void:

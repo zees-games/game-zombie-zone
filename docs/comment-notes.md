@@ -40,9 +40,9 @@ The longer reasoning that used to sit above code in the files below, kept here w
 
 - Highest of the capped zz_* cvars, the zz_map_* map limits and zz_tick_rate. A key not listed keeps its default. Because the server tells clients its zz_map_* limits and zz_tick_rate, a client takes a map or a rate the server allows.
 
-## `game/zz_map_drop.gd`
+## `ZzMapImport.wire` (game/zz_map_import.gd)
 
-- Maps handed to Zombie Zone outside the game. Each document is checked by [method ZzMapDoc.parse_json], copied to `user://maps/<id>.json` (read on every start) and joins the open catalogue at once, so M offers it as "<name> (local)". A map document may also sit in a .zip (read in place). Anything else (a converted BSP folder, a text file) is refused out loud with what the game takes. The document finding is gs-map's GSMapDocDrop.
+- Maps handed to Zombie Zone outside the game, through gs-map's GSMapImport (drop, `--map-path=`, the settings menu's "Import a map" row). Each document is checked by [method ZzMapDoc.parse_json], copied to `user://maps/<id>.json` (read on every start) and joins the open catalogue at once, so M offers it as "<name> (local)". A map document may also sit in a .zip (read in place). Anything else (a converted BSP folder, a text file) is refused out loud with what the game takes: this game loads no converted maps. The document finding is gs-map's GSMapDocDrop.
 
 ## `game/zz_map_light.gd`
 

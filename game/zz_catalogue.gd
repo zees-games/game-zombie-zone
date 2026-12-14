@@ -523,11 +523,11 @@ func _add(doc: Dictionary, origin: String) -> bool:
 	return true
 
 
-## id -> the user://maps file of each map dropped this run (ZzMapDrop), which a later drop may replace.
+## id -> the user://maps file of each map dropped this run (ZzMapImport.wire), which a later drop may replace.
 var dropped: Dictionary = {}
 
 
-## A map dropped on the game (ZzMapDrop): [param document], already checked by [method ZzMapDoc.parse_json] and
+## A map dropped on the game (ZzMapImport.wire): [param document], already checked by [method ZzMapDoc.parse_json] and
 ## copied to [param path] in [constant USER_MAPS], joins at once, whole (never a stand-in), replacing an earlier drop.
 func add_dropped(document: Dictionary, path: String) -> void:
 	dropped[StringName(str(document["id"]))] = path

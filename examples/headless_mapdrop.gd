@@ -1,12 +1,12 @@
 extends GSGameCheckSuite
 
-## Maps handed to Zombie Zone outside the game (ZzMapDrop through gs-map's GSMapDropIntake): dragged on, dropped on the
+## Maps handed to Zombie Zone outside the game (ZzMapImport.wire on gs-map's GSMapImport): dragged on, dropped on the
 ## executable or `--map-path=`. Each is checked as the catalogue checks one and listed at once; anything else is refused
 ## out loud, and a client of a server refuses every drop. [codeblock] ./game.sh test headless_mapdrop [/codeblock]
 
 const ZzCatalogue := preload("../game/zz_catalogue.gd")
+const ZzMapImport := preload("../game/zz_map_import.gd")
 const ZzMapDoc := preload("../game/zz_map_doc.gd")
-const ZzMapDrop := preload("../game/zz_map_drop.gd")
 
 # Suites on one machine share user:// (a full run beside another agent's), so the folder and the map id carry this process's id:
 # a second run's _clean() or a drop of the same id would otherwise delete the documents this one is about to read.
@@ -31,10 +31,6 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	if GSAddonApi.build_level("gs_map") < ZzMapDrop.NEEDS_LEVEL:
-		print("-- skipped: gs-map API %d < %d (no GSMapDropIntake)" % [GSAddonApi.build_level("gs_map"), ZzMapDrop.NEEDS_LEVEL])
-		_report_sections(0, 0, 0)
-		return
 	var entered := 0
 	var finished := 0
 	_clean()
@@ -56,19 +52,28 @@ func _run() -> void:
 	_report_sections(entered, finished, SECTIONS)
 
 
+## A GSMapImport under the suite wired to [param game]'s catalogue, as the client builds it.
+func _make(game: FakeGame, host: Node = null) -> GSMapImport:
+	var importer := GSMapImport.install(host if host != null else self, false)
+	ZzMapImport.wire(game.catalogue, importer, func() -> bool: return game.authoritative)
+	return importer
+
+
 func _test_args() -> void:
 	print("-- the command line: config options are not drops, --map-path and bare paths are")
 	var folder := ProjectSettings.globalize_path(SOURCE.path_join("args"))
 	DirAccess.make_dir_recursive_absolute(folder)
-	var intake := ZzMapDrop.make(null)
-	if not _check(intake != null, "gs-map 30 makes the shared intake"):
-		return
+	var scratch := FakeGame.new()
+	scratch.catalogue = ZzCatalogue.new()
+	add_child(scratch)
+	var importer := _make(scratch)
+	var intake := importer.intake
 	var kept: PackedStringArray = intake.call(&"strip_config_args", PackedStringArray(["--zz-map_directory", folder, "--gs_net.port", folder,
 		"--zz-sprint_enabled", folder, "--zz-no_such_key", folder, "--zz-seed_value=5", "--headless"]), intake.get(&"config_prefixes"), intake.get(&"option_takes_value"))
 	_check(kept == PackedStringArray([folder, folder, "--headless"]),
 		"a --zz-<key> and --<addon>.<key> value is no drop; a --zz-<bool> switch and an unknown key take none", str(kept))
 	_check(bool(intake.get(&"watch_window")), "it watches the window itself")
-	_check(intake.call(&"accepted_kinds") == PackedStringArray([ZzMapDrop.TAKES]), "it takes Zombie Zone map documents only",
+	_check(intake.call(&"accepted_kinds") == PackedStringArray([ZzMapImport.DROP_TAKES]), "it takes Zombie Zone map documents only",
 		str(intake.call(&"accepted_kinds")))
 	var paths: Variant = intake.call(&"paths_in", PackedStringArray(["--path", folder, "--config", folder, "--map-path=" + folder]))
 	_check(paths == PackedStringArray([folder]), "--map-path= is a drop; --path and --config values are not", str(paths))
@@ -79,18 +84,19 @@ func _test_args() -> void:
 	paths = intake.call(&"paths_in", PackedStringArray(["wss://tmcdev.net:6100/", "ws://127.0.0.1:6100", "https://games.tmcdev.net/x", "tmcdev.net:6100", "--join", "wss://tmcdev.net:6100/"]))
 	_check(paths.is_empty(), "a connect URL or host:port is never a drop", str(paths))
 	_check(paths.is_empty(), "no path on a plain start", str(paths))
-	intake.free()
+	scratch.queue_free()
+	importer.queue_free()
 
 
 func _test_intake(game: FakeGame) -> void:
 	print("-- a drop: a deep folder, a depth limit, a replaced drop, a taken id, junk, another game's map, a server")
-	var intake := ZzMapDrop.make(game)
-	add_child(intake)
+	var importer := _make(game)
+	var intake := importer.intake
 	var id := StringName(MAP)
 	var deep := SOURCE.path_join("deep")
 	_write_doc(deep.path_join("a/b/c/d").path_join(MAP + ".json"), MAP, "Dropped street")
 	var result: Dictionary = intake.call(&"handle", _global(deep), "window")
-	_check(_errors(result).contains("not a map this game can load (it takes %s)" % ZzMapDrop.TAKES),
+	_check(_errors(result).contains("not a map this game can load (it takes %s)" % ZzMapImport.DROP_TAKES),
 		"a map deeper than search_depth (3) is refused with what the game takes", _errors(result))
 	_check(not game.catalogue.maps.has(id), "and not listed")
 	intake.set(&"search_depth", 0)
@@ -99,8 +105,8 @@ func _test_intake(game: FakeGame) -> void:
 		str(result))
 	_check(game.catalogue.maps.has(id) and game.catalogue.playable(PackedStringArray()).has(id), "M lists it at once")
 	_check(FileAccess.file_exists(DROPPED), "copied to user://maps/<id>.json, read on every start")
-	_check(ZzMapDrop.lines(result) == PackedStringArray(["Added Dropped street (local). Press M to play it."]), "and said",
-		str(ZzMapDrop.lines(result)))
+	_check(GSMapImport.lines(result) == PackedStringArray(["Added Dropped street."]), "and said",
+		str(GSMapImport.lines(result)))
 	intake.set(&"search_depth", 3)
 	var again := SOURCE.path_join(MAP + ".json")
 	_write_doc(again, MAP, "Dropped street, fixed")
@@ -158,7 +164,7 @@ func _test_intake(game: FakeGame) -> void:
 	_check(_errors(result).contains("dropped maps play in solo only") and not FileAccess.file_exists(DROPPED),
 		"a client of a server refuses it and copies nothing", _errors(result))
 	game.authoritative = true
-	intake.queue_free()
+	importer.queue_free()
 
 
 func _test_attach(game: FakeGame) -> void:
@@ -167,8 +173,10 @@ func _test_attach(game: FakeGame) -> void:
 	var host := Node.new()
 	add_child(host)
 	_said.clear()
-	var intake := ZzMapDrop.attach(host, game, func(line: String) -> void: _said.append(line))
-	if not _check(intake != null and intake.get_parent() == host, "the client gets the intake as a child"):
+	var importer := _make(game, host)
+	importer.said.connect(func(line: String) -> void: _said.append(line))
+	var intake := importer.intake
+	if not _check(importer.get_parent() == host and intake.get_parent() == importer, "the client gets the importer as a child"):
 		host.queue_free()
 		return
 	await get_tree().process_frame
@@ -177,10 +185,10 @@ func _test_attach(game: FakeGame) -> void:
 	var result: Variant = intake.call(&"take_cmdline", PackedStringArray(["--headless", "--map-path=" + file]))
 	_check(str(result.get("source", "")) == "command line" and (result.get("added", []) as Array).size() == 1,
 		"a --map-path map is added from the command line", str(result))
-	_check(_said == PackedStringArray(["Added Dropped street, fixed (local). Press M to play it."]), "and said", str(_said))
+	_check(_said == PackedStringArray(["Added Dropped street, fixed."]), "and said", str(_said))
 	_said.clear()
 	result = intake.call(&"take_cmdline", PackedStringArray([ProjectSettings.globalize_path(SOURCE.path_join("notes.txt"))]))
-	_check(_said.size() == 1 and _said[0].begins_with("Not a map: notes.txt: not a map this game can load"),
+	_check(_said.size() == 1 and _said[0].begins_with("Not imported: notes.txt: not a map this game can load"),
 		"a file dropped on the executable that is no map is refused out loud", str(_said))
 	host.queue_free()
 
