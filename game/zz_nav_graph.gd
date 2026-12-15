@@ -647,16 +647,24 @@ func _without_steep(index: int, base: PackedInt32Array, both: bool) -> PackedInt
 	return out if cut else base
 
 
-## Builds the stand-ins' search ([member bot_filter]'s native graph) now, on the thread that owns this graph, so the
-## first stand-in that walks does not ([method ZzNavDerive.run]). The same build as on first use, so the same paths;
-## anything that changes the links or the flags clears it and it is built on first use again.
-func warm_bot_search() -> void:
+## Builds the stand-ins' search ([member bot_filter]'s native graph) now, so the first stand-in that walks does not
+## ([method ZzNavDerive.run]); [param native] loads GameSpice Sim's copies too ([method load_bot_native]). The same build
+## as on first use, so the same paths; anything that changes the links or the flags clears it.
+func warm_bot_search(native: bool = true) -> void:
 	# Its pieces too, which the first unreachable goal would build on the main thread (255 ms on gm_balkans).
+	GSNpcNavPieces.of(_native_for(bot_filter), data.points.size())
+	for step in (2 if native else 0):
+		load_bot_native(step)
+
+
+## GameSpice Sim's search (step 0) and line walker snapshot (1) of the stand-ins' search, meta on its AStar3D so adopting
+## carries them (the first walk loaded both: a 2.4 s frame on gm_balkans). Main thread where the binding is single
+## threaded (the web: `ZzNavWarmThread.native_on_workers`).
+func load_bot_native(step: int) -> void:
 	var astar := _native_for(bot_filter)
-	GSNpcNavPieces.of(astar, data.points.size())
-	# And the native search and line walker snapshots, stored as meta on the AStar3D so adopting carries them: the
-	# first stand-in's smoothed walk loaded both on the main thread (2.4 s physics frame on gm_balkans).
-	GSNpcNavNativeSearch.prepare(astar)
+	if step == 0:
+		GSNpcNavNativeSearch.prepare(astar)
+		return
 	var was := filter
 	filter = bot_filter
 	_bind_line(astar)

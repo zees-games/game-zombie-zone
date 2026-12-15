@@ -5,6 +5,7 @@ extends RefCounted
 
 const ZzNpcs := preload("zz_npcs.gd")
 const ZzNavPrune := preload("zz_nav_prune.gd")
+const ZzNavWarmThread := preload("zz_nav_warm_thread.gd")
 
 ## Metres between two kept spawn points.
 const SPAWN_SPACING := 6.0
@@ -42,7 +43,7 @@ static func run(nav: GSNpcNavData, graph: Object, space: PhysicsDirectSpaceState
 
 		# After the links, which clear it: on the main thread this was the first tick of play's (1.3 to 1.8 s on gm_valley).
 		if rule.get("warm_bots", false):
-			graph.warm_bot_search()
+			graph.warm_bot_search(ZzNavWarmThread.native_here())
 
 	out["posts"] = ZzNpcs.reachable_posts(nav, rule["doc"])
 	out["spawns"] = ZzNpcs.thinned_points(nav, SPAWN_SPACING, GSNpcNavFilter.walking_only())

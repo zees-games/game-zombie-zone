@@ -643,6 +643,51 @@ func _check_ladder_warm(data: GSNpcNavData, low: PackedInt32Array, high: PackedI
 		"a ladder that went on while it built makes the graph refuse it")
 
 
+## On the web gs-sim's binding is single threaded: the worker loading the native search and line walker panicked the
+## page ("binding from different thread than main thread", the release smoke on zombie-zone). With workers barred the
+## worker builds the AStar3D alone and the main thread loads the rest after adopting, one piece a tick.
+func _check_warm_main_thread(data: GSNpcNavData, low: PackedInt32Array, high: PackedInt32Array) -> void:
+	var was := ZzNavWarmThread.native_on_workers
+	ZzNavWarmThread.native_on_workers = false
+	var graph := ZzNavGraph.new()
+	var _a := graph.rebuild(data)
+	graph.add_ladder(low[1], high[1])
+	graph.relabel()
+	var warm := ZzNavWarmThread.begin(graph)
+	while warm != null and not warm.done():
+		OS.delay_msec(1)
+	var built: AStar3D = warm._twin._native.get(graph._native_key(graph.bot_filter)) if warm != null else null
+	_check(built != null and not built.has_meta(&"gs_search") and not built.has_meta(&"gs_line"),
+		"with workers barred from gs-sim the worker builds the stand-ins' AStar3D and loads nothing native")
+	var ticks := 0
+	var metas: Array[int] = []
+	while warm != null and ticks < 10:
+		ticks += 1
+		var landed: bool = warm.advance()
+		var held: AStar3D = graph._native.get(graph._native_key(graph.bot_filter))
+		metas.append(0 if held == null else int(held.has_meta(&"gs_search")) + int(held.has_meta(&"gs_line")))
+		if landed:
+			break
+	var sim := GSNpcNavNativeSearch.available() and GSNpcNavLine.native_available()
+	_check(ticks == 3 and metas[0] == 0 and (not sim or metas == [0, 1, 2]),
+		"and the main thread adopts it, then loads the native search and the line walker one tick each%s"
+			% ("" if sim else " (no gs-sim here: the order only)"),
+		"%d ticks, native pieces held per tick %s (gs-sim %s)" % [ticks, metas, sim])
+	var plain := ZzNavGraph.new()
+	var _b := plain.rebuild(data)
+	plain.add_ladder(low[1], high[1])
+	plain.relabel()
+	var paths: Array[PackedVector3Array] = []
+	for g: ZzNavGraph in [plain, graph]:
+		var standing := g.filter
+		g.filter = g.bot_filter
+		paths.append(g.find_path(data.points[low[0]], data.points[high[2]], 0.5))
+		g.filter = standing
+	_check(graph.has_bot_search() and not paths[1].is_empty() and paths[0] == paths[1],
+		"and walks the stand-in path the one built on first use does", str(paths))
+	ZzNavWarmThread.native_on_workers = was
+
+
 ## The island report asks each piece for its nearest main-piece point over a bounded sample of its points: a 50 000
 ## point island (gm_balkans) asked for every point's neighbours and ran for over 45 minutes.
 func _test_island_scan() -> void:

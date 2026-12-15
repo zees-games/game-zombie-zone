@@ -279,7 +279,7 @@ func _drop_nav_job() -> void:
 
 ## Once a tick: lets a sliced build work for its budget, and takes a finished graph in.
 func _poll_nav() -> void:
-	if _warming != null and _warming.done():
+	if _warming != null and _warming.advance():
 		_warming = _warming.land(sections)
 		_finish_map_build()
 

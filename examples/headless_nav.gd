@@ -15,7 +15,7 @@ extends "headless_nav_mend.gd"
 ## game.sh's SUITE_SHARDS for headless_nav_waves names exactly these.
 const WAVE_SHARDS := 6
 const CORE_SECTIONS := 15
-const CORE_CHECKS := 92
+const CORE_CHECKS := 95
 const HOLDS_SECTIONS := 10
 const HOLDS_CHECKS := 40
 
@@ -217,6 +217,7 @@ func _test_graph() -> void:
 	graph.allow_climb = false
 	_check_ladder_link(data, low, high)
 	_check_ladder_warm(data, low, high)
+	_check_warm_main_thread(data, low, high)
 	_check_one_way()
 	_finished()
 

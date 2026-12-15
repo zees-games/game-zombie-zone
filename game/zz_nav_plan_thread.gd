@@ -4,6 +4,7 @@ extends RefCounted
 ## and the graph takes them in when it lands ([method _adopt]). Without background the notes plan inline ([method routes_on]).
 
 const _Self := preload("zz_nav_plan_thread.gd")
+const _Warm := preload("zz_nav_warm_thread.gd")
 
 ## The graph the plan is for (a `ZzNavGraph`).
 var graph: Variant = null
@@ -37,6 +38,10 @@ static func begin(on: Variant, put: Callable, origins: PackedVector3Array, homes
 
 func _build() -> void:
 	_put.call(_twin)
+	# Where a worker may not touch GameSpice Sim (the web), the routes go by the engine's AStar3D: a held-off mark that
+	# [method _adopt] takes away again, so the main thread loads the native search on first use.
+	if not _Warm.native_on_workers and _twin.use_native_search and _twin.is_ready():
+		_twin._native_for(null).set_meta(GSNpcNavNativeSearch._META, false)
 	routes_on(_twin, _origins, _homes, _found)
 
 
@@ -123,6 +128,9 @@ static func _adopt(on: Variant, twin: Variant) -> bool:
 
 	if astar == null:
 		return true
+
+	if not _Warm.native_on_workers:
+		astar.remove_meta(GSNpcNavNativeSearch._META)
 
 	for i: int in on._bad:
 		_sync_weight(on, astar, i)
