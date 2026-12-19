@@ -20,6 +20,9 @@ static func start(module: Variant, world: ZzGame) -> void:
 	workbench.name = "Workbench"
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"
+	workbench.restart_round_fn = func(_args: Variant) -> GSResult:
+		world.start()
+		return GSResult.success("round restarted")
 	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:
 		return admin_permit.is_valid() and actor is String and bool(admin_permit.call(actor, flag))
 	if world.config_binder != null:

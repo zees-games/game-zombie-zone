@@ -2,8 +2,10 @@
   "format": 1,
   "addons": {
     "gs_bot": 61,
+    "gs_game": 77,
     "gs_lighting": 11,
     "gs_map": 52,
+    "gs_menu": 28,
     "gs_npc": 15,
     "gs_player_char": 65,
     "gs_player_controller": 66,
