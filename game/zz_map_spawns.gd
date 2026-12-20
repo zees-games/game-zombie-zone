@@ -10,7 +10,7 @@ const ZzSpawnEdit := preload("zz_spawn_edit.gd")
 ## `[position, yaw]`. More people than spawns stand in rings round them, a metre and a bit
 ## apart, so nobody starts inside anybody else.
 static func start(map: Node3D, side: String, seat: int) -> Array:
-	var edited := ZzSpawnEdit.edited_start(map, seat)
+	var edited := ZzSpawnEdit.make_start(map, seat)
 	if not edited.is_empty():
 		return edited
 	var list: Array = (map.doc.get("spawns", {}) as Dictionary).get(side, [])

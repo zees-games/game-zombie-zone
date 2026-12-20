@@ -25,10 +25,10 @@ static func make_map(game: Node) -> Node3D:
 
 
 ## Where seat [param seat] starts under a saved edit of [param map]: `[position, yaw]`, or `[]` when the map keeps its own.
-static func edited_start(map: Node3D, seat: int) -> Array[Variant]:
+static func make_start(map: Node3D, seat: int) -> Array[Variant]:
 	if map.spawn_model == null:
 		return []
-	var edited: Array = map.spawn_model.seat(TEAM, seat, String(map.id()))
+	var edited: Variant = map.spawn_model.seat(TEAM, seat, String(map.id()))
 	if edited.is_empty():
 		return []
 	return [map.clear_spot(edited[0]), edited[1]]
