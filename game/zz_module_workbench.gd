@@ -4,6 +4,7 @@ extends RefCounted
 ## applies a change at once.
 
 const ZzGame := preload("zz_game.gd")
+const ZzSpawnEdit := preload("zz_spawn_edit.gd")
 const ZzBots := preload("zz_bots.gd")
 const ZzNetBridge := preload("net/zz_net_bridge.gd")
 
@@ -44,7 +45,7 @@ static func start(module: Variant, world: ZzGame) -> void:
 	var ambient_set := GSGameWorkbench.cvar_set(module.console, world.ambient_rules.cvar_types(), module.AMBIENT_KIND)
 	if ambient_set != null:
 		workbench.add_set(ambient_set, "Ambience (zz_ambient*)")
-	module.add_child(workbench)
+	ZzSpawnEdit.wire(world, workbench, module, false)
 	var started := workbench.start(rt)
 	if not started.ok:
 		module.log_warn("the workbench", {"why": started.error.message})

@@ -4,11 +4,15 @@ extends RefCounted
 ## people than points. Called by the map's `spawn` and `spawn_enabled`.
 
 const ZzMapDoc := preload("zz_map_doc.gd")
+const ZzSpawnEdit := preload("zz_spawn_edit.gd")
 
 ## Where seat [param seat] of [param side] (`"survivors"`) starts:
 ## `[position, yaw]`. More people than spawns stand in rings round them, a metre and a bit
 ## apart, so nobody starts inside anybody else.
 static func start(map: Node3D, side: String, seat: int) -> Array:
+	var edited := ZzSpawnEdit.edited_start(map, seat)
+	if not edited.is_empty():
+		return edited
 	var list: Array = (map.doc.get("spawns", {}) as Dictionary).get(side, [])
 	# The map's start entities are listed once for every point, not once per point: a converted map's 64 starts each
 	# scanning its thousands of entities held a stand-in's first walk to its start for half a second (headless_nav_stall).

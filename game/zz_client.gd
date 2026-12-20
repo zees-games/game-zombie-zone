@@ -396,7 +396,7 @@ func _add_noblock_and_workbench() -> void:
 			wb.add_set(set, "Flashlight")
 	wb.add_set(game.bot_persona_set(), "Bot personas (add, edit, delete)")
 	wb.add_set(game.box_profile_set(), "Boxes (odds, effects, colours, sounds)")
-	add_child(wb)
+	ZzSpawnEdit.wire(game, wb, self, true)
 	var started := wb.start(rt)
 	GSLog.result(CHANNEL, "the workbench", started)
 	if started.ok:

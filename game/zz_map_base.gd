@@ -5,6 +5,9 @@ const ZzMapLight := preload("zz_map_light.gd")
 
 const ZzLaps := preload("zz_laps.gd")
 
+## The F9 spawn edits (gs-game), set by the game; null keeps the map document's own spawns.
+var spawn_model: GSGameMapEditSpawns = null
+
 ## Milliseconds by section of the last [method build], for the cold-start tool.
 var sections: Dictionary = {}
 

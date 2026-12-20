@@ -5,6 +5,7 @@ extends Node
 const ZzEvents := preload("net/zz_events.gd")
 const ZzEventsMapFx := preload("net/zz_events_map_fx.gd")
 const ZzAudio := preload("zz_audio.gd")
+const ZzSpawnEdit := preload("zz_spawn_edit.gd")
 const ZzBindings := preload("zz_bindings.gd")
 const ZzBots := preload("zz_bots.gd")
 const ZzCarry := preload("zz_carry.gd")

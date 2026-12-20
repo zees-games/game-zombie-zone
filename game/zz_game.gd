@@ -329,7 +329,7 @@ func _build_props() -> void:
 
 
 func _build_map() -> void:
-	map = ZzMap.new()
+	map = ZzSpawnEdit.make_map(self)
 	map.name = "Map"
 	map.physics = physics
 	map.catalogue = props_catalogue

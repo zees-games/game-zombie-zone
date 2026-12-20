@@ -87,4 +87,5 @@ static func make() -> GSMenuBindings:
 	# Defaults that moved under saved documents: the medkit left H for help, the shove left V
 	# for push to talk. A player who never touched them follows; a key they chose stays.
 	var _r := keys.renamed(&"bind_heal", ["H"]).renamed(&"bind_shove", ["V", "F"]).renamed(&"bind_flashlight", ["T"]).renamed(&"bind_pills", ["Q"])
+	GSGameMapEditMode.add_binding(keys)
 	return keys

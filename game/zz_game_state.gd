@@ -32,6 +32,7 @@ const ZzMapObjects := preload("zz_map_objects.gd")
 const ZzSpawners := preload("zz_spawners.gd")
 const ZzShop := preload("zz_shop.gd")
 const ZzMap := preload("zz_map.gd")
+const ZzSpawnEdit := preload("zz_spawn_edit.gd")
 const ZzMaterials := preload("zz_materials.gd")
 const ZzPacks := preload("zz_packs.gd")
 const ZzMapDoc := preload("zz_map_doc.gd")
@@ -221,6 +222,9 @@ var block_rules: Object = null:
 var world_key_fn: Callable = Callable()
 
 var map: ZzMap = null
+
+## The F9 spawn edits over [member map] (gs-game), kept across map changes.
+var spawn_model: GSGameMapEditSpawns = null
 var catalogue: ZzCatalogue = null
 
 ## Where subscribed Workshop maps are read from; null is gs-core's shared index. A test gives its own.
