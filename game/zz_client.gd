@@ -288,6 +288,7 @@ func _warm_zombies() -> void:
 
 
 const ZzZombieReads := preload("zz_zombie_reads.gd")
+const ZzModuleWorkbench := preload("zz_module_workbench.gd")
 ## The zombie warm-up's files read on the loader's threads, asked in _ready, taken in [method _warm_zombies].
 var _zombie_reads := ZzZombieReads.new()
 
@@ -367,14 +368,6 @@ static func _bot_name(index: int) -> String:
 	return GSBotNames.pick(taken, index, ZzBots.BOT_NAMES)
 
 
-## No GSServer console offline: the bot rows and a restart run on the match itself.
-func _setup_solo_handlers(wb: GSGameWorkbench) -> void:
-	wb.solo_handlers = GSGameAdminActions.roster_bot_handlers(game, ZzNetBridge.FIRST_BOT_SESSION, func(i: int) -> String: return GSBotNames.pick([], i, ZzBots.BOT_NAMES))
-	wb.restart_round_fn = func(_args: Variant) -> GSResult:
-		game.start()
-		return GSResult.success("round restarted")
-
-
 ## gs-team's block rules followed from the server, and the F9 tuning panel where this process hosts the game.
 func _add_noblock_and_workbench() -> void:
 	if game == null:
@@ -393,7 +386,7 @@ func _add_noblock_and_workbench() -> void:
 			return
 	else:
 		wb.listen_host_fn = func() -> bool: return true
-	_setup_solo_handlers(wb)
+	ZzModuleWorkbench.setup_solo(wb, game)
 	if game.config_binder != null:
 		for set: GSProfileSet in game.config_binder.profile_sets():
 			wb.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))

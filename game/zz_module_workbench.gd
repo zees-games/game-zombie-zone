@@ -4,6 +4,16 @@ extends RefCounted
 ## applies a change at once.
 
 const ZzGame := preload("zz_game.gd")
+const ZzBots := preload("zz_bots.gd")
+const ZzNetBridge := preload("net/zz_net_bridge.gd")
+
+## No GSServer console offline: the bot rows and a restart run on the match itself.
+static func setup_solo(wb: GSGameWorkbench, game: ZzGame) -> void:
+	wb.solo_handlers = GSGameAdminActions.roster_bot_handlers(game, ZzNetBridge.FIRST_BOT_SESSION, func(i: int) -> String: return GSBotNames.pick([], i, ZzBots.BOT_NAMES))
+	wb.restart_round_fn = func(_args: Variant) -> GSResult:
+		game.start()
+		return GSResult.success("round restarted")
+
 
 static func start(module: Variant, world: ZzGame) -> void:
 	var rt := world.ensure_runtime()
