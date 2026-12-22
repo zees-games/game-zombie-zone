@@ -30,7 +30,7 @@ func _ready() -> void:
 	gate.require(&"server_map", func() -> bool: return _offline or _server_map_told, "Loading the map")
 	# Judged again right before each draw, after everything that moves the survivor this frame.
 	RenderingServer.frame_pre_draw.connect(_guard_placed)
-	ZeeModelCache.set_asset_root(ZzPaths.art_root())
+	ZzLateArt.begin(gate)
 
 	var config := ZzConfig.new()
 	var loaded := ZzConfig.boot(config, config_file)
@@ -1234,7 +1234,7 @@ func _prewarm_weapons(held_id: StringName) -> void:
 	for def: GSWeaponDef in ZzWeapons.offered_defs():
 		ids.append(def.id)
 	# Only the weapon in hand holds the gate; the rest are read in play and built at first equip. By name: older packs parse.
-	if cl_weapon_views_deferred and GSAddonApi.build_level("zee_weapons") >= WEAPON_VIEWS_SPLIT_LEVEL:
+	if (cl_weapon_views_deferred or GSCloudAddonSet.late_pending()) and GSAddonApi.build_level("zee_weapons") >= WEAPON_VIEWS_SPLIT_LEVEL:
 		var warm_script: Script = ZeeWeaponViewWarm
 		var _split: bool = warm_script.call(&"start_split", gate, camera, [held_id], ids, view_model)
 		return

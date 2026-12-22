@@ -15,7 +15,8 @@ func icon_for(id: StringName) -> Texture2D:
 		return _cache[id]
 
 	var picture: Texture2D = _draw(id)
-	_cache[id] = picture
+	if picture != null or not GSCloudAddonSet.late_pending():
+		_cache[id] = picture
 	return picture
 
 

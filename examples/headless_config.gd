@@ -20,7 +20,7 @@ const ZzHazards := preload("../game/zz_hazards.gd")
 ## Stands in for the game: ZzTurrets reads only its `config`.
 class FakeGame:
 	var config = null
-const CHECKS := 81
+const CHECKS := 84
 
 
 func _ready() -> void:
@@ -76,6 +76,13 @@ func _art_root() -> void:
 	_check(found == "res://zee_mounts/0.1.78", "a pack without zee's guns takes them from the newest mount that has them (%s)" % found)
 	_check(paths.art_root_in("res://nowhere", "res://no_mounts") == "res://nowhere", "with no such mount the root stays the game's own")
 	DirAccess.remove_absolute(pck)
+	var late := preload("../game/zz_late_art.gd")
+	var early: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://web_early_groups.json"))
+	_check(early is Dictionary and early["zee_weapons"] == ["zee-attachments"] and early[late.DIR] == late.EARLY, "a browser fetches zee's sights, the early guns and none of the guns this game drops")
+	var named: Array = early[late.DIR]
+	_check(Array(ZzConfig.new().start_weapons).all(func(id: String) -> bool: return named.has(id)), "the weapons a run starts with are among the early ones")
+	var narrow := {"addons": {late.DIR: {}}, "groups": named}
+	_check(late.needed(narrow) and not late.needed({"addons": {late.DIR: {}}, "groups": ["*"]}) and not late.needed({"addons": {}, "groups": named}) and not late.needed({}), "only a client that left guns out fetches the rest")
 
 
 func _run() -> void:

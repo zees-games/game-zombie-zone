@@ -1,5 +1,7 @@
 extends "zz_world_view_things.gd"
 
+const ZzLateArt := preload("zz_late_art.gd")
+
 var audio: ZzAudio = null
 
 ## The client's effects layer: where the smoke and fire clouds spawn.
@@ -254,17 +256,7 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 
 	match kind:
 		&"weapon", &"throwable":
-			var art: Variant = ZeeWeaponArtTable.table().get(item)
-			var model: Node3D = ZeeModelCache.instantiate((art as ZeeWeaponArt).model_path) \
-				if art is ZeeWeaponArt and (art as ZeeWeaponArt).model_path != "" else null
-
-			if model != null:
-				node.add_child(model)
-				model.basis = Basis(Vector3.FORWARD, PI * 0.5) * (art as ZeeWeaponArt).orientation()
-				model.scale = Vector3.ONE * (art as ZeeWeaponArt).world_scale
-				model.position.y = 0.08
-			else:
-				node.add_child(_box(Vector3(0.6, 0.12, 0.2), Color(0.3, 0.3, 0.32)))
+			ZzLateArt.lay_down(node, item, _box(Vector3(0.6, 0.12, 0.2), Color(0.3, 0.3, 0.32)))
 		&"ammo":
 			for i in 3:
 				var crate := _box(Vector3(0.35, 0.22, 0.25), Color(0.32, 0.38, 0.22))

@@ -1,8 +1,14 @@
 extends "zz_module_base.gd"
 
 const ZzContentGroups := preload("zz_content_groups.gd")
+const ZzLateArt := preload("zz_late_art.gd")
 
 ## The game module's cvars: every tunable of the config, its range check and its friendly-fire hook.
+
+## The download groups a joining web client needs of the weapon packs (gs-server-deploy's `addons_announce`).
+func addon_groups() -> Dictionary[String, Array]:
+	return ZzLateArt.join_groups()
+
 
 ## The numbers an operator will want to change, as cvars: live, each writing through to the
 ## configuration the world already reads. Pacing changes the next clock, not the one running;
