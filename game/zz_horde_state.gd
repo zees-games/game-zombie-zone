@@ -3,6 +3,7 @@ extends Node
 ## The declarations of [zz_horde.gd]: constants, signals and variables, so the file that extends this holds behaviour only.
 
 const ZzConfig := preload("zz_config.gd")
+const ZzSpawnGround := preload("zz_spawn_ground.gd")
 const ZzMapDoc := preload("zz_map_doc.gd")
 const ZzNavGraph := preload("zz_nav_graph.gd")
 const ZzNavJob := preload("zz_nav_job.gd")
@@ -58,6 +59,7 @@ var director: GSNpcDirector = null
 ## director's own `spawn_points` are those a zombie can walk to a survivor from ([code]_keep_reaching[/code]).
 var spawn_ground: PackedVector3Array = PackedVector3Array()
 var _spawn_ground_nodes: PackedInt32Array = PackedInt32Array()
+var _near_ground := ZzSpawnGround.new()
 ## Seconds between [code]_keep_reaching[/code] passes, and the horde time of the next one.
 const REACH_REFRESH := 1.0
 var _reach_due: float = 0.0

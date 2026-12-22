@@ -30,7 +30,7 @@ const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 
 const SECTIONS := 57
 
-const CHECKS := 469
+const CHECKS := 471
 
 
 
@@ -253,6 +253,7 @@ func _test_navigation() -> void:
 		"the director spawns only where a zombie can walk to somebody, the wanderers on all the ground",
 		"%d of %d cut off, %d on the ground" % [cut_off, game.horde.director.spawn_points.size(), game.horde.spawn_ground.size()])
 
+	_test_big_map_spawns(game)
 	_check(graph != null and graph.is_ready() and game.horde.nav.point_count() > 1000,
 		"the street is walkable", "%d points" % game.horde.nav.point_count())
 	_check(not graph.find_path(Vector3(0, 0, -10), Vector3(0, 0, 30), 2.0).is_empty(),

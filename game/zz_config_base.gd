@@ -416,6 +416,9 @@ func setup_seconds() -> float:
 ## Relocations that changed nothing after which a stuck infected is removed and the wave owes it again. 0 never. `zz_stuck_remove_after`.
 @export_range(0, 10, 1, "or_greater") var stuck_remove_after: int = 2
 
+## Farthest a map's own horde spawn may be from the nearest survivor for a wave to come from it while ground nearer will do. 0 no limit. `zz_wave_origin_far`.
+@export_range(0.0, 2000.0, 1.0, "or_greater") var wave_origin_far: float = 170.0
+
 ## Seconds between "stuck infected repathed" log lines; repaths in between are counted and reported on the next line. 0 logs every one. `zz_stuck_log_interval`.
 @export_range(0.0, 300.0, 1.0, "or_greater") var stuck_log_interval: float = 5.0
 

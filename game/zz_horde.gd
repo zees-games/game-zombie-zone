@@ -381,6 +381,7 @@ func _add_hinted_spawns() -> void:
 func _set_spawn_ground() -> void:
 	spawn_ground = director.spawn_points
 	_spawn_ground_nodes = PackedInt32Array()
+	_near_ground.index(spawn_ground)
 
 	for p: Vector3 in spawn_ground:
 		_spawn_ground_nodes.append(spawner.nav.data.nearest_point(p, 3.0))
@@ -1480,54 +1481,36 @@ func _release_pending() -> void:
 ## A point out of every survivor's sight between [param near] and [param far] metres from the
 ## nearest of them, ahead along the route when there is one. INF when there is none.
 func _spawn_point(near: float, far: float, prefer_ahead: bool, around: StringName = &"") -> Vector3:
-	var points := director.spawn_points
-
-	if points.is_empty():
-		return Vector3.INF
-
+	var flow := director.flow if prefer_ahead and director.flow != null and director.flow.has_route() else null
 	var party_flow := 0.0
-	var has_flow := director.flow != null and director.flow.has_route()
+	var team := PackedVector3Array()
 
-	if has_flow:
-		for id in survivor_ids():
-			party_flow = maxf(party_flow, director.flow.flow_of(survivor_position(id)))
+	for id in survivor_ids():
+		var at := survivor_position(id)
 
+		if around == &"" or around == id:
+			team.append(at)
+
+		if flow != null:
+			party_flow = maxf(party_flow, flow.flow_of(at))
+
+	var spot := _first_unseen(_near_ground.ranked(director.spawn_points, team, near, far, flow, party_flow, _rng, ZzSpawnGround.DRAWS))
+
+	# On a map hundreds of metres across, ninety draws from all of it rarely hold one point this near:
+	# gm_balkans has 15 000, and its stuck infected were "moved near the survivors" to a hint 380 m away.
+	if spot == Vector3.INF:
+		var close := _near_ground.around(team, near, far)
+		spot = _first_unseen(_near_ground.ranked(close, team, near, far, flow, party_flow, _rng, ZzSpawnGround.NEAR_DRAWS))
+
+	return spot
+
+## The first of [param spots] (best first) that reaches somebody and nobody sees, or INF. [b]Looked at in order[/b], not
+## all of them: up to ninety spots times a dozen survivors' eyes was over a thousand rays and a 35 ms tick every time a
+## wave sent a special (tools/survival_long_run --profile).
+func _first_unseen(spots: PackedVector3Array) -> Vector3:
 	var nodes := _survivor_nodes()
-	# Sampled, not scanned: a few hundred candidates is a few hundred sight lines.
-	var tries := mini(points.size(), 90)
-	var scored: Array = []
 
-	for i in tries:
-		var p: Vector3 = points[_rng.randi_range(0, points.size() - 1)]
-		var nearest := INF
-
-		if around != &"":
-			nearest = p.distance_to(survivor_position(around))
-		else:
-			for id in survivor_ids():
-				nearest = minf(nearest, p.distance_to(survivor_position(id)))
-
-		if nearest < near or nearest > far:
-			continue
-
-		var score := -absf(nearest - (near + far) * 0.5)
-
-		if has_flow and prefer_ahead:
-			score += clampf(director.flow.flow_of(p) - party_flow, -30.0, 30.0) * 0.5
-
-		scored.append([score, i, p])
-
-	# [b]Scored first, looked at in order, the first unseen one kept.[/b] The same answer as
-	# testing every candidate's sight and keeping the best, without the sight lines: scanned,
-	# a special's spot was up to ninety candidates times a dozen survivors' eyes, over a
-	# thousand rays and a 35 ms tick every time a wave sent a special (tools/survival_long_run
-	# --profile). Ties keep the order they were drawn in, as the scan did.
-	scored.sort_custom(func(a: Array, b: Array) -> bool:
-		return float(a[0]) > float(b[0]) or (float(a[0]) == float(b[0]) and int(a[1]) < int(b[1])))
-
-	for entry: Array in scored:
-		var p: Vector3 = entry[2]
-
+	for p in spots:
 		if _reaches_somebody(p, nodes) and not seen_by_survivors(p):
 			return p
 
@@ -1575,11 +1558,17 @@ func spawn_wave(size: int) -> int:
 
 ## A hint the wave can come from: out of sight, at least fifteen metres from everybody, and on
 ## ground that reaches somebody. INF when no hint will do and no point of the graph either.
+## A hint past `wave_origin_far` is used only when no ground nearer will do, the nearest first: a converted map's
+## hints can all lie in one far corner (gm_balkans: 545 m), and a common walks 2.2 m/s.
 func _wave_origin() -> Vector3:
 	var nodes := _survivor_nodes()
 	var hints: Array = _doc.get("zombie_spawns", [])
 	# The horde's seeded stream, never Array.shuffle (the global RNG): a seeded round repeats.
 	var order: Array = GSRandomStream.new(_rng.randi()).next_shuffled(range(hints.size()))
+
+	var limit := config.wave_origin_far
+	var far_hint := Vector3.INF
+	var far_gap := INF
 
 	for i: int in order:
 		var p := ZzMapDoc.v3(hints[i])
@@ -1588,13 +1577,21 @@ func _wave_origin() -> Vector3:
 		for id in survivor_ids():
 			nearest = minf(nearest, p.distance_to(survivor_position(id)))
 
-		if nearest < 15.0 or seen_by_survivors(p) or not _reaches_somebody(p, nodes):
+		if nearest < 15.0 or nearest >= far_gap or seen_by_survivors(p) or not _reaches_somebody(p, nodes):
 			continue
 
-		return p
+		if limit <= 0.0 or nearest <= limit:
+			return p
 
-	var far := _spawn_point(15.0, 90.0, false)
-	return far if far != Vector3.INF else _last_resort_origin()
+		far_hint = p
+		far_gap = nearest
+
+	var spot := _spawn_point(15.0, 90.0, false)
+
+	if spot == Vector3.INF:
+		spot = far_hint
+
+	return spot if spot != Vector3.INF else _last_resort_origin()
 
 ## A small map holds nothing 15 m from its team that is out of sight (a house that is all start
 ## area), and a wave with no origin never comes: the farthest ground that reaches somebody does,

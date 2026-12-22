@@ -1,6 +1,6 @@
 extends "headless_run_base.gd"
 
-## [headless_run.gd]'s line-of-sight parity section, split off to keep each file under the size gate.
+## [headless_run.gd]'s line-of-sight parity section and its big-map spawn checks, split off to keep each file under the size gate.
 
 
 func _test_native_sight() -> void:
@@ -47,3 +47,57 @@ func _test_native_sight() -> void:
 	_check(clear > 400 and blocked > 400, "the rays were both clear and blocked", "%d clear, %d blocked" % [clear, blocked])
 	wall.queue_free()
 	_finished()
+
+
+## A map hundreds of metres across whose hints all lie far off (gm_balkans: 545 m): the horde still comes from near the team.
+func _test_big_map_spawns(game: ZzGame) -> void:
+	var horde = game.horde
+	var ground: PackedVector3Array = horde.spawn_ground.duplicate()
+	var hints: Variant = horde._doc.get("zombie_spawns", [])
+	var wide := ground.duplicate()
+	# 15 000 points nobody is near, as on such a map: a draw from all of them almost never lands by the team.
+	for i in 15000:
+		wide.append(STREET + Vector3(400.0 + float(i % 100), 0.0, float(i / 100)))
+	horde.director.spawn_points = wide
+	horde._set_spawn_ground()
+	var team: Vector3 = horde.survivor_position(horde.survivor_ids()[0])
+	var missed := 0
+	for i in 20:
+		var p: Vector3 = horde._spawn_point(14.0, 45.0, false)
+		if p == Vector3.INF or p.distance_to(team) > 45.0:
+			missed += 1
+	_check(missed == 0, "a spot near the team is found on a map of 15 000 spawn points", "%d of 20 missed" % missed)
+
+	# Two hints a wave may use (out of the team's sight, 15 m off, with a way to them), one nearer than the other.
+	var near_hint := Vector3.INF
+	var far_hint := Vector3.INF
+	var near_gap := INF
+	var far_gap := 0.0
+	for p: Vector3 in ground:
+		var off := INF
+		for id in horde.survivor_ids():
+			off = minf(off, p.distance_to(horde.survivor_position(id)))
+		if off < 15.0 or horde.seen_by_survivors(p) or not horde._reaches_somebody(p, horde._survivor_nodes()):
+			continue
+		if off < near_gap:
+			near_hint = p
+			near_gap = off
+		if off > far_gap:
+			far_hint = p
+			far_gap = off
+	horde._doc["zombie_spawns"] = [[near_hint.x, near_hint.y, near_hint.z], [far_hint.x, far_hint.y, far_hint.z]]
+	# No limit first: a wave does take the far hint then, so its absence below is the limit's doing.
+	var used: Array[int] = []
+	for limit: float in [0.0, (near_gap + far_gap) * 0.5]:
+		game.config.wave_origin_far = limit
+		var n := 0
+		for i in 40:
+			n += int(horde._wave_origin().distance_to(far_hint) < 0.1)
+		used.append(n)
+	_check(used[0] > 0 and used[1] == 0, "a wave does not come from a hint past zz_wave_origin_far",
+			"%d of 40 without the limit, %d with it, hints at %.1f and %.1f m" % [used[0], used[1], near_gap, far_gap])
+
+	horde._doc["zombie_spawns"] = hints
+	game.config.wave_origin_far = ZzConfig.new().wave_origin_far
+	horde.director.spawn_points = ground
+	horde._set_spawn_ground()
