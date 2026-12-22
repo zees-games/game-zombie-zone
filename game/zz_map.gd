@@ -89,17 +89,6 @@ var _lamp_budget := ZzLampBudget.new()
 ## The most lamps lit at once (the nearest to the camera); a map may have many more, all in its bake.
 @export var realtime_lamps := 128
 
-## Cap for decoded world texture files (gs-map's `max_texture_size`); 0 keeps them.
-var texture_max: int = 2048
-
-## Milliseconds of world building between drawn frames ([GSFrameSlice]): the meshes and props are built with gs-map's async
-## builders and the library models read on loader threads. 0 builds in one go (the old path); set by the client from
-## `world_slice_msec`.
-var world_slice_msec: int = 0
-
-## The sun's least energy on a lightmapped world; set by the client from `sun_floor`.
-var sun_floor := 0.0
-
 ## The LightmapGI laid over this map, or null: drawn with live lamps.
 var baked: LightmapGI = null
 
@@ -274,6 +263,7 @@ func clear() -> void:
 	_lamps.clear()
 	baked = null
 	world_drawn = false
+	_ground_pending = false
 	toys = null
 	supports.clear()
 	_solid = null
@@ -720,13 +710,20 @@ func _build_terrain() -> void:
 	shape.set_meta(&"surface", terrain.mat)
 	_add_solid(shape)
 	_bounds = box if _bounds == AABB() else _bounds.merge(box)
-	if not draw_world:
+	_ground_pending = draw_world
+	if not (defer_ground and use_worlds and str(doc.get("world", "")) != "" and can_draw_world()):
+		_draw_ground()
+
+## The terrain's mesh, once ([member ZzMapBase.defer_ground]).
+func _draw_ground() -> void:
+	if not _ground_pending or _drawn == null or terrain == null:
 		return
+	_ground_pending = false
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Boxes_terrain"
 	mesh.mesh = terrain.build_mesh()
 	var mat := terrain.mat if terrain.mat != "" else "dirt"
-	mesh.material_override = ZzMaterials.material(mat, Color.WHITE, "floor", ZzMaterials.surface_for(str(id()), mat, ""))
+	mesh.material_override = ZzMaterials.material(mat, Color.WHITE, "floor", ZzMaterials.surface_for(id(), mat, ""))
 	_drawn.add_child(mesh)
 
 ## A box that belongs to a gate: its own body, its own mesh, so opening the gate removes it whole.
@@ -1252,6 +1249,13 @@ func build_world_collision_local(root: String = "") -> bool:
 ##
 ## Succeeds with true when the world is drawn, false when there is none to draw.
 func load_world() -> GSResult:
+	var drawn_for := _drawn
+	var res := await _load_world_now()
+	if _drawn == drawn_for and not world_drawn:
+		_draw_ground()
+	return res
+
+func _load_world_now() -> GSResult:
 	var pack := str(doc.get("world", ""))
 	if not draw_world or not use_worlds or pack == "" or not can_draw_world() or _drawn == null:
 		return GSResult.success(false)
@@ -1306,9 +1310,6 @@ var sound_driver: GSMapSoundDriver = null
 ## The converted world's `sounds` block (soundscapes, ambient sounds): they pick the ambience mood.
 var world_sounds: Dictionary = {}
 
-## The drawn world's credit line (GSMapCredits.line): the map's author and the art whose licence asks for a name.
-var world_credits: String = ""
-
 ## Lays [param world] (a [code]GSMapBspMesh[/code]) over the map: its meshes in, the box batches
 ## out. Gates, barricades, fixtures and the boxes the converter added (`zz.keep_boxes`) stay
 ## drawn as boxes; they are not in the original's faces. A bake is made from the boxes, so it is
@@ -1339,11 +1340,6 @@ var _world_loading: Node3D = null
 
 ## The _drawn that already carries its World: a later load for it is a no-op.
 var _world_for: Node3D = null
-
-## How many times the world extras ran (a regression check counts them).
-var extras_runs: int = 0
-## How many of those runs finished (the props may be built across frames: [member world_slice_msec]).
-var extras_done: int = 0
 
 func _attach_world_now(world: RefCounted, dir: String, drawn_for: Node3D) -> bool:
 

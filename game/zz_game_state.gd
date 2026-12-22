@@ -217,6 +217,9 @@ var block_rules: Object = null:
 ## Whether this machine draws the world: a client does, a server does not.
 @export var draw_world: bool = false
 
+## Handed to [member ZzMapBase.defer_ground]: whoever draws the world calls [method ZzMap.load_world] after every build.
+var defer_ground: bool = false
+
 ## doc -> `<owner>/<world>@<version>`, or "": where a map's drawn world is published. Set by the
 ## module on a server; unset, a client finds a world only in its own checkout.
 var world_key_fn: Callable = Callable()

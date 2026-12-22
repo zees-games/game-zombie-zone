@@ -21,6 +21,7 @@ static func make_map(game: Node) -> Node3D:
 	# The game's own const, not a preload here: the map script preloads this one.
 	var map: Node3D = game.ZzMap.new()
 	map.set("spawn_model", game.spawn_model)
+	map.set("defer_ground", game.defer_ground)
 	return map
 
 

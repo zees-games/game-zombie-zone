@@ -99,6 +99,12 @@ const LOCAL_WORLD := "res://world/%s/%s"
 ## True once [method attach_world] has drawn this map's own geometry.
 var world_drawn: bool = false
 
+## Whether the terrain's own mesh waits for [method ZzMap.load_world]: a drawn world replaces it, and on a 1171 x 1171 heightfield
+## it takes 14 s to build, long enough with the rest for a connecting client's link to time out. It is built when no world comes.
+var defer_ground: bool = false
+## The terrain has no mesh yet.
+var _ground_pending: bool = false
+
 ## How a drawn world is culled (gs-map GSMapVisibility): off, pvs, occluders or both.
 var vis_mode: String = "both"
 
@@ -156,3 +162,23 @@ signal support_broken(index: int)
 
 ## Wood gave way (a barricade or a support) at a point, about this wide in metres; drawn on every end, no wire of its own.
 signal wood_broke(at: Vector3, size: float)
+
+## The drawn world's credit line (GSMapCredits.line): the map's author and the art whose licence asks for a name.
+var world_credits: String = ""
+
+## How many times the world extras ran (a regression check counts them).
+var extras_runs: int = 0
+
+## How many of those runs finished (the props may be built across frames: [member world_slice_msec]).
+var extras_done: int = 0
+
+## Cap for decoded world texture files (gs-map's `max_texture_size`); 0 keeps them.
+var texture_max: int = 2048
+
+## Milliseconds of world building between drawn frames ([GSFrameSlice]): the meshes and props are built with gs-map's async
+## builders and the library models read on loader threads. 0 builds in one go (the old path); set by the client from
+## `world_slice_msec`.
+var world_slice_msec: int = 0
+
+## The sun's least energy on a lightmapped world; set by the client from `sun_floor`.
+var sun_floor := 0.0

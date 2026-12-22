@@ -10,8 +10,8 @@ const MapThreads := preload("res://addons/gs_game/runtime/gs_game_map_threads.gd
 ## texture is preferred when present, a plain decode otherwise. `godot --headless --path . res://examples/headless_prefetch.tscn`
 
 const MAP := &"zm_lila_panic"
-const SECTIONS := 2
-const CHECKS := 12
+const SECTIONS := 3
+const CHECKS := 17
 
 var _entered := 0
 var _finished := 0
@@ -28,6 +28,7 @@ func _ready() -> void:
 func _run() -> void:
 	await _test_world()
 	_test_baked()
+	await _test_ground_waits()
 	_report_sections(_entered, _finished, SECTIONS, _checks)
 
 
@@ -141,4 +142,39 @@ func _test_baked() -> void:
 	for f in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(f))
 	DirAccess.remove_absolute(dir)
+	_finished += 1
+
+
+## A map with a heightfield: a client leaves its drawn ground to load_world, which builds it when no world comes; its collision is there at once.
+func _test_ground_waits() -> void:
+	_entered += 1
+	var config := ZzConfig.new()
+	config.warmup_seconds = 0.0
+	config.minimum_players = 0
+	config.keep_progress = false
+	config.map_ids = PackedStringArray(["zm_chaos_city"])
+	var game := ZzGame.new()
+	game.config = config
+	game.authoritative = true
+	game.draw_world = true
+	game.defer_ground = true
+	game.register_service = false
+	add_child(game)
+	game.set_physics_process(false)
+	await get_tree().process_frame
+	var map := game.map
+	_check(map.terrain != null and map._solid.has_node("Terrain"), "the terrain collides as soon as the map is built")
+	_check(ZzMap.can_draw_world() and not map._drawn.has_node("Boxes_terrain"), "its mesh waits for the world")
+	var worlds := ZzMap.use_worlds
+	ZzMap.use_worlds = false
+	var res: GSResult = await map.load_world()
+	_check(res.ok and map._drawn.has_node("Boxes_terrain"), "no world: the ground is drawn")
+	var count := map._drawn.get_child_count()
+	res = await map.load_world()
+	_check(map._drawn.get_child_count() == count, "and only once")
+	var _built := map.build(map.doc)
+	_check(map._drawn.has_node("Boxes_terrain"), "a map that will load no world draws its ground as it builds")
+	ZzMap.use_worlds = worlds
+	game.queue_free()
+	await get_tree().process_frame
 	_finished += 1
