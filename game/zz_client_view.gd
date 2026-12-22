@@ -8,6 +8,7 @@ extends "zz_client_ending.gd"
 const HELD_ARMS_LEVEL := 64
 const HELD_ARMS_SCRIPT := "res://addons/gs_player_char/nodes/gs_held_view_arms.gd"
 const ZzViewMotion := preload("zz_view_motion.gd")
+const ZzContentGroups := preload("zz_content_groups.gd")
 const DOWN_EASE_SECONDS := 0.25
 
 ## Slide roll, sprint widening and the landing dip of the own camera; [member _motion_fov] is the widening this frame.

@@ -30,7 +30,7 @@ func _ready() -> void:
 	gate.require(&"server_map", func() -> bool: return _offline or _server_map_told, "Loading the map")
 	# Judged again right before each draw, after everything that moves the survivor this frame.
 	RenderingServer.frame_pre_draw.connect(_guard_placed)
-	ZeeModelCache.set_asset_root(ZzPaths.root())
+	ZeeModelCache.set_asset_root(ZzPaths.art_root())
 
 	var config := ZzConfig.new()
 	var loaded := ZzConfig.boot(config, config_file)
@@ -94,6 +94,8 @@ func _hold_for_maps() -> void:
 		if gate != null:
 			gate.hold(&"map", "Loading the map"))
 	game.world_rebuilt.connect(func() -> void:
+		if not await ZzContentGroups.lit(game, gate):
+			return
 		_draw_world()
 		if gate != null:
 			gate.release(&"map"))

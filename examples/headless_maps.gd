@@ -248,6 +248,16 @@ func _test_lamp_budget() -> void:
 	game.free()
 	_finished()
 
+## A file in no group goes to every player who joins, whatever map is on (101 MB of bakes did, 2026-12-22).
+func _every_bake_is_grouped() -> void:
+	var groups: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://groups.json"))
+	var files := Array(DirAccess.get_files_at("res://lightmaps")).filter(func(f: String) -> bool: return f.ends_with(".res"))
+	var loose := files.filter(func(f: String) -> bool:
+		return groups.get(ZzContentGroups.group_for(StringName(f.get_basename())), []) != ["lightmaps/" + f])
+	_check(loose.is_empty() and groups.size() == files.size() and not files.is_empty(),
+		"every baked light is in its own map's download group, and no group names a missing one", "%s" % [loose])
+
+
 ## The committed bakes against the maps as they are now. A map edited without a rebake still
 ## plays (live lamps and a WARN on every client), so nothing else would notice: this does.
 ## Rebake with tools/bake_lightmaps.sh. Headless, a bake's pixels are not loaded, but its
@@ -282,6 +292,7 @@ func _test_baked_light() -> void:
 	_check(stale.is_empty(), "every committed bake was made from its map as it is now",
 		"baked %s, stale %s" % [baked, stale])
 	_check(unbaked.is_empty(), "every map the game ships has a bake", "no bake: %s" % [unbaked])
+	_every_bake_is_grouped()
 	_check(casters.is_empty(), "no bake names a prop or shiny caster (the trim ran)", "%s" % [casters])
 	_check(baked.has("zz_practice"), "the practice street, the one map every build has, ships a bake")
 

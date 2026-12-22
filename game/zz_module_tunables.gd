@@ -1,5 +1,7 @@
 extends "zz_module_base.gd"
 
+const ZzContentGroups := preload("zz_content_groups.gd")
+
 ## The game module's cvars: every tunable of the config, its range check and its friendly-fire hook.
 
 ## The numbers an operator will want to change, as cvars: live, each writing through to the
@@ -646,3 +648,8 @@ func _report_round_points(_number: int, _winner: int, outcome: int) -> void:
 func _wire_round_points(match_node: Node) -> void:
 	if match_node != null:
 		var _points: int = match_node.connect(&"round_ended", _report_round_points)
+
+
+## A joiner fetches the current map's baked light only, not every map's (`groups.json`).
+func _map_download_groups(map_id: String) -> PackedStringArray:
+	return ZzContentGroups.groups_for(StringName(map_id))  # perf-lint: allow all runs once per map change

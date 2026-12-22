@@ -12,6 +12,7 @@ const ZzEvents := preload("../game/net/zz_events.gd")
 
 const ZzLampBudget := preload("../game/zz_lamp_budget.gd")
 
+const ZzContentGroups := preload("../game/zz_content_groups.gd")
 const ZzMap := preload("../game/zz_map.gd")
 
 const ZzMechanics := preload("../game/zz_mechanics.gd")
@@ -30,7 +31,7 @@ const MAPS := ["zz_practice", "zz_blackout_1", "zz_blackout_2", "zz_blackout_3",
 
 const CHECKS_PER_MAP := 20
 
-const BAKE_CHECKS := 9
+const BAKE_CHECKS := 10
 
 const WORLD_CHECKS := 4
 

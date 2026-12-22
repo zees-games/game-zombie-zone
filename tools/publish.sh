@@ -7,6 +7,8 @@ X=(); for d in world maps tools screenshots reports art-src tests examples image
 # A linked addon the host shell does not own (another game's addon a checkout links) must not ship inside the pack: mounted
 # under gs_cloud/<id>/<ver>/addons/ its class names do not resolve and the solo shell reports parse errors (0.1.11 did).
 for l in "$HERE"/addons/*; do [ -L "$l" ] && [[ "$(basename "$l")" != gs_* ]] && X+=(--exclude-dir "addons/$(basename "$l")"); done
+# zee's guns come from the zee pack every player of this game gets (ZzPaths.art_root).
+for d in low-poly-guns ammo arms melee attachments; do X+=(--exclude-dir "assets/$d"); done
 PUB="$HERE/../gs-cloud/tools/publish_pack.sh"; HOSTLOCK="$HERE/../gs-server-deploy/addons.lock"; GV=0.0.0
 BASE=(publish --source "$HERE" --id game-zombie-zone --host-addons "$HOSTLOCK" "${X[@]}")
 # Gates before an upload: every load of the game's own files goes through the game's path rebase

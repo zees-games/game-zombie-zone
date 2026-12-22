@@ -20,7 +20,7 @@ const ZzHazards := preload("../game/zz_hazards.gd")
 ## Stands in for the game: ZzTurrets reads only its `config`.
 class FakeGame:
 	var config = null
-const CHECKS := 79
+const CHECKS := 81
 
 
 func _ready() -> void:
@@ -51,16 +51,43 @@ func _every_site_skin_is_worn() -> void:
 		and ZzAvatars.SKIN_ATLASES.slice(0, ZzAvatars.STOCK_COUNT) == ZzFigure.ATLASES, "every site skin a member can own is worn as itself", ", ".join(wrong))
 
 
+## A strict binder over an empty root of its own: the shared user:// can hold an edit another suite (headless_solo_edit) left behind.
+func _defaults_binder(config: ZzConfig) -> GSGameConfigBinder:
+	var binder := ZzConfig.make_binder(config)
+	binder.strict = true
+	binder.roots = PackedStringArray([ProjectSettings.globalize_path(ROOT.path_join("defaults"))])
+	return binder
+
+
+## A build without its own copy of zee's guns (the published pack) draws them from the zee pack's newest mount that holds them.
+func _art_root() -> void:
+	var paths := preload("../game/zz_paths.gd")
+	var pck := ROOT.path_join("zee.pck")
+	DirAccess.make_dir_recursive_absolute(ROOT)
+	var packer := PCKPacker.new()
+	packer.pck_start(pck)
+	# What ResourceLoader.exists looks for beside an imported model; 0.1.90 is a mount without the guns.
+	for version: String in ["0.1.9", "0.1.78"]:
+		packer.add_file_from_buffer("res://zee_mounts/%s/%s.import" % [version, paths.ZEE_PROBE], "[remap]\n".to_utf8_buffer())
+	packer.add_file_from_buffer("res://zee_mounts/0.1.90/pack.json", "{}".to_utf8_buffer())
+	packer.flush()
+	ProjectSettings.load_resource_pack(pck, false)
+	var found: String = paths.art_root_in("res://nowhere", "res://zee_mounts")
+	_check(found == "res://zee_mounts/0.1.78", "a pack without zee's guns takes them from the newest mount that has them (%s)" % found)
+	_check(paths.art_root_in("res://nowhere", "res://no_mounts") == "res://nowhere", "with no such mount the root stays the game's own")
+	DirAccess.remove_absolute(pck)
+
+
 func _run() -> void:
 	if OS.get_cmdline_user_args().has("--probe"):
 		_probe()
 		return
 	print("game-zombie-zone: config binder")
 	var config := ZzConfig.new()
-	var binder := ZzConfig.make_binder(config)
-	binder.strict = true
+	var binder := _defaults_binder(config)
+	_art_root()
 	_check(binder.load_layers().ok, "defaults load")
-	_check(binder.diff().is_empty(), "no diff at the code defaults")
+	_check(binder.diff().is_empty(), "no diff at the code defaults (%s)" % [binder.diff()])
 	var keys := PackedStringArray()
 	for e: Dictionary in binder.schema():
 		keys.append(e["key"])
