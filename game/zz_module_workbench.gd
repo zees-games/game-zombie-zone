@@ -64,7 +64,7 @@ static func start(module: Variant, world: ZzGame) -> void:
 	if not started.ok:
 		module.log_warn("the workbench", {"why": started.error.message})
 		return
-	# Off until the owner sets sv_workbench_remote 1; then flagged admins edit from a client.
+	# Flagged admins edit from a client unless the owner sets sv_workbench_remote 0.
 	if module.net != null:
 		var _served := workbench.serve_remote(module.net)
 	if world.config_binder != null:

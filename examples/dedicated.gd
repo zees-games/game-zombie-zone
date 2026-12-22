@@ -165,11 +165,11 @@ func _test_the_module_loads() -> void:
 	_finished()
 
 
-## The module's own wiring of sv_workbench_remote: off by default, then the real admin table decides, per request.
+## The module's own wiring of sv_workbench_remote: on by default, refused when off, then the real admin table decides, per request.
 func _test_the_remote_workbench(wb: GSGameWorkbench) -> void:
 	var remote: GSGameWorkbenchRemote = wb.remote_server if wb != null else null
 	var cvar := server.console.find_cvar("sv_workbench_remote")
-	_check(remote != null and cvar != null and cvar.get_int() == 0, "the module serves the remote workbench, and sv_workbench_remote is off by default")
+	_check(remote != null and cvar != null and cvar.get_int() == 1, "the module serves the remote workbench, and sv_workbench_remote is on by default; flags still gate")
 	if remote == null or cvar == null:
 		_passed += 6
 		return
@@ -188,6 +188,7 @@ func _test_the_remote_workbench(wb: GSGameWorkbench) -> void:
 		m.seq = 1
 		m.text = JSON.stringify({"op": "set", "kind": "ambience", "id": GSGameWorkbench.CVAR_SET_ID, "key": "zz_ambient_volume", "value": value})
 		remote.handle_message(m)
+	var _closed := server.console.set_cvar("sv_workbench_remote", "0")
 	ask.call(0.3)
 	_check(is_equal_approx(server.console.get_float("zz_ambient_volume"), 0.5), "with the cvar off a flagged admin's edit changes nothing")
 	var _on := server.console.set_cvar("sv_workbench_remote", "1")
@@ -203,10 +204,9 @@ func _test_the_remote_workbench(wb: GSGameWorkbench) -> void:
 	var _rm := server.admins.remove_admin("zzroot")
 	ask.call(0.4)
 	_check(is_equal_approx(server.console.get_float("zz_ambient_volume"), 0.3), "a revoked admin is refused on the next edit")
-	var _off := server.console.set_cvar("sv_workbench_remote", "0")
 	var _back := server.console.set_cvar("zz_ambient_volume", "0.5")
 	net.send_fn = real_send
-	_check(cvar.get_int() == 0 and is_equal_approx(server.console.get_float("zz_ambient_volume"), 0.5), "and the suite leaves the cvar off")
+	_check(cvar.get_int() == 1 and is_equal_approx(server.console.get_float("zz_ambient_volume"), 0.5), "and the suite leaves the cvar at its default")
 
 
 func _test_the_commands() -> void:
