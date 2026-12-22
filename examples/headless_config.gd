@@ -4,6 +4,8 @@ extends GSGameCheckSuite
 ## `godot --headless --path . res://examples/headless_config.tscn`
 
 const ZzConfig := preload("../game/zz_config.gd")
+const ZzAvatars := preload("../game/zz_avatars.gd")
+const ZzFigure := preload("../game/zz_figure.gd")
 const ZzMapDoc := preload("../game/zz_map_doc.gd")
 const ZzMovementCvars := preload("../game/zz_movement_cvars.gd")
 ## One directory per suite process (the probe child is handed its parent's): user:// is shared by
@@ -18,7 +20,7 @@ const ZzHazards := preload("../game/zz_hazards.gd")
 ## Stands in for the game: ZzTurrets reads only its `config`.
 class FakeGame:
 	var config = null
-const CHECKS := 78
+const CHECKS := 79
 
 
 func _ready() -> void:
@@ -31,6 +33,22 @@ func _root() -> String:
 		if a.begins_with(ROOT_ARG):
 			return a.substr(ROOT_ARG.length())
 	return "user://zz_cfgtest_%d" % OS.get_process_id()
+
+
+## Every site skin (all eighteen) becomes a document the server accepts and is drawn by its own atlas; anything else is refused.
+func _every_site_skin_is_worn() -> void:
+	var wrong := PackedStringArray()
+	for letter in "abcdefghijklmnopqr":
+		var site := GSAvatar.make(&"builtin")
+		site.set_part(&"top", StringName("top.skin-" + letter))
+		var ours := ZzAvatars.from_site(site)
+		var index := ZzAvatars.skin_index(ours)
+		if index < 0 or not ZzAvatars.schema().validate(ours).ok or not ZzAvatars.SKIN_ATLASES[index].ends_with("texture-%s.png" % letter):
+			wrong.append(letter)
+	var unknown := GSAvatar.make(&"builtin")
+	unknown.set_part(&"top", &"top.skin-z")
+	_check(wrong.is_empty() and ZzAvatars.from_site(unknown) == null
+		and ZzAvatars.SKIN_ATLASES.slice(0, ZzAvatars.STOCK_COUNT) == ZzFigure.ATLASES, "every site skin a member can own is worn as itself", ", ".join(wrong))
 
 
 func _run() -> void:
@@ -186,6 +204,7 @@ func _child() -> String:
 
 ## A value set in a cfg file, the environment and argv each reaches the live config, and later layers win.
 func _layers() -> void:
+	_every_site_skin_is_worn()
 	_write_root("game/%s/config_round/game.yml" % GAME, "waves: 4\n")
 	_write_root("game/%s/config_horde/game.yml" % GAME, "commons_base: 30\n")
 	OS.set_environment("ZZ_COMMONS_BASE", "33")

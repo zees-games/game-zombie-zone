@@ -888,10 +888,10 @@ func view_look(team_colour: Color) -> GSHumanoidLook:
 func _atlas() -> String:
 	var index := ZzAvatars.SKINS.find(class_skin) if class_skin != &"" else ZzAvatars.skin_index(avatar)
 
-	if index < 0 or index >= ZzFigure.ATLASES.size():
+	if index < 0:
 		index = ZzAvatars.stock_index(player_id)
 
-	return str(ZzFigure.ATLASES[index])
+	return ZzAvatars.SKIN_ATLASES[index]
 
 
 func describe() -> Dictionary:
