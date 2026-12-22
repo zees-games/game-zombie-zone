@@ -1,0 +1,56 @@
+{
+	"format": "gs-leaderboard-defs",
+	"version": 1,
+	"boards": [
+		{
+			"key": "zz.commons_killed",
+			"scope": {},
+			"name": "Horde breaker",
+			"description": "Infected killed in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "kills",
+			"visible": true
+		},
+		{
+			"key": "zz.specials_killed",
+			"scope": {},
+			"name": "Specialist",
+			"description": "Special infected killed in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "kills",
+			"visible": true
+		},
+		{
+			"key": "zz.brutes_killed",
+			"scope": {},
+			"name": "Brute slayer",
+			"description": "Brutes killed in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "kills",
+			"visible": true
+		},
+		{
+			"key": "zz.maps_won",
+			"scope": {},
+			"name": "Survivor",
+			"description": "Maps finished in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "maps",
+			"visible": true
+		},
+		{
+			"key": "zz.saves",
+			"scope": {},
+			"name": "Guardian",
+			"description": "Teammates freed in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "saves",
+			"visible": true
+		}
+	]
+}

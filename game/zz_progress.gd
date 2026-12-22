@@ -88,6 +88,8 @@ var stats_file: String = ""
 const PLAYTIME_FLUSH := 30.0
 var _playtime_pending: Dictionary = {}
 var _keys: Dictionary = {}
+## Keys that are only a world id, kept after [method leave] forgets [member _keys].
+var _unkept: Dictionary[StringName, bool] = {}
 var _ids: Dictionary = {}
 
 
@@ -142,6 +144,23 @@ static func _add(
 	if id in BOARD_COLUMNS:
 		def.column = "default"
 	out.stats.append(def)
+
+
+## The site boards over these numbers. Each holds a person's best visit; bots and people with no durable key are on none.
+const BOARD_ROWS := [
+	{"key": "zz.commons_killed", "stat": COMMONS_KILLED, "name": "Horde breaker", "description": "Infected killed in one visit.", "unit": "kills"},
+	{"key": "zz.specials_killed", "stat": SPECIALS_KILLED, "name": "Specialist", "description": "Special infected killed in one visit.", "unit": "kills"},
+	{"key": "zz.brutes_killed", "stat": BRUTES_KILLED, "name": "Brute slayer", "description": "Brutes killed in one visit.", "unit": "kills"},
+	{"key": "zz.maps_won", "stat": MAPS_WON, "name": "Survivor", "description": "Maps finished in one visit.", "unit": "maps"},
+	{"key": "zz.saves", "stat": SAVES, "name": "Guardian", "description": "Teammates freed in one visit.", "unit": "saves"},
+]
+# By path: a gs-stats from before boards has no such file.
+const BOARDS_SCRIPT := "res://addons/gs_stats/runtime/gs_stats_boards.gd"
+
+
+## For gs-leaderboard's export_site_defs; null without the addons.
+static func boards() -> Variant:
+	return load(BOARDS_SCRIPT).definitions(BOARD_ROWS) if ResourceLoader.exists(BOARDS_SCRIPT) else null
 
 
 ## What a player can earn, as rules over [method schema]'s numbers.
@@ -263,6 +282,10 @@ func setup(directory: String, report: bool) -> GSResult:
 	if stats_file != "":
 		stats.store = GSStatsStoreFile.new(stats_file)
 	add_child(stats)
+
+	if ResourceLoader.exists(BOARDS_SCRIPT):
+		var site_boards: GDScript = load(BOARDS_SCRIPT)
+		site_boards.attach(stats, BOARD_ROWS, func(k: StringName) -> bool: return not _unkept.has(k))
 
 	var counted := stats.start()
 
@@ -450,6 +473,10 @@ func _key(player_id: StringName) -> StringName:
 
 	_keys[player_id] = key
 	_ids[key] = player_id
+
+	if key == player_id:
+		_unkept[key] = true
+
 	return key
 
 
