@@ -14,7 +14,7 @@ const _Probe := preload("dedicated_exit_probe.gd")
 ## The only suite where [ZzModule] loads and a round is played by the stand-ins the module seats itself.
 
 const SECTIONS := 15
-const CHECKS := 120
+const CHECKS := 121
 
 const SERVER_DIR := "user://zz_dedicated"
 const TICK_RATE := 60
@@ -85,3 +85,8 @@ func _section(name: String) -> void:
 
 func _finished() -> void:
 	_sections_finished += 1
+
+
+func _check_round_points(world: ZzGame) -> void:
+	_check(world != null and world.match_node.round_ended.get_connections().any(func(c: Dictionary) -> bool: return (c["callable"] as Callable).get_method() == &"_report_round_points"),
+		"a round's end reports the players' app points")

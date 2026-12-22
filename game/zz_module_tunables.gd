@@ -629,3 +629,16 @@ func _tunable(
 		apply.call(new_value.to_float())
 		log_info("a tunable changed", {"cvar": cvar_name, "now": new_value})
 	)
+
+
+## One `round_played` app points event per seated player; nothing without a points config or platform key.
+func _report_round_points(_number: int, _winner: int, _outcome: int) -> void:
+	if not has_method(&"report_points"):
+		return
+	for userid: int in roster.joined:
+		var _r: Variant = call(&"report_points", roster.session_of(userid), "round_played")
+
+
+func _wire_round_points(match_node: Node) -> void:
+	if match_node != null:
+		var _points: int = match_node.connect(&"round_ended", _report_round_points)

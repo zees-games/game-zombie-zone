@@ -148,7 +148,7 @@ func _test_the_module_loads() -> void:
 	(load("res://game/zz_module.gd") as GDScript).set("punishments_file", "%s/punishments.json" % SERVER_DIR)
 	var loaded: GSResult = await server.modules.load_module("res://game/zz_module.gd")
 	_check(loaded.ok, "the module loads into the server", loaded.error.message if not loaded.ok else "")
-
+	_check_round_points(game)
 	var module := _module()
 	_check(module != null and module.get("net") != null and module.get("bridge") != null,
 		"with its netcode and the game's bridge")

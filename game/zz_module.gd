@@ -601,9 +601,9 @@ func _attach_visibility(world: ZzGame) -> void:
 		mesh = read.value if read.ok else null
 	var _on: Variant = call(&"use_map_visibility", mesh)
 
-## An achievement is told to the one person who earned it, as a notice (a client already draws it in
-## chat) rather than a new event kind; a stand-in never earns one ([ZzProgress] skips them).
+## An earned achievement is told to that one person as a notice; a stand-in never earns one ([ZzProgress]).
 func _wire_progress(world: ZzGame) -> void:
+	_wire_round_points(world.match_node)
 	if bridge == null:
 		return
 
