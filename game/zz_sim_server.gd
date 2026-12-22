@@ -25,6 +25,8 @@ var _since_check := 0.0
 
 
 func _ready() -> void:
+	# Taken first, so nothing started later inherits it. "" from an older shell or by hand: nobody may edit.
+	var proof := ZzSimHost.take_proof()
 	var port := int(ZzSimHost.arg("--port"))
 	var bots := int(ZzSimHost.arg("--bots"))
 	if port <= 0:
@@ -69,6 +71,7 @@ func _ready() -> void:
 	if not module_loaded.ok:
 		_die("module: %s" % module_loaded.error.message)
 		return
+	_trust_parent(server.modules.get_module("zombiezone"), proof)
 	# Solo's stand-ins: offline_bots, or the map's team less the player, whichever is more; none for 0. Fill mode with
 	# one seat for the player is that rule on the server (the module raises it to the map's team itself).
 	if not _set_cvar(server, "bot_quota_mode", "fill") or not _set_cvar(server, "bot_quota", str(bots + 1)) \
@@ -91,6 +94,16 @@ func _ready() -> void:
 	print("SIM_HOST ready map=%s bots=%d tick=%d" % [String(world.map.doc.get("id", "?")) if world.map != null else "?", bots, Engine.physics_ticks_per_second])  # check-logging: allow print (the SIM_HOST lines are the bench output)
 	if module != null and module.net != null:
 		_report(module.net)
+
+
+## The client that started this process may edit its workbench and maps: no admin account, no sv_workbench_remote.
+func _trust_parent(module: Object, proof: String) -> void:
+	if proof == "" or module == null:
+		return
+	var bench := module.get(&"workbench") as GSGameWorkbench
+	# By name: an older shell's gs-game has no such field.
+	if bench != null and bench.remote_server != null and &"owner_proof" in bench.remote_server:
+		bench.remote_server.set(&"owner_proof", proof)
 
 
 ## The loopback server config: [param data] holds its admin, ban and audit files. No player cap (bot_quota sets the bots).

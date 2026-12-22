@@ -7,6 +7,7 @@ const ZzGame := preload("zz_game.gd")
 const ZzSpawnEdit := preload("zz_spawn_edit.gd")
 const ZzBots := preload("zz_bots.gd")
 const ZzNetBridge := preload("net/zz_net_bridge.gd")
+const ZzSimHost := preload("zz_sim_host.gd")
 
 ## No GSServer console offline: the bot rows and a restart run on the match itself.
 static func setup_solo(wb: GSGameWorkbench, game: ZzGame) -> void:
@@ -35,6 +36,8 @@ static func start(module: Variant, world: ZzGame) -> void:
 	var workbench := GSGameWorkbench.new()
 	module.workbench = workbench
 	workbench.name = "Workbench"
+	if ZzSimHost.is_server_child():
+		ZzSimHost.configure_child_workbench(workbench)
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"
 	workbench.restart_round_fn = func(_args: Variant) -> GSResult:

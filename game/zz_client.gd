@@ -489,7 +489,7 @@ func _build_netcode() -> GSResult:
 	# Before the seal and in the server's order (after the bridge), or the actions stay local.
 	GSLog.result(CHANNEL, "avatar action message", GSGameAvatarActionMessage.register(net))
 	# The server's order again (after the avatar frame): the remote workbench's frame.
-	workbench_remote = GSGameWorkbenchRemoteClient.attach(net)
+	workbench_remote = ZzSimHost.remote_client(net, _sim_host)
 	net.messages.seal()
 
 	bridge.hello_received.connect(_on_hello)

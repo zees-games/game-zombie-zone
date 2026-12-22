@@ -13,10 +13,13 @@ const SERVER_SCRIPT := "res://game/zz_sim_server.gd"
 const SERVER_LOG := "user://logs/sim_server.log"
 ## The server node's name under the root. RPCs address a node by path, so the client's link sits at the same
 ## `/root/ZzSimServer/Server` as the server's own [GSServer].
+const HOST_PROOF := "res://addons/gs_game/net/gs_game_host_proof.gd"
 const ANCHOR := "ZzSimServer"
 ## How often the boot and the join are looked at.
 const POLL_SEC := 0.02
 
+## A suite only: the client gets this in place of the real secret, so it stands for another process on this machine.
+static var proof_override := ""
 ## Set by a tool before the client loads: 1 on, 0 off, -1 the command line decides.
 static var forced := -1
 ## Extra user args a tool hands the server child (the bench's crowd keeper), after the forwarded `--zz-*` config.
@@ -30,6 +33,8 @@ static var live: Node = null
 
 ## True once the link is playing on the local server.
 var up := false
+## What proves to the server that this process started it; "" when the shell has no such proof. Never log it.
+var proof := ""
 var link: GSClientLink = null
 var _pid := -1
 var _anchor: Node = null
@@ -58,6 +63,40 @@ static func wanted_for(args: PackedStringArray) -> bool:
 	return arg_in(args, "--sim_host") == "1"
 
 
+## Starts the server with a secret only it and this process know, so the player who started it may edit its workbench and
+## maps ([code]GSGameHostProof[/code], gs-game 84). By path: an older shell starts the server without one, and solo plays as before.
+func _start_process(path: String, args: PackedStringArray) -> void:
+	proof = ""
+	if not ResourceLoader.exists(HOST_PROOF):
+		_pid = OS.create_process(path, args)
+		return
+	var made: Dictionary[String, Variant] = (load(HOST_PROOF) as GDScript).call(&"start_process", path, args)
+	_pid = int(made["pid"])
+	proof = str(made["proof"]) if proof_override == "" else proof_override
+
+
+## In the child: the secret of the client that started it ([method _start_process]); never logged.
+static func take_proof() -> String:
+	if not ResourceLoader.exists(HOST_PROOF):
+		return ""
+	return str((load(HOST_PROOF) as GDScript).call(&"take"))
+
+
+## A hosted solo's server serves its one player over the game link: no HTTP page, no panel.
+static func configure_child_workbench(workbench: GSGameWorkbench) -> void:
+	workbench.config = {"enabled": false, "panel": false}
+
+
+## The client end of the remote workbench on [param net]. With the proof that this client started [param host] (null on
+## anybody else's server) from the start: a sim host's link is already playing, so the ask goes out during the netcode build.
+static func remote_client(net: GSNetManager, host: Node) -> GSGameWorkbenchRemoteClient:
+	var remote := GSGameWorkbenchRemoteClient.attach(net)
+	# By name: an older shell's gs-game has no such field, and solo there plays without edit rights.
+	if remote != null and host != null and &"proof" in remote:
+		remote.set(&"proof", host.get(&"proof"))
+	return remote
+
+
 ## Starts the server child with [param bots] stand-ins and joins it; [param config_file] is the client's config layer.
 func start(bots: int, config_file: String) -> GSResult:
 	if not ResourceLoader.exists(SERVER_SCRIPT):  # pack-path: ok (the child runs the built-in project; mounted there is no sim host)
@@ -79,7 +118,7 @@ func start(bots: int, config_file: String) -> GSResult:
 		"--ready", _ready_path, "--config_file", config_file])
 	args.append_array(forwarded(OS.get_cmdline_user_args()))
 	args.append_array(extra_args)
-	_pid = OS.create_process(OS.get_executable_path(), args)
+	_start_process(OS.get_executable_path(), args)
 	if _pid <= 0:
 		return GSResult.fail(GSError.CODE_INVALID, "the server process did not start")
 
