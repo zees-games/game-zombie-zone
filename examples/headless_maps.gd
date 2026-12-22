@@ -1,5 +1,7 @@
 extends "headless_maps_base.gd"
 
+const HeadlessMapExtras := preload("headless_map_extras.gd")
+
 func _ready() -> void:
 	ZzCatalogue.practice_toys = ZzTestToys.PRACTICE
 	GSLog.set_level(GSLog.Level.ERROR)
@@ -387,7 +389,7 @@ func _test_worlds() -> void:
 		_check(mech.mover_count() == movers, "%s: a mechanics builds from it" % id, "%d of %d" % [mech.mover_count(), movers])
 		mech.free()
 
-		ZzHeadlessMapExtras.run(world, file, id, _check)
+		HeadlessMapExtras.run(world, file, id, _check)
 
 	_finished()
 

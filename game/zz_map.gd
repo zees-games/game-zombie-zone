@@ -705,8 +705,9 @@ func _build_terrain() -> void:
 	var shape := CollisionShape3D.new()
 	shape.name = "Terrain"
 	var concave := ConcavePolygonShape3D.new()
-	concave.set_faces(faces)
+	# Empty first: a filled shape given to a node has its triangles indexed a second time (5 s on gm_balkans).
 	shape.shape = concave
+	concave.set_faces(faces)
 	shape.set_meta(&"surface", terrain.mat)
 	_add_solid(shape)
 	_bounds = box if _bounds == AABB() else _bounds.merge(box)

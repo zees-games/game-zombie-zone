@@ -1,4 +1,3 @@
-class_name ZzHeadlessMapExtras
 extends RefCounted
 ## The sounds-and-props check of headless_maps, split out of it for size.
 const ZzMap := preload("../game/zz_map.gd")
