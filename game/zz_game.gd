@@ -112,7 +112,7 @@ func _ready() -> void:
 		lap = _lap(&"auth_services", lap)
 		_build_horde()
 		lap = _lap(&"horde", lap)
-		_load_catalogue(solo_map_dirs("maps"))
+		_load_catalogue(ZzSoloHost.map_dirs("maps"))
 		var _rotation := load_rotation()
 		if authoritative and catalogue.maps.is_empty():
 			# A server with nothing to play is broken, not quiet: an old pack, or the map packs never installed.
@@ -121,6 +121,7 @@ func _ready() -> void:
 		lap = _lap(&"catalogue", lap)
 		# Laid out now, not on the first round: a warmup on an empty world is indistinguishable
 		# from a map that failed to load.
+		next_map_id = ZzSoloHost.start_map()
 		_lay_out_map()
 		lap = _lap(&"lay_out_map", lap)
 
@@ -145,16 +146,6 @@ func _wire_rules() -> void:
 		body_rules.changed.connect(_on_body_rules_changed)
 	if not pass_rules.changed.is_connected(_on_body_rules_changed):
 		pass_rules.changed.connect(_on_body_rules_changed)
-
-
-## Map-pack `<pack>/<subdir>` directories a host with no server has mounted (the client shell's
-## Solo play, per gs-server-deploy's `client/solo.json`). Read as the module reads its server's.
-## Empty elsewhere. Duck-typed: a delivered game may not name a host's class.
-static func solo_map_dirs(subdir: String) -> PackedStringArray:
-	var host: Object = GSRegistry.get_service(SOLO_SERVICE)
-	if host == null or not host.has_method(&"map_dirs"):
-		return PackedStringArray()
-	return host.call(&"map_dirs", subdir)
 
 
 func _exit_tree() -> void:

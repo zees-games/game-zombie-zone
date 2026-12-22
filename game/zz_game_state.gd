@@ -57,6 +57,7 @@ const ZzSurvival := preload("zz_survival.gd")
 const ZzRespawn := preload("zz_respawn.gd")
 const ZzTeamDamage := preload("zz_team_damage.gd")
 const ZzInfection := preload("zz_infection.gd")
+const ZzSoloHost := preload("zz_solo_host.gd")
 const ZzWeapons := preload("zz_weapons.gd")
 const ZzWorkshop := preload("zz_workshop.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
@@ -70,10 +71,6 @@ const CHANNEL := "zz.game"
 ## Where this world publishes itself, so a module can find it. A registry name and not an
 ## autoload: a server and a client in one process are two of these.
 const SERVICE := &"zz_game"
-
-## Where a host that runs this game with no server (the client shell's Solo play) publishes
-## the map packs it mounted for it. See [method solo_map_dirs].
-const SOLO_SERVICE := &"gs_solo"
 
 ## Snapshots a second. A crowd running at you is what a client is reading.
 const NET_SNAPSHOT_RATE := 30

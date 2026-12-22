@@ -33,6 +33,6 @@ func _load_catalogue(solo_dirs: PackedStringArray) -> void:
 		ZzWorkshop.accepted_map_kinds())
 	var _loaded := catalogue.load_from(config.map_directory)
 	# Solo in the client shell: the map packs it mounted for this game, which a server
-	# would have named. See [method solo_map_dirs].
+	# would have named. See `zz_solo_host.gd`.
 	for root in solo_dirs:
 		var _added := catalogue.add_directory(root)

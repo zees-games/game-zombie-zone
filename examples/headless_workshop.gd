@@ -7,16 +7,28 @@ const ZzGame := preload("../game/zz_game.gd")
 const ZzVote := preload("../game/zz_vote.gd")
 const ZzWorkshop := preload("../game/zz_workshop.gd")
 const ZzPackWarning := preload("../game/zz_pack_warning.gd")
+const ZzSoloHost := preload("../game/zz_solo_host.gd")
 
 ## What a subscribed map pack does to this game's lists, against a fixture [GSContentIndex]: a solo map is listed on the map menu
 ## and the ballot with its pack's name, an online session lists none, a map kind the game does not accept is left out, the game's own ids win,
 ## a pack's map entry builds from the document its `scene` names, and a malformed document is refused. `godot --headless --path . res://examples/headless_workshop.tscn`
 
-const SECTIONS := 9
+const SECTIONS := 10
 const MAP := "fixture_ruin"
 const OTHER_KIND := "fixture_run"
 const BAD := "fixture_bad"
 const DIR := "user://ws_fixture/"
+
+
+## The client shell's solo session as this game reads it: mounted map directories and the map asked for.
+class FakeSolo:
+	extends RefCounted
+	var dirs := PackedStringArray()
+	var start_map: StringName = &""
+
+	func map_dirs(_subdir: String) -> PackedStringArray:
+		return dirs
+
 
 var _entered := 0
 var _completed := 0
@@ -38,6 +50,7 @@ func _run() -> void:
 	_test_refused()
 	_test_default_weapons()
 	await _test_play()
+	await _test_start_map()
 
 	_report_sections(_entered, _completed, SECTIONS)
 
@@ -300,4 +313,43 @@ func _test_play() -> void:
 	var denied := online.change_map_now(StringName(MAP))
 	_check(not denied.ok and not online.catalogue.maps.has(StringName(MAP)), "online: the pack's map is not playable")
 	online.free()
+	_completed += 1
+
+
+## The id of the first map of a world laid out with [param host] as the `gs_solo` service (none when null).
+func _first_map(host: Object) -> String:
+	if host != null:
+		GSRegistry.register(ZzSoloHost.SERVICE, host)
+	var game := ZzGame.new()
+	game.config = ZzConfig.new()
+	game.config.minimum_players = 0
+	game.config.shuffle_maps = false
+	game.authoritative = true
+	game.register_service = false
+	game.tick_rate = 30
+	add_child(game)
+	game.set_physics_process(false)
+	await get_tree().physics_frame
+	var id := str(game.map_doc.get("id", ""))
+	game.free()
+	if host != null:
+		GSRegistry.unregister_instance(ZzSoloHost.SERVICE, host)
+	return id
+
+
+## A solo link that names a map opens on it (`?map=`, `--solo-map`), from the pack the shell mounted.
+func _test_start_map() -> void:
+	_entered += 1
+	_write_fixtures()
+	var plain := await _first_map(null)
+	_check(plain != "" and plain != MAP, "start map: with no solo host the first map is the game's own (%s)" % plain)
+	_check(ZzSoloHost.start_map() == &"", "start map: and none is asked for")
+	var asked := FakeSolo.new()
+	_check(await _first_map(asked) == plain, "start map: a host that asks for none changes nothing")
+	asked.start_map = &"zz_not_a_map"
+	_check(await _first_map(asked) == plain, "start map: one nobody has falls back to the game's own")
+	asked.dirs = PackedStringArray([DIR])
+	asked.start_map = MAP
+	var first := await _first_map(asked)
+	_check(first == MAP, "start map: one from the mounted pack is the first map laid out (%s)" % first)
 	_completed += 1
