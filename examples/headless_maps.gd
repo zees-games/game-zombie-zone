@@ -5,7 +5,14 @@ func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
 	_run.call_deferred()
 
+## The --map= filter; empty: every map.
+var only := ""
+
 func _run() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--map="):
+			only = arg.substr(6)
+
 	print("zombiezone maps")
 	print("")
 
@@ -42,15 +49,12 @@ func _run() -> void:
 		_maps = _linked_maps()
 		played = GSGameShardArgs.slice(_maps, shard, MAP_SHARDS)
 
-	var only := ""
-
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--map="):
-			only = arg.substr(6)
+	# --map=<id>: only that map is checked, so only it is counted (a converted map outside MAPS has its world checks).
+	if not only.is_empty():
+		played = played.filter(func(id: String) -> bool: return id == only)
 
 	for id: String in played:
-		if only.is_empty() or only == id:
-			await _test_map(StringName(id))
+		await _test_map(StringName(id))
 
 	if _worlds_skipped > 0:
 		print("SKIPPED: %d world maps' spawner checks (world/ is not linked; run gs-bootstrap for the full suite)" % _worlds_skipped)
@@ -63,7 +67,10 @@ func _run() -> void:
 		checks += BAKE_CHECKS
 	if worlds:
 		checks += WORLD_CHECKS * _worlds_read
-	_broken = _maps.is_empty()
+	var unknown := not only.is_empty() and not _maps.has(only) and not FileAccess.file_exists(ZzPaths.rebase("res://maps/%s.json" % only))
+	if unknown:
+		print("ERROR: no map called %s" % only)
+	_broken = _maps.is_empty() or unknown
 	_report_sections(_sections_entered, _sections_finished, sections, checks)
 
 func _test_the_catalogue() -> void:
@@ -341,6 +348,8 @@ func _test_worlds() -> void:
 		var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(ZzPaths.rebase("res://maps/" + file)))
 		var pack: String = str((doc as Dictionary).get("world", "")) if doc is Dictionary else ""
 		var id := file.get_basename()
+		if not only.is_empty() and id != only:
+			continue
 		var prefix := ZzPaths.rebase(ZzMap.LOCAL_WORLD % [pack, id])
 
 		if pack == "" or not FileAccess.file_exists(prefix + ".json"):
