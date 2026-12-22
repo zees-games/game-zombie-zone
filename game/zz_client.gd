@@ -75,10 +75,13 @@ func _ready() -> void:
 	_build_world_view()
 	_read_box_colours()
 
+	# Connected, the workbench is the server's over the link, so it waits for the netcode to make [member workbench_remote].
 	if _offline:
+		_add_noblock_and_workbench()
 		_start_offline()
 	else:
 		GSLog.result(CHANNEL, "the netcode", _build_netcode())
+		_add_noblock_and_workbench()
 
 
 # The load gate is the platform's. Covered also means the horde does not act: offline the world ticks itself, so the director, waves, clocks and damage would work on the survivor in front of a picture; [member ZzGame.hold_clock] steps only the bodies then. Connected, the server owns all of that; what is left to hold is this end's sampling and keys, which wait on [method _covered].
@@ -1561,7 +1564,6 @@ func _build_settings() -> void:
 		_aim_sent)
 	# The starter set: the equipped list needs a credential the client does not hold (the server reads it).
 	GSLog.result(CHANNEL, "avatar actions", platform.add_avatar_actions(net, _avatar_figure))
-	_add_noblock_and_workbench()
 	# Walking is off while the cover is up, a menu is open or a line is typed.
 	platform.input_blocked_changed.connect(_suspend_input)
 	_suspend_input(platform.is_input_blocked())

@@ -10,7 +10,7 @@ const ZzSimServer := preload("../game/zz_sim_server.gd")
 ## still has the edits, the export file brings them to a dedicated server, and a peer without the child's secret may edit nothing.
 
 const SECTIONS := 4
-const CHECKS := 27
+const CHECKS := 28
 const MAP := "zz_practice"
 const ROOT := "user://zz_solo_edit_test"
 const SAVED := "user://cfg/server/game/zombie-zone/%s/" + MAP + "." + GSProfileSet.EXTENSION
@@ -77,7 +77,7 @@ func _start_solo(what: String) -> ZzClient:
 		return client.player != null and client.workbench != null and client.game != null \
 				and client.game.spawn_model != null and client.game.spawn_model.mode != null, JOIN_LIMIT_SEC)
 	var host: ZzSimHost = client._sim_host
-	_check(built and host != null and host.up, what)
+	_check(built and host != null and host.up, what, "player=%s workbench=%s up=%s" % [client.player != null, client.workbench != null, host != null and host.up])
 	if built and host != null:
 		return client
 	remove_child(client)
@@ -91,6 +91,9 @@ func _stop_solo(client: ZzClient) -> void:
 	remove_child(client)
 	client.free()
 	_check(await _until(func() -> bool: return not OS.is_process_running(pid), 20.0), "the server process ends with the client")
+	# The old link leaves the registry at the end of a frame; a client added before that would take it for the shell's.
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 ## Sends [param req] to the server process and waits for its answer; {} when none came.
@@ -237,8 +240,10 @@ func _dedicated_import() -> void:
 		_check(_placed != "" and JSON.stringify(world.spawn_model.shown()).contains(_placed), "`workbench import` puts it on the map", str(said))
 		_check(FileAccess.get_file_as_string(SAVED % GSSpawnOverrides.KIND).contains(_placed), "and saves it for the next start")
 	await server.shutdown()
-	world.queue_free()
+	# The server first: its module unloads from a world that must still be there.
 	server.queue_free()
+	await get_tree().process_frame
+	world.queue_free()
 	_finished += 1
 
 
