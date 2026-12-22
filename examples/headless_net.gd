@@ -232,7 +232,7 @@ func _test_the_remote_workbench() -> void:
 	_server_net.get_parent().add_child(swb)
 	var started := swb.start(_server_game.ensure_runtime())
 	var remote := swb.serve_remote(_server_net)
-	_check(started.ok and remote != null and remote == _server_remote, "the server's workbench serves the remote frame")
+	_check(started.ok and remote != null and remote == _server_remote and preload("../game/zz_module_workbench.gd").describe_maps(_server_game)["maps"].has(_server_game.map_doc.get("id", "")), "the server's workbench serves the remote frame, and the Match page's maps hold the one up")
 	remote.enabled_fn = func() -> bool: return state["on"]
 	remote.uid_fn = func(_p: int) -> String: return state["uid"]
 	remote.connected_fn = func(_p: int) -> bool: return true

@@ -13,6 +13,15 @@ static func setup_solo(wb: GSGameWorkbench, game: ZzGame) -> void:
 	GSGameAdminActions.solo_wiring(wb, game, ZzNetBridge.FIRST_BOT_SESSION, func(i: int) -> String: return GSBotNames.pick([], i, ZzBots.BOT_NAMES))
 
 
+## {maps, current} as the workbench's Match page takes them: what `map <id>` accepts.
+static func describe_maps(world: ZzGame) -> Dictionary[String, Variant]:
+	var ids: Array[String] = []
+	if world.catalogue != null:
+		for id in world.catalogue.playable(world.config.map_ids):
+			ids.append(String(id))
+	return {"maps": ids, "current": str(world.map_doc.get("id", ""))}
+
+
 static func start(module: Variant, world: ZzGame) -> void:
 	var rt := world.ensure_runtime()
 	var admin_permit := Callable()
@@ -46,6 +55,8 @@ static func start(module: Variant, world: ZzGame) -> void:
 	if ambient_set != null:
 		workbench.add_set(ambient_set, "Ambience (zz_ambient*)")
 	ZzSpawnEdit.wire(world, workbench, module, false)
+	# The Match page's maps: this game's `map` command has no completer to read them from. `set`: an older gs-game has no hook.
+	workbench.set(&"maps_fn", describe_maps.bind(world))  # perf-lint: allow dynamic_call module load, once
 	var started := workbench.start(rt)
 	if not started.ok:
 		module.log_warn("the workbench", {"why": started.error.message})
