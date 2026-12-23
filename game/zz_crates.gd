@@ -188,7 +188,12 @@ func _flush() -> void:
 		moved_many.emit(batch)
 
 
+## This tick's walkers against the toys, kept between ticks.
+var _push_rows := preload("res://game/zz_push_rows.gd").new()
+
+
 func _push_survivors() -> void:
+	_push_rows.clear()
 	for pid: StringName in game.players:
 		var player = game.players[pid]
 		if not player.is_alive() or player.watching:
@@ -197,17 +202,20 @@ func _push_survivors() -> void:
 		var tunables = player.controller.tunables
 		var radius: float = tunables.radius if tunables != null else 0.35
 		var height: float = lerpf(tunables.stand_height, tunables.crouch_height, state.crouch_fraction) if tunables != null else 1.8
-		var _n := _box.push_from(state.position, state.velocity, radius, height)
+		_push_rows.add(state.position, state.velocity, radius, height)
+	_push_rows.push(_box)
 
 
 func _push_zombies() -> void:
+	_push_rows.clear()
 	for npc in game.horde.spawner.all_npcs():
 		if not npc.is_alive():
 			continue
 		var v = npc.node.get(&"velocity")
 		if not (v is Vector3) or (v as Vector3).length_squared() < 0.04:
 			continue
-		var _n := _box.push_from(npc.position(), v, 0.34, 1.7)
+		_push_rows.add(npc.position(), v, 0.34, 1.7)
+	_push_rows.push(_box)
 
 
 ## A survivor's shot along [param direction] from [param origin]; the first crate on it is pushed.

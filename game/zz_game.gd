@@ -3926,11 +3926,16 @@ func _step(delta: float) -> void:
 
 # Toys
 
+## This tick's walkers against the toys, kept between ticks.
+var _push_rows := preload("res://game/zz_push_rows.gd").new()
+
+
 ## Every survivor against the map's toys after they moved: a walk into a barrel or ball sends it
 ## on; then the box's own tick. Server side. Zombies walk through them.
 func _advance_toys(delta: float) -> void:
 	if map == null or map.toys == null or map.toys.count() == 0:
 		return
+	_push_rows.clear()
 	for id: StringName in players:
 		var player: ZzPlayer = players[id]
 		if not player.is_alive() or player.watching:
@@ -3939,7 +3944,8 @@ func _advance_toys(delta: float) -> void:
 		var tunables := player.controller.tunables
 		var radius := tunables.radius if tunables != null else 0.35
 		var height := lerpf(tunables.stand_height, tunables.crouch_height, state.crouch_fraction) if tunables != null else 1.8
-		var _pushed := map.toys.push_from(state.position, state.velocity, radius, height)
+		_push_rows.add(state.position, state.velocity, radius, height)
+	_push_rows.push(map.toys)
 	prop_carry.advance(map.toys, _carrier_of, world_mask())
 	map.toys.advance(delta)
 	_roll_into_survivors(delta)
