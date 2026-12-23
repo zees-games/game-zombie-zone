@@ -329,6 +329,10 @@ func _test_hands_reach_the_client() -> void:
 	_check(sounds == [&"dry"], "and that client hears it click", str(sounds))
 	told.clear()
 	var at := Vector3(2.0, 1.0, 3.0)
+	_hold(_stand_in, &"zz_axe")
+	await _steps(4)
+	_check(_stand_in.held_id() == &"zz_axe", "the stand-in has its axe up", String(_stand_in.held_id()))
+	told.clear()
 	for _i in 3:
 		_server_game.hit_landed.emit(_stand_in.player_id, 0, 5.0, at, false, false)
 	await _steps(4)
@@ -340,7 +344,7 @@ func _test_hands_reach_the_client() -> void:
 	await _steps(4)
 	_check(told.is_empty(), "one's own click and blow are not sent back", str(told))
 	var listening := _stand_in.weapons.arsenal.dry_used.get_connections().size()
-	_server_game.arm(_stand_in, &"zz_pistol")
+	_hold(_stand_in, &"zz_pistol")
 	await _steps(int(SERVER_TICK_RATE * 0.5))
 	_server_game.hit_landed.emit(_stand_in.player_id, 0, 5.0, at, false, false)
 	await _steps(4)
@@ -348,6 +352,12 @@ func _test_hands_reach_the_client() -> void:
 	_check(_stand_in.weapons.arsenal.dry_used.get_connections().size() == listening, "and arming again listens no twice")
 	hands.queue_free()
 	_finished()
+
+
+## Arming gives but leaves the hand as it was: draws [param id] too.
+func _hold(player: ZzPlayer, id: StringName) -> void:
+	_server_game.arm(player, id)
+	player.weapons.arsenal.equip(player.weapons.arsenal.catalogue.get_def(id).slot)
 
 
 func _test_leaving() -> void:
