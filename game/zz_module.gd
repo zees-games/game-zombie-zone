@@ -197,7 +197,8 @@ var _admin_rng_game: Object = null
 func _game_unload() -> void:
 	_bot_ids.clear()
 
-	if game is ZzGame:
+	# A game change frees the game before its module unloads, and `is` on a freed object errors.
+	if is_instance_valid(game) and game is ZzGame:
 		(game as ZzGame).tick_gate.disarm()
 
 	if workbench != null:
