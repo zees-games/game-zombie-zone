@@ -200,6 +200,28 @@ func _test_view() -> void:
 	var flying := view._model.position
 	view.present(0.05, ZzZombieBody.Anim.IDLE, 0)
 	_check(view.get_class() != "" and flying.is_finite(), "flying then idle poses finitely")
+	for kind: StringName in [ZzNpcs.MUTANT, ZzNpcs.OIL_MONSTER]:
+		var theirs := ZzWorldView.view_for(kind)
+		_check(not ZzWorldView.dies_as_ragdoll(theirs), "%s dies by its own clip, never as a ragdoll" % kind)
+		theirs.free()
+
+	var fallen := ZzWorldView.view_for(ZzNpcs.MUTANT)
+	root.add_child(fallen)
+	fallen.build(ZzNpcs.MUTANT, 1)
+	fallen.die(&"limp", Vector3.ZERO, 0)
+	fallen.present(0.1, ZzZombieBody.Anim.DEAD, 0)
+	_check(not ZzWorldView.death_played_out(fallen), "a mutant's death still playing is presented")
+
+	for child in fallen.get_children():
+		if child is AnimationPlayer:
+			(child as AnimationPlayer).advance(5.0)
+
+	_check(ZzWorldView.death_played_out(fallen), "a mutant's finished death is held, not presented (and restarted) again")
+	fallen.free()
+
+	var ours := ZzWorldView.view_for(&"common")
+	_check(ZzWorldView.dies_as_ragdoll(ours), "the game's own zombie still ragdolls")
+	ours.free()
 	var credits := " ".join(ZzPacks.credit_lines())
 	_check(credits.contains("Zeldrix") and credits.contains("lealeelu"), "the pack credits both own-model kinds")
 	root.queue_free()
