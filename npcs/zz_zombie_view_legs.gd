@@ -194,6 +194,18 @@ func _plant_feet() -> void:
 	for i in legs.size():
 		var _reached := GSHumanoidIk.two_bone_to(_skeleton, legs[i][0], legs[i][1], legs[i][2], to_skeleton * feet[i], Vector3(0.0, 0.0, 1.0), _legs_held)
 	_limit_leg_steps(legs)
+	_seat_foot_bones(legs)
+
+
+## The foot bones hang from Root, not from the shins, so each is carried to the ankle its planted leg reached, by as much as the
+## legs are held: left on the clip's key, the feet walk off without the legs (over a metre on a brute).
+func _seat_foot_bones(legs: Array) -> void:
+	for leg: Array in legs:
+		var foot: int = leg[5]
+		var ankle := GSHumanoidIk.global_pose(_skeleton, leg[1]) * (leg[2] as Vector3)
+		var gap := (ankle - GSHumanoidIk.global_pose(_skeleton, foot).origin) * _legs_held
+		var parent := GSHumanoidIk.global_pose(_skeleton, _skeleton.get_bone_parent(foot))
+		_skeleton.set_bone_pose_position(foot, _skeleton.get_bone_pose_position(foot) + parent.basis.inverse() * gap)
 
 
 ## A planted foot's lift or landing can swing the IK's knee through most of a half turn in a frame or two (a short-legged body's

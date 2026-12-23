@@ -10,7 +10,7 @@ const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 ## zombie at a walking or slow chasing pace shambles and only one at running pace runs.
 
 const SECTIONS := 6
-const CHECKS := 37
+const CHECKS := 41
 const STEP := 1.0 / 30.0
 
 var _sections_entered := 0
@@ -94,6 +94,8 @@ func _foot_band(kind: StringName, speed: float) -> Vector2:
 
 	for i in 150:
 		view.global_position = Vector3(speed * STEP * float(i), 0.0, 0.0)
+		# Every step here is inside one process frame, which the leg turn limit would read as one frame's turn for the whole walk.
+		view._bone_prev.clear()
 		view.present(STEP, ZzZombieBody.Anim.RUN, 0)
 
 		if i < 45:
@@ -121,7 +123,42 @@ func _test_feet() -> void:
 		_check(minf(slow.x, chase.x) > -0.1, "%s: no foot sinks more than 10 cm under the floor while walking" % kind, detail)
 		var sprint := _foot_band(kind, 6.3)
 		_check(sprint.x > -0.1, "%s: no foot sinks more than 10 cm under the floor at a sprint (6.3 m/s)" % kind, "6.3 m/s %s" % sprint)
+		var gaps := _foot_gaps(kind)
+		_check(gaps.x < 0.1, "%s: a walking foot stays on its leg" % kind, "walk, then run: %s m" % gaps)
+		_check(gaps.y < 0.6, "%s: the foot is not left behind when the walk turns into a run" % kind, "walk, then run: %s m" % gaps)
 	_sections_finished += 1
+
+
+## The furthest a foot bone (which the foot's mesh follows, and hangs from Root) is from the ankle of its leg over a walk, then the same
+## after the body breaks into a run: a foot seated by the shamble must not be left behind by the next clip.
+func _foot_gaps(kind: StringName) -> Vector2:
+	var view := ZzZombieView.new()
+	add_child(view)
+	view.build(kind, 1)
+	var skeleton: Skeleton3D = view._skeleton
+	var gaps := Vector2.ZERO
+	var at := 0.0
+
+	for i in 300:
+		var running := i >= 150
+		at += (6.3 if running else 1.1) * STEP
+		view.global_position = Vector3(at, 0.0, 0.0)
+		view.present(STEP, ZzZombieBody.Anim.RUN, 0)
+
+		if i < 45 or (running and i < 240):
+			continue
+
+		for leg: Array in view._leg_chains():
+			var ankle: Vector3 = GSHumanoidIk.global_pose(skeleton, leg[1]) * (leg[2] as Vector3)
+			var gap := (skeleton.global_basis * (ankle - GSHumanoidIk.global_pose(skeleton, leg[5]).origin)).length()
+
+			if running:
+				gaps.y = maxf(gaps.y, gap)
+			else:
+				gaps.x = maxf(gaps.x, gap)
+
+	view.queue_free()
+	return gaps
 
 
 func _test_speeds() -> void:

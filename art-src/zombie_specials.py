@@ -86,6 +86,26 @@ class Build:
 	def trunk(self, co):
 		return "Torso" if co.z > self.z_tor else "Abdomen" if co.z > self.z_abd else "Hips"
 
+	def robe(self, co):
+		"""A long skirt follows the legs as well as the hips: rigid to the hips it swings through the floor when the body lies down."""
+		knee = self.bone("LowerLeg.L")[0].z
+		hips = min(max((co.z - 0.62) / 0.3, 0.0), 1.0)
+		low = min(max((knee + 0.1 - co.z) / 0.2, 0.0), 1.0)
+		left = min(max(0.5 + co.x / 0.3, 0.0), 1.0)
+		w = [("Hips", hips)]
+		for side, share in (("L", left), ("R", 1.0 - left)):
+			w.append(("UpperLeg." + side, (1.0 - hips) * share * (1.0 - low)))
+			w.append(("LowerLeg." + side, (1.0 - hips) * share * low))
+		return [(n, x) for n, x in w if x > 0.001]
+
+	def cloth(self, co):
+		"""Cloth over the whole back: blended down the trunk so it bends without creasing, on the legs below the hips."""
+		if co.z < 0.9:
+			return self.robe(co)
+		chest = min(max((co.z - self.z_tor + 0.1) / 0.2, 0.0), 1.0)
+		hips = min(max((self.z_abd + 0.1 - co.z) / 0.2, 0.0), 1.0) * (1.0 - chest)
+		return [(n, x) for n, x in (("Torso", chest), ("Abdomen", 1.0 - chest - hips), ("Hips", hips)) if x > 0.001]
+
 	def band(self, z0, z1, groups=("Torso", "Abdomen", "Hips", "Neck", "Shoulder.L", "Shoulder.R")):
 		"""Centre and half extents of the skin between two heights."""
 		z0 -= 0.07; z1 += 0.07
@@ -123,9 +143,10 @@ class Build:
 		groups = {}
 		for v in o.data.vertices:
 			b = bone(v.co) if callable(bone) else bone
-			g = groups.get(b) or o.vertex_groups.new(name=b)
-			groups[b] = g
-			g.add([v.index], 1.0, "REPLACE")
+			for name, w in ([(b, 1.0)] if isinstance(b, str) else b):
+				g = groups.get(name) or o.vertex_groups.new(name=name)
+				groups[name] = g
+				g.add([v.index], w, "REPLACE")
 		self.gear.append(o)
 		return o
 
@@ -330,13 +351,13 @@ def strangler(b):
 	CLOAK = b.mat("Cloak", (0.1, 0.1, 0.12, 1), 0.95, blood=0.5, bump=0.9, bump_scale=45)
 	ROPE = b.mat("Rope", (0.5, 0.38, 0.2, 1), 0.9, blood=0.3, bump=1.0, bump_scale=120)
 	CLAW = b.mat("Claw", (0.82, 0.78, 0.66, 1), 0.5, blood=0.6, bump=0.4, bump_scale=60)
-	levels = [(1.31, 0.0), (1.24, 0.02), (1.12, 0.05), (0.98, 0.09), (0.84, 0.13), (0.7, 0.18), (0.56, 0.23), (0.42, 0.28)]
+	levels = [(1.31, 0.0), (1.22, 0.005), (1.1, 0.01), (0.98, 0.015), (0.86, 0.022)]
 	rings = []
 	for z, flare in levels:
 		cx, cy, rx, ry = b.band(z - 0.03, z + 0.03)
 		last = z == levels[-1][0]
-		rings.append(ring(cx, cy + 0.01 + flare * 0.35, rx + 0.04 + flare, ry + 0.045 + flare * 0.9, z, 24, 0.07 if last else 0.0, b.rng))
-	b.bevel(b.solid(b.obj("cloak", loft(rings, keep=not_front(0.5)), CLOAK, lambda co: b.trunk(co)), 0.01), 0.002)
+		rings.append(ring(cx, cy + 0.01 + flare * 0.2, rx + 0.03 + flare, ry + 0.02 + flare * 0.5, z, 24, 0.07 if last else 0.0, b.rng))
+	b.bevel(b.solid(b.obj("cloak", loft(rings, keep=not_front(0.5)), CLOAK, b.cloth), 0.01), 0.002)
 	hx0, hx1, hy0, hy1, hz0, hz1 = b.head
 	hcx, hcy, hcz = (hx0 + hx1) / 2, (hy0 + hy1) / 2, (hz0 + hz1) / 2
 	hood = sphere_bm(1.0, (hcx, hcy + 0.015, hcz + 0.01), ((hx1 - hx0) * 0.62, (hy1 - hy0) * 0.62, (hz1 - hz0) * 0.6), 18, 10)
@@ -420,12 +441,12 @@ def screamer(b):
 	cx, cy, rx, ry = b.band(1.0, 1.27)
 	bodice = loft([ring(cx, cy, rx + 0.02, ry + 0.025, z, 24) for z in (0.96, 1.06, 1.16, 1.26)])
 	b.bevel(b.solid(b.obj("bodice", bodice, ROBE, lambda co: b.trunk(co)), 0.008), 0.002)
-	levels = [(0.95, 0.0), (0.8, 0.05), (0.62, 0.1), (0.42, 0.15), (0.2, 0.2), (0.06, 0.23)]
+	levels = [(0.95, 0.0), (0.8, 0.0), (0.66, 0.005), (0.54, 0.01), (0.42, 0.015)]
 	rings = []
 	for z, flare in levels:
 		cx2, cy2, rx2, ry2 = b.band(max(z - 0.03, 0.56), max(z + 0.03, 0.62), ("Hips", "Abdomen", "UpperLeg.L", "UpperLeg.R"))
-		rings.append(ring(cx2, cy2 + 0.01, rx2 + 0.06 + flare, ry2 + 0.07 + flare, z, 28, 0.05 if z == levels[-1][0] else 0.0, b.rng))
-	b.bevel(b.solid(b.obj("skirt", loft(rings), ROBE, "Hips"), 0.01), 0.002)
+		rings.append(ring(cx2, cy2 + 0.01, rx2 + 0.035 + flare, ry2 + 0.035 + flare, z, 28, 0.05 if z == levels[-1][0] else 0.0, b.rng))
+	b.bevel(b.solid(b.obj("skirt", loft(rings), ROBE, b.robe), 0.01), 0.002)
 	hx0, hx1, hy0, hy1, hz0, hz1 = b.head
 	hcx, hcy, hcz = (hx0 + hx1) / 2, (hy0 + hy1) / 2, (hz0 + hz1) / 2
 	crest = [spike_bm((hcx + (i % 2 - 0.5) * 0.04, hcy - 0.03 + 0.03 * i, hz1 - 0.01 - 0.008 * i), (0, 0.5 + 0.1 * i, 1), 0.2 - 0.018 * i, 0.03) for i in range(6)]
