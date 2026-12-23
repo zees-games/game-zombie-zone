@@ -10,8 +10,8 @@ const ZzPacks := preload("../game/zz_packs.gd")
 ## The mutant: its catalogue entry, both gravity guns (zap, prop pull and throw), gun and jetpack
 ## destruction, flight, and the angry dive and slam. Counts sections AND checks.
 
-const SECTIONS := 7
-const CHECKS := 35
+const SECTIONS := 8
+const CHECKS := 38
 
 const SPOT := Vector3(0.0, 0.05, 14.0)
 
@@ -37,6 +37,7 @@ func _run() -> void:
 	await _test_jetpack()
 	await _test_dive()
 	await _test_view()
+	_test_gear_seated()
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -243,3 +244,88 @@ func _team(count: int, configure: Callable = Callable(), bots: bool = false) -> 
 
 
 const CLASS_DIR := "user://carry_class_cfg"
+
+
+## The specials' gear is modelled as separate pieces. A small piece (the kit's shoes are the only large loose
+## ones) that touches nothing reads as floating at close range.
+func _test_gear_seated() -> void:
+	_section("meshes: no small piece of a special's gear hangs in the air")
+	for kind: String in ["brute", "spitter", "strangler"]:
+		var path := "res://addons/zz_mutants/zombies/zombie_%s.glb" % kind
+		var model := (load(path) as PackedScene).instantiate()
+		var loose := _loose_pieces(model)
+		model.free()
+		_check(loose.is_empty(), "%s: pieces off the body at %s" % [kind, loose])
+	_finished()
+
+
+## Centres of the connected pieces (under 100 points) further than 12 mm from every other piece.
+func _loose_pieces(model: Node) -> Array[Vector3]:
+	var ids := {}
+	var points: Array[Vector3] = []
+	var parent: Array[int] = []
+	var faces: Array[Vector3i] = []
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			for i in range(0, index.size(), 3):
+				var face := Vector3i.ZERO
+				for corner in 3:
+					var at := verts[index[i + corner]]
+					var key := Vector3i((at * 10000.0).round())
+					if not ids.has(key):
+						ids[key] = points.size()
+						parent.append(points.size())
+						points.append(at)
+					face[corner] = ids[key]
+				faces.append(face)
+				parent[_root_of(parent, face.y)] = _root_of(parent, face.x)
+				parent[_root_of(parent, face.z)] = _root_of(parent, face.x)
+
+	var pieces := {}
+	for i in points.size():
+		var root := _root_of(parent, i)
+		if not pieces.has(root):
+			pieces[root] = []
+		pieces[root].append(points[i])
+
+	var loose: Array[Vector3] = []
+	for root: int in pieces:
+		var piece: Array = pieces[root]
+		if piece.size() >= 100 or _touches(piece, root, points, parent, faces):
+			continue
+		var centre := Vector3.ZERO
+		for at: Vector3 in piece:
+			centre += at / piece.size()
+		loose.append(centre.snappedf(0.01))
+	return loose
+
+
+func _root_of(parent: Array[int], i: int) -> int:
+	while parent[i] != i:
+		parent[i] = parent[parent[i]]
+		i = parent[i]
+	return i
+
+
+func _touches(piece: Array, root: int, points: Array[Vector3], parent: Array[int], faces: Array[Vector3i]) -> bool:
+	for face in faces:
+		if _root_of(parent, face.x) == root:
+			continue
+		var a := points[face.x]
+		var b := points[face.y]
+		var c := points[face.z]
+		var normal := (b - a).cross(c - a).normalized()
+		for at: Vector3 in piece:
+			if at.distance_squared_to(a) > 0.25:
+				continue
+			if Geometry3D.ray_intersects_triangle(at + normal * 0.012, -normal, a, b, c) != null \
+					and absf((at - a).dot(normal)) <= 0.012:
+				return true
+			for edge: Vector3 in [Geometry3D.get_closest_point_to_segment(at, a, b),
+					Geometry3D.get_closest_point_to_segment(at, b, c), Geometry3D.get_closest_point_to_segment(at, c, a)]:
+				if at.distance_to(edge) <= 0.012:
+					return true
+	return false

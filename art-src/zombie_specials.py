@@ -16,6 +16,7 @@ mesh, one material, one draw call. Procedural throughout: no other artist's work
 """
 import bpy, bmesh, sys, os, math, random, mathutils
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 args = sys.argv[sys.argv.index("--") + 1:]
 KIT, OUT, KINDS = args[0], args[1], args[2].split(",")
@@ -70,6 +71,7 @@ class Build:
 			if o.type == "MESH" and o is not self.body:
 				bpy.data.objects.remove(o, do_unlink=True)
 		self.gear = []
+		self.tree = None
 		self.mats = {}
 		self.rng = random.Random(sum(ord(c) * 31 ** i for i, c in enumerate(kind)) & 0xffff)
 		zs = {n: self.arm.data.bones[n].head_local.z for n in ("Hips", "Abdomen", "Torso")}
@@ -79,6 +81,13 @@ class Build:
 		self.head = (min(p.x for p in hp), max(p.x for p in hp), min(p.y for p in hp), max(p.y for p in hp), min(p.z for p in hp), max(p.z for p in hp))
 
 	# --- helpers ---
+	def hit(self, origin, direction):
+		"""The first point of the body's skin along a ray, or None: gear seated on it cannot float."""
+		if self.tree is None:
+			me = self.body.data
+			self.tree = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [list(f.vertices) for f in me.polygons])
+		return self.tree.ray_cast(origin, direction)[0]
+
 	def bone(self, name):
 		b = self.arm.data.bones[name]
 		return b.head_local.copy(), b.tail_local.copy()
@@ -297,7 +306,7 @@ def brute(b):
 		dome = sphere_bm(0.2, (sh.x + sx * 0.04, sh.y, sh.z + 0.02), (1.0, 0.95, 0.75), 16, 8, cut_below=sh.z + 0.0)
 		b.bevel(b.solid(b.obj("pauldron" + s, dome, IRON, "Shoulder." + s), 0.014), 0.004)
 		sp = [spike_bm((sh.x + sx * 0.05, sh.y, sh.z + 0.15), (sx * 0.35, 0, 1), 0.2, 0.04),
-			spike_bm((sh.x + sx * 0.19, sh.y - 0.04, sh.z + 0.07), (sx * 1.0, -0.25, 0.5), 0.17, 0.035),
+			spike_bm((sh.x + sx * 0.17, sh.y - 0.04, sh.z + 0.07), (sx * 1.0, -0.25, 0.5), 0.17, 0.035),
 			spike_bm((sh.x + sx * 0.17, sh.y + 0.08, sh.z + 0.07), (sx * 0.8, 0.5, 0.5), 0.15, 0.035)]
 		b.obj("pspikes" + s, merge_bm(*sp), IRON, "Shoulder." + s)
 		lh, lt = b.bone("LowerArm." + s)
@@ -308,12 +317,25 @@ def brute(b):
 	b.bevel(plate, 0.004)
 	rivets = [sphere_bm(0.016, (cx + dx, cy - ry - 0.05, z), u=8, v=5) for dx in (-0.1, 0.1) for z in (1.04, 1.24)]
 	b.obj("rivets", merge_bm(*rivets), IRON, "Torso")
-	ridge = [spike_bm((cx + (0.0 if i % 2 == 0 else 0.07 * (1 if i % 4 == 1 else -1)), cy + ry + 0.01, 0.95 + 0.07 * i), (0, 1, 0.55), 0.13 - 0.01 * i, 0.04) for i in range(6)]
+	ridge = []
+	for i in range(6):
+		x = cx + (0.0 if i % 2 == 0 else 0.07 * (1 if i % 4 == 1 else -1))
+		z = 0.95 + 0.07 * i
+		skin = b.hit(V(x, 1.0, z), V(0, -1, 0))
+		ridge.append(spike_bm((x, (skin.y if skin else cy + ry) - 0.02, z), (0, 1, 0.55), 0.14 - 0.01 * i, 0.04))
 	b.bevel(b.obj("spine", merge_bm(*ridge), BONE, lambda co: b.trunk(co)), 0.0)
 	cx2, cy2, rx2, ry2 = b.band(0.84, 0.94)
 	belt = b.solid(b.obj("belt", loft([ring(cx2, cy2, rx2 + 0.04, ry2 + 0.04, 0.86, 24), ring(cx2, cy2, rx2 + 0.045, ry2 + 0.045, 0.95, 24)]), LEATH, "Hips"), 0.012)
 	b.bevel(belt, 0.003)
-	b.bevel(b.obj("buckle", merge_bm(box_bm((0.13, 0.03, 0.1), (cx2, cy2 - ry2 - 0.06, 0.905)), *[box_bm((0.07, 0.012, 0.28), (cx2 + dx, cy2 - ry2 - 0.045, 0.72), (0, 0, 0.0)) for dx in (-0.1, 0.1)]), IRON, "Hips"), 0.004)
+	b.bevel(b.obj("buckle", merge_bm(box_bm((0.13, 0.03, 0.1), (cx2, cy2 - ry2 - 0.06, 0.905))), IRON, "Hips"), 0.004)
+	tabs = []
+	for dx in (-0.1, 0.1):
+		ys = []
+		for z in (0.87, 0.82, 0.77):
+			skin = b.hit(V(cx2 + dx, -1.0, z), V(0, 1, 0))
+			ys.append(min(skin.y - 0.012, cy2 - ry2 - 0.05) if skin and z > 0.85 else skin.y - 0.012 if skin else cy2 - ry2 - 0.035)
+		tabs.append(loft([[V(cx2 + dx + w, y, z) for w in (-0.035, 0.035)] for y, z in zip(ys, (0.87, 0.82, 0.77))], keep=lambda a: a < math.pi))
+	b.bevel(b.solid(b.obj("tabs", merge_bm(*tabs), LEATH, "Hips"), 0.012), 0.002)
 	hx0, hx1, hy0, hy1, hz0, hz1 = b.head
 	hcx, hcy = (hx0 + hx1) / 2, (hy0 + hy1) / 2
 	horns = [spike_bm((hcx + sx * 0.06, hcy, hz1 - 0.03), (sx * 0.9, -0.1, 0.6), 0.2, 0.034) for sx in (-1, 1)]
@@ -360,8 +382,14 @@ def strangler(b):
 	b.bevel(b.solid(b.obj("cloak", loft(rings, keep=not_front(0.5)), CLOAK, b.cloth), 0.01), 0.002)
 	hx0, hx1, hy0, hy1, hz0, hz1 = b.head
 	hcx, hcy, hcz = (hx0 + hx1) / 2, (hy0 + hy1) / 2, (hz0 + hz1) / 2
-	hood = sphere_bm(1.0, (hcx, hcy + 0.015, hcz + 0.01), ((hx1 - hx0) * 0.62, (hy1 - hy0) * 0.62, (hz1 - hz0) * 0.6), 18, 10)
-	bmesh.ops.delete(hood, geom=[v for v in hood.verts if v.co.y < hcy - 0.01 and v.co.z < hcz + 0.04 or v.co.z < hcz - (hz1 - hz0) * 0.2], context="VERTS")
+	# A peaked hood, boxy like the kit's skull and open below the brow. A dome over the head's bounds read as a mushroom cap.
+	hw, hd, hh = hx1 - hx0, hy1 - hy0, hz1 - hz0
+	# (height up the head, half width, half depth, set back)
+	shape = ((0.16, 0.50, 0.50, 0.05), (0.45, 0.54, 0.55, 0.02), (0.76, 0.54, 0.58, -0.02), (0.96, 0.46, 0.55, 0.02), (1.08, 0.30, 0.42, 0.09), (1.19, 0.11, 0.22, 0.19), (1.28, 0.0, 0.0, 0.29))
+	square = lambda c: math.copysign(abs(c) ** 0.72, c)
+	rings = [[V(hcx + hw * sx * square(math.cos(2 * math.pi * i / 24)), hcy + hd * back + hd * sy * square(math.sin(2 * math.pi * i / 24)), hz0 + hh * t) for i in range(24)] for t, sx, sy, back in shape]
+	hood = merge_bm(loft(rings[:3], keep=lambda a: math.sin(a) > -0.6), loft(rings[2:]))
+	bmesh.ops.remove_doubles(hood, verts=hood.verts, dist=0.001)
 	b.bevel(b.solid(b.obj("hood", hood, CLOAK, "Head"), 0.008), 0.002)
 	nh, nt = b.bone("Neck")
 	nc = (nh + nt) / 2
@@ -398,7 +426,10 @@ def spitter(b):
 			p = lh + (lt - lh) * t
 			b.obj("abl%s%d" % (s, k), sphere_bm(0.04 - 0.005 * k, (p.x, p.y - 0.03, p.z + 0.03), (1, 1, 0.85), 10, 6), ACID, "LowerArm." + s)
 	hx0, hx1, hy0, hy1, hz0, hz1 = b.head
-	drips = [spike_bm((x, hy0 + 0.012, hz0 + 0.045), (0, -0.05, -1), l, 0.011, 6) for x, l in ((-0.03, 0.07), (0.0, 0.11), (0.032, 0.06))]
+	drips = []
+	for x, l in ((-0.03, 0.07), (0.0, 0.11), (0.032, 0.06)):
+		skin = b.hit(V(x, -1.0, hz0 + 0.045), V(0, 1, 0))
+		drips.append(spike_bm((x, skin.y + 0.004 if skin else hy0 + 0.012, hz0 + 0.045), (0, -0.05, -1), l, 0.011, 6))
 	b.obj("drips", merge_bm(*drips), ACID, "Head")
 
 
