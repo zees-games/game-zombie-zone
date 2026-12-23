@@ -3,8 +3,10 @@ extends SceneTree
 ## Close contact sheet of commons: a row per variant, a column per clip, in a SubViewport of any size, framed on `--frame=full|head|upper`.
 ## `xvfb-run -a godot --path . --script tools/zombie_close.gd -- --variants=6,13,20 --cols=idle,walk,run,attack,stagger,death --frame=full --out=res://screenshots/city.png`
 
+const ZzPacks := preload("../game/zz_packs.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
+const ZzWorldView := preload("../game/zz_world_view.gd")
 
 const CLIPS := {"idle": ZzZombieBody.Anim.IDLE, "walk": ZzZombieBody.Anim.WALK, "run": ZzZombieBody.Anim.RUN,
 	"attack": ZzZombieBody.Anim.ATTACK, "stagger": ZzZombieBody.Anim.STAGGER, "death": ZzZombieBody.Anim.DEAD}
@@ -44,6 +46,12 @@ func _initialize() -> void:
 	# stands later rows in front, so a body never hides the head under it.
 	var cell := {"full": Vector2(2.2, 2.4), "upper": Vector2(1.1, 1.1), "head": Vector2(0.5, 0.5)}.get(frame, Vector2(2.2, 2.4)) as Vector2
 	var feet := {"full": 0.0, "upper": 1.3, "head": 1.67}.get(frame, 0.0) as float
+
+	for arg: String in OS.get_cmdline_user_args():
+		# --spread=1.8 gives a boss room, or it overlaps the cells beside it.
+		if arg.begins_with("--spread="):
+			cell *= arg.trim_prefix("--spread=").to_float()
+
 	var wide := cell.x * cols.size()
 	var tall := cell.y * variants.size()
 	_vp = SubViewport.new()
@@ -52,11 +60,13 @@ func _initialize() -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	get_root().add_child(_vp)
 
+	# Specials and bosses come from the content packs; unscanned, every `--kind` draws the common.
+	ZzPacks.scan()
 	_light(night)
 
 	for r in variants.size():
 		for c in cols.size():
-			var view := ZzZombieView.new()
+			var view := ZzWorldView.view_for(kind) as ZzZombieView
 			_vp.add_child(view)
 			view.position = Vector3(float(c) * cell.x, -float(r) * cell.y - feet, float(r) * 1.5 + float(c) * 0.3)
 			view.rotation.y = deg_to_rad(150.0 if frame == "full" else 180.0)

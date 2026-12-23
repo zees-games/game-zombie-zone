@@ -12,7 +12,7 @@ is the family's zombie rig (`zombie_basic.glb`: same bone names, same clips) re-
 so the clips play on realistic proportions. The kit's body is a third head, short legs; this one is not, so
 the rig is moved, not the mesh squeezed. The kit's clip translations are scaled with the rig.
 """
-import bpy, bmesh, sys, os, math, mathutils
+import bpy, bmesh, sys, os, math, mathutils, mathutils.bvhtree
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -82,6 +82,24 @@ def wire(mesh):
 
 
 wire(hi)
+
+# ---- Hidden skin ----
+# The body runs whole under the clothes, millimetres inside them. Decimated to a third, the two surfaces cross and the
+# skin shows through the trousers and the shirt as pale speckles (and bakes into the cloth the same way). Skin the
+# outfit covers is never seen, so it is removed; a face with any corner under a tear or an opening is kept.
+COVER = 0.04
+skin_slots = {i for i, m in enumerate(hi.data.materials) if m and "Body" in m.name}
+hm = hi.data
+cloth = mathutils.bvhtree.BVHTree.FromPolygons([v.co.copy() for v in hm.vertices],
+	[list(p.vertices) for p in hm.polygons if p.material_index not in skin_slots])
+covered = [cloth.ray_cast(v.co + v.normal * 0.0005, v.normal, COVER)[0] is not None for v in hm.vertices]
+bm = bmesh.new()
+bm.from_mesh(hm)
+hidden = [f for f in bm.faces if f.material_index in skin_slots and all(covered[v.index] for v in f.verts)]
+print("CITY hidden skin faces", len(hidden), "of", len(bm.faces))
+bmesh.ops.delete(bm, geom=hidden, context="FACES")
+bm.to_mesh(hm)
+bm.free()
 
 # ---- The low mesh: decimated, new UVs, baked ----
 lo = hi.copy()
