@@ -1,4 +1,5 @@
 extends "headless_run_base.gd"
+const ZzLateArt := preload("../game/zz_late_art.gd")
 
 ## [headless_run.gd]'s line-of-sight parity section and its big-map spawn checks, split off to keep each file under the size gate.
 
@@ -105,3 +106,24 @@ func _test_big_map_spawns(game: ZzGame) -> void:
 	game.config.wave_origin_far = ZzConfig.new().wave_origin_far
 	horde.director.spawn_points = ground
 	horde._set_spawn_ground()
+
+
+func _test_laid_weapons() -> void:
+	_section("a weapon on the ground lies on it")
+	var off: PackedStringArray = []
+	var seen := 0
+	for id: StringName in ZeeWeaponArtTable.table():
+		if not String(id).begins_with("zz_"):
+			continue
+		var node := Node3D.new()
+		add_child(node)
+		ZzLateArt.lay_down(node, id, Node3D.new())
+		var low := INF
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			low = minf(low, (node.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()).position.y)
+		seen += 1
+		if low < -0.005 or low > 0.02:
+			off.append("%s %.3f" % [id, low])
+		node.free()
+	_check(seen > 20 and off.is_empty(), "no laid gun floats or sinks", "%d checked, off: %s" % [seen, ", ".join(off)])
+	_finished()
