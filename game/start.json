@@ -2,5 +2,8 @@
     "id": "game-zombie-zone",
     "name": "Zombie Zone",
     "settings": "zombiezone",
-    "bots": 3
+    "bots": 3,
+	"server_scene": "res://scenes/zz_server.tscn",
+	"module": "res://game/zz_module.gd",
+	"max_players": 24
 }
