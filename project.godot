@@ -37,7 +37,9 @@ enabled=PackedStringArray("res://addons/gs_lighting/plugin.cfg")
 [importer_defaults]
 
 texture={
-"detect_3d/compress_to": 0
+"compress/mode": 4,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": true
 }
 
 [rendering]
