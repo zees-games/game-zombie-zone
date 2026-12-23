@@ -293,7 +293,8 @@ func _warm_zombies() -> void:
 		gate.release(&"zombies")
 
 
-const ZzWeaponSounds := preload("zz_weapon_sounds.gd")
+const ZzHandsSounds := preload("zz_hands_sounds.gd")
+var hands: ZzHandsSounds
 const ZzZombieReads := preload("zz_zombie_reads.gd")
 const ZzModuleWorkbench := preload("zz_module_workbench.gd")
 ## The zombie warm-up's files read on the loader's threads, asked in _ready, taken in [method _warm_zombies].
@@ -561,11 +562,8 @@ func _build_netcode() -> GSResult:
 	bridge.bounced.connect(world_view.bounce)
 	bridge.blast_received.connect(world_view.blast)
 	bridge.weapon_used_by.connect(func(session_id: int, _times: int, kind: int) -> void:
-		if session_id == _watch_id or audio == null:
-			return
-		var who: ZzPlayer = game.players.get(ZzNetBridge.player_key(session_id))
-		if who != null:
-			var _heard := audio.on_weapon(who.global_position, kind, who.held_id()))
+		if session_id != _watch_id:
+			hands.used_by(game.players.get(ZzNetBridge.player_key(session_id)), kind))
 
 	if link != null and link.has_method("ping_ms"):
 		bridge.rtt_source = func() -> float:
@@ -679,7 +677,7 @@ func _hear_the_world() -> void:
 		if id == &"local":
 			_on_armed(_watch_id, weapon)
 		else:
-			_hear_rig(game.players.get(id)))
+			hands.listen(game.players.get(id)))
 	game.player_disarmed.connect(func(id: StringName) -> void:
 		if id == &"local":
 			_on_armed(_watch_id, &""))
@@ -761,19 +759,6 @@ func _player_of(session_id: int) -> ZzPlayer:
 func _name_of(session_id: int) -> String:
 	var who := _player_of(session_id)
 	return who.display_name if who != null else "somebody"
-
-
-func _hear_rig(armed: ZzPlayer) -> void:
-	if armed == null or audio == null or armed.weapons == null:
-		return
-	if armed.weapons.used.is_connected(_on_rig_used.bind(armed)):
-		return
-	armed.weapons.used.connect(_on_rig_used.bind(armed))
-
-
-func _on_rig_used(outcome: GSWeaponOutcome, armed: ZzPlayer) -> void:
-	if audio != null and is_instance_valid(armed):
-		var _heard := audio.on_weapon(armed.global_position, ZeeWeaponNet.kind_number(outcome.kind), armed.held_id())
 
 
 func _on_notice(text: String) -> void:
@@ -1094,8 +1079,7 @@ func _on_hit(victim: int, amount: float, point: Vector3, killed: bool, headshot:
 	if hud != null:
 		hud.confirm_hit(victim, amount, point, killed, headshot)
 	_draw_body_hit(weapons, point)
-	if audio != null and player != null and ZzWeaponSounds.is_melee(player.held_id()):
-		var _thud := audio.at(ZzAudio.MELEE_HIT, point)
+	hands.hit(player, point)
 	if world_view != null and not killed:
 		world_view.wound_near(point)
 	if audio != null and world_view != null:
@@ -1202,15 +1186,7 @@ func _arm_locally(weapon_id: StringName) -> void:
 			_strip_locally()
 			return
 
-		# The report is [ZzAudio]'s, layered and by the gun's class; the rig's own would sound over it.
-		ZzWeaponSounds.register()
-		var fx := weapons.shot_fx()
-		if fx != null:
-			fx.shot_sound = (func(_id: StringName, _kind: StringName, _at: Vector3, _indoors: bool) -> bool: return audio != null)
-
-		weapons.used.connect(func(outcome: GSWeaponOutcome) -> void:
-			if audio != null and camera != null:
-				var _heard := audio.on_weapon(camera.global_position, ZeeWeaponNet.kind_number(outcome.kind), player.held_id()))
+		hands.arm(weapons, camera, player)
 
 	_prewarm_weapons(weapon_id)
 	player.view_rig = weapons
@@ -1554,6 +1530,8 @@ func _build_audio() -> void:
 		audio = null
 	elif game.boxes != null:
 		audio.add_recipes(game.boxes.use_audio(audio.manager))
+	hands = ZzHandsSounds.new(audio, game, func(id: StringName) -> bool: return _session(id) == _watch_id)
+	add_child(hands)
 
 
 func _build_settings() -> void:

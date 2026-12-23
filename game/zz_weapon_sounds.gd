@@ -18,11 +18,18 @@ const BLADES: Array[StringName] = [&"zz_axe", &"zz_machete", &"zz_knife", &"long
 const OWN_REPORT := {&"bow": &"bow_fire", &"crossbow": &"crossbow_fire"}
 
 
+static var _classes: Dictionary[StringName, StringName] = {}
+
+
 ## Every pack weapon id this game knows a class for.
-static func classes() -> Dictionary:
-	var out: Dictionary = ZzShotSound._pack_classes().duplicate()
-	out.merge(MEDIEVAL)
-	return out
+static func classes() -> Dictionary[StringName, StringName]:
+	if _classes.is_empty():
+		var modern := ZzShotSound._pack_classes()
+		for id: StringName in modern:
+			_classes[id] = modern[id]
+		for id: StringName in MEDIEVAL:
+			_classes[id] = MEDIEVAL[id]
+	return _classes
 
 
 static func register() -> void:

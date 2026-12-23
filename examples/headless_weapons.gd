@@ -19,7 +19,7 @@ const ZzWeapons := preload("../game/zz_weapons.gd")
 const ZzFittings := preload("../game/zz_fittings.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
 const SECTIONS := 17
-const CHECKS := 111
+const CHECKS := 113
 
 const CONFIG_FILE := "user://zz_headless_weapons.json"
 
@@ -169,6 +169,10 @@ func _test_armed() -> bool:
 		str(truth.def.id) if truth != null else "nothing")
 	_check(_hud_magazine() == truth.magazine and _hud_reserve() == _reserve(me.weapons),
 		"the HUD shows its magazine and reserve", _client.hud.ammo.count_text())
+	var report: Callable = _client.weapons.shot_fx().shot_sound
+	_check(report.is_valid() and bool(report.call(&"zz_ak", &"shot", Vector3.ZERO, false)),
+		"the drawn rig's own report is muted: the game's sounds, so a suppressed gun is not doubled")
+	_check(_client.hands != null and _client.hands.audio == _client.audio, "and other players' hands are listened to")
 	_finished()
 	return _failed == failed_before
 

@@ -3,6 +3,7 @@ extends GSGameCheckSuite
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzFigure := preload("../game/zz_figure.gd")
 const ZzGame := preload("../game/zz_game.gd")
+const ZzHandsSounds := preload("../game/zz_hands_sounds.gd")
 const ZzLoot := preload("../game/zz_loot.gd")
 const ZzNpcs := preload("../game/zz_npcs.gd")
 const ZzPackList := preload("../game/zz_packs.gd")
@@ -16,8 +17,8 @@ const ZzWeapons := preload("../game/zz_weapons.gd")
 ## The weapon pool as a player meets it: every pack weapon has a source, every ammunition type has one, a late wave holds the heavy
 ## guns back, and a stand-in can fire each gun and chooses between two. Sections and checks are both counted.
 
-const SECTIONS := 8
-const CHECKS := 110
+const SECTIONS := 9
+const CHECKS := 116
 
 const TICK_RATE := 64
 const TICK := 1.0 / float(TICK_RATE)
@@ -50,6 +51,7 @@ func _run() -> void:
 	await _stand_ins_fire()
 	await _remote_hands()
 	_sounds()
+	await _other_hands()
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -438,4 +440,56 @@ func _sounds() -> void:
 			shared.append(String(sound_class))
 	_check(shared.is_empty(), "swing, throw, casing and shell load are recorded", ", ".join(shared))
 	_check(catalogue.has(ZzAudio.MELEE_HIT), "a melee hit has a sound")
+	_finished()
+
+
+## A client has no rig for anybody else: a mirrored survivor's draw, reload, use and blow are read off what the wire sets.
+func _other_hands() -> void:
+	_section("another player's draw, reload, use, dry click and blow are heard")
+	var game := await _team(1, true)
+	var me: ZzPlayer = game.survivors()[0]
+	var audio := ZzAudio.new()
+	add_child(audio)
+	var hands := ZzHandsSounds.new(audio, game, func(id: StringName) -> bool: return id == me.player_id)
+	add_child(hands)
+	hands.set_process(false)
+	var got: PackedStringArray = []
+	var _c := hands.heard.connect(func(who: StringName, what: StringName) -> void: got.append("%s %s" % [who, what]))
+
+	var other := ZzPlayer.new()
+	other.player_id = &"other"
+	other.mirrored = true
+	other.dealt = [&"zz_ak", &"zz_machete"] as Array[StringName]
+	other.mirror_slot = ZzWeapons.def_of(&"zz_ak").slot
+	game.add_child(other)
+	game.players[other.player_id] = other
+	hands.watch()
+	_check(got.is_empty() and ZzHandsSounds.held_of(other) == &"zz_ak", "first sight is silent, and the gun is known without a rig", ", ".join(got))
+	other.mirror_reloading = true
+	hands.watch()
+	other.mirror_reloading = false
+	hands.watch()
+	_check(got == PackedStringArray(["other reload_out", "other reload_in"]), "their reload, out and in", ", ".join(got))
+	got.clear()
+	hands.used_by(other, ZeeWeaponNet.KIND_SHOT)
+	hands.hit(other, STREET)
+	_check(got == PackedStringArray(["other use"]), "their shot, and a gun's hit is no thud", ", ".join(got))
+	got.clear()
+	other.mirror_slot = ZzWeapons.def_of(&"zz_machete").slot
+	hands.watch()
+	_check(got == PackedStringArray(["other draw"]), "their draw", ", ".join(got))
+	got.clear()
+	game.hit_landed.emit(other.player_id, 0, 10.0, STREET, false, false)
+	_check(got == PackedStringArray(["other hit"]), "their blow landing where the hits are run", ", ".join(got))
+	got.clear()
+	var _armed := game.arm(me, &"zz_ak")
+	hands.listen(me)
+	me.weapons.arsenal.dry_used.emit(0)
+	_check(got == PackedStringArray(["%s dry" % me.player_id]), "a dry click on a rig this machine runs", ", ".join(got))
+
+	var _gone := game.players.erase(other.player_id)
+	other.queue_free()
+	hands.queue_free()
+	audio.queue_free()
+	await _dispose(game)
 	_finished()

@@ -135,8 +135,7 @@ static func sound_catalogue() -> GSAudioCatalogue:
 	var c := GSAudioCatalogue.new()
 
 	# Footsteps and ambience beds, the family's stock.
-	GSAudioStock.add_to(c)
-	_add_weapon_stock(c)
+	_add_stock(c)
 
 	c.add(_flat(MAP_START, &"UI", 1, 85, ""))
 	c.add(_flat(HORDE, &"SFX", 1, 90, "horde_distant"))
@@ -524,9 +523,10 @@ func stop(handle: int) -> void:
 const MELEE_HIT := &"zz_melee_hit"
 
 
-## The single-recording weapon sounds: the bows' reports and the melee hit.
-static func _add_weapon_stock(c: GSAudioCatalogue) -> void:
-	var rows := {MELEE_HIT: &"melee_flesh"}
+## The family's stock, then the single-recording weapon sounds: the bows' reports and the melee hit.
+static func _add_stock(c: GSAudioCatalogue) -> void:
+	GSAudioStock.add_to(c)
+	var rows: Dictionary[StringName, StringName] = {MELEE_HIT: &"melee_flesh"}  # perf-lint: allow alloc once a process, building the catalogue
 	for weapon_id: StringName in ZzWeaponSounds.OWN_REPORT:
 		rows[_report_id(weapon_id)] = ZzWeaponSounds.OWN_REPORT[weapon_id]
 	for id: StringName in rows:
