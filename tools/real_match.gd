@@ -19,6 +19,14 @@ func _scene() -> String:
 	return "res://game/zz.tscn"
 
 
+## ZZ has no map picker: --maps lays a map out through the game (menu background stills).
+func _change_map(map_id: String, mode: String) -> GSResult:
+	var g: Object = client.get("game")
+	if map_id != "boot" and g != null and g.has_method(&"change_map_now"):
+		return g.change_map_now(StringName(map_id))
+	return await super._change_map(map_id, mode)
+
+
 ## Live once the map's navigation graph is built: the "Navigation regenerating" meter (and its HOLD ON banner) is a loading screen, not play.
 func _is_live() -> bool:
 	if not super._is_live():
