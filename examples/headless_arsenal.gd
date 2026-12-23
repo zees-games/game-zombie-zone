@@ -7,13 +7,14 @@ const ZzLoot := preload("../game/zz_loot.gd")
 const ZzNpcs := preload("../game/zz_npcs.gd")
 const ZzPackList := preload("../game/zz_packs.gd")
 const ZzPlayer := preload("../game/zz_player.gd")
+const ZzWeaponIcons := preload("../game/zz_weapon_icons.gd")
 const ZzWeapons := preload("../game/zz_weapons.gd")
 
 ## The weapon pool as a player meets it: every pack weapon has a source, every ammunition type has one, a late wave holds the heavy
 ## guns back, and a stand-in can fire each gun and chooses between two. Sections and checks are both counted.
 
 const SECTIONS := 7
-const CHECKS := 104
+const CHECKS := 105
 
 const TICK_RATE := 64
 const TICK := 1.0 / float(TICK_RATE)
@@ -97,6 +98,12 @@ func _sources(game: ZzGame) -> void:
 
 	_check(shop_ids.has("zz_machete") and str((shop_ids["zz_machete"] as Dictionary)["cat"]) == "weapons", "the machete is on the trader's weapons tab")
 	_check(not shop_ids.has("mag:zz_machete") and not shop_ids.has("mag:zz_knife"), "and has no magazine to sell")
+
+	var iconless := PackedStringArray()
+	for def: GSWeaponDef in ZzWeapons.all_defs():
+		if def.id != &"fists" and not ZzWeaponIcons.NO_SPRITE.has(def.id) and ZzWeaponIcons.shared.texture(def.id) == null:
+			iconless.append(String(def.id))
+	_check(iconless.is_empty() or GSAddonApi.build_level("gs_ui") < ZzWeaponIcons.NEW_TAGS_LEVEL, "every installed weapon draws a sprite", ", ".join(iconless))
 	_finished()
 
 

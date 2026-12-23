@@ -158,7 +158,10 @@ func _build_killcam() -> void:
 	killcam.colour_fn = func(_p: ZzPlayer) -> Color: return game.side_colour(ZzGame.SURVIVORS)
 	_killcam_icons = ZzShopIcons.new()
 	add_child(_killcam_icons)
-	killcam.weapon_icon_fn = func(id: String) -> Texture2D: return _killcam_icons.icon_for(StringName(id))
+	# The sprite first, as the trader draws it: the rendered model is empty headless and for a weapon with no art row.
+	killcam.weapon_icon_fn = func(id: String) -> Texture2D:
+		var sprite: Texture2D = ZzWeaponIcons.shared.menu_texture(StringName(id))
+		return sprite if sprite != null else _killcam_icons.icon_for(StringName(id))
 	killcam.seconds_fn = func() -> float: return _killcam_sec if _killcam_sec >= 0.0 else game.config.killcam_seconds
 	killcam.camera_mode_fn = func() -> int: return _killcam_camera
 	killcam.world_mask = game.world_mask()
