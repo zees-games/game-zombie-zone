@@ -1,11 +1,8 @@
 extends SceneTree
 
-## Zombie Zone's visual QA capture (docs/visual-qa.md; the loop is gs-game's docs/visual-qa.md): weapons in the survivor's hands,
-## the survivor's locomotion and every infected kind's clips, frame by frame in three views for tools/visual_qa_shot.sh.
+## Zombie Zone's visual QA capture (docs/visual-qa.md; loop: gs-game's docs/visual-qa.md) for tools/visual_qa_shot.sh.
 ## User args: --out DIR --fps N [--only id,id|all|all:K/N|none] [--clips a,b] [--avatar] [--zombies kind,kind|packs|all] (more: docs/comment-notes.md).
-## --list prints the (item, clip) pairs a run would capture as VISUALQA_PLAN lines and quits: the scene matrix gate's input
-## (tools/scene_matrix.preset.json, gs-game's docs/visual-qa.md "The scene matrix"). It honours --only and --clips and lists
-## the survivor, every skin and every infected kind, as `--avatar --zombies all` would capture them.
+## --list prints the (item, clip) pairs as VISUALQA_PLAN lines and quits, the scene matrix gate's input (it honours --only and --clips).
 
 const ZzWeapons := preload("../game/zz_weapons.gd")
 const ZzAvatars := preload("../game/zz_avatars.gd")
@@ -651,11 +648,9 @@ func _finish(count: int) -> void:
 		if row.get("pass", true):
 			continue
 		var line := "%s %s > %s %s" % [check, str(row.get("value")), str(row.get("limit")), String(row.get("note", ""))]
-		# Foot slide is judged where the stage pace is the body's own: the survivor's, and the common infected's.
-		# The same goes for the floor contact: the crawler drags along the ground and the parasite host's foot bones read up
-		# to 15 m away in its walk and run (board item zz-zombie-floor-contact-1).
-		# The survivor's strafe plants a foot that moves 0.93 m/s in the world against 0.66 m/s from the root: the figure's
-		# stride plays the forward walk's rate on a sideways step (board item zz-avatar-strafe-slide-1, gs-player-char).
+				# Foot slide and floor contact are judged only where the stage pace is the body's own (survivor, common infected): the
+				# crawler and parasite host read up to 15 m off (zz-zombie-floor-contact-1), and the survivor's strafe foot slides
+				# because the stride plays the forward walk's rate sideways (zz-avatar-strafe-slide-1, gs-player-char).
 		var strafe_stride := check == "foot_slide" and _subject == "avatar" and _clip == "strafe"
 		if ((check == "foot_slide" or check == "floor_contact") and _zombie != null and _zkind != &"common") or strafe_stride:
 			notes.append(line)

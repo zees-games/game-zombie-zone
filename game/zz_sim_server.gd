@@ -161,7 +161,7 @@ func _bench(server: GSServer) -> void:
 	if ZzSimHost.arg("--bench_crowd") == "":
 		return
 	if not ResourceLoader.exists(BENCH_HELPER):  # pack-path: ok (tools/ is not shipped; a bench runs from a checkout)
-		push_warning("sim server: --bench_crowd needs %s, which is not in this build" % BENCH_HELPER)
+		GSLog.warn(CHANNEL, "sim server: --bench_crowd needs %s, which is not in this build" % BENCH_HELPER)
 		return
 	var helper: Node = (load(BENCH_HELPER) as GDScript).new()  # pack-path: ok (as above)
 	helper.name = "BenchCrowd"

@@ -53,7 +53,7 @@ static func say(line: String, chat: Object) -> void:
 	if chat != null:
 		chat.notice(line)
 	else:
-		print(line)
+		print(line)  # check-logging: allow print (the console's answer when there is no chat)
 
 
 ## Installs gs-map's GSMapImport on [param owner] (the client): a drop on the window or the executable, `--map-path=`, and an

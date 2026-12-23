@@ -171,10 +171,9 @@ func _team_standing(team: Array[ZzPlayer]) -> PackedByteArray:
 
 	return out
 
-## Whether [param player] is one of the stand-ins that go to [param friend], pinned or down. On a
-## survival map only the `bot_helpers` nearest standing survivors do, and anybody within
-## `bot_helper_radius`: everyone walking to one friend left the posts empty and downed the whole
-## team at one door. Elsewhere the team stays together and all answer.
+## Whether [param player] is one of the stand-ins that go to [param friend], pinned or down. On a survival map only the
+## `bot_helpers` nearest standing survivors and anybody within `bot_helper_radius` do (everyone walking over left the
+## posts empty and downed the team at one door). Elsewhere the team stays together and all answer.
 func _answers(player: ZzPlayer, friend: ZzPlayer) -> bool:
 	if not game.is_survival() or game.config.bot_helpers <= 0:
 		return true

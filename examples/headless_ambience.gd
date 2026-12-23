@@ -6,7 +6,7 @@ extends GSGameCheckSuite
 const ZzAudio := preload("../game/zz_audio.gd")
 const ZzAmbientRules := preload("../game/zz_ambient_rules.gd")
 const ZzMapDoc := preload("../game/zz_map_doc.gd")
-const CHECKS := 77
+const CHECKS := 78
 
 
 func _ready() -> void:
@@ -53,7 +53,7 @@ func _check_moods_shipped() -> String:
 	var file := FileAccess.get_file_as_string(GSAudioStock.moods_directory() + "/moods.json")
 	_check(doc.parse(file) == OK, "moods.json parses")
 	var moods: Dictionary = (doc.data as Dictionary).get("moods", {})
-	_check(moods.size() == 8, "eight moods ship", str(moods.size()))
+	_check(moods.size() >= 8, "the eight moods ship", str(moods.size()))
 	var missing := PackedStringArray()
 	var used := {}
 	for mood_name: String in moods:

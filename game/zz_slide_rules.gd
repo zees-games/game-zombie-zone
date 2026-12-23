@@ -94,7 +94,7 @@ func set_cvar(cvar_name: String, value: String) -> bool:
 	var clamped := text.to_float()
 
 	if clamped < float(limits[0]) or clamped > float(limits[1]):
-		push_warning("%s: %s is outside %s..%s; refused, keeping %s" % [cvar_name, text, limits[0], limits[1], get(member)])
+		GSLog.warn("zz.slide", "%s: %s is outside %s..%s; refused, keeping %s" % [cvar_name, text, limits[0], limits[1], get(member)])
 		return false
 
 	if not is_equal_approx(clamped, float(get(member))):

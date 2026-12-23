@@ -372,10 +372,9 @@ func setup_seconds() -> float:
 ## every standing post. `zz_bot_decide_every_far`.
 @export_range(2, 16, 1, "or_greater") var bot_decide_every_far: int = 4
 
-## Players' motors tick through gs-player-controller's motor batch: each motor's whole tick in one native call
-## with its state resident in GameSpice Sim, in roster order as before (each row runs before the next player
-## starts, so who blocks whom is unchanged). Off (the default) runs the script motor per player: row by row the
-## batch measured slower (staging02, 2026-12-03); it pays once rows chain in one call. `zz_motor_batch`.
+## Players' motors tick through gs-player-controller's motor batch: each motor's whole tick in one native call, state
+## resident in GameSpice Sim, in roster order (each row runs before the next player starts, so who blocks whom is unchanged).
+## Off (default) runs the script motor per player: row by row the batch measured slower; it pays once rows chain. `zz_motor_batch`.
 @export var motor_batch: bool = false
 
 ## A drawn solo world moves the horde once per drawn frame, with up to this many ticks' time,

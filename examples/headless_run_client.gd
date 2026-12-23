@@ -8,6 +8,12 @@ const ZzViewMotion := preload("../game/zz_view_motion.gd")
 const ZzEndCameraRules := preload("../game/zz_end_camera_rules.gd")
 
 
+## The shared interactive board: right button, profile click on a player but not a bot, row menu.
+func _check_shared_board(board: GSMenuScoreboard) -> void:
+	var probe: Dictionary = await GSMenuScoreboardProbe.run(board, get_tree())
+	_check(bool(probe.get("ok", false)), "the board goes interactive, a click opens a player's profile and a right click gives a menu", str(probe))
+
+
 ## The client on gs-game's GSGameClient: the loading cover is up at the start and blocks
 ## input, lifts once the player is in, and Tab goes through the menu (it holds the board).
 func _test_the_client_platform() -> void:
@@ -52,6 +58,7 @@ func _test_the_client_platform() -> void:
 	tab.pressed = false
 	var _b: bool = client.settings.menu.handle_event(tab)
 	_check(board != null and not board.is_open(), "and letting go puts it away")
+	await _check_shared_board(board)
 	await _check_trader_menu_holds_pointer(client, platform)
 	await _check_client_wheel(client)
 	var focus := Vector3(2.0, 1.6, -3.0)

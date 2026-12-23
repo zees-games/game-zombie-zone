@@ -30,7 +30,7 @@ const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 
 const SECTIONS := 57
 
-const CHECKS := 471
+const CHECKS := 472
 
 
 

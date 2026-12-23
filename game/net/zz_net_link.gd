@@ -20,4 +20,5 @@ static func attached_to(parent: Node, p_bridge: Node, server: bool) -> ZzNetLink
 	link.name = NODE_NAME
 	link.bridge = p_bridge
 	link.is_server = server
+	GSLog.debug(CHANNEL, "link attached", {"server": server})
 	return link

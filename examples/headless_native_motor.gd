@@ -5,9 +5,8 @@ const ZzController := preload("../game/zz_controller.gd")
 const ZzPlayer := preload("../game/zz_player.gd")
 const ZzMotorRows := preload("../game/zz_motor_rows.gd")
 
-## A survivor's motor in gs-sim ([member GSFpsMotor.native_tick], on by default) moves as the script motor: same
-## seeded inputs, under every modifier (limp, tag, boxes, knocks, down, busy), same bytes every tick, whole or halved.
-## The players' loop's motor batch (`zz_motor_batch`, game/zz_motor_rows.gd) makes the same bytes too.
+## A survivor's motor in gs-sim ([member GSFpsMotor.native_tick], on by default) and the loop's motor batch (`zz_motor_batch`,
+## game/zz_motor_rows.gd) move as the script motor: same seeded inputs and modifiers, same bytes every tick, whole or halved.
 ## Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 4

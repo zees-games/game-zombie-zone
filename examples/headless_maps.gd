@@ -250,7 +250,7 @@ func _test_lamp_budget() -> void:
 	game.free()
 	_finished()
 
-## A file in no group goes to every player who joins, whatever map is on (101 MB of bakes did, 2026-12-22).
+## A file in no group goes to every player who joins, whatever map is on (101 MB of bakes did once).
 func _every_bake_is_grouped() -> void:
 	var groups: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://groups.json"))
 	var files := Array(DirAccess.get_files_at("res://lightmaps")).filter(func(f: String) -> bool: return f.ends_with(".res"))

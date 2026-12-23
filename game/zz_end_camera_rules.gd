@@ -52,7 +52,7 @@ func set_cvar(cvar_name: String, value: String) -> bool:
 			return false
 		var parsed := text.to_float()
 		if parsed < float(row[2]) or parsed > float(row[3]):
-			push_warning("%s: %s is outside %s..%s; refused, keeping %s" % [cvar_name, text, row[2], row[3], get(key)])
+			GSLog.warn("zz.end_camera", "%s: %s is outside %s..%s; refused, keeping %s" % [cvar_name, text, row[2], row[3], get(key)])
 			return false
 		set(key, parsed)
 		return true

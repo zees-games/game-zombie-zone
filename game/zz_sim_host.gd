@@ -153,6 +153,7 @@ func start(bots: int, config_file: String) -> GSResult:
 		return GSResult.fail(GSError.CODE_INVALID, "never joined the local server in %.0f s" % join_limit_sec)
 	up = true
 	live = self
+	GSLog.info(CHANNEL, "the sim server is up")
 	return GSResult.success({"port": port, "pid": _pid, "boot_sec": boot_sec})
 
 

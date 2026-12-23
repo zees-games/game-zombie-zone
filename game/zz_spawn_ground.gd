@@ -55,11 +55,9 @@ func around(team: PackedVector3Array, near: float, far: float) -> PackedVector3A
 	return out
 
 
-## Up to [param draws] of [param points] that lie [param near] to [param far] metres from the nearest of [param team],
-## best first: midway between the two, and with a [param flow] ahead of [param party_flow] along the route.
-##
-## A list no longer than [param draws] is tried whole, each point once: near a team in the open two points of
-## twenty-six may do, and drawing with replacement missed both one time in eight.
+## Up to [param draws] of [param points] that lie [param near] to [param far] metres from the nearest of [param team], best
+## first: midway between the two, and with a [param flow] ahead of [param party_flow] along the route. A list no longer than
+## [param draws] is tried whole, each point once: drawing with replacement missed both usable points of 26 one time in eight.
 func ranked(points: PackedVector3Array, team: PackedVector3Array, near: float, far: float, flow: GSNpcDirectorFlow,
 		party_flow: float, rng: RandomNumberGenerator, draws: int) -> PackedVector3Array:
 	var whole := points.size() <= draws

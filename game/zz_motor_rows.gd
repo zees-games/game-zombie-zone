@@ -1,10 +1,8 @@
 extends RefCounted
 
-## The players' loop's motor batch (`zz_motor_batch`): each player's motor tick as one row of gs-player-controller's
-## [GSFpsMotorBatch], the whole tick in one native call with the motor's state resident in GameSpice Sim.
-## A row runs at once, before the next player starts, so the players still move one after another in roster order and
-## see each other where the loop left them (the bodies are plain physics bodies: no hull world chains rows).
-## examples/headless_native_motor holds a row to the script motor's bytes.
+## The players' loop's motor batch (`zz_motor_batch`): each player's motor tick as one [GSFpsMotorBatch] row, one native call.
+## A row runs at once, so players still move one after another in roster order and see each other where the loop left them
+## (plain physics bodies: no hull world chains rows). examples/headless_native_motor holds a row to the script motor's bytes.
 
 var batch: GSFpsMotorBatch = null
 var _tick: int = -1

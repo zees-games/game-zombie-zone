@@ -131,10 +131,9 @@ func _walk_to(player: ZzPlayer, command: GSFpsCommand, goal: Vector3, memory: Di
 	var age: float = game.now() - float(memory["path_at"])
 	var moved := (memory["goal"] as Vector3).distance_to(goal) > 2.0
 
-	# Only a stand-in that still has a route waits on the budget, moved goal or not (a wave start moved 11 goals: 17 ms);
-	# one without a route (arrived, unreachable) would stand still meanwhile, so its search is never deferred.
-	# One whose last route was partial (an unreachable goal) and who walked it to its end has no better place to be: it
-	# waits on the budget too, not a search every 0.5 s past it (partial ends that are reached doubled the searches a tick).
+		# Only a stand-in that still has a route waits on the budget, moved goal or not (a wave start moved 11 goals: 17 ms); one
+		# without a route would stand still meanwhile, so its search is never deferred. A partial route walked to its end has no
+		# better place to be, so it waits too, not a search every 0.5 s (partial ends that are reached doubled searches a tick).
 	var short: bool = memory["partial"]
 
 	if nav != null and nav.is_ready() and ((path.is_empty() and not short and (moved or age > 0.5)) or ((moved or age > 1.0) and _may_refresh_path())):
