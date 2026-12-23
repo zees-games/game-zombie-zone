@@ -6,9 +6,9 @@ extends "zz_client_ending.gd"
 ## gs-player-char's held view arms (API 64): the grip a view model's hands make. Loaded by path so an older shell parses
 ## this file and keeps the view model's own arms.
 const HELD_ARMS_LEVEL := 64
-const DRAWN_DEPTH_LEVEL := 133
+const DRAWN_DEPTH_LEVEL := 135
 ## gs-player-char level with Fatal Contact's arm proportions and view-model placement (`tune`, `size_model`).
-const SHARED_FIT_LEVEL := 134
+const SHARED_FIT_LEVEL := 136
 const HELD_ARMS_SCRIPT := "res://addons/gs_player_char/nodes/gs_held_view_arms.gd"
 const ZzViewMotion := preload("zz_view_motion.gd")
 const ZzContentGroups := preload("zz_content_groups.gd")
@@ -113,7 +113,7 @@ func _present_view_arms(delta: float, yaw: float) -> void:
 ## The held arms' fit, set before the build: the family's ([method GSHeldViewArms.tune]). A shell older than it keeps this game's earlier numbers.
 static func tune_view_arms(rig: GSPlayerViewArms) -> void:
 	if shared_fit_available():
-		load(HELD_ARMS_SCRIPT).call(&"tune", rig)  # perf-lint: allow dynamic_call gs-player-char 134 API, once per rig
+		load(HELD_ARMS_SCRIPT).call(&"tune", rig)  # perf-lint: allow dynamic_call gs-player-char 136 API, once per rig
 		return
 	rig.arm_girth = 0.8
 	rig.forearm_taper = 0.8
@@ -135,7 +135,7 @@ func _on_hands_reached(anchor: Node3D, grip: Vector3, fore: Vector3, pose: Strin
 	_held_pose = pose
 	# The gun is drawn metres away and the arms at life size: without this the arms draw over all of it and hide a pistol.
 	if GSAddonApi.build_level("gs_player_char") >= DRAWN_DEPTH_LEVEL:
-		view_arms.draw_depth = _held_arms_script.call(&"drawn_depth", anchor)  # perf-lint: allow dynamic_call gs-player-char 133 API
+		view_arms.draw_depth = _held_arms_script.call(&"drawn_depth", anchor)  # perf-lint: allow dynamic_call gs-player-char 135 API
 	var own := _held_medieval.grip(anchor)
 	if own != null:
 		_held_grip = own
@@ -177,4 +177,4 @@ func _present_held_hands() -> void:
 	view_arms.set_held(_held_grip if want else null)
 	# The gun sits and shrinks to the arms as Fatal Contact's does: at its authored depth, nearer down the sights.
 	if want and shared_fit_available():
-		_held_arms_script.call(&"size_model", view_arms, view_model, view_model.aim_fraction(), _held_pose)  # perf-lint: allow dynamic_call gs-player-char 134 API
+		_held_arms_script.call(&"size_model", view_arms, view_model, view_model.aim_fraction(), _held_pose)  # perf-lint: allow dynamic_call gs-player-char 136 API
