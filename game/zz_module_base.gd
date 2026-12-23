@@ -62,6 +62,9 @@ var vote: ZzVote = null
 ## Null on a host whose gs-vote has none (API level under 8), which runs without them.
 var voteban: RefCounted = null
 
+## The open voteban's target, held so that leaving does not dodge it.
+var _voteban_target: GSClientSession = null
+
 ## The drawn ballot's notice topic. The client shell draws one menu per topic.
 const MAP_BALLOT_TOPIC := &"map_ballot"
 
@@ -210,3 +213,22 @@ func _avatar_for(session_id: int) -> GSAvatar:
 		return identity.call("avatar_for", String(ZzNetBridge.player_key(session_id)))
 
 	return null
+
+
+func _bind_voteban() -> void:
+	voteban.connect("started", _hold_voteban_target)
+	GSLog.result(CHANNEL, "the voteban's commands", voteban.call("bind_commands", self))
+
+
+func _hold_voteban_target(target: StringName, _starter: StringName, _reason: String) -> void:
+	_voteban_target = server.session_by_userid(String(target).to_int()) if server != null else null
+
+
+## The connected session for [param userid], or the voteban's target after they have left.
+func _voteban_session(userid: int) -> GSClientSession:
+	var session := server.session_by_userid(userid) if server != null else null
+
+	if session == null and _voteban_target != null and _voteban_target.userid == userid:
+		return _voteban_target
+
+	return session

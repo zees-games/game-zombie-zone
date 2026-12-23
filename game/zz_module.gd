@@ -479,7 +479,7 @@ func _build_voteban(world: ZzGame) -> void:
 		return out)
 	voteban.set("role_fn", func(who: StringName) -> String: return _role_of(String(who).to_int()))
 	voteban.set("name_fn", func(who: StringName) -> String:
-		var session := server.session_by_userid(String(who).to_int()) if server != null else null
+		var session := _voteban_session(String(who).to_int())
 		return session.display_name if session != null else String(who))
 	voteban.set("ban_fn", func(who: StringName, minutes: float, reason: String) -> void:
 		_ban_player(String(who).to_int(), minutes, reason, "voteban"))
@@ -515,8 +515,7 @@ func _build_voteban(world: ZzGame) -> void:
 
 		return found if count == 1 else &"")
 
-	var bound: GSResult = voteban.call("bind_commands", self)
-	GSLog.result(CHANNEL, "the voteban's commands", bound)
+	_bind_voteban()
 
 	world.team_damage.voteban_wanted.connect(func(player_id: StringName, damage: float) -> void:
 		var target := StringName(str(ZzNetBridge.session_of(player_id)))
@@ -560,7 +559,7 @@ func _announce(line: String) -> void:
 ## Bans a connected person for [param minutes] (0 for ever) and removes them, the way gs-server's
 ## own `ban` command does: by account, by address for a guest.
 func _ban_player(userid: int, minutes: float, reason: String, by: String) -> void:
-	var session := server.session_by_userid(userid) if server != null else null
+	var session := _voteban_session(userid)
 
 	if session == null or server.bans == null:
 		GSLog.warn(CHANNEL, "a ban could not be carried out", {"userid": userid, "by": by})
