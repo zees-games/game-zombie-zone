@@ -1,9 +1,8 @@
 extends RefCounted
 
-## The map mechanics' box tests in gs-sim's `GSSimVolumes` (`zz_native_mechanics`): which trigger volumes, auto doors and
-## hurt, push or teleport volumes have nobody near, so [ZzMechanics] runs its own exact test on the rest only, in its own
-## order. A box counts as near on a tie, so a skipped one is one the script's test refuses. Without the library, or
-## for a callable the game's own lane does not stand for (a mod's, a suite's), the script tests everything.
+## The map mechanics' box tests in gs-sim's `GSSimVolumes` (`zz_native_mechanics`): which volumes and auto doors have nobody
+## near, so [ZzMechanics] runs its own exact test on the rest only, in its own order. A tie counts as near.
+## Without the library, or for a mod's or a suite's own callable, the script tests everything.
 
 const NATIVE := &"GSSimVolumes"
 ## Past a box's faces a point still counts as near: more than float rounding, less than anything the exact test feels.
