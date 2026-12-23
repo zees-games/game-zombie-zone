@@ -6,6 +6,7 @@ extends "zz_client_ending.gd"
 ## gs-player-char's held view arms (API 64): the grip a view model's hands make. Loaded by path so an older shell parses
 ## this file and keeps the view model's own arms.
 const HELD_ARMS_LEVEL := 64
+const DRAWN_DEPTH_LEVEL := 133
 const HELD_ARMS_SCRIPT := "res://addons/gs_player_char/nodes/gs_held_view_arms.gd"
 const ZzViewMotion := preload("zz_view_motion.gd")
 const ZzContentGroups := preload("zz_content_groups.gd")
@@ -69,6 +70,7 @@ var cl_viewarms_held: bool = true
 var _held_grip: GSViewGrip = null
 var _held_arms_script: Script = null
 var _held_on: bool = false
+var _held_medieval := preload("res://game/zz_held_grips.gd").new()
 var _arms_downed: bool = false
 
 
@@ -121,7 +123,20 @@ static func tune_view_arms(rig: GSPlayerViewArms) -> void:
 func _on_hands_reached(anchor: Node3D, grip: Vector3, fore: Vector3, pose: StringName) -> void:
 	if _held_arms_script == null:
 		_held_arms_script = load(HELD_ARMS_SCRIPT)
+	# The gun is drawn metres away and the arms at life size: without this the arms draw over all of it and hide a pistol.
+	if GSAddonApi.build_level("gs_player_char") >= DRAWN_DEPTH_LEVEL:
+		view_arms.draw_depth = _held_arms_script.call(&"drawn_depth", anchor)  # perf-lint: allow dynamic_call gs-player-char 133 API
+	var own := _held_medieval.grip(anchor)
+	if own != null:
+		_held_grip = own
+		return
 	_held_grip = _held_arms_script.call(&"grip_for", _held_grip, anchor, grip, fore, pose)
+
+
+## A fresh grip for each weapon: a medieval one's axes must not outlive it into a gun's.
+func _on_model_ready(id: StringName, weapon: Node3D) -> void:
+	_held_grip = null
+	_held_medieval.hold(id, weapon)
 
 
 ## Takes [param model]'s hands for the held arms and sizes its hands frame for them, when this shell has them.
@@ -129,6 +144,7 @@ func _take_held_hands(model: Node3D) -> void:
 	if not held_arms_available():
 		return
 	model.connect(&"hands_reached", _on_hands_reached)
+	model.connect(&"model_ready", _on_model_ready)
 	load(HELD_ARMS_SCRIPT).call(&"fit_view_model", model)  # perf-lint: allow dynamic_call gs-player-char 64 API, once per weapon
 
 
