@@ -18,7 +18,12 @@ func _leg_chains() -> Array:
 				break
 			var rest := _skeleton.get_bone_global_rest(foot).origin
 			var ankle := _skeleton.get_bone_global_rest(lower).affine_inverse() * rest
-			_legs.append([upper, lower, ankle, rest, _skeleton.get_bone_rest(lower).origin.length() + ankle.length(), foot])
+			var length := _skeleton.get_bone_rest(lower).origin.length() + ankle.length()
+			# The sole's two ends (heel under the ankle, toe ahead of it), in the foot bone's own space.
+			var back := _skeleton.get_bone_global_rest(foot).affine_inverse()
+			var heel := back * Vector3(rest.x, 0.0, rest.z)
+			var toe := back * Vector3(rest.x, 0.0, rest.z + length * TOE_PER_LEG)
+			_legs.append([upper, lower, ankle, rest, length, foot, heel, toe])
 	return _legs
 
 
@@ -101,15 +106,17 @@ func _ground_feet() -> void:
 				_hold[i] = to_world * Vector3(ankle.x, floor_y, ankle.z)
 				target = Vector3(ankle.x, floor_y, ankle.z)
 			GSHumanoidIk.two_bone_to(_skeleton, leg[0], leg[1], leg[2], target, Vector3(0.0, 0.0, 1.0), 1.0)
-			_lift_foot_bone(int(leg[5]), floor_y)
+			_set_foot(leg, 1.0)
 			continue
 		_hold[i] = Vector3.INF
 		if ankle.y < floor_y:
 			GSHumanoidIk.two_bone_to(_skeleton, leg[0], leg[1], leg[2], Vector3(ankle.x, floor_y, ankle.z), Vector3(0.0, 0.0, 1.0), 1.0)
-		_lift_foot_bone(int(leg[5]), floor_y)
+		_set_foot(leg, 1.0)
 
 
 const SEATED := 0.01
+## The toe's reach ahead of the ankle, of the leg's length.
+const TOE_PER_LEG := 0.18
 ## The most a leg bone turns in a second through the shamble's IK (see _limit_leg_steps).
 const LEG_TURN_DEG_PER_S := 1500.0
 var _bone_prev := {}
@@ -143,17 +150,6 @@ func _seat_on_floor() -> void:
 		if above >= 0:
 			down = GSHumanoidIk.global_pose(_skeleton, above).basis.inverse() * down
 		_skeleton.set_bone_pose_position(mover, _skeleton.get_bone_pose_position(mover) + down)
-
-
-## The foot bone hangs from Root, not from the shin, so bending the leg does not move it: a clip
-## that keys it under the floor (the sprint, up to 0.24 m) is lifted straight up to [param floor_y].
-func _lift_foot_bone(foot: int, floor_y: float) -> void:
-	var at := GSHumanoidIk.global_pose(_skeleton, foot).origin
-	if at.y >= floor_y:
-		return
-	var parent := GSHumanoidIk.global_pose(_skeleton, _skeleton.get_bone_parent(foot))
-	var local := parent.affine_inverse().basis * Vector3(0.0, floor_y - at.y, 0.0)
-	_skeleton.set_bone_pose_position(foot, _skeleton.get_bone_pose_position(foot) + local)
 
 
 ## The shamble's legs: each foot stands still on the floor for its stance and swings to its next
@@ -194,18 +190,31 @@ func _plant_feet() -> void:
 	for i in legs.size():
 		var _reached := GSHumanoidIk.two_bone_to(_skeleton, legs[i][0], legs[i][1], legs[i][2], to_skeleton * feet[i], Vector3(0.0, 0.0, 1.0), _legs_held)
 	_limit_leg_steps(legs)
-	_seat_foot_bones(legs)
-
-
-## The foot bones hang from Root, not from the shins, so each is carried to the ankle its planted leg reached, by as much as the
-## legs are held: left on the clip's key, the feet walk off without the legs (over a metre on a brute).
-func _seat_foot_bones(legs: Array) -> void:
 	for leg: Array in legs:
-		var foot: int = leg[5]
-		var ankle := GSHumanoidIk.global_pose(_skeleton, leg[1]) * (leg[2] as Vector3)
-		var gap := (ankle - GSHumanoidIk.global_pose(_skeleton, foot).origin) * _legs_held
-		var parent := GSHumanoidIk.global_pose(_skeleton, _skeleton.get_bone_parent(foot))
-		_skeleton.set_bone_pose_position(foot, _skeleton.get_bone_pose_position(foot) + parent.basis.inverse() * gap)
+		_set_foot(leg, _legs_held)
+
+
+## The foot bone hangs from Root, not from the shin, so it is carried to the ankle its leg reached, by [param weight]: left on the
+## clip's key the feet walk off without the legs (over a metre on a brute, and the retargeted sprint's feet slid at the body's own
+## pace). Then it is turned up about the ankle until neither end of its sole is under the floor.
+func _set_foot(leg: Array, weight: float) -> void:
+	var foot: int = leg[5]
+	var ankle := GSHumanoidIk.global_pose(_skeleton, leg[1]) * (leg[2] as Vector3)
+	var above := GSHumanoidIk.global_pose(_skeleton, _skeleton.get_bone_parent(foot))
+	var gap := (ankle - GSHumanoidIk.global_pose(_skeleton, foot).origin) * weight
+	_skeleton.set_bone_pose_position(foot, _skeleton.get_bone_pose_position(foot) + above.basis.inverse() * gap)
+	for end in [6, 7]:
+		var pose := GSHumanoidIk.global_pose(_skeleton, foot)
+		var arm := pose * (leg[end] as Vector3) - pose.origin
+		var reach := arm.length()
+		var flat := Vector2(arm.x, arm.z)
+		if pose.origin.y + arm.y >= 0.0 or reach < 0.001 or flat.length_squared() < 0.000001:
+			continue
+		var height := clampf(-pose.origin.y, -reach, reach)
+		flat = flat.normalized() * sqrt(reach * reach - height * height)
+		var turn := Quaternion(arm / reach, Vector3(flat.x, height, flat.y) / reach)
+		var parent := above.basis.get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(foot, (parent.inverse() * turn * pose.basis.get_rotation_quaternion()).normalized())
 
 
 ## A planted foot's lift or landing can swing the IK's knee through most of a half turn in a frame or two (a short-legged body's

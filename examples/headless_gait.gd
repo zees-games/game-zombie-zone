@@ -10,7 +10,7 @@ const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 ## zombie at a walking or slow chasing pace shambles and only one at running pace runs.
 
 const SECTIONS := 6
-const CHECKS := 41
+const CHECKS := 42
 const STEP := 1.0 / 30.0
 
 var _sections_entered := 0
@@ -125,7 +125,16 @@ func _test_feet() -> void:
 		_check(sprint.x > -0.1, "%s: no foot sinks more than 10 cm under the floor at a sprint (6.3 m/s)" % kind, "6.3 m/s %s" % sprint)
 		var gaps := _foot_gaps(kind)
 		_check(gaps.x < 0.1, "%s: a walking foot stays on its leg" % kind, "walk, then run: %s m" % gaps)
-		_check(gaps.y < 0.6, "%s: the foot is not left behind when the walk turns into a run" % kind, "walk, then run: %s m" % gaps)
+		_check(gaps.y < 0.05, "%s: a running foot stays on its leg" % kind, "walk, then run: %s m" % gaps)
+	# A tall body covers more ground a step: at its own top speed it jogs, where the sprint clip held to its lowest rate skated.
+	var brute := ZzZombieView.new()
+	add_child(brute)
+	brute.build(ZzNpcs.BRUTE, 1)
+	for i in 45:
+		brute.global_position = Vector3(6.1 * STEP * float(i), 0.0, 0.0)
+		brute.present(STEP, ZzZombieBody.Anim.RUN, 0)
+	_check(brute._clip == &"ual_jog", "a brute at 6.1 m/s jogs", "%s" % brute._clip)
+	brute.queue_free()
 	_sections_finished += 1
 
 

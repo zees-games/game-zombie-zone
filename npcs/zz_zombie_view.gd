@@ -478,7 +478,7 @@ func _swap_for_real_clip(anim: int, striking: bool, overrides: Dictionary) -> vo
 			_want_rate = 1.8 / SWING_PERIOD
 
 		# A slow run is the jog: the sprint clip's stride at 3 m/s is a skid.
-		if _want_clip == &"ual_sprint" and _speed > 0.2 and _speed < JOG_BELOW and _has(&"ual_jog"):
+		if _want_clip == &"ual_sprint" and _speed > 0.2 and _speed < JOG_BELOW * float(_look["height"]) / 1.75 and _has(&"ual_jog"):
 			_want_clip = &"ual_jog"
 			_want_rate = clampf(_speed / (JOG_NATURAL * float(_look["height"]) / 1.75), 0.7, 1.5)
 

@@ -168,7 +168,7 @@ const UAL_FOR := {&"idle": &"ual_zombie_idle", &"walk": &"ual_zombie_walk", &"ru
 ## The made swings on standing legs (their own leg keys squat as if on a chair), by the clip each replaces.
 const STAND_FOR := {&"attack": &"attack_stand", &"attack_idle": &"attack_idle_stand"}
 const LOWER_BODY: Array[String] = ["UpperLeg", "LowerLeg", "Foot", "Toes", "Body"]
-## Under this ground speed (m/s) a run is the jog; the clips' own ground speeds, for the playback rate.
+## Under this ground speed (m/s for a 1.75 m body, more for a taller one) a run is the jog; the clips' own ground speeds, for the playback rate.
 const JOG_BELOW := 4.2
 const JOG_NATURAL := 3.6
 const CROUCH_NATURAL := 1.4
