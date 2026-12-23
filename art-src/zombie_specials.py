@@ -88,6 +88,42 @@ class Build:
 			self.tree = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [list(f.vertices) for f in me.polygons])
 		return self.tree.ray_cast(origin, direction)[0]
 
+	def shell(self, cx, cy, rx, ry, z, off, n=28, out=1.15):
+		"""A ring lying on the skin, `off` out from it: cloth drawn as a plain ellipse round the trunk's bounds stands
+		off a boxy body like a hoop. `out` bounds how far from the ellipse the skin is looked for, short of the arms."""
+		c = V(cx, cy, z)
+		pts = []
+		for i in range(n):
+			a = 2 * math.pi * i / n
+			d = V(rx * math.cos(a), ry * math.sin(a), 0)
+			r = d.length
+			d.normalize()
+			# from outside inward: the outermost skin, where a ray from the middle stops at the first
+			h = self.hit(c + d * (r * out), -d)
+			if h is not None and (h - c).dot(d) > 0.0:
+				r = (h - c).length
+			pts.append(c + d * (r + off))
+		return pts
+
+	def strip(self, centre, plane, half, lift, sweep=2 * math.pi, n=24):
+		"""A ribbon `2 * half` wide wound on the head along `plane(t)`'s direction from its centre."""
+		rows = [[], []]
+		for i in range(n + 1):
+			t = sweep * i / n
+			d = V(*plane(t)).normalized()
+			ahead = V(*plane(t + 0.05)).normalized() - d
+			across = d.cross(ahead).normalized()
+			for row, side in zip(rows, (-half, half)):
+				to = (d * 0.2 + across * side).normalized()
+				h = self.hit(centre, to)
+				row.append((h if h is not None else centre + to * 0.2) + to * (0.008 + lift))
+		bm = bmesh.new()
+		vs = [[bm.verts.new(p) for p in row] for row in rows]
+		for i in range(n):
+			bm.faces.new((vs[0][i], vs[0][i + 1], vs[1][i + 1], vs[1][i]))
+		bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+		return bm
+
 	def bone(self, name):
 		b = self.arm.data.bones[name]
 		return b.head_local.copy(), b.tail_local.copy()
@@ -114,6 +150,12 @@ class Build:
 		chest = min(max((co.z - self.z_tor + 0.1) / 0.2, 0.0), 1.0)
 		hips = min(max((self.z_abd + 0.1 - co.z) / 0.2, 0.0), 1.0) * (1.0 - chest)
 		return [(n, x) for n, x in (("Torso", chest), ("Abdomen", 1.0 - chest - hips), ("Hips", hips)) if x > 0.001]
+
+	def skin(self, co):
+		"""The weights of the trunk's skin nearest `co`, so cloth lying on it bends with it and it cannot show through."""
+		names = {g.index: g.name for g in self.body.vertex_groups}
+		near = min((v for v in self.body.data.vertices if v.groups and not any("Arm" in names[x.group] and x.weight > 0.2 for x in v.groups)), key=lambda v: (v.co - co).length_squared)
+		return [(names[x.group], x.weight) for x in near.groups if x.weight > 0.001]
 
 	def band(self, z0, z1, groups=("Torso", "Abdomen", "Hips", "Neck", "Shoulder.L", "Shoulder.R")):
 		"""Centre and half extents of the skin between two heights."""
@@ -466,16 +508,6 @@ def shed(o, sizes, above):
 	print("SHED", len(set(gone)), "verts from", o.name)
 
 
-# The wrap is sized from the skull's bounds, which the kit's hair widens, and the gown's top ring came out
-# level with the face. These pull the three back in: (x, y, z) in Blender's axes, metres.
-def snug_dome(p):
-	return V(p.x * 0.75, 0.15 + (p.y - 0.09) * (0.275 / 0.38), 1.29 + (p.z - 1.49) * (0.235 / 0.29))
-
-
-def snug_band(p):
-	return V(p.x * 0.73, 0.15 + (p.y - 0.09) * (0.28 / 0.38), 1.285 + (p.z - 1.43))
-
-
 def fold_collar(p):
 	"""Above 1.06 m the gown narrows and lies down onto the shoulders."""
 	t = max(0.0, min(1.0, (p.z - 1.06) / 0.12))
@@ -492,7 +524,7 @@ def sleeper(b):
 	for z, flare in levels:
 		cx, cy, rx, ry = b.band(z - 0.03, z + 0.03)
 		rings.append(ring(cx, cy, rx + 0.03 + flare, ry + 0.035 + flare, z, 24, 0.035 if z == levels[-1][0] else 0.0, b.rng))
-	gown = b.bevel(b.solid(b.obj("gown", loft(rings, keep=not_back(0.42)), GOWN, lambda co: b.trunk(co)), 0.006), 0.002)
+	gown = b.bevel(b.solid(b.obj("gown", loft(rings), GOWN, b.cloth), 0.006), 0.002)
 	remap(gown.data.vertices, fold_collar)
 	for s, sx in (("L", 1), ("R", -1)):
 		uh, ut = b.bone("UpperArm." + s)
@@ -502,12 +534,14 @@ def sleeper(b):
 	hx0, hx1, hy0, hy1, hz0, hz1 = b.head
 	hcx, hcy, hcz = (hx0 + hx1) / 2, (hy0 + hy1) / 2, (hz0 + hz1) / 2
 	hw, hd, hh = hx1 - hx0, hy1 - hy0, hz1 - hz0
-	# A bandage cap and one band under it: sized as a dome over the skull's bounds, then snugged in (see snug_dome).
-	wrap = sphere_bm(1.0, (hcx, hcy + 0.005, hcz + 0.02), (hw * 0.6, hd * 0.6, hh * 0.55), 18, 10, cut_below=hcz + hh * 0.12)
-	strip = loft([ring(hcx, hcy, hw * r, hd * r, hcz + hh * 0.14 + dz, 18) for r, dz in ((0.57, -0.02), (0.58, 0.03))])
-	remap(wrap.verts, snug_dome)
-	remap(strip.verts, snug_band)
-	b.bevel(b.solid(b.obj("headwrap", merge_bm(wrap, strip), WRAP, "Head"), 0.008), 0.002)
+	# Bandage strips lying on the skull, crossing: a dome with a rim read as a helmet. Each is a height on the
+	# head, a half width, and the plane it winds in: flat round the brow, slanted over an eye, ear to ear over the top.
+	centre = V(hcx, hcy, hcz)
+	strips = [b.strip(centre, lambda t: (math.cos(t), math.sin(t), 0.34), 0.022, 0.0),
+		b.strip(centre, lambda t: (math.cos(t), math.sin(t), 0.55 + 0.5 * math.cos(t)), 0.019, 0.003),
+		b.strip(centre, lambda t: (math.cos(t), math.sin(t), 0.85 - 0.3 * math.cos(t - 1.9)), 0.017, 0.005),
+		b.strip(centre, lambda t: (math.cos(t), 0.3, math.sin(t)), 0.022, 0.007, math.pi)]
+	b.bevel(b.solid(b.obj("headwrap", merge_bm(*strips), WRAP, "Head"), 0.005), 0.0015)
 	cx, cy, rx, ry = b.band(1.2, 1.3)
 	tie = b.obj("tie", merge_bm(*[box_bm((0.012, 0.01, 0.1), (cx + dx, cy + ry + 0.04, 1.2), (0, 0.2 * dx / abs(dx), 0)) for dx in (-0.03, 0.03)]), TAG, "Torso")
 	remap(tie.data.vertices, fold_collar)
@@ -517,15 +551,22 @@ def screamer(b):
 	ROBE = b.mat("Robe", (0.34, 0.06, 0.13, 1), 0.9, blood=0.65, bump=0.8, bump_scale=50)
 	BONE = b.mat("Crest", (0.82, 0.8, 0.7, 1), 0.55, blood=0.2, bump=0.5, bump_scale=40)
 	MAW = b.mat("Maw", (0.02, 0.0, 0.01, 1), 0.9, bump=0.1)
+	# One dress, laid on the trunk down to the waist and falling in folds from there: a separate bodice and skirt
+	# of plain ellipses read as two hoops held off the body.
 	cx, cy, rx, ry = b.band(1.0, 1.27)
-	bodice = loft([ring(cx, cy, rx + 0.02, ry + 0.025, z, 24) for z in (0.96, 1.06, 1.16, 1.26)])
-	b.bevel(b.solid(b.obj("bodice", bodice, ROBE, lambda co: b.trunk(co)), 0.008), 0.002)
-	levels = [(0.95, 0.0), (0.8, 0.0), (0.66, 0.005), (0.54, 0.01), (0.42, 0.015)]
-	rings = []
-	for z, flare in levels:
+	rings = [b.shell(cx, cy, rx + 0.02, ry + 0.025, z, 0.04, out=1.35) for z in (1.26, 1.2, 1.14, 1.08, 1.02, 0.96, 0.9, 0.84, 0.78)]
+	waist = rings[-1]
+	levels = [(0.68, 0.01), (0.58, 0.025), (0.5, 0.04), (0.42, 0.055)]
+	for k, (z, flare) in enumerate(levels):
 		cx2, cy2, rx2, ry2 = b.band(max(z - 0.03, 0.56), max(z + 0.03, 0.62), ("Hips", "Abdomen", "UpperLeg.L", "UpperLeg.R"))
-		rings.append(ring(cx2, cy2 + 0.01, rx2 + 0.035 + flare, ry2 + 0.035 + flare, z, 28, 0.05 if z == levels[-1][0] else 0.0, b.rng))
-	b.bevel(b.solid(b.obj("skirt", loft(rings), ROBE, b.robe), 0.01), 0.002)
+		hang = ring(cx2, cy2 + 0.01, rx2 + 0.045 + flare, ry2 + 0.045 + flare, z, 28, 0.05 if k == len(levels) - 1 else 0.0, b.rng)
+		fall = (k + 1) / len(levels)
+		for i, p in enumerate(hang):
+			q = waist[i].lerp(p, min(1.0, fall * 2.0))
+			fold = 1.0 + 0.07 * fall * math.sin(7 * 2 * math.pi * i / 28)
+			hang[i] = V(cx2 + (q.x - cx2) * fold, cy2 + (q.y - cy2) * fold, p.z)
+		rings.append(hang)
+	b.bevel(b.solid(b.obj("dress", loft(rings), ROBE, lambda co: b.skin(co) if co.z >= 0.66 else b.cloth(co)), 0.008), 0.002)
 	hx0, hx1, hy0, hy1, hz0, hz1 = b.head
 	hcx, hcy, hcz = (hx0 + hx1) / 2, (hy0 + hy1) / 2, (hz0 + hz1) / 2
 	crest = [spike_bm((hcx + (i % 2 - 0.5) * 0.04, hcy - 0.03 + 0.03 * i, hz1 - 0.01 - 0.008 * i), (0, 0.5 + 0.1 * i, 1), 0.2 - 0.018 * i, 0.03) for i in range(6)]

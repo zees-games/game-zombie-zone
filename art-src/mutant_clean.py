@@ -1,6 +1,7 @@
 """The cleanup mutant.py runs on its export: the decimated mutant GLB in, the shipped one out.
 
     python3 art-src/mutant_clean.py <in.glb> <out.glb>
+    python3 art-src/mutant_clean.py --paint <cleaned.glb> <out.glb>
 
 Edits the arrays in place (numpy only, no Blender round trip), so skins and vertex colours stay as exported:
 armour pieces that hung off the legs and jetpack move to the arms, decimation shards go, and each gun pod,
@@ -20,6 +21,10 @@ GUNS = {
     "GunL": ((0.40, 1.70, -0.08), (0.70, 2.04, -0.06), (0.585, 2.012, -0.292), (0.775, 2.065, -0.022)),
     "GunR": ((-0.40, 1.70, 0.02), (-0.65, 2.02, 0.22), (-0.624, 1.980, 0.030), (-0.655, 2.063, 0.358)),
 }
+# linear vertex colours over the source's one grey: painted plate, bare steel trim, trousers
+PLATE, TRIM, CLOTH = (0.062, 0.078, 0.032), (0.17, 0.13, 0.09), (0.085, 0.056, 0.028)
+# how light each plate is against the next, so two that overlap still read as two
+TONES = (1.0, 0.72, 1.3, 0.86, 1.15)
 # arm, leg and jetpack pieces under this many triangles, or this many metres across, are what decimation left behind
 SHARD_TRIS, SHARD_SIZE = 16, 0.09
 
@@ -257,6 +262,35 @@ def rearm(part):
     return take
 
 
+def paint(parts):
+    """Colour the armour and trousers, which the source model leaves one flat grey: each piece its own tone,
+    darker towards its foot. Skin, black, the head and the gun pods keep theirs."""
+    for name, part in parts.items():
+        if name == "Head" or name.startswith("Gun"):
+            continue
+        part.split()
+        colour = part.a["COLOR_0"]
+        for k, (verts, _) in enumerate(part.pieces):
+            rgb = colour[verts, :3]
+            grey = verts[(np.ptp(rgb, axis=1) < 0.02) & (rgb[:, 0] > 0.05)]
+            if not len(grey):
+                continue
+            y = part.a["POSITION"][:, 1]
+            low, high = y[verts].min(), y[verts].max()
+            # on a leg only a short piece off the ground is a guard; the long one is the trousers
+            cloth = name.startswith("Leg") and not (high < 0.75 and low > 0.08)
+            shade = (0.6 + 0.55 * (y[grey] - low) / max(high - low, 0.01)) * TONES[k % len(TONES)]
+            base = np.where(colour[grey, :1] > 0.15, TRIM, CLOTH if cloth else PLATE)
+            colour[grey, :3] = base * shade[:, None]
+
+
+def repaint(src, dst):
+    j, b = load(src)
+    parts = {n["name"][5:]: Part(j, b, n) for n in j["nodes"] if "mesh" in n}
+    paint(parts)
+    save(dst, j, b, {part.acc["COLOR_0"]: part.a["COLOR_0"] for part in parts.values()})
+
+
 def clean(src, dst):
     j, b = load(src)
     joints = [j["nodes"][x]["name"] for x in j["skins"][0]["joints"]]
@@ -317,6 +351,7 @@ def clean(src, dst):
                 part.a[k] = part.a[k][1:]
         part.a["indices"] = (part.a["indices"] - 1).astype(part.a["indices"].dtype)
 
+    paint(parts)
     edits = {}
     for part in parts.values():
         edits.update({part.acc[k]: part.a[k] for k in part.a})
@@ -325,4 +360,8 @@ def clean(src, dst):
 
 
 if __name__ == "__main__":
-    clean(sys.argv[1], sys.argv[2])
+    # --paint recolours a model already cleaned
+    if sys.argv[1] == "--paint":
+        repaint(sys.argv[2], sys.argv[3])
+    else:
+        clean(sys.argv[1], sys.argv[2])

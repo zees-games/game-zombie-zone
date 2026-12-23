@@ -11,8 +11,8 @@ const GaitMeasure := preload("../tools/gait_measure.gd")
 ## The mutant: its catalogue entry, both gravity guns (zap, prop pull and throw), gun and jetpack
 ## destruction, flight, and the angry dive and slam. Counts sections AND checks.
 
-const SECTIONS := 9
-const CHECKS := 41
+const SECTIONS := 10
+const CHECKS := 47
 ## How fast (m/s, median) a standing foot may slide under a walking mutant.
 const WALK_SLIDE_MAX := 0.5
 
@@ -42,6 +42,7 @@ func _run() -> void:
 	await _test_view()
 	_test_walk()
 	_test_gear_seated()
+	_test_special_shapes()
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -301,7 +302,7 @@ func _test_walk() -> void:
 
 func _test_gear_seated() -> void:
 	_section("meshes: no small piece of a special's gear hangs in the air")
-	for kind: String in ["brute", "spitter", "strangler"]:
+	for kind: String in ["brute", "spitter", "strangler", "sleeper", "screamer"]:
 		var path := "res://addons/zz_mutants/zombies/zombie_%s.glb" % kind
 		var model := (load(path) as PackedScene).instantiate()
 		var loose := _loose_pieces(model)
@@ -310,30 +311,73 @@ func _test_gear_seated() -> void:
 	_finished()
 
 
-## Centres of the connected pieces (under 100 points) further than 12 mm from every other piece.
-func _loose_pieces(model: Node) -> Array[Vector3]:
-	var ids := {}
+func _test_special_shapes() -> void:
+	_section("meshes: one dress, a bandaged head, a closed gown and painted armour")
+	var dress := false
+	for piece: Array in _pieces("screamer"):
+		var box := _bounds(piece)
+		dress = dress or (box.size.x < 0.95 and box.position.y < 0.5 and box.end.y > 1.2)
+	_check(dress, "screamer: bodice and skirt are one dress, not two hoops")
+
+	var strips := 0
+	var gown: Array = []
+	for piece: Array in _pieces("sleeper"):
+		var box := _bounds(piece)
+		if piece.size() >= 100 and box.position.y > 1.25 and box.size.x < 0.6:
+			strips += 1
+		if piece.size() > gown.size():
+			gown = piece
+	_check(strips >= 4, "sleeper: the head is wound in %d bandages, not capped" % strips)
+	var back := 0
+	for at: Vector3 in gown:
+		if absf(at.x) < 0.08 and at.z < -0.3:
+			back += 1
+	_check(back > 0, "sleeper: the gown is closed at the back")
+
+	var grey := 0
+	var total := 0
+	var model := (load("res://addons/zz_mutants/zombies/zombie_mutant.glb") as PackedScene).instantiate()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.mesh.get_surface_count():
+			for colour: Color in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_COLOR]:
+				total += 1
+				var spread := maxf(colour.r, maxf(colour.g, colour.b)) - minf(colour.r, minf(colour.g, colour.b))
+				grey += 1 if spread <= 0.015 else 0
+	model.free()
+	_check(total > 0 and grey < total * 0.55, "mutant: armour and cloth are painted (%d of %d grey)" % [grey, total])
+	_finished()
+
+
+## The points of each connected piece of a special's model.
+func _pieces(kind: String) -> Array:
+	var model := (load("res://addons/zz_mutants/zombies/zombie_%s.glb" % kind) as PackedScene).instantiate()
 	var points: Array[Vector3] = []
 	var parent: Array[int] = []
 	var faces: Array[Vector3i] = []
-	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		for surface in mesh.mesh.get_surface_count():
-			var arrays := mesh.mesh.surface_get_arrays(surface)
-			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-			for i in range(0, index.size(), 3):
-				var face := Vector3i.ZERO
-				for corner in 3:
-					var at := verts[index[i + corner]]
-					var key := Vector3i((at * 10000.0).round())
-					if not ids.has(key):
-						ids[key] = points.size()
-						parent.append(points.size())
-						points.append(at)
-					face[corner] = ids[key]
-				faces.append(face)
-				parent[_root_of(parent, face.y)] = _root_of(parent, face.x)
-				parent[_root_of(parent, face.z)] = _root_of(parent, face.x)
+	_weld(model, points, parent, faces)
+	model.free()
+	var pieces := {}
+	for i in points.size():
+		var root := _root_of(parent, i)
+		if not pieces.has(root):
+			pieces[root] = []
+		pieces[root].append(points[i])
+	return pieces.values()
+
+
+func _bounds(piece: Array) -> AABB:
+	var box := AABB(piece[0], Vector3.ZERO)
+	for at: Vector3 in piece:
+		box = box.expand(at)
+	return box
+
+
+## Centres of the connected pieces (under 100 points) further than 12 mm from every other piece.
+func _loose_pieces(model: Node) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	var parent: Array[int] = []
+	var faces: Array[Vector3i] = []
+	_weld(model, points, parent, faces)
 
 	var pieces := {}
 	for i in points.size():
@@ -352,6 +396,29 @@ func _loose_pieces(model: Node) -> Array[Vector3]:
 			centre += at / piece.size()
 		loose.append(centre.snappedf(0.01))
 	return loose
+
+
+## Fills the points (welded by position), their union-find parents and the faces of every mesh under model.
+func _weld(model: Node, points: Array[Vector3], parent: Array[int], faces: Array[Vector3i]) -> void:
+	var ids := {}
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			for i in range(0, index.size(), 3):
+				var face := Vector3i.ZERO
+				for corner in 3:
+					var at := verts[index[i + corner]]
+					var key := Vector3i((at * 10000.0).round())
+					if not ids.has(key):
+						ids[key] = points.size()
+						parent.append(points.size())
+						points.append(at)
+					face[corner] = ids[key]
+				faces.append(face)
+				parent[_root_of(parent, face.y)] = _root_of(parent, face.x)
+				parent[_root_of(parent, face.z)] = _root_of(parent, face.x)
 
 
 func _root_of(parent: Array[int], i: int) -> int:
