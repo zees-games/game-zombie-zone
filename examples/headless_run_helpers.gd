@@ -183,3 +183,19 @@ class ScriptErrors extends Logger:
 		var out := _seen.duplicate()
 		_lock.unlock()
 		return out
+
+## CPU ms per tick, the cheapest window of 64 (GSGameCheckSuite.cpu_usec): five back to back, then while none is under
+## [param limit] one a second, fifteen at most. CPU time also grows when suites share a core (13.07 ms in a full run, 8.75
+## alone), and five windows fit inside one such spike; a real slowdown makes every window slow.
+func _cheapest_tick_ms(game: ZzGame, limit: float) -> float:
+	var best := INF
+	for window in 20:
+		if window >= 5:
+			if best < limit:
+				break
+			await get_tree().create_timer(1.0).timeout
+		var started := GSGameCheckSuite.cpu_usec()
+		for i in 64:
+			game.simulate(TICK)
+		best = minf(best, float(GSGameCheckSuite.cpu_usec() - started) / 64000.0)
+	return best
