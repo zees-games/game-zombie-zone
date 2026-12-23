@@ -7,10 +7,17 @@ into loose pieces, each piece skinned rigidly to one bone of a small armature (h
 arms, two legs, two guns, jetpack) so the game can pose it and shoot a gun or the jetpack off, and the
 textures are baked into vertex colours (one material, plus one emissive for the glowing strips).
 The model is scaled to 2.4 m. Source: https://sketchfab.com/3d-models/buff-mutant-20-8933f1f4a728486e8bcbe09714b842be
+
+The export is then cleaned by mutant_clean.py (numpy, also runnable alone on an exported GLB): stray shards
+dropped, armour moved to the arms and the gun heads rebuilt as clean pods. The committed GLB
+(zz-mutants, zombies/zombie_mutant.glb) is its output.
 """
-import bpy, sys, math, bmesh
+import bpy, os, sys, math, bmesh
 import numpy as np
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mutant_clean
 
 args = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = args[0], args[1]
@@ -348,4 +355,5 @@ if DEBUG:
 else:
     bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_apply=False, export_yup=True,
                               export_materials="EXPORT", export_animations=False, export_skins=True)
+    mutant_clean.clean(OUT, OUT)
     print("WROTE", OUT)

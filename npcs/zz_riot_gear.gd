@@ -94,15 +94,23 @@ static func helmet() -> MeshInstance3D:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var dome := func(u: float, v: float) -> Vector3:
-			# The rim runs from the brow, over the ears, down to the nape.
-			var low := lerpf(-0.6, 0.1, smoothstep(-0.35, 0.65, cos(u * TAU)))
-			return _round(u * TAU, lerpf(low, PI * 0.5, v), 1.0)
+			return _round(u * TAU, lerpf(_brim(u * TAU), PI * 0.5, v), 1.0)
 		_sheet(tool, dome, 20, 7, func(_u: float, v: float) -> Color: return RIM if v < 0.14 else NAVY)
 		var visor := func(u: float, v: float) -> Vector3:
-			return _round(lerpf(-1.1, 1.1, u), lerpf(0.28, 0.75, v), 1.06)
+			# Its lower edge follows the dome's grey band down, or a navy wedge shows between them at each end. It
+			# drops further toward the ends: standing proud of the dome, it is drawn higher than the band under it.
+			var around := lerpf(-1.1, 1.1, u)
+			var band := lerpf(_brim(around), PI * 0.5, 1.0 / 7.0)
+			var droop := 0.12 * smoothstep(0.6, 1.1, absf(around))
+			return _round(around, lerpf(minf(0.28, band - 0.04) - droop, 0.75, v), 1.06)
 		_sheet(tool, visor, 10, 5, func(_u: float, v: float) -> Color: return RIM if v < 0.2 or v > 0.8 else GLASS)
 		_helmet_mesh = tool.commit()
 	return _drawn(_helmet_mesh)
+
+
+## How high the dome's rim is [param around] the head: from the brow, over the ears, down to the nape.
+static func _brim(around: float) -> float:
+	return lerpf(-0.6, 0.1, smoothstep(-0.35, 0.65, cos(around)))
 
 
 static func _shield() -> ArrayMesh:
