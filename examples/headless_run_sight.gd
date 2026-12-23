@@ -60,6 +60,10 @@ func _test_big_map_spawns(game: ZzGame) -> void:
 		wide.append(STREET + Vector3(400.0 + float(i % 100), 0.0, float(i / 100)))
 	horde.director.spawn_points = wide
 	horde._set_spawn_ground()
+	var held := 0
+	for cell: PackedInt32Array in horde._near_ground._cells.values():
+		held += cell.size()
+	_check(held == wide.size(), "each spawn point is in one cell of the index", "%d held of %d" % [held, wide.size()])
 	var team: Vector3 = horde.survivor_position(horde.survivor_ids()[0])
 	var missed := 0
 	for i in 20:

@@ -18,13 +18,15 @@ var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 func index(points: PackedVector3Array) -> void:
 	_points = points
 	_cells.clear()
-	var none := PackedInt32Array()
 
 	for i in points.size():
 		var cell := Vector2i(floori(points[i].x / CELL), floori(points[i].z / CELL))
-		var held: PackedInt32Array = _cells.get(cell, none)
-		held.append(i)
-		_cells[cell] = held
+
+		# Each cell its own array: packed arrays are shared by reference, so one default put every point in every cell.
+		if not _cells.has(cell):
+			_cells[cell] = PackedInt32Array()
+
+		_cells[cell].append(i)
 
 
 ## The indexed points between [param near] and [param far] metres of any of [param team].
