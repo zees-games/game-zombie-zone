@@ -22,6 +22,7 @@ const UAL_LIBRARY := "res://addons/gs_player_char/people/people_ual.res"
 const UAL_FROM := "res://addons/gs_player_char/people/people_matt.glb"
 
 const ZzZombieShader := preload("zz_zombie_shader.gd")
+const ZzRiotGear := preload("zz_riot_gear.gd")
 
 ## The client's blood (game/zz_blood.gd): a limb cut off paints the surfaces it was thrown at. Null on a server.
 var blood: GSFxBlood = null
@@ -48,6 +49,7 @@ static var _fade_shader: Shader = null
 var _fire: CPUParticles3D = null
 var _eyes: OmniLight3D = null
 var _drip: CPUParticles3D = null
+var _shield: ZzRiotGear = null
 var _last_at: Vector3 = Vector3.INF
 var _last_y: float = 0.0
 var _speed: float = 0.0
@@ -458,7 +460,8 @@ static func _material_for(look: Dictionary) -> ShaderMaterial:
 	var glow := Color(str(look.get("glow", "000000")))
 	var mark := Color(str(look.get("mark", "000000"))).srgb_to_linear() if detail else Color.BLACK
 	var vein := Color(str(look.get("vein", "000000"))).srgb_to_linear() if detail else Color.BLACK
-	var key := "%s%s|%s|%s|%.2f|%.2f|%s|%s|%s" % [look["body"], look.get("tex", ""), from, to, float(look.get("blood", 0.6)), float(look.get("dirt", 0.5)), glow.to_html(), mark.to_html(), vein.to_html()]
+	var grain := ZzZombieShader.GRAIN if detail and not wears.is_empty() else 0.0
+	var key := "%.2f|%s%s|%s|%s|%.2f|%.2f|%s|%s|%s" % [grain, look["body"], look.get("tex", ""), from, to, float(look.get("blood", 0.6)), float(look.get("dirt", 0.5)), glow.to_html(), mark.to_html(), vein.to_html()]
 
 	if _materials.has(key):
 		return _materials[key]
@@ -494,6 +497,7 @@ static func _material_for(look: Dictionary) -> ShaderMaterial:
 	material.set_shader_parameter(&"swaps", ZzZombieShader.SWAPS)
 	material.set_shader_parameter(&"blood_cut", float(look.get("blood", 0.6)))
 	material.set_shader_parameter(&"dirt", float(look.get("dirt", 0.5)))
+	material.set_shader_parameter(&"grain", grain)
 	var g := glow.srgb_to_linear()
 	material.set_shader_parameter(&"glow", Vector3(g.r, g.g, g.b) * ZzZombieShader.GLOW_BODY)
 	material.set_shader_parameter(&"lift", ZzZombieShader.BODY_LIFT)

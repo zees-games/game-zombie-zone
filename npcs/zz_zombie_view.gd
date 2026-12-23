@@ -58,6 +58,7 @@ func build(p_kind: StringName, p_variant: int) -> void:
 	_mesh.lod_bias = LOD_BIAS
 	_mesh.visibility_range_end_margin = 10.0
 
+	_shield = null
 	for item: StringName in _look.get("wear", []):
 		_wear(item)
 
@@ -187,20 +188,9 @@ func _wear(item: StringName) -> void:
 		&"gore":
 			_attach(&"Hips", _sphere(0.13, Color("5a1010"), Color("1a0000")), Vector3(0.0, -0.05, 0.0))
 		&"helmet":
-			var shell := _sphere(0.29, Color("1c2230"), Color.BLACK)
-			shell.scale = Vector3(1.0, 0.85, 1.05)
-			_attach(&"Head", shell, Vector3(0.0, 0.22, 0.0))
-			var visor := _box(Vector3(0.42, 0.14, 0.04), Color("6f8aa0"))
-			_attach(&"Head", visor, Vector3(0.0, 0.12, 0.27))
+			_attach(&"Head", ZzRiotGear.helmet(), Vector3(0.0, 0.3, 0.0))
 		&"shield":
-			var shield := _box(Vector3(0.62, 0.95, 0.05), Color("2a3240"))
-			var stripe := _box(Vector3(0.63, 0.07, 0.055), Color("d8d8d0"))
-			stripe.position = Vector3(0.0, 0.25, 0.0)
-			shield.add_child(stripe)
-			var window := _box(Vector3(0.4, 0.16, 0.056), Color("8aa0b4"))
-			window.position = Vector3(0.0, 0.36, 0.0)
-			shield.add_child(window)
-			_attach(&"Torso", shield, Vector3(0.0, 0.0, 0.42))
+			_shield = ZzRiotGear.new(_skeleton, maxf(_scale, 0.01))
 
 
 ## Hangs [param item] off [param bone]: [param offset] is in metres from the bone's joint, in the
@@ -679,6 +669,9 @@ func _pose(anim: int) -> void:
 			var whip := 1.7 if _flinch_region == 1 else -0.5
 			_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.RIGHT, -snap * whip) * _skeleton.get_bone_pose_rotation(head))
 		_flinch_limb(snap)
+
+	if _shield != null and anim != ZzZombieBody.Anim.DEAD:
+		_shield.hold()
 
 
 ## A look's shamble numbers: [constant SHAMBLE] with the look's own `shamble` keys over it.

@@ -38,13 +38,15 @@ Each special is a different body, or a different shape of one, and stands differ
 | sleeper | lis | white, long black claws, red eyes |
 | screamer | chubby | 2 m, a thin waist and chest, long neck, jaw wide open |
 | crawler | basic | no legs; crawls whatever it is doing |
-| riot | sam | helmet, visor, a riot shield in front |
+| riot | sam | helmet, visor, a riot shield held upright on the left arm |
 
 Shapes are pose scales on bones, written after the clip every frame (`shape_scales`). **A size is the bone's own, not inherited**: a pose scale carries to every child, so the strangler's long neck would have given it a giant head. Each bone is drawn at its wanted size over its parent's; a name ending `*` sizes a whole limb; a `Vector3` is thicker without longer (Y is along the bone in this kit).
 
 ## What a special wears
 
 Hats, shields, boils and the throat are simple meshes on `BoneAttachment3D`s. **An offset is in the body's axes from the bone's joint, at rest** (`_attach` turns it into the bone's frame): the kit's bones point every which way, and an offset in the torso bone's own axes put the riot shield flat under its chin. Each is one more draw call, which is why only specials wear anything.
+
+**The riot gear** is `npcs/zz_riot_gear.gd`: one vertex-coloured mesh each for the helmet and the shield. The shield rides the left forearm, and `hold()`, the last thing `_pose` does, turns that arm to a fixed carry over any clip, so the shield stays upright where `ZzZombieHitboxes` has its plate. A corpse's shield goes with its arm; with the arm shot off it stays up in front of the chest.
 
 ## How it moves and falls
 
@@ -110,6 +112,8 @@ A rare special (`zz_oil_monster_chance` 0.3, first wave `zz_oil_monster_min_wave
 `mark` in a kind's `LOOKS` entry is a bruise or sore colour the palette shader paints where the vertex noise is high in green and low in red (the blood's complement, so the two never overlap). `zz_zombie_detail 0` draws the plain colour. It is one smoothstep pair per fragment and no extra draw call. Contact sheets of the audit (2026-10-25) are under `~/npc-shots/` on the dev VM.
 
 `vein` in a `LOOKS` entry (the specials with a `mark`) draws cracks and veins in that colour: the contour lines of a smooth field built from the vertex-colour noises, thinned by a mask so they are patches and scars, not stripes (a first, unmasked version read as a zebra). They are fixed to the skin, cost no texture and no draw call, and follow `zz_zombie_detail`. Not done from the audit: real textured CC0 bodies for the specials, limb-loss meshes, and a measured LOD-pop and foot-slide pass; in-game distance shots need `tools/shot.sh --seconds=35` on a display (xvfb-run is enough).
+
+`grain` in the palette shader mottles a body whose atlas is flat swatches (the kit bodies: ram, leaper, riot, crawler, rider) with stains and a cloth weave from the same skin-fixed noises. The weave fades with distance, baked bodies skip it, and `zz_zombie_detail 0` turns it off.
 
 ## Dark bodies at night
 

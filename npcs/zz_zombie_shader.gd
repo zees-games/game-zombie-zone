@@ -10,6 +10,8 @@ const SWAPS := 6
 ## colour every zombie emits, which keeps a dark body readable in the dark.
 const GLOW_BODY := 0.25
 const BODY_LIFT := 0.22
+## How strongly cloth and skin are mottled on a body whose atlas is flat swatches; a baked body has its own texture.
+const GRAIN := 0.8
 const SHADER := """
 shader_type spatial;
 render_mode cull_back, specular_disabled;
@@ -30,6 +32,21 @@ uniform vec3 vein_colour : source_color = vec3(0.0);
 uniform float vein_amount = 0.0;
 uniform float flash = 0.0;
 uniform float lift = 0.0;
+uniform float grain = 0.0;
+
+float hash(vec3 p) {
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+
+float mottle(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = p - i;
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0)), f.x), f.y), f.z);
+}
 
 void fragment() {
 	// Sampled exactly as a StandardMaterial3D samples its albedo (source_color), so a zombie is
@@ -49,6 +66,15 @@ void fragment() {
 			c = to_linear[i].rgb;
 			break;
 		}
+	}
+	// Stains and weave from the same skin-fixed noises, only where the atlas is a flat swatch. The weave
+	// fades out with distance, before it is finer than a pixel.
+	if (grain > 0.0) {
+		vec3 at = COLOR.rgb * 9.0;
+		float stain = mottle(at);
+		float weave = (mottle(at * 2.3) - 0.5) * (1.0 - smoothstep(0.15, 0.6, length(fwidth(at))));
+		c *= 1.0 + grain * ((stain - 0.5) * 0.7 + weave * 0.25);
+		c = mix(c, c * vec3(0.62, 0.5, 0.38), smoothstep(0.58, 0.78, stain) * grain);
 	}
 	c *= mix(1.0, 0.6, smoothstep(0.45, 0.85, COLOR.r) * dirt);
 	c *= mix(0.88, 1.05, COLOR.b);
