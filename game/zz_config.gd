@@ -15,8 +15,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## The classes a survivor may pick, as a comma list of ids; empty offers every class whose profile is `selectable`. `zz_class_allowed`.
 @export var class_allowed: String = ""
 
-## Below this health a survivor limps: slower (by `ZzController.LIMP`, which both ends
-## register identically, so how much slower is not a server setting), and told so by the screen.
+## Below this health a survivor limps: slower (by `ZzController.LIMP`, which both ends register identically, so how much slower is not a server setting), and told so by the screen.
 @export_range(0.0, 100.0, 1.0, "or_greater") var limp_health: float = 40.0
 
 ## Temporary health (pills, a revive) drains this much a second.
@@ -29,8 +28,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 @export_range(10.0, 2000.0, 10.0, "or_greater") var downed_health: float = 300.0
 
 ## Metres per second a downed survivor crawls at (`zz_down_crawl_speed`, also the file key
-## `downed_crawl_speed`). 0 keeps them where they fell, as downs were before crawling. A run was
-## 6.2, so the default is a fifth of it: enough to reach a friend, never to escape the horde.
+## `downed_crawl_speed`). 0 keeps them where they fell, as downs were before crawling. A run was 6.2, so the default is a fifth of it: enough to reach a friend, never to escape the horde.
 @export_range(0.0, 6.0, 0.1, "or_greater") var downed_crawl_speed: float = 1.4
 @export_range(0.0, 100.0, 0.1, "or_greater") var downed_bleed_per_second: float = 3.0
 
@@ -41,8 +39,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## Metres a reviver may be from the downed.
 @export_range(0.5, 5.0, 0.1, "or_greater") var revive_range: float = 1.9
 
-## Seconds before a dead survivor is rescued: back in, beside whoever is furthest along, with
-## half health and a sidearm. 0 never: the dead watch until the map ends.
+## Seconds before a dead survivor is rescued: back in, beside whoever is furthest along, with half health and a sidearm. 0 never: the dead watch until the map ends.
 @export_range(0.0, 600.0, 5.0, "or_greater") var rescue_seconds: float = 75.0
 
 ## Whether a survivor below the map's floor plane is put back on the last ground they stood on (`zz_fall_rescue`); off, they die at the kill height.
@@ -591,6 +588,9 @@ const ZzConfigText := preload("zz_config_text.gd")
 
 ## Degrees of cone around its aim in which a friend's hitbox counts as in the line of fire (`zz_bot_friend_cone_degrees`).
 @export_range(0.0, 60.0, 0.5) var bot_friend_cone_degrees: float = 14.0
+
+## Degrees off its aim within which a friend beyond the target holds a stand-in's fire (`zz_bot_friend_far_cone_degrees`).
+@export_range(0.0, 60.0, 0.5) var bot_friend_far_cone_degrees: float = 5.0
 
 ## Metres inside a friend's hitbox the eye must be for the shot to count as passing through them (`zz_bot_muzzle_margin`).
 @export_range(0.0, 1.0, 0.01) var bot_muzzle_margin: float = 0.08

@@ -29,16 +29,11 @@ const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 ## ([method ZzCatalogue.practice]), whose comment lists where everything is.
 
 const SECTIONS := 58
-
-const CHECKS := 474
-
-
+const CHECKS := 477
 
 ## The barrier's switch, and the end room.
 const SWITCH := Vector3(6.5, 1.0, 36.0)
 const END_ROOM := Vector3(0.0, 0.05, 85.0)
-
-
 
 
 func _ready() -> void:
@@ -2584,6 +2579,16 @@ func _test_stand_ins_and_the_pass_through_level() -> void:
 	_check(game.bots._friend_in_the_way(me, aim), "at 0 a friend holding the muzzle holds a stand-in's fire")
 	var _two := game.combat.set_cvar(GSCombatManager.CVAR_TEAMMATE_PASSTHROUGH, "2")
 	_check(not game.bots._friend_in_the_way(me, aim), "and at 2 even that one does not")
+
+	# A shot that misses flies on: a friend far behind the zombie, near its line, holds fire too (CI's minute: 11.6 damage 31 m off).
+	var _one := game.combat.set_cvar(GSCombatManager.CVAR_TEAMMATE_PASSTHROUGH, "1")
+	var near := Vector3(1.56, 1.26, 30.24)
+	me.place_at(Vector3(2.5, 0.05, 36.54), 0.0)
+	friend.place_at(Vector3(-1.79, 0.05, 5.34), 0.0)
+	_check(game.clear_between(me.eye_position(), friend.feet() + Vector3(0.0, 0.9, 0.0)), "the street is open that far")
+	_check(game.bots._friend_in_the_way(me, near), "at 1 a friend 31 m off, behind the zombie, holds a stand-in's fire")
+	friend.place_at(Vector3(4.8, 0.05, 5.34), 0.0)
+	_check(not game.bots._friend_in_the_way(me, near), "and one 12 degrees off the line does not")
 	_finished()
 
 

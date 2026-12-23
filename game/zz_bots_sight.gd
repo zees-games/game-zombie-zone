@@ -157,6 +157,12 @@ func _round_passes_bodies(player) -> bool:
 	var ammo := arsenal.call("round_for", held.id) as GSWeaponAmmoType
 	return ammo != null and ammo.penetration > 0.0
 
+## Metres the held weapon's shot flies (0 when it has no ballistics).
+func _held_range(player: ZzPlayer) -> float:
+	var held: GSWeaponDef = player.weapons.current_def() if player.weapons != null else null
+	var ballistics := held.tuning as GSWeaponBallistics if held != null else null
+	return ballistics.max_range if ballistics != null else 0.0
+
 ## The level the server's combat manager judges shots under (its `mp_teammate_passthrough`).
 func _pass_through_level() -> int:
 	if game == null or game.combat == null or game.combat.rules == null:
@@ -165,7 +171,7 @@ func _pass_through_level() -> int:
 
 ## Whether another survivor stands in the line from [param player]'s eye to [param at].
 ##
-## Tested against hitboxes, not middles; a friend holding the eye is skipped. Nobody is in the way at `mp_teammate_passthrough` 2.
+## Tested against hitboxes, not middles (past the target, by angle); a friend holding the eye is skipped. Nobody is in the way at `mp_teammate_passthrough` 2.
 func _friend_in_the_way(player: ZzPlayer, at: Vector3) -> bool:
 	var level := _pass_through_level()
 
@@ -179,6 +185,8 @@ func _friend_in_the_way(player: ZzPlayer, at: Vector3) -> bool:
 
 	var reach := eye.distance_to(at)
 	var cone := tan(deg_to_rad(game.config.bot_friend_cone_degrees))
+	var flies := _held_range(player)
+	var far_cone := deg_to_rad(game.config.bot_friend_far_cone_degrees)
 
 	for other in _team():
 		if other == player or not other.is_alive() or other.watching:
@@ -189,6 +197,12 @@ func _friend_in_the_way(player: ZzPlayer, at: Vector3) -> bool:
 
 		# Only somebody between the gun and the target, not behind either.
 		if (middle - eye).dot(at - eye) > 0.0 and middle.distance_to(eye) <= reach and off < game.config.bot_friend_clearance:
+			return true
+
+		# Past the target the shot still flies: recoil lifts it over the zombie and into a friend down the street.
+		var away := middle.distance_to(eye)
+
+		if away > reach and away < flies and (middle - eye).angle_to(at - eye) < far_cone and game.clear_between(eye, middle):
 			return true
 
 		# Nowhere near the line: no hitbox of theirs can be on it. A dozen stand-ins each

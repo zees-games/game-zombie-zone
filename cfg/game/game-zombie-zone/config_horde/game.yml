@@ -134,6 +134,8 @@
 # bot_friend_clearance: 0.7
 # Degrees of cone around its aim in which a friend's hitbox counts as in the line of fire (`zz_bot_friend_con... [0.0..60.0]
 # bot_friend_cone_degrees: 14.0
+# Degrees off its aim within which a friend beyond the target holds a stand-in's fire (`zz_bot_friend_far_con... [0.0..60.0]
+# bot_friend_far_cone_degrees: 5.0
 # Metres inside a friend's hitbox the eye must be for the shot to count as passing through them (`zz_bot_muzz... [0.0..1.0]
 # bot_muzzle_margin: 0.08
 # Metres past its target a round that passes bodies is judged for friends behind it (`zz_bot_penetration_reac... [0.0..]
