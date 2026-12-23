@@ -156,14 +156,14 @@ func _capsule() -> Node3D:
 func _wear(item: StringName) -> void:
 	match item:
 		&"boils":
-			for spot: Array in [[&"Abdomen", Vector3(0.12, 0.05, 0.16), 0.11], [&"Abdomen", Vector3(-0.16, 0.1, 0.12), 0.09],
-					[&"Torso", Vector3(0.05, 0.12, 0.18), 0.1], [&"Torso", Vector3(-0.12, 0.2, -0.14), 0.08],
-					[&"Abdomen", Vector3(0.18, -0.05, -0.1), 0.1], [&"Torso", Vector3(0.18, 0.15, 0.02), 0.07]]:
+			for spot: Array in [[&"Abdomen", Vector3(0.14, 0.05, 0.18), 0.17], [&"Abdomen", Vector3(-0.2, 0.12, 0.12), 0.14],
+					[&"Torso", Vector3(0.08, 0.12, 0.2), 0.15], [&"Torso", Vector3(-0.3, 0.24, -0.1), 0.15],
+					[&"Abdomen", Vector3(0.22, -0.05, -0.12), 0.15], [&"Torso", Vector3(0.26, 0.12, -0.06), 0.11]]:
 				_attach(spot[0], _sphere(float(spot[2]), Color("c4bf5a"), Color("2a2a00")), spot[1])
 		&"neck_growth":
-			_attach(&"Neck", _sphere(0.09, Color("b9a55a"), Color.BLACK), Vector3(0.08, 0.05, 0.02))
-			_attach(&"Neck", _sphere(0.07, Color("a3904a"), Color.BLACK), Vector3(0.1, 0.1, -0.04))
-			_attach(&"Torso", _sphere(0.08, Color("b9a55a"), Color.BLACK), Vector3(0.14, 0.25, 0.0))
+			_attach(&"Neck", _sphere(0.16, Color("b9a55a"), Color.BLACK), Vector3(0.17, 0.08, 0.02))
+			_attach(&"Neck", _sphere(0.12, Color("a3904a"), Color.BLACK), Vector3(0.22, 0.22, -0.06))
+			_attach(&"Torso", _sphere(0.15, Color("b9a55a"), Color.BLACK), Vector3(0.3, 0.26, -0.02))
 		&"acid_mouth":
 			# A throat swollen with what it spits, lit from inside: the one green light on a street.
 			var sac := _sphere(0.15, Color("8fdc3a"), Color("3f8a0c"))
@@ -175,9 +175,10 @@ func _wear(item: StringName) -> void:
 			mouth.add_child(_drip)
 		&"spikes":
 			for i in 5:
-				var cone := _cone(0.06, 0.26, Color("d8cdb0"))
-				_attach(&"Torso", cone, Vector3(lerpf(-0.22, 0.22, float(i) / 4.0), 0.2 + 0.06 * float(i % 2), -0.22),
-					Vector3(deg_to_rad(-55.0), 0.0, deg_to_rad(lerpf(30.0, -30.0, float(i) / 4.0))))
+				# Long and fanned wide: the leaper is met head on, crawling, so they must clear its head and shoulders.
+				var cone := _cone(0.1, 0.62, Color("d8cdb0"))
+				_attach(&"Torso", cone, Vector3(lerpf(-0.34, 0.34, float(i) / 4.0), 0.3 + 0.08 * float(i % 2), -0.3),
+					Vector3(deg_to_rad(-45.0), 0.0, deg_to_rad(lerpf(55.0, -55.0, float(i) / 4.0))))
 		&"red_eyes":
 			_attach(&"Head", _sphere(0.04, Color("ff2010"), Color("ff1008")), Vector3(0.09, 0.26, 0.3))
 			_attach(&"Head", _sphere(0.04, Color("ff2010"), Color("ff1008")), Vector3(-0.09, 0.26, 0.3))
@@ -188,7 +189,7 @@ func _wear(item: StringName) -> void:
 		&"gore":
 			_attach(&"Hips", _sphere(0.13, Color("5a1010"), Color("1a0000")), Vector3(0.0, -0.05, 0.0))
 		&"helmet":
-			_attach(&"Head", ZzRiotGear.helmet(), Vector3(0.0, 0.3, 0.0))
+			_attach(&"Head", ZzRiotGear.helmet(), Vector3(0.0, 0.32, -0.03))
 		&"shield":
 			_shield = ZzRiotGear.new(_skeleton, maxf(_scale, 0.01))
 

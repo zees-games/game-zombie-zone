@@ -402,7 +402,57 @@ def spitter(b):
 	b.obj("drips", merge_bm(*drips), ACID, "Head")
 
 
+def remap(verts, fn):
+	for v in verts:
+		v.co = fn(v.co)
+
+
+def shed(o, sizes, above):
+	"""Removes the loose pieces of o with one of these triangle counts that reach higher than above."""
+	bm = bmesh.new(); bm.from_mesh(o.data)
+	bm.verts.ensure_lookup_table()
+	par = list(range(len(bm.verts)))
+
+	def find(i):
+		while par[i] != i:
+			par[i] = par[par[i]]
+			i = par[i]
+		return i
+	# The import splits vertices along seams, so pieces are joined by position as well as by face.
+	at = {}
+	for v in bm.verts:
+		par[find(v.index)] = find(at.setdefault(tuple(round(c, 4) for c in v.co), v.index))
+	for f in bm.faces:
+		for v in f.verts[1:]:
+			par[find(v.index)] = find(f.verts[0].index)
+	pieces = {}
+	for f in bm.faces:
+		pieces.setdefault(find(f.verts[0].index), []).append(f)
+	gone = [v for fs in pieces.values() if sum(len(f.verts) - 2 for f in fs) in sizes and max(v.co.z for f in fs for v in f.verts) > above
+		for f in fs for v in f.verts]
+	bmesh.ops.delete(bm, geom=list(set(gone)), context="VERTS")
+	bm.to_mesh(o.data); bm.free()
+	print("SHED", len(set(gone)), "verts from", o.name)
+
+
+# The wrap is sized from the skull's bounds, which the kit's hair widens, and the gown's top ring came out
+# level with the face. These pull the three back in: (x, y, z) in Blender's axes, metres.
+def snug_dome(p):
+	return V(p.x * 0.75, 0.15 + (p.y - 0.09) * (0.275 / 0.38), 1.29 + (p.z - 1.49) * (0.235 / 0.29))
+
+
+def snug_band(p):
+	return V(p.x * 0.73, 0.15 + (p.y - 0.09) * (0.28 / 0.38), 1.285 + (p.z - 1.43))
+
+
+def fold_collar(p):
+	"""Above 1.06 m the gown narrows and lies down onto the shoulders."""
+	t = max(0.0, min(1.0, (p.z - 1.06) / 0.12))
+	return V(p.x * (1 - 0.38 * t), 0.11 + (p.y - 0.11) * (1 - 0.52 * t), 1.06 + (p.z - 1.06) * 0.3 if p.z > 1.06 else p.z)
+
+
 def sleeper(b):
+	shed(b.body, (114, 64, 58, 56), 1.5)  # the kit's hair, which stood out of the wrap
 	GOWN = b.mat("Gown", (0.74, 0.84, 0.92, 1), 0.92, blood=0.85, bump=0.6, bump_scale=60)
 	WRAP = b.mat("Wrap", (0.88, 0.85, 0.76, 1), 0.9, blood=0.9, bump=0.8, bump_scale=70)
 	TAG = b.mat("Tag", (0.9, 0.92, 0.95, 1), 0.5, blood=0.3, bump=0.2, bump_scale=60)
@@ -411,7 +461,8 @@ def sleeper(b):
 	for z, flare in levels:
 		cx, cy, rx, ry = b.band(z - 0.03, z + 0.03)
 		rings.append(ring(cx, cy, rx + 0.03 + flare, ry + 0.035 + flare, z, 24, 0.035 if z == levels[-1][0] else 0.0, b.rng))
-	b.bevel(b.solid(b.obj("gown", loft(rings, keep=not_back(0.42)), GOWN, lambda co: b.trunk(co)), 0.006), 0.002)
+	gown = b.bevel(b.solid(b.obj("gown", loft(rings, keep=not_back(0.42)), GOWN, lambda co: b.trunk(co)), 0.006), 0.002)
+	remap(gown.data.vertices, fold_collar)
 	for s, sx in (("L", 1), ("R", -1)):
 		uh, ut = b.bone("UpperArm." + s)
 		b.obj("sleeve" + s, tube_bm(uh - V(sx * 0.02, 0, 0), uh + (ut - uh) * 0.45, 0.075, 10), GOWN, "UpperArm." + s)
@@ -420,18 +471,15 @@ def sleeper(b):
 	hx0, hx1, hy0, hy1, hz0, hz1 = b.head
 	hcx, hcy, hcz = (hx0 + hx1) / 2, (hy0 + hy1) / 2, (hz0 + hz1) / 2
 	hw, hd, hh = hx1 - hx0, hy1 - hy0, hz1 - hz0
-	# Bandages that hug the skull (a dome wider than the head and a brim read as a mushroom cap): a shell
-	# 4% over the skull from the crown to the brow, then three cloth strips round it, each tilted differently.
-	zc0, zr = hcz - hh * 0.08, hh * 0.6
-	wrap = sphere_bm(1.0, (hcx, hcy + 0.004, zc0), (hw * 0.53, hd * 0.53, zr), 18, 10, cut_below=hcz - hh * 0.2)
-
-	def skull_ring(z, lean):
-		f = max(0.2, 1.0 - ((z - zc0) / zr) ** 2) ** 0.5
-		return ring(hcx, hcy + 0.004 + lean, hw * 0.53 * f + 0.012, hd * 0.53 * f + 0.012, z, 18)
-	strips = [loft([skull_ring(hcz + hh * (zc + k * 0.06), tilt * k) for k in (-1, 0, 1)]) for zc, tilt in ((-0.1, 0.012), (0.06, -0.014), (0.22, 0.01))]
-	b.bevel(b.solid(b.obj("headwrap", merge_bm(wrap, *strips), WRAP, "Head"), 0.006), 0.002)
+	# A bandage cap and one band under it: sized as a dome over the skull's bounds, then snugged in (see snug_dome).
+	wrap = sphere_bm(1.0, (hcx, hcy + 0.005, hcz + 0.02), (hw * 0.6, hd * 0.6, hh * 0.55), 18, 10, cut_below=hcz + hh * 0.12)
+	strip = loft([ring(hcx, hcy, hw * r, hd * r, hcz + hh * 0.14 + dz, 18) for r, dz in ((0.57, -0.02), (0.58, 0.03))])
+	remap(wrap.verts, snug_dome)
+	remap(strip.verts, snug_band)
+	b.bevel(b.solid(b.obj("headwrap", merge_bm(wrap, strip), WRAP, "Head"), 0.008), 0.002)
 	cx, cy, rx, ry = b.band(1.2, 1.3)
-	b.obj("tie", merge_bm(*[box_bm((0.012, 0.01, 0.1), (cx + dx, cy + ry + 0.04, 1.2), (0, 0.2 * dx / abs(dx), 0)) for dx in (-0.03, 0.03)]), TAG, "Torso")
+	tie = b.obj("tie", merge_bm(*[box_bm((0.012, 0.01, 0.1), (cx + dx, cy + ry + 0.04, 1.2), (0, 0.2 * dx / abs(dx), 0)) for dx in (-0.03, 0.03)]), TAG, "Torso")
+	remap(tie.data.vertices, fold_collar)
 
 
 def screamer(b):

@@ -87,7 +87,8 @@ func _aimed(index: int, to: Vector3) -> Quaternion:
 
 
 ## A helmet around its own middle: a dome with a neck guard, and a visor pushed up off the face. Sized to go over the
-## kit body's own cap and hair.
+## kit body's own cap and hair: at 0.43/0.54/0.44 and centred on the head the cap's navy came through
+## the back of the crown.
 static func helmet() -> MeshInstance3D:
 	if _helmet_mesh == null:
 		var tool := SurfaceTool.new()
@@ -135,7 +136,7 @@ static func _panel_colour(row: int, column: int) -> Color:
 
 ## A point of the helmet's shell, [param around] from the face and [param up] from its middle, in radians.
 static func _round(around: float, up: float, out: float) -> Vector3:
-	return Vector3(sin(around) * cos(up) * 0.43, sin(up) * 0.54, cos(around) * cos(up) * 0.44) * out
+	return Vector3(sin(around) * cos(up) * 0.46, sin(up) * 0.57, cos(around) * cos(up) * 0.49) * out
 
 
 static func _sheet(tool: SurfaceTool, at: Callable, across: int, tall: int, tint: Callable) -> void:
