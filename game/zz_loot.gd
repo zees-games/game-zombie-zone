@@ -40,6 +40,9 @@ var game = null
 ## id -> {kind, item, at, until}
 var entries: Dictionary = {}
 
+## When the first of [member entries] runs out, or earlier; [method tick] has nothing to look for before it.
+var _next_end := INF
+
 ## How far apart two dropped items lie, metres.
 const SPACING := 0.9
 
@@ -57,6 +60,7 @@ func clear() -> void:
 		removed.emit(id, &"")
 
 	entries.clear()
+	_next_end = INF
 
 
 ## Lays out what the map left lying about. A weapon or a box with no id is drawn at random.
@@ -97,6 +101,8 @@ func add(kind: StringName, item: StringName, at: Vector3, lifetime: float = -1.0
 	# A drop never lands inside another one: two crates drawn through each other cannot be told apart or picked.
 	if lifetime > 0.0:
 		at = _clear_spot(at)
+	if lifetime > 0.0:
+		_next_end = minf(_next_end, game.now() + lifetime)
 	entries[id] = {"kind": kind, "item": item, "at": at, "until": game.now() + lifetime if lifetime > 0.0 else -1.0, "price": price}
 	added.emit(id, kind, item, at)
 	return id
@@ -289,11 +295,19 @@ static func give_ammo(player, fraction: float = 1.0) -> int:
 func tick(_delta: float) -> void:
 	var now: float = game.now()
 
+	if now < _next_end:
+		return
+
+	_next_end = INF
 	for id: int in entries.keys():
+		if not entries.has(id):
+			continue
 		var until := float((entries[id] as Dictionary)["until"])
 
 		if until > 0.0 and now >= until:
 			remove(id, &"")
+		elif until > 0.0:
+			_next_end = minf(_next_end, until)
 
 
 func describe() -> Dictionary:

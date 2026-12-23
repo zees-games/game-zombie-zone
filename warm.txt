@@ -1046,6 +1046,7 @@ game/zz_slide_rules.gd
 game/zz_spawners.gd
 game/zz_spectate.gd
 game/zz_survival.gd
+game/zz_survivors_lane.gd
 game/zz_team_damage.gd
 game/zz_touch.gd
 game/zz_turrets.gd

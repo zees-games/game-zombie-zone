@@ -225,9 +225,11 @@ func _water_boxes() -> Array[AABB]:
 ## changed, a player just added. The server and each client run the same.
 func _push_water() -> void:
 	var boxes := _water_boxes()
+	survivors_lane.reload_water(boxes)
 
 	for id in players:
 		(players[id] as ZzPlayer).set_water(boxes, water_rules)
+	survivors_lane.share_water(players)
 
 
 ## How deep a zombie standing at [param feet] is in water, as the factor on its pace: 1 dry,
@@ -237,15 +239,7 @@ func water_pace_at(feet: Vector3) -> float:
 	if map == null or map.water_boxes.is_empty() or not water_rules.is_on():
 		return 1.0
 
-	var pace := 1.0
-
-	for box in map.water_boxes:
-		if box.has_point(feet + Vector3.UP * 1.0):
-			return water_rules.zombie_deep
-		if box.has_point(feet + Vector3.UP * 0.1):
-			pace = water_rules.zombie_wade
-
-	return pace
+	return water_rules.pace_in(map.water_boxes, survivors_lane.water_for(map.water_boxes), feet)
 
 
 ## A survivor's breath for one tick; on the server, drowning too. Every end counts its own air
@@ -1007,6 +1001,7 @@ func add_player(player_id: StringName, display_name: String, _wanted_side: int =
 	player.downed_default = StringName(config.start_weapons[0])
 	combat_feel.track_tunables(player.controller.tunables)
 	player.set_water(_water_boxes(), water_rules)
+	player.water_native = survivors_lane.water_for(player.water)
 
 	var opened := entities.open(GSEntity.KIND_PLAYER, player, &"", player_id, now())
 	player.entity_id = (opened.value as GSEntityHandle).id if opened.ok else 0
@@ -1189,33 +1184,12 @@ func sides_are_playable() -> bool:
 
 ## Survivors within [param radius] (horizontal) of [param at], and [param vertical] up or down.
 func survivors_within(at: Vector3, radius: float, vertical: float = 1.5) -> Array[ZzPlayer]:
-	var out: Array[ZzPlayer] = []
-
-	for player in survivors():
-		if not player.is_alive() or player.watching:
-			continue
-
-		var p := player.feet()
-
-		if absf(p.y - at.y) <= vertical and Vector2(p.x - at.x, p.z - at.z).length() <= radius:
-			out.append(player)
-
-	return out
+	return survivors_lane.within(survivors, at, radius, vertical)
 
 
 ## The first survivor whose middle is within [param radius] of the segment, or empty.
 func survivor_near_segment(from: Vector3, to: Vector3, radius: float) -> StringName:
-	for player in survivors():
-		if not player.is_alive() or player.watching:
-			continue
-
-		var middle := player.feet() + Vector3(0.0, 0.9, 0.0)
-		var closest := Geometry3D.get_closest_point_to_segment(middle, from, to)
-
-		if closest.distance_to(middle) <= radius:
-			return player.player_id
-
-	return &""
+	return survivors_lane.near_segment(survivors, from, to, radius)
 
 
 func _furthest_survivor(except: StringName = &"") -> ZzPlayer:
@@ -3851,8 +3825,12 @@ func _tick_horde(delta: float) -> void:
 
 
 func _step(delta: float) -> void:
+	if survivors_lane.refresh(config.native_team):
+		survivors_lane.share_water(players)
+	var cost := GSFrameCost.now()
 	_advance_phase(delta)
 	_refresh_humans()
+	GSFrameCost.add(&"zz.phase", cost)
 
 	if authoritative and bots != null:
 		bots.drive(delta)
@@ -3860,7 +3838,7 @@ func _step(delta: float) -> void:
 	if pins != null:
 		pins.steer(delta)
 
-	var cost := GSFrameCost.now()
+	cost = GSFrameCost.now()
 	for id: StringName in players:
 		var player: ZzPlayer = players[id]
 
@@ -3891,29 +3869,12 @@ func _step(delta: float) -> void:
 			_feed_map_uis()
 
 	if authoritative:
-		_advance_toys(delta)
-		if crates != null:
-			crates.tick(delta)
-		if horde != null:
-			_tick_horde(delta)
-		if pins != null:
-			pins.advance(delta)
-		weapon_layer.knife_tick(_tick, delta)
-		if hazards != null:
-			hazards.tick(delta)
-			grenades.tick()
-		if turrets != null:
-			turrets.tick(delta)
-		if boxes != null:
-			boxes.tick(delta)
-		if loot != null:
-			loot.tick(delta)
-		if spawners != null:
-			spawners.tick()
-		_advance_bodies(delta)
+		_advance_world(delta)
 
 	if combat != null:
+		cost = GSFrameCost.now()
 		combat.tick(_tick, delta)
+		GSFrameCost.add(&"zz.combat", cost)
 
 	if spectate != null:
 		spectate.advance(_tick)
@@ -3922,6 +3883,44 @@ func _step(delta: float) -> void:
 		return
 
 	match_node.tick(_tick)
+
+
+## The server's half of a tick: everything but the survivors, their weapons and the map's mechanics.
+func _advance_world(delta: float) -> void:
+	var cost := GSFrameCost.now()
+	_advance_toys(delta)
+	if crates != null:
+		crates.tick(delta)
+	GSFrameCost.add(&"zz.toys", cost)
+	if horde != null:
+		_tick_horde(delta)
+	cost = GSFrameCost.now()
+	if pins != null:
+		pins.advance(delta)
+	weapon_layer.knife_tick(_tick, delta)
+	GSFrameCost.add(&"zz.pins", cost)
+	if hazards != null:
+		cost = GSFrameCost.now()
+		survivors_lane.open()
+		hazards.tick(delta)
+		grenades.tick()
+		survivors_lane.close()
+		GSFrameCost.add(&"zz.hazards", cost)
+	if turrets != null:
+		cost = GSFrameCost.now()
+		turrets.tick(delta)
+		GSFrameCost.add(&"zz.turrets", cost)
+	cost = GSFrameCost.now()
+	if boxes != null:
+		boxes.tick(delta)
+	if loot != null:
+		loot.tick(delta)
+	if spawners != null:
+		spawners.tick()
+	GSFrameCost.add(&"zz.items", cost)
+	cost = GSFrameCost.now()
+	_advance_bodies(delta)
+	GSFrameCost.add(&"zz.bodies", cost)
 
 
 # Toys
@@ -3985,6 +3984,8 @@ var _roll_victims: Array = []
 var sight_rays := ZzSightRay.new()
 ## The idle weapon ticks joined to gs-sim's batch ([member ZzConfig.native_weapon_idle]).
 var weapon_idle := preload("zz_weapon_idle_lane.gd").new()
+## The team, water and sentry questions asked of gs-sim ([member ZzConfig.native_team]).
+var survivors_lane := preload("zz_survivors_lane.gd").new()
 var _roll_by_id: Dictionary = {}
 
 

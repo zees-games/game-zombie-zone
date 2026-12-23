@@ -351,6 +351,11 @@ func setup_seconds() -> float:
 ## library, the web) keeps testing one by one. `zz_native_mechanics`.
 @export var native_mechanics: bool = true
 
+## Who stands in a puddle or on a rock's path, the stand-ins' searches over friends, pickups and puddles, the water's depth
+## and a sentry's nearest zombies are asked of gs-sim's `GSSimSurvivors` and `GSSimWaterBoxes` when the library is loaded:
+## the same answers, which false (or no library, the web) keeps in script. `zz_native_team`.
+@export var native_team: bool = true
+
 ## Most stand-ins a server keeps at once (people not counted); 0 is no cap. Each costs about 0.2 ms a tick at 64 Hz, so a big
 ## team on a small box is people plus this many. `zz_bot_max`.
 @export_range(0, 256, 1, "or_greater") var bot_max: int = 0

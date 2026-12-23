@@ -65,6 +65,9 @@ var entity_id: int = 0
 ## interpolator draws a teleport as one rather than as a flight across the map.
 var warps: int = 0
 
+## The same, summed over every survivor: whoever keeps a table of where they stand reads it again when this moves.
+static var all_warps: int = 0
+
 ## Sitting this map out, having joined after it started or died without a rescue.
 var watching: bool = false
 
@@ -268,6 +271,10 @@ enum WaterLevel { NONE, FEET, WAIST, EYES }
 
 ## The map's water volumes this player moves through, world space (see [method set_water]).
 var water: Array[AABB] = []
+
+## gs-sim's copy of [member water] when the game keeps one (`share_water` of zz_survivors_lane.gd), else null: the script asks
+## the boxes. Whoever sets the water again starts without one.
+var water_native: Object = null
 
 ## This player's swimming mode (gs-player-controller's GSFpsSwimMode), one per player in
 ## `controller.extra_modes` so a style's rebuilt motor keeps it under the same id on every machine.

@@ -27,6 +27,7 @@ static func make_sampler(p_tunables: GSFpsTunables) -> GSFpsSampler:
 ## Hands over the map's water, [param boxes] (empty: none), and the rules that tune it.
 func set_water(boxes: Array[AABB], rules: ZzWaterRules) -> void:
 	water = boxes
+	water_native = null
 	swim.volumes = boxes
 	swim.swim_speed = rules.swim_speed if rules != null else 4.4
 
@@ -49,18 +50,10 @@ func level_at(feet: Vector3, eye: Vector3) -> int:
 	if boxes.is_empty():
 		return WaterLevel.NONE
 
-	var out := WaterLevel.NONE
+	if water_native != null:
+		return water_native.call(&"level", feet, eye, swim.waist)  # perf-lint: allow dynamic_call one call for every box
 
-	for box in boxes:
-		if box.has_point(eye):
-			return WaterLevel.EYES
-
-		if box.has_point(feet + Vector3.UP * swim.waist):
-			out = maxi(out, WaterLevel.WAIST)
-		elif box.has_point(feet + Vector3.UP * 0.1):
-			out = maxi(out, WaterLevel.FEET)
-
-	return out
+	return ZzWaterRules.level_in(boxes, feet, eye, swim.waist)
 
 
 func _before_tick(tick: int) -> void:
@@ -603,6 +596,7 @@ func component(type_name: StringName) -> Object:
 ## Puts a player somewhere, facing somewhere, with nothing carried over.
 func place_at(at: Vector3, yaw_degrees: float) -> void:
 	warps += 1
+	all_warps += 1
 	global_position = at
 	controller.teleport(at, yaw_degrees, 0.0)
 

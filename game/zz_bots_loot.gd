@@ -153,6 +153,19 @@ func _best_pick(player: ZzPlayer, loot: ZzLoot, reach: float, kept: int, ignore_
 	var best := -1
 	var best_gap := reach
 	var feet: Vector3 = player.feet()
+
+	if _native_team:
+		for id: int in game.survivors_lane.picks(loot.entries, _human_feet, feet, reach, kept, ignore_id, ignore_at, float(_seat(player)), player.points):
+			var e := loot.entries[id] as Dictionary
+			var gap: float = (e["at"] as Vector3).distance_to(feet)
+			if (gap > best_gap and id != kept) or (game.spawners != null and game.spawners.refusal(id, player) != "") or not _wants_loot(player, e):
+				continue
+			best = id
+			best_gap = gap
+			if id == kept:
+				break
+		return best
+
 	for id: int in loot.entries:
 		var e := loot.entries[id] as Dictionary
 		var gap: float = (e["at"] as Vector3).distance_to(feet)

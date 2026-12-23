@@ -188,6 +188,17 @@ func _friend_in_the_way(player: ZzPlayer, at: Vector3) -> bool:
 	var flies := _held_range(player)
 	var far_cone := deg_to_rad(game.config.bot_friend_far_cone_degrees)
 
+	if _native_team:
+		var rows: PackedInt32Array = game.survivors_lane.on_line(player, eye, at, game.config.bot_friend_clearance, flies, far_cone, cone)
+		for i in range(0, rows.size(), 2):
+			var bits := rows[i + 1]
+			var middle := _roster_feet[rows[i]] + Vector3(0.0, 0.9, 0.0)
+			if bits & Lane.HIT or (bits & Lane.FAR and game.clear_between(eye, middle)):
+				return true
+			if bits & Lane.CLOSE and _hitbox_on_line(_roster[rows[i]], middle, eye, at, cone, level):
+				return true
+		return false
+
 	for other in _team():
 		if other == player or not other.is_alive() or other.watching:
 			continue
@@ -210,30 +221,38 @@ func _friend_in_the_way(player: ZzPlayer, at: Vector3) -> bool:
 		if off > 2.5 + reach * cone:
 			continue
 
-		var set_node: GSHitboxSet = other.hitboxes
-
-		if set_node == null or not is_instance_valid(set_node):
-			continue
-
-		# A friend this close, holding the muzzle or not: the command fires a few ticks after this decision, and a stand-in that
-		# walks on in between has the friend at its muzzle by then (23 damage in headless_run, a friend 0.19 m away).
-		if Vector2(middle.x - eye.x, middle.z - eye.z).length() < FRIEND_NEAR:
+		if _hitbox_on_line(other, middle, eye, at, cone, level):
 			return true
 
-		if level >= GSDamageRules.PASS_THROUGH_AT_MUZZLE and _holds_muzzle(set_node, eye):
+	return false
+
+
+## Whether [param other]'s hitboxes, their middle at [param middle], are on the line from [param eye] to [param at].
+func _hitbox_on_line(other: ZzPlayer, middle: Vector3, eye: Vector3, at: Vector3, cone: float, level: int) -> bool:
+	var set_node: GSHitboxSet = other.hitboxes
+
+	if set_node == null or not is_instance_valid(set_node):
+		return false
+
+	# A friend this close, holding the muzzle or not: the command fires a few ticks after this decision, and a stand-in that
+	# walks on in between has the friend at its muzzle by then (23 damage in headless_run, a friend 0.19 m away).
+	if Vector2(middle.x - eye.x, middle.z - eye.z).length() < FRIEND_NEAR:
+		return true
+
+	if level >= GSDamageRules.PASS_THROUGH_AT_MUZZLE and _holds_muzzle(set_node, eye):
+		return false
+
+	for box in set_node.hitboxes():
+		if not box.enabled:
 			continue
 
-		for box in set_node.hitboxes():
-			if not box.enabled:
-				continue
+		var half := maxf(0.0, box.height * 0.5 - box.radius) if box.shape == GSHitbox.Shape.CAPSULE else 0.0
+		var low: Vector3 = box.global_transform * Vector3(0.0, -half, 0.0)
+		var high: Vector3 = box.global_transform * Vector3(0.0, half, 0.0)
+		var near := Geometry3D.get_closest_points_between_segments(eye, at, low, high)
+		var along: float = eye.distance_to(near[0])
 
-			var half := maxf(0.0, box.height * 0.5 - box.radius) if box.shape == GSHitbox.Shape.CAPSULE else 0.0
-			var low: Vector3 = box.global_transform * Vector3(0.0, -half, 0.0)
-			var high: Vector3 = box.global_transform * Vector3(0.0, half, 0.0)
-			var near := Geometry3D.get_closest_points_between_segments(eye, at, low, high)
-			var along: float = eye.distance_to(near[0])
-
-			if near[0].distance_to(near[1]) < box.radius + 0.1 + along * cone:
-				return true
+		if near[0].distance_to(near[1]) < box.radius + 0.1 + along * cone:
+			return true
 
 	return false

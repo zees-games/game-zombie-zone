@@ -63,7 +63,8 @@ func throw(player: Object, spawn: GSWeaponSpawn, def: GSWeaponDef) -> void:
 
 func tick() -> void:
 	var now: float = game.now()
-	_spots = _spots.filter(func(spot: Dictionary) -> bool: return float(spot["until"]) > now)
+	if not _spots.is_empty():
+		_spots = _spots.filter(func(spot: Dictionary) -> bool: return float(spot["until"]) > now)
 
 	if zones != null:
 		zones.call(&"tick", 1.0 / float(maxi(game.tick_rate, 1)))

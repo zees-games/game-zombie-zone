@@ -37,6 +37,8 @@ const BOT_NAMES := ["Rook", "Marlow", "Juno", "Hask", "Petra", "Odell", "Sable",
 ## The game (`zz_game.gd`), untyped: it preloads this file.
 var game = null
 
+const Lane := preload("zz_survivors_lane.gd")
+
 ## The survivors, and which are pinned or down, read once per [method drive]: every stand-in asks, so
 ## at a hundred of them the list was rebuilt and walked ten thousand times a tick. Null outside a drive.
 var _roster: Array[ZzPlayer] = []
@@ -56,6 +58,9 @@ var _human_feet := PackedVector3Array()
 var _roster_feet := PackedVector3Array()
 
 var _roster_standing := PackedByteArray()
+
+## Whether the searches over the team, the pickups and the puddles go to the game's `survivors_lane` in this drive.
+var _native_team := false
 
 ## player id -> {path, path_at, goal, aim (GSBotAim), now, target_at, stuck_at, stuck_tick}
 var _state: Dictionary = {}
@@ -183,6 +188,9 @@ func _answers(player: ZzPlayer, friend: ZzPlayer) -> bool:
 
 	if mine <= game.config.bot_helper_radius:
 		return true
+
+	if _native_team:
+		return game.survivors_lane.closer(at, mine, player, friend) < game.config.bot_helpers
 
 	var closer := 0
 

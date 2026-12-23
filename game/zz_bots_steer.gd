@@ -246,6 +246,14 @@ func _get_out_of_hazards(player: ZzPlayer, command: GSFpsCommand) -> void:
 		return
 
 	var feet: Vector3 = player.feet()
+	if _native_team:
+		var area: Vector3 = game.survivors_lane.area_at(game.hazards.areas, feet)
+		if area != Vector3.INF:
+			var out := feet - area
+			out.y = 0.0
+			_move_world(player, command, out if out.length() > 0.1 else Vector3.RIGHT)
+		return
+
 	for id: int in game.hazards.areas:
 		var a: Dictionary = game.hazards.areas[id]
 

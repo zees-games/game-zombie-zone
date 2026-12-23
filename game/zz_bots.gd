@@ -41,6 +41,7 @@ func _take_roster() -> void:
 		if other.is_down() and not other.is_pinned():
 			_downed.append(other)
 
+	_native_team = game.survivors_lane.take_roster(self, _roster, _roster_feet)
 	_roster_live = true
 
 ## One tick of every stand-in's decisions, as commands on their controllers.
@@ -49,6 +50,7 @@ func drive(_delta: float) -> void:
 	_take_roster()
 	_drive_each()
 	_roster_live = false
+	_native_team = false
 	GSFrameCost.add(&"zz.bots", cost)
 
 func _drive_each() -> void:
@@ -394,6 +396,14 @@ func _support(player, command: GSFpsCommand, memory: Dictionary) -> bool:
 	var best_health := INF
 	var best_at := Vector3.ZERO
 	var feet: Vector3 = player.feet()
+
+	if _native_team:
+		var row: int = game.survivors_lane.weakest(player, feet)
+		if row < 0 or _roster_feet[row].distance_to(feet) <= game.config.bot_follow_near:
+			return false
+		_walk_to(player, command, _roster_feet[row], memory)
+		return true
+
 	var team := _team()
 	var feet_of := _team_feet(team)
 	var standing := _team_standing(team)

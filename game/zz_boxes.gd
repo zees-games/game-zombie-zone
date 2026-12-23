@@ -1083,8 +1083,8 @@ func end_round() -> void:
 
 func tick(delta: float) -> void:
 	var now: float = game.now()
-	_end(effects.filter(func(e: Dictionary) -> bool: return float(e["until"]) >= 0.0 and float(e["until"]) <= now))
-
+	if not effects.is_empty():
+		_end(effects.filter(func(e: Dictionary) -> bool: return float(e["until"]) >= 0.0 and float(e["until"]) <= now))
 	for e in effects:
 		if e.has("handler"):
 			(e["handler"] as Object).on_tick(self, e, delta)

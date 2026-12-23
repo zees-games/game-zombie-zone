@@ -1000,7 +1000,7 @@ const HAND_FIELDS := {
 	"zz_native_senses": "native_senses", "zz_native_brains": "native_brains",
 	"zz_native_pacing": "native_pacing", "zz_native_sight": "native_sight", "zz_native_mechanics": "native_mechanics",
 	"zz_body_stride_near": "body_stride_near", "zz_body_stride_far": "body_stride_far",
-	"zz_commons_far_divisor": "commons_far_divisor",
+	"zz_commons_far_divisor": "commons_far_divisor", "zz_native_team": "native_team",
 }
 
 ## The admin web page and F9 panel over the config; HTTP only with `workbench.enabled` in cfg/server.yml.

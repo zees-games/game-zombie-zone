@@ -47,6 +47,40 @@ func is_on() -> bool:
 	return enabled >= 0.5
 
 
+## How deep [param feet] stand in [param boxes], as [enum ZzPlayerState.WaterLevel]: 3 with [param eye] under, 2 with
+## [param waist] metres above the feet under, 1 with the feet wet, else 0.
+static func level_in(boxes: Array[AABB], feet: Vector3, eye: Vector3, waist: float) -> int:
+	var out := 0
+
+	for box in boxes:
+		if box.has_point(eye):
+			return 3
+
+		if box.has_point(feet + Vector3.UP * waist):
+			out = maxi(out, 2)
+		elif box.has_point(feet + Vector3.UP * 0.1):
+			out = maxi(out, 1)
+
+	return out
+
+
+## The factor on the pace of a zombie standing at [param feet]; [param native] is gs-sim's copy of [param boxes], or null.
+func pace_in(boxes: Array[AABB], native: Object, feet: Vector3) -> float:
+	if native != null:
+		var depth: int = native.call(&"depth", feet)  # perf-lint: allow dynamic_call one call for every box
+		return zombie_deep if depth == 2 else (zombie_wade if depth == 1 else 1.0)
+
+	var pace := 1.0
+
+	for box in boxes:
+		if box.has_point(feet + Vector3.UP * 1.0):
+			return zombie_deep
+		if box.has_point(feet + Vector3.UP * 0.1):
+			pace = zombie_wade
+
+	return pace
+
+
 ## Registers every cvar ([param add] is the module's `add_cvar`, taking flags as a fourth
 ## argument). [param replicated_flags] is what the movement ones carry (REPLICATED included),
 ## [param flags] what the server-only ones do.
