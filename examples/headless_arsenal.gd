@@ -7,14 +7,17 @@ const ZzLoot := preload("../game/zz_loot.gd")
 const ZzNpcs := preload("../game/zz_npcs.gd")
 const ZzPackList := preload("../game/zz_packs.gd")
 const ZzPlayer := preload("../game/zz_player.gd")
+const ZzAudio := preload("../game/zz_audio.gd")
+const ZzShotSound := preload("../game/zz_shot_sound.gd")
 const ZzWeaponIcons := preload("../game/zz_weapon_icons.gd")
+const ZzWeaponSounds := preload("../game/zz_weapon_sounds.gd")
 const ZzWeapons := preload("../game/zz_weapons.gd")
 
 ## The weapon pool as a player meets it: every pack weapon has a source, every ammunition type has one, a late wave holds the heavy
 ## guns back, and a stand-in can fire each gun and chooses between two. Sections and checks are both counted.
 
-const SECTIONS := 7
-const CHECKS := 105
+const SECTIONS := 8
+const CHECKS := 110
 
 const TICK_RATE := 64
 const TICK := 1.0 / float(TICK_RATE)
@@ -46,6 +49,7 @@ func _run() -> void:
 	await _stand_ins_buy()
 	await _stand_ins_fire()
 	await _remote_hands()
+	_sounds()
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -384,3 +388,54 @@ func _section(name: String) -> void:
 
 func _finished() -> void:
 	_sections_finished += 1
+
+
+## A recording, not zee's synthesised stand-in (a bake is an [AudioStreamWAV]) and not silence.
+func _recorded(stream: AudioStream) -> bool:
+	return stream != null and not stream is AudioStreamWAV
+
+
+## Every pack weapon in the hands: a class of its own (zee calls an unknown one a rifle), and recordings for the report,
+## the draw, the dry click and, on a weapon with a magazine, both halves of the reload.
+func _sounds() -> void:
+	_section("every pack weapon sounds like itself")
+	ZzWeaponSounds.register()
+	var classes := ZzWeaponSounds.classes()
+	var catalogue := ZzAudio.sound_catalogue()
+	var unclassed: PackedStringArray = []
+	var silent: PackedStringArray = []
+	var seen := 0
+
+	for def in ZzWeapons.all_defs():
+		var id: StringName = def.id
+		if not ZzPackList.pack_of.has(String(id)):
+			continue
+		seen += 1
+		if not classes.has(id):
+			unclassed.append(String(id))
+			continue
+		if ZzWeaponSounds.OWN_REPORT.has(id):
+			if not catalogue.has(StringName("zz_report_" + String(id))):
+				silent.append("%s report" % id)
+		elif GSWeaponSound.pick_class(ZeeWeaponSound.class_for(id, &""), 0) == null or ZzShotSound.class_of(id, ZeeWeaponNet.KIND_SHOT) == &"":
+			silent.append("%s report" % id)
+		if not _recorded(ZeeWeaponSound.equip_stream(id)):
+			silent.append("%s draw" % id)
+		if ZzWeaponSounds.is_melee(id):
+			continue
+		if not _recorded(ZeeWeaponSound.dry_stream(id)):
+			silent.append("%s dry" % id)
+		for stage: StringName in [ZeeWeaponSound.RELOAD_OUT, ZeeWeaponSound.RELOAD_IN]:
+			if not _recorded(ZeeWeaponSound.reload_stream(id, stage)):
+				silent.append("%s %s" % [id, stage])
+
+	_check(seen >= classes.size(), "the pack weapons are all here to be checked", "%d of %d" % [seen, classes.size()])
+	_check(unclassed.is_empty(), "every pack weapon has a sound class", ", ".join(unclassed))
+	_check(silent.is_empty(), "and a recorded report, draw, dry click and reload", ", ".join(silent))
+	var shared: PackedStringArray = []
+	for sound_class: StringName in [ZeeWeaponSound.SWING, ZeeWeaponSound.THROW, ZeeWeaponSound.CASING, ZeeWeaponSound.RELOAD_SHELL]:
+		if not _recorded(ZeeWeaponSound.stream(sound_class)):
+			shared.append(String(sound_class))
+	_check(shared.is_empty(), "swing, throw, casing and shell load are recorded", ", ".join(shared))
+	_check(catalogue.has(ZzAudio.MELEE_HIT), "a melee hit has a sound")
+	_finished()

@@ -3,6 +3,7 @@ extends GSGameAudio
 const ZzPaths := preload("zz_paths.gd")
 const ZzCues := preload("zz_cues.gd")
 const ZzShotSoundScript := preload("zz_shot_sound.gd")
+const ZzWeaponSounds := preload("zz_weapon_sounds.gd")
 const ZzNpcProfiles := preload("zz_npc_profiles.gd")
 
 ## What this game makes a noise about, and the noise, on the client.
@@ -135,6 +136,7 @@ static func sound_catalogue() -> GSAudioCatalogue:
 
 	# Footsteps and ambience beds, the family's stock.
 	GSAudioStock.add_to(c)
+	_add_weapon_stock(c)
 
 	c.add(_flat(MAP_START, &"UI", 1, 85, ""))
 	c.add(_flat(HORDE, &"SFX", 1, 90, "horde_distant"))
@@ -518,7 +520,35 @@ func stop(handle: int) -> void:
 		manager.stop(handle)
 
 
+## A blow landing on a body.
+const MELEE_HIT := &"zz_melee_hit"
+
+
+## The single-recording weapon sounds: the bows' reports and the melee hit.
+static func _add_weapon_stock(c: GSAudioCatalogue) -> void:
+	var rows := {MELEE_HIT: &"melee_flesh"}
+	for weapon_id: StringName in ZzWeaponSounds.OWN_REPORT:
+		rows[_report_id(weapon_id)] = ZzWeaponSounds.OWN_REPORT[weapon_id]
+	for id: StringName in rows:
+		var files := PackedStringArray()  # perf-lint: allow alloc once a process, building the catalogue
+		for i in GSWeaponSound.count(rows[id]):
+			files.append(GSAudioStock.resolve("weapons/%s_%d.ogg" % [rows[id], i]))  # perf-lint: allow string_build once a process, building the catalogue
+		if files.is_empty():
+			continue
+		var def := _placed(id, 40.0, 4.0, 6, 70, 0.96, 1.04, "")
+		def.path = files[0]
+		def.variants = files
+		c.add(def)
+
+
+static func _report_id(weapon_id: StringName) -> StringName:
+	return StringName("zz_report_" + String(weapon_id))
+
+
 func on_weapon(where: Vector3, kind: int, weapon_id: StringName = &"") -> bool:
+	# A bow looses like a bow, not like the launcher its projectile would name.
+	if kind != ZeeWeaponNet.KIND_SWING and ZzWeaponSounds.OWN_REPORT.has(weapon_id) and at(_report_id(weapon_id), where) != 0:
+		return true
 	if shots != null and shots.fire(weapon_id, kind, where):
 		return true
 	var id := weapon_sound(kind)

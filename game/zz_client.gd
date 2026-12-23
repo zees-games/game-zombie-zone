@@ -293,6 +293,7 @@ func _warm_zombies() -> void:
 		gate.release(&"zombies")
 
 
+const ZzWeaponSounds := preload("zz_weapon_sounds.gd")
 const ZzZombieReads := preload("zz_zombie_reads.gd")
 const ZzModuleWorkbench := preload("zz_module_workbench.gd")
 ## The zombie warm-up's files read on the loader's threads, asked in _ready, taken in [method _warm_zombies].
@@ -1093,6 +1094,8 @@ func _on_hit(victim: int, amount: float, point: Vector3, killed: bool, headshot:
 	if hud != null:
 		hud.confirm_hit(victim, amount, point, killed, headshot)
 	_draw_body_hit(weapons, point)
+	if audio != null and player != null and ZzWeaponSounds.is_melee(player.held_id()):
+		var _thud := audio.at(ZzAudio.MELEE_HIT, point)
 	if world_view != null and not killed:
 		world_view.wound_near(point)
 	if audio != null and world_view != null:
@@ -1198,6 +1201,12 @@ func _arm_locally(weapon_id: StringName) -> void:
 			GSLog.warn(CHANNEL, "the view model would not set up", {"why": ready_now.error.message})
 			_strip_locally()
 			return
+
+		# The report is [ZzAudio]'s, layered and by the gun's class; the rig's own would sound over it.
+		ZzWeaponSounds.register()
+		var fx := weapons.shot_fx()
+		if fx != null:
+			fx.shot_sound = (func(_id: StringName, _kind: StringName, _at: Vector3, _indoors: bool) -> bool: return audio != null)
 
 		weapons.used.connect(func(outcome: GSWeaponOutcome) -> void:
 			if audio != null and camera != null:
