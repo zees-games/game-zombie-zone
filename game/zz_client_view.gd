@@ -169,7 +169,7 @@ func _present_held_hands() -> void:
 		view_model.show_arms = not opted
 
 	var want := opted and _held_grip != null and player.is_alive() and not third_person \
-		and not is_spectating() and _end_weight < 0.3 and (view_model == null or view_model.visible)
+		and not is_spectating() and _end_weight < 0.3 and (view_model == null or (view_model.visible and not _scope_hides_hands()))
 	if want != _held_on:
 		_held_on = want
 		if not want:
@@ -178,3 +178,9 @@ func _present_held_hands() -> void:
 	# The gun sits and shrinks to the arms as Fatal Contact's does: at its authored depth, nearer down the sights.
 	if want and shared_fit_available():
 		_held_arms_script.call(&"size_model", view_arms, view_model, view_model.aim_fraction(), _held_pose)  # perf-lint: allow dynamic_call gs-player-char 136 API
+
+
+## Looked through a scope the view model puts its gun and hands away; the held arms go with them, or they hold nothing
+## across the lens.
+func _scope_hides_hands() -> bool:
+	return view_model.is_scoped() or view_model.scope_picture_up() or view_model.arms_hidden_by_scope()

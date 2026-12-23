@@ -19,7 +19,7 @@ const ZzWeapons := preload("../game/zz_weapons.gd")
 const ZzFittings := preload("../game/zz_fittings.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
 const SECTIONS := 17
-const CHECKS := 113
+const CHECKS := 114
 
 const CONFIG_FILE := "user://zz_headless_weapons.json"
 
@@ -187,6 +187,7 @@ func _test_fitting() -> void:
 
 	var me := _client.player
 	var catalogue := ZzPacks.attachment_catalogue()
+	_check_attachments_drawn(catalogue)
 	var held := _client.weapons.arsenal.current()
 	var base := ZzWeapons.def_of(held.id()) if held != null else null
 	var mount := &""
@@ -239,6 +240,28 @@ func _test_fitting() -> void:
 		"and the client's rig wears it")
 	_client._on_fitting_resync(base.id, 0)
 	_finished()
+
+
+## A choice the menu offers twice, or one whose model the game does not carry, fits an
+## attachment nobody can see.
+func _check_attachments_drawn(catalogue: GSWeaponAttachments) -> void:
+	var seen := {}
+	var bad: Array[String] = []
+
+	for id in catalogue.ids():
+		var attachment := catalogue.get_attachment(id)
+		var label := "%s:%s" % [attachment.mount, attachment.display_name]
+		var path := String(ZeeAttachmentArt.of(id).get("path", ""))
+
+		if seen.has(label):
+			bad.append("%s listed twice" % label)
+
+		if path != "" and not ResourceLoader.exists(path):
+			bad.append("%s has no model (%s)" % [id, path])
+
+		seen[label] = true
+
+	_check(not seen.is_empty() and bad.is_empty(), "every attachment on offer is listed once and has its model", ", ".join(bad))
 
 
 func _test_view_feel_wiring() -> void:

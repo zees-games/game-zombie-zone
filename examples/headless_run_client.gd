@@ -164,6 +164,24 @@ func _check_client_wheel(client: ZzClient) -> void:
 	_check((aim_bits & ZzNetCommand.ACT_AIM) != 0, "an aim press in the client reaches the command's action bits", str(aim_bits))
 
 
+## Aimed through a scope the held arms go with the view model's gun. Forced on the view model, so no scoped weapon is needed.
+func _check_scoped_arms(client: ZzClient) -> void:
+	var model := client.view_model
+	var dressed: Dictionary = model._dressed.duplicate()
+	var aim: float = model._aim_fraction
+	if client._held_grip == null:
+		client._held_grip = GSViewGrip.new()
+	client._present_held_hands()
+	var hip: bool = client._held_on
+	model._dressed["scoped"] = true
+	model._aim_fraction = 1.0
+	client._present_held_hands()
+	_check(hip and model.is_scoped() and not client._held_on, "looking through a scope puts the held arms away",
+		"held at the hip %s, scoped %s, held scoped %s" % [hip, model.is_scoped(), client._held_on])
+	model._dressed = dressed
+	model._aim_fraction = aim
+
+
 ## The client's ending: the first-person arms, the slow motion, and the spectator's view of it.
 func _check_client_endings(client: ZzClient, rules: ZzEndCameraRules, spot: Vector3) -> void:
 	var arms: GSPlayerViewArms = client.view_arms
@@ -178,6 +196,7 @@ func _check_client_endings(client: ZzClient, rules: ZzEndCameraRules, spot: Vect
 		_check(sized and is_equal_approx(arms.arm_girth, 0.74) and is_equal_approx(client.base_fov, GSMenuApplier.vertical_from_horizontal_4_3(100.0)),
 			"the first person is fitted as Fatal Contact's: arm girth, gun at its authored depth, field of view",
 			"held %s comp %.2f girth %.2f fov %.1f" % [client._held_on, client.view_model.hands_depth_comp, arms.arm_girth, client.base_fov])
+	_check_scoped_arms(client)
 	_hurt(client.game, client.player, 500.0)
 	for _i in 12:
 		await get_tree().process_frame
