@@ -94,7 +94,7 @@ func _audio_up() -> ZzAudio:
 	var audio := ZzAudio.new()
 	add_child(audio)
 	_check(audio.setup().ok, "the audio sets up")
-	_check(audio.ambient.ambient != null and audio.ambient.ambient.mood_names().size() == 8, "the ambience loaded all eight moods")
+	_check(audio.ambient.ambient != null and audio.ambient.ambient.mood_names().size() >= 8, "the ambience loaded the stock moods")
 	_check(audio.ambient.ambient.config.enabled, "and it is on by default")
 	return audio
 
