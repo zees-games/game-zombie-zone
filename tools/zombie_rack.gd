@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ZzPackViews := preload("res://game/zz_pack_views.gd")
+
 ## A contact sheet of zombies: one row per kind (or per common variant), one column per state,
 ## each a frame of the real view (`ZzZombieView`) doing that, saved as a PNG.
 ##
@@ -271,7 +273,7 @@ func _ragdolls(root: Node3D) -> void:
 			death.reaction = &"limp"
 			death.direction = Vector3(1.0, 0.0, 0.0) if side else Vector3(0.0, 0.0, -1.0)
 			death.damage = 40.0
-			if ZzWorldView.dies_as_ragdoll(view):
+			if ZzPackViews.dies_as_ragdoll(view):
 				view.go_limp()
 				yard.spawn(view, death)
 				view.visible = false
@@ -441,7 +443,7 @@ func _process(_delta: float) -> bool:
 			(entry[0] as ZzZombieView).present(1.0 / 30.0,
 				ZzZombieBody.Anim.DEAD if _frames >= int(entry[2]) else ZzZombieBody.Anim.IDLE, 0)
 			continue
-		if not ZzWorldView.death_played_out(entry[0]):
+		if not ZzPackViews.death_played_out(entry[0]):
 			(entry[0] as ZzZombieView).present(1.0 / 30.0, entry[1], 0)
 
 	if _frames > 10:

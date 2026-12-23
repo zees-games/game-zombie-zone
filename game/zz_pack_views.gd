@@ -5,6 +5,7 @@ extends RefCounted
 ## and loads it. A view that will not load answers null, and the caller draws the game's body (never an error).
 
 const ZzPaths := preload("zz_paths.gd")
+const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 const DIR := "user://zz_pack_views"
 const PARENT_TOKEN := "ZZ_VIEW_PARENT"
 const DIR_TOKEN := "ZZ_PACK_DIR"
@@ -88,3 +89,23 @@ static func _write(path: String, pack_dir: String) -> String:
 		out.close()
 
 	return file
+
+
+## Only the game's own view dies as a ragdoll. A pack's view script has its own skeleton and its own death:
+## copied into the yard, a mutant stood on with its legs through the floor and the oil monster never melted.
+static func dies_as_ragdoll(view: ZzZombieView) -> bool:
+	return view.get_script() == ZzZombieView
+
+## A pack's "death" clip that has played out. Presenting the view again can start it over (the mutant's asks
+## `current_animation`, empty once a clip ends), and the corpse gets up every 1.3 s.
+static func death_played_out(view: ZzZombieView) -> bool:
+	if dies_as_ragdoll(view):
+		return false
+
+	for child in view.get_children():
+		var player := child as AnimationPlayer
+
+		if player != null and player.assigned_animation == "death":
+			return not player.is_playing()
+
+	return false

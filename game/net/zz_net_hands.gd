@@ -18,8 +18,8 @@ static func watch(player_id: StringName, _weapon_id: StringName, bridge: ZzNetBr
 	var who := bridge.game.player_by_id(player_id)
 	if who == null or who.weapons == null or who.weapons.arsenal == null:
 		return
-	var last: Array[int] = [-bridge.game.tick_rate]
-	var heard := _on_dry.bind(bridge, player_id, last)
+	var last: Array[int] = [-bridge.game.tick_rate]  # perf-lint: allow alloc once per rig armed
+	var heard := _on_dry.bind(bridge, player_id, last)  # perf-lint: allow dynamic_call once per rig armed
 	if not who.weapons.arsenal.dry_used.is_connected(heard):
 		who.weapons.arsenal.dry_used.connect(heard)  # perf-lint: allow dynamic_call once per rig armed
 
