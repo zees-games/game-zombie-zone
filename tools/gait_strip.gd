@@ -4,6 +4,7 @@ extends SceneTree
 ## `godot --path . --script tools/gait_strip.gd -- --speeds=1.1,2.2,6.3 --out=res://screenshots/gait.png`: one row per speed,
 ## one column per 0.2 s. `--variant=N`, `--kind=`, `--anim=ATTACK|...` (with `--speeds=0`), `--hit=head|chest`, `--rise`.
 
+const ZzPacks := preload("../game/zz_packs.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 const ZzWorldView := preload("../game/zz_world_view.gd")
@@ -47,6 +48,8 @@ func _initialize() -> void:
 		elif arg == "--run-state":
 			_anim = ZzZombieBody.Anim.RUN
 
+	# The specials' bodies come from the zz-mutants pack; without it they are drawn as the fallback.
+	ZzPacks.scan()
 	var root := Node3D.new()
 	get_root().add_child(root)
 	var env := WorldEnvironment.new()
@@ -81,6 +84,7 @@ func _initialize() -> void:
 	camera.size = cell.x * float(COLS)
 	var middle := Vector3(cell.x * float(COLS - 1) * 0.5, -float(_speeds.size() - 1) * cell.y * 0.5 + tall_kind * 0.5, 0.0)
 	camera.look_at_from_position(middle + Vector3(0.0, 0.0, 30.0), middle)
+	get_root().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	get_root().size = Vector2i(1500, int(1500.0 * tall / (cell.x * float(COLS))))
 
 

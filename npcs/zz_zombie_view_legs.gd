@@ -176,9 +176,9 @@ func _plant_feet() -> void:
 	var stride := 2.0 * step_length(speed, float(_look.get("height", 1.75)))
 	# A planted foot's stance drifts duty * stride from where it landed; past `reach` it is re-planted (a visible skate).
 	_plant.reach = maxf(0.6, _plant.duty * stride * 1.15)
-	# A lifted foot clears the floor (0.2 m) before it moves forward, and lands from above it: a foot kept low through its swing
-	# is read, and looks, as a planted foot skating.
-	_plant.lift = LIFT
+	# A lifted foot clears the floor (LIFT, more on a taller body) before it moves forward, and lands from above it: a foot kept
+	# low through its swing looks like a planted foot skating.
+	_plant.lift = LIFT * maxf(1.0, float(_look.get("height", 1.75)) / 1.75)
 	_plant.settle = SETTLE
 	var feet := _plant.step(fposmod(_stride_phase, 1.0), homes, _velocity, stride / speed)
 	var drop := 0.0

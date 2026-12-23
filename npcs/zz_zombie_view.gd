@@ -526,7 +526,8 @@ func _pick_reaction_clip(delta: float, anim: int, striking: bool) -> void:
 		var fall := death_clip(StringName(_death.get("reaction", &"limp")), int(_death.get("seed", 0)), int(_death.get("region", 0)))
 		if _has(fall):
 			_want_clip = fall
-			_want_rate = 1.3 if int(_death.get("region", 0)) == 1 and fall == &"ual_death" else 1.0
+			# The library's death starts slowly: at its own rate a shot body stands there for half a second.
+			_want_rate = 1.6 if fall == &"ual_death" else 1.0
 
 	# Getting up from sitting, feeding or lying: the lay-to-idle clip, if it stands still while it plays.
 	if _rise_left > 0.0 and _speed < 0.6 and _has(&"ual_lay_to_idle") and not striking and anim != ZzZombieBody.Anim.DEAD:
@@ -674,7 +675,9 @@ func _pose(anim: int) -> void:
 		if spine >= 0:
 			_skeleton.set_bone_pose_rotation(spine, Quaternion(Vector3(-1.0, 0.0, _flinch_side * 0.4).normalized(), snap) * _skeleton.get_bone_pose_rotation(spine))
 		if head >= 0:
-			_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.RIGHT, -snap * 0.8) * _skeleton.get_bone_pose_rotation(head))
+			# Only a head hit throws the head: on any other it nods against the chest's snap, or the two read alike.
+			var whip := 1.7 if _flinch_region == 1 else -0.5
+			_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.RIGHT, -snap * whip) * _skeleton.get_bone_pose_rotation(head))
 		_flinch_limb(snap)
 
 
@@ -936,7 +939,8 @@ func _present_death(delta: float) -> void:
 		&"crumple":
 			position = _death_from.origin + dir * 0.15 * clampf(t / 0.4, 0.0, 1.0)
 			if _anim != null:
-				_anim.speed_scale = 0.55
+				# A slow fold: only the kit's quick fall is slowed, the library's is slow enough to begin with.
+				_anim.speed_scale = 0.75 if _clip == &"death" else 1.0
 		&"face_plant":
 			position = _death_from.origin + dir * 0.5 * clampf(t / 0.35, 0.0, 1.0)
 			if _anim != null:

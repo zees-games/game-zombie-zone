@@ -4,12 +4,13 @@ extends SceneTree
 ## each a frame of the real view (`ZzZombieView`) doing that, saved as a PNG.
 ##
 ## [codeblock]
-## xvfb-run -a godot --path . --script tools/zombie_rack.gd -- --set=specials --out=res://screenshots/specials.png
-## xvfb-run -a godot --path . --script tools/zombie_rack.gd -- --set=commons --out=res://screenshots/commons.png
-## xvfb-run -a godot --path . --script tools/zombie_rack.gd -- --set=horde --out=res://screenshots/horde.png
-## xvfb-run -a godot --path . --script tools/zombie_rack.gd -- --set=commons --variants=6,13 --cols=idle,walk,attack,death
+## xvfb-run -a godot --path . --fixed-fps 30 --script tools/zombie_rack.gd -- --set=specials --out=res://screenshots/specials.png
+## xvfb-run -a godot --path . --fixed-fps 30 --script tools/zombie_rack.gd -- --set=commons --out=res://screenshots/commons.png
+## xvfb-run -a godot --path . --fixed-fps 30 --script tools/zombie_rack.gd -- --set=horde --out=res://screenshots/horde.png
+## xvfb-run -a godot --path . --fixed-fps 30 --script tools/zombie_rack.gd -- --set=commons --variants=6,13 --cols=idle,walk,attack,death
 ## [/codeblock]
 ##
+## `--fixed-fps 30` keeps clips and ragdolls in step with the frames counted here.
 ## [b]Looked at, because no check can say whether a zombie looks like one.[/b] Every look in
 ## `ZzZombieView.LOOKS` was set against this picture. `--set=horde` stands sixty commons in a
 ## crowd and prints the frame time and draw calls, which is the performance number the README
@@ -51,6 +52,8 @@ func _initialize() -> void:
 	# The thirteen special kinds, their bodies and their views come from the zz-mutants pack.
 	ZzPacks.scan()
 
+	# The sheets set their own window size; the project's stretch would draw them at 1152x648.
+	get_root().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var root := Node3D.new()
 	get_root().add_child(root)
 
@@ -181,11 +184,11 @@ func _light(root: Node3D) -> void:
 
 
 ## Each of gs-player-char's reactions as a row, a common falling with it over the columns
-## (0, 0.15, 0.3, 0.5, 0.8 and 1.3 s after the killing shot, which comes from the camera's side).
+## (0 to 3 s after the killing shot, which comes from the left, so each fall is seen in profile). Run with `--at=3.2`.
 func _deaths(root: Node3D) -> void:
 	var reactions := [&"limp", &"headshot_launch", &"power_launch", &"face_plant", &"crumple"]
-	var times := [0.0, 0.15, 0.3, 0.5, 0.8, 1.3]
-	var cell := Vector2(3.0, 3.0)
+	var times := [0.0, 0.15, 0.3, 0.5, 0.8, 1.3, 2.0, 3.0]
+	var cell := Vector2(4.6, 3.0)
 	var ground := StandardMaterial3D.new()
 	ground.albedo_color = Color(0.42, 0.42, 0.4)
 	var capture := int(_at * 30.0)
@@ -208,9 +211,9 @@ func _deaths(root: Node3D) -> void:
 			var view := ZzZombieView.new()
 			root.add_child(view)
 			view.position = Vector3(float(c) * cell.x, -float(r) * cell.y, 0.0)
-			view.rotation.y = deg_to_rad(180.0 - 60.0)
+			view.rotation.y = deg_to_rad(90.0)
 			view.build(&"common", 900 + r * 37)
-			# Shot from the camera's side: pushed away from it, into the picture.
+			# Shot from the left: pushed across the picture, so the fall is seen in profile.
 			_cells.append([view, ZzZombieBody.Anim.IDLE, capture - int(float(times[c]) * 30.0), reactions[r], region])
 
 	var camera := Camera3D.new()
@@ -219,10 +222,11 @@ func _deaths(root: Node3D) -> void:
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	var wide := cell.x * times.size()
 	var tall := cell.y * float(reactions.size())
-	camera.size = tall
+	# The window can be narrower than asked for: keep every column in a 16:9 one.
+	camera.size = maxf(tall, wide / 1.78)
 	var middle := Vector3(wide * 0.5 - cell.x * 0.5, -tall * 0.5 + cell.y * 0.6, 0.0)
 	camera.look_at_from_position(middle + Vector3(0.0, 8.0, 30.0), middle)
-	get_root().size = Vector2i(1500, int(1500.0 * tall / wide))
+	get_root().size = Vector2i(2400, int(2400.0 * tall / wide))
 
 
 ## Every kind dropped as a skeletal ragdoll the way `ZzWorldView` does it, a common first: a body whose bones
@@ -244,6 +248,8 @@ func _ragdolls(root: Node3D) -> void:
 	root.add_child(floor_mesh)
 	var yard := GSPlayerRagdolls.new()
 	root.add_child(yard)
+	# Every kind stays on the sheet: the yard's own cap frees the oldest.
+	yard.rules.max_count = kinds.size()
 	for i in kinds.size():
 		var view := ZzZombieView.new()
 		root.add_child(view)
@@ -424,7 +430,7 @@ func _process(_delta: float) -> bool:
 			if _frames == int(entry[2]):
 				if entry.size() > 4 and int(entry[4]) > 0:
 					(entry[0] as ZzZombieView).flinch(1.0, int(entry[4]) == 1, int(entry[4]))
-				(entry[0] as ZzZombieView).die(entry[3], Vector3(0.0, 0.0, -1.6), 5)
+				(entry[0] as ZzZombieView).die(entry[3], Vector3(1.6, 0.0, 0.0), 5)
 			(entry[0] as ZzZombieView).present(1.0 / 30.0,
 				ZzZombieBody.Anim.DEAD if _frames >= int(entry[2]) else ZzZombieBody.Anim.IDLE, 0)
 			continue
