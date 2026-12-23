@@ -1,9 +1,7 @@
 extends RefCounted
 
-## Where the held view arms take a medieval weapon. Zee draws every one with its knife's `melee` pose, so the held arms
-## made one trigger hand of a crossbow, a bow and a shield. The pack already says each weapon's kind, which are one-handed
-## and where the second hand goes (its own rows, in the upright grip-origin space); this reads them. Looked up by global
-## name: the pack is optional and this project names no class of its.
+## Where the held view arms take a medieval weapon, read from the pack's own rows: Zee draws each with its knife's `melee`
+## pose. Looked up by global name, since the pack is optional.
 
 const SHARED_ARMS := &"ZzMedievalSharedArms"
 const ART_TABLE := &"ZzMedievalArtTable"
@@ -35,12 +33,12 @@ func hold(id: StringName, weapon: Node3D) -> void:
 	if weapon == null or arms == null or table == null:
 		return
 	var consts := arms.get_script_constant_map()
-	var kinds: Dictionary = consts.get("KINDS", {})
+	var kinds: Dictionary = consts.get("KINDS", {})  # perf-lint: allow all once a weapon switch
 	if not kinds.has(id):
 		return
 	_kind = kinds[id]
-	var row: Dictionary = table.call(&"row", id)
-	_to_upright = (table.call(&"model_transform", id) as Transform3D).affine_inverse()
+	var row: Dictionary = table.call(&"row", id)  # perf-lint: allow all once a weapon switch, the optional pack table
+	_to_upright = (table.call(&"model_transform", id) as Transform3D).affine_inverse()  # perf-lint: allow all once a weapon switch, the optional pack table
 	_grip_point = Vector3.ZERO
 	_support_point = Vector3.INF
 	if _kind == GSViewHandPoses.BOW:
@@ -48,8 +46,8 @@ func hold(id: StringName, weapon: Node3D) -> void:
 		_support_point = Vector3.ZERO
 	elif _kind == GSViewHandPoses.SHIELD:
 		_support_point = Vector3.ZERO
-	elif not id in (consts.get("ONE_HAND", []) as Array):
-		_support_point = row.get("offhand", Vector3.INF)
+	elif not id in (consts.get("ONE_HAND", []) as Array):  # perf-lint: allow all once a weapon switch
+		_support_point = row.get("offhand", Vector3.INF)  # perf-lint: allow all once a weapon switch
 		if _kind == GSViewHandPoses.HAFT and _support_point.is_finite():
 			_support_point = _support_point.limit_length(HAFT_SPREAD)
 
@@ -77,7 +75,7 @@ func grip(anchor: Node3D) -> GSViewGrip:
 
 
 static func _global_script(name: StringName) -> Script:
-	for entry: Dictionary in ProjectSettings.get_global_class_list():
-		if StringName(entry.get("class", "")) == name:
-			return load(str(entry["path"])) as Script
+	for entry: Dictionary in ProjectSettings.get_global_class_list():  # perf-lint: allow all once a weapon switch
+		if StringName(entry.get("class", "")) == name:  # perf-lint: allow all once a weapon switch
+			return load(str(entry["path"])) as Script  # perf-lint: allow all once a weapon switch
 	return null

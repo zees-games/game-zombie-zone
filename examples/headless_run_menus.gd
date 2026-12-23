@@ -103,8 +103,8 @@ func _check_old_settings_document() -> void:
 		"a v1 file's vertical field of view is dropped for the new default",
 		str(returning.settings.get_int(&"field_of_view", 0)))
 	var wide := 2.0 * atan(tan(deg_to_rad(fov_cam.fov * 0.5)) * 16.0 / 9.0)
-	_check(absf(rad_to_deg(wide) - 100.0) < 1.5,
-		"the default field of view is about 100 degrees across a 16:9 window", "%.1f" % rad_to_deg(wide))
+	_check(absf(rad_to_deg(wide) - 115.6) < 1.5,
+		"the default field of view is Fatal Contact's, about 115.6 degrees across a 16:9 window", "%.1f" % rad_to_deg(wide))
 	var _w := returning.settings.set_value(&"field_of_view", 70)
 	_check(absf(fov_cam.fov - GSMenuApplier.vertical_from_horizontal_4_3(70.0)) < 0.01,
 		"the slider is horizontal degrees at 4:3, converted for the camera", "%.2f" % fov_cam.fov)

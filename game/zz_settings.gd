@@ -33,9 +33,8 @@ const SETTINGS_DIR := "user://zombiezone_settings"
 ## The app's namespace. ACCOUNT settings are shared under gs-menu's `tmc_account`.
 const APP_NAMESPACE := &"zombiezone"
 
-## Horizontal degrees on a 4:3 frame (the family's measure), about 100 across a 16:9 window.
-## The old 92 went to the camera as the vertical angle: 120 across 16:9, a fisheye.
-const DEFAULT_FOV := 85
+## Horizontal degrees on a 4:3 frame (the family's measure), Fatal Contact's default: 83.6 vertical.
+const DEFAULT_FOV := 100
 
 ## Stock keys nothing here applies: every sound is on the SFX bus, the client binds no
 ## effects beyond the flashbang's flash, and the chat box has no switch.

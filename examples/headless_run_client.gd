@@ -173,6 +173,11 @@ func _check_client_endings(client: ZzClient, rules: ZzEndCameraRules, spot: Vect
 	var one_pair: bool = not client._held_on or (client.view_model != null and not client.view_model.show_arms)
 	_check(arms_up and arms.shown == client._held_on and (client._held_on or not arms.arms().visible) and one_pair,
 		"the first-person arms are mounted under a pivot, up only holding the weapon (held %s)" % client._held_on)
+	if client.shared_fit_available():
+		var sized: bool = client._held_on and client.view_model.hands_depth_comp == 0.0 and is_equal_approx(client.view_model.hands_scale, arms.held_scale)
+		_check(sized and is_equal_approx(arms.arm_girth, 0.74) and is_equal_approx(client.base_fov, GSMenuApplier.vertical_from_horizontal_4_3(100.0)),
+			"the first person is fitted as Fatal Contact's: arm girth, gun at its authored depth, field of view",
+			"held %s comp %.2f girth %.2f fov %.1f" % [client._held_on, client.view_model.hands_depth_comp, arms.arm_girth, client.base_fov])
 	_hurt(client.game, client.player, 500.0)
 	for _i in 12:
 		await get_tree().process_frame
