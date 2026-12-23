@@ -1,9 +1,7 @@
 extends Node
 
-## Everybody's hands as this keyboard hears them: the drawn rig's own uses, and other players' reports, draws, reloads,
-## dry clicks and blows. A draw and a reload are read off each other player's state (a rig this machine runs, or the
-## mirrored fields off the wire). A dry click and another player's blow are not on the wire: they are heard only where
-## this machine runs that player's rig.
+## Everybody's hands as this keyboard hears them. Another player's draw and reload are read off their state; their dry
+## click and blow come off their rig where this machine runs it, and from the server ([method reported]) where not.
 
 const ZzAudio := preload("zz_audio.gd")
 const ZzGame := preload("zz_game.gd")
@@ -88,10 +86,23 @@ func _on_rig_used(outcome: GSWeaponOutcome, armed: ZzPlayer) -> void:
 
 
 func _on_rig_dry(_slot: int, armed: ZzPlayer) -> void:
-	if not is_instance_valid(armed) or _fx == null:
+	if is_instance_valid(armed):
+		dry(armed)
+
+
+func dry(who: ZzPlayer) -> void:
+	if _fx == null or who == null:
 		return
-	_fx.play_dry(armed.global_position, held_of(armed))
-	heard.emit(armed.player_id, &"dry")
+	_fx.play_dry(who.global_position, held_of(who))
+	heard.emit(who.player_id, &"dry")
+
+
+## What the server says somebody else's hands did.
+func reported(who: ZzPlayer, was_hit: bool, point: Vector3) -> void:
+	if was_hit:
+		hit(who, point)
+	else:
+		dry(who)
 
 
 ## A use somebody else made, known by its kind.

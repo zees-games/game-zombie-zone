@@ -1,0 +1,74 @@
+extends RefCounted
+
+## The wire for what a player's hands do that no state or use carries: a dry click and a blade or club landing.
+## The server tells everybody but the one who did it, whose own rig is heard already.
+
+const ZzEvents := preload("zz_events.gd")
+const ZzNetBridge := preload("zz_net_bridge.gd")
+const ZzPlayer := preload("../zz_player.gd")
+const ZzWeaponSounds := preload("../zz_weapon_sounds.gd")
+
+## A held trigger reports dry every tick, and a cleave hits several: closer than this is the same click or blow.
+const DRY_GAP_S := 0.25
+const HIT_GAP_S := 0.1
+
+
+## Server side, on every arm: hears that player's rig run dry, once per rig.
+static func watch(player_id: StringName, _weapon_id: StringName, bridge: ZzNetBridge) -> void:
+	var who := bridge.game.player_by_id(player_id)
+	if who == null or who.weapons == null or who.weapons.arsenal == null:
+		return
+	var last: Array[int] = [-bridge.game.tick_rate]
+	var heard := _on_dry.bind(bridge, player_id, last)
+	if not who.weapons.arsenal.dry_used.is_connected(heard):
+		who.weapons.arsenal.dry_used.connect(heard)  # perf-lint: allow dynamic_call once per rig armed
+
+
+## [param last] is the tick of the last report, refreshed by each: one click for one held trigger.
+static func _on_dry(_slot: int, bridge: ZzNetBridge, player_id: StringName, last: Array[int]) -> void:
+	var tick := bridge.game.current_tick()
+	var fresh := tick - last[0] > int(bridge.game.tick_rate * DRY_GAP_S)
+	last[0] = tick
+	if fresh:
+		_send(bridge, player_id, false, Vector3.ZERO)
+
+
+## Server side, on a confirmed hit: blood for the others, and the thud where the shooter swings.
+static func landed(bridge: ZzNetBridge, shooter: StringName, shooter_peer: int, point: Vector3) -> void:
+	var who := bridge.game.player_by_id(shooter)
+	if who == null:
+		return
+	var _sent := bridge.splat(point, who.eye_position(), shooter_peer)
+	if not ZzWeaponSounds.is_melee(who.held_id()):
+		return
+	var tick := bridge.game.current_tick()
+	if tick - int(who.get_meta(&"zz_hit_heard", -bridge.game.tick_rate)) <= int(bridge.game.tick_rate * HIT_GAP_S):
+		return
+	who.set_meta(&"zz_hit_heard", tick)
+	_send(bridge, shooter, true, point)
+
+
+static func _send(bridge: ZzNetBridge, player_id: StringName, hit: bool, point: Vector3) -> void:
+	var session_id := bridge.session_of(player_id)
+	var body := write(session_id, hit, point)
+	var own := bridge.peer_for_player(session_id)
+	for peer_id: int in bridge._ready_peers:
+		if peer_id != own:
+			bridge._tell(peer_id, ZzEvents.Kind.HAND, body)
+
+
+static func write(session_id: int, hit: bool, point: Vector3) -> PackedByteArray:
+	var w := GSNetWriter.new()
+	w.write_varint(session_id)
+	w.write_uint(int(hit), 1)
+	w.write_vector3_range(point, -ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)
+	return w.to_bytes()
+
+
+## Client side.
+static func receive(bridge: ZzNetBridge, reader: GSNetReader) -> void:
+	var session_id := reader.read_varint()
+	var hit := reader.read_uint(1) == 1
+	var point := reader.read_vector3_range(-ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)
+	if reader.ok():
+		bridge.hand_heard.emit(session_id, hit, point)

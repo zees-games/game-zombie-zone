@@ -564,6 +564,8 @@ func _build_netcode() -> GSResult:
 	bridge.weapon_used_by.connect(func(session_id: int, _times: int, kind: int) -> void:
 		if session_id != _watch_id:
 			hands.used_by(game.players.get(ZzNetBridge.player_key(session_id)), kind))
+	bridge.hand_heard.connect(func(session_id: int, hit: bool, point: Vector3) -> void:
+		hands.reported(game.players.get(ZzNetBridge.player_key(session_id)), hit, point))
 
 	if link != null and link.has_method("ping_ms"):
 		bridge.rtt_source = func() -> float:

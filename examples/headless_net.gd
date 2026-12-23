@@ -5,8 +5,8 @@ extends "headless_net_codec.gd"
 ## reconciliation all run in one process. A client must see the server's world: every zombie
 ## arrives, moves where the server moves it and goes away when it dies. Sections and checks are both counted.
 
-const SECTIONS := 36
-const CHECKS := 253
+const SECTIONS := 37
+const CHECKS := 259
 
 
 func _ready() -> void:
@@ -60,6 +60,7 @@ func _run() -> void:
 		# clock it was sampled on (daylight 0.53 against 0.76 when it ran earlier).
 		await _test_only_what_is_near_is_sent()
 		await _test_the_remote_workbench()
+		await _test_hands_reach_the_client()
 		await _test_leaving()
 
 	OS.remove_logger(errors)
@@ -594,8 +595,7 @@ func _test_zombies_replicate() -> void:
 	_check(mirror != null and _client_bridge.zombie_count() == _server_bridge.zombie_count(),
 		"and draws it, and every other zombie the server has", "%d of %d" % [_client_bridge.zombie_count(), _server_bridge.zombie_count()])
 
-	# A forced common screams first for a time drawn off its object id, which moves with any
-	# earlier allocation: wait out the scream, then time the run from where it stood.
+	# A forced common screams first, for a time off its object id: wait it out, then time the run.
 	npc.brain.call(&"force_target", server_me.player_id)
 	var screamed := 0
 	while npc.brain.state != &"chase" and screamed < SERVER_TICK_RATE * 2:

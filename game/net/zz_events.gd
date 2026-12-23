@@ -145,12 +145,12 @@ enum Kind {
 	FITTING,
 	## A thrown grenade bounced: its id, where, and the velocity it left with.
 	BOUNCE,
+	HAND, ## Somebody else's dry click or blow ([code]zz_net_hands.gd[/code]).
 }
 
 ## What a MAP_FX says.
 enum MapFx { FADE, SPIN, BEAT, END }
-## A MAP_FX names its entity by index and its length in tenths of a second as varints: no limit
-## on either (they were 16 and 13 bits, 65535 entities and 600 s).
+## A MAP_FX names its entity and its length (tenths of a second) as varints: no limit on either.
 ## A map's ending (`MapFx.END`): the slow motion's scale and length, and the camera point, as far as a client believes them.
 const END_SCALE_MIN := 0.05
 const END_SECONDS_MAX := 15.0

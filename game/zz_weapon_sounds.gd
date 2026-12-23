@@ -43,7 +43,9 @@ static func register() -> void:
 
 
 static func is_melee(id: StringName) -> bool:
-	return ZeeWeaponSound.class_for(id, &"") in [ZeeWeaponSound.SWING, ZeeWeaponSound.BASH] and id != &"bow"
+	# The table first: a server never calls [method register].
+	var held: StringName = classes()[id] if classes().has(id) else ZeeWeaponSound.class_for(id, &"")
+	return held in [ZeeWeaponSound.SWING, ZeeWeaponSound.BASH] and id != &"bow"
 
 
 ## Every variant of a gs-audio stock sound, one picked per play; null without the stock (zee then plays its own).

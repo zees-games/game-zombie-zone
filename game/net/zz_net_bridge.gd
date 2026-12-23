@@ -1,5 +1,6 @@
 extends "zz_net_bridge_state.gd"
 
+const ZzNetHands := preload("zz_net_hands.gd")
 const ZzCaps := preload("../zz_caps.gd")
 
 func _exit_tree() -> void:
@@ -103,7 +104,7 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 			var peer_id := peer_for_player(session_of(id))
 			if peer_id > 0:
 				_tell(peer_id, ZzEvents.Kind.HIT, ZzEvents.write_hit(victim, amount, point, killed, headshot))
-			_splat_for_others(id, peer_id, point))
+			ZzNetHands.landed(self, id, peer_id, point))
 		game.shot_marked.connect(_marks_to_all)
 		game.ammo_given.connect(func(id: StringName) -> void:
 			var peer_id := peer_for_player(session_of(id))
@@ -181,6 +182,7 @@ func _serve_player_events() -> void:
 	# Here and not in the module: the net suite has no module, and mg-deathrun found a handout
 	# wired there that reached nobody in it.
 	game.player_armed.connect(announce_armed)
+	game.player_armed.connect(ZzNetHands.watch.bind(self))  # perf-lint: allow dynamic_call once per bridge
 	game.player_disarmed.connect(func(id: StringName) -> void: announce_armed(id, &""))
 	game.player_classed.connect(announce_classed)
 	# To the one who asked, never broadcast: a refusal is that person's business.
@@ -1222,12 +1224,6 @@ func _marks_to_all(marks: Array) -> void:
 	_broadcast(ZzEvents.Kind.IMPACT, ZzEvents.write_impact(marks))
 
 
-func _splat_for_others(shooter: StringName, shooter_peer: int, point: Vector3) -> void:
-	var who := game.player_by_id(shooter)
-	if who != null:
-		var _sent := splat(point, who.eye_position(), shooter_peer)
-
-
 ## One peer, and never zero: `net.send(msg, 0)` is a BROADCAST in gs-net, so a missing peer id
 ## passed straight through would send one player's private message to everybody.
 func _tell(peer_id: int, kind: int, body: PackedByteArray) -> void:
@@ -1612,6 +1608,8 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 			if bool(held["ok"]):
 				held.erase("ok")
 				game.remote_survival = held
+		ZzEvents.Kind.HAND:
+			ZzNetHands.receive(self, reader)
 		_:
 			_on_world_event_last(kind, reader)
 

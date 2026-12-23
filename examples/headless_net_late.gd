@@ -1,6 +1,8 @@
 extends "headless_net_base.gd"
 
-## The net suite's later sections: gates, doors, map cues, drops, the ending, the hold and leaving.
+## The net suite's later sections: gates, doors, map cues, drops, the ending, the hold, hands and leaving.
+
+const ZzHandsSounds := preload("../game/zz_hands_sounds.gd")
 
 
 func _test_a_gate_reaches_the_client() -> void:
@@ -300,6 +302,51 @@ func _check_hold_barricade() -> void:
 		and drawn.all(func(m: MeshInstance3D) -> bool: return m.visible)
 		and absf(fraction - float(_server_game.barricades["alley_w"]["health"]) / float(_server_game.barricades["alley_w"]["max"])) < 0.07,
 		"mended, it stands again on the client, as strong as the server says", "%.2f" % fraction)
+
+
+func _test_hands_reach_the_client() -> void:
+	_section("another player's dry click and blade reach the client")
+	var told: Array = []
+	var sounds: Array = []
+	_client_bridge.hand_heard.connect(func(who: int, hit: bool, point: Vector3) -> void:
+		told.append([who, hit, point]))
+	var hands := ZzHandsSounds.new(null, _client_game)
+	_client_game.add_child(hands)
+	hands.heard.connect(func(_who: StringName, what: StringName) -> void:
+		sounds.append(what))
+	_client_bridge.hand_heard.connect(func(who: int, hit: bool, point: Vector3) -> void:
+		hands.reported(_client_game.players.get(ZzNetBridge.player_key(who)), hit, point))
+	_server_game.arm(_stand_in, &"zz_axe")
+	_server_game.arm(_server_me(), &"zz_axe")
+	await _steps(4)
+	for _i in 6:
+		_stand_in.weapons.arsenal.dry_used.emit(0)
+		await _step()
+	await _steps(4)
+	var other := _server_bridge.session_of(_stand_in.player_id)
+	_check(told.size() == 1 and int(told[0][0]) == other and not bool(told[0][1]),
+		"a held dry trigger is told to another client once", str(told))
+	_check(sounds == [&"dry"], "and that client hears it click", str(sounds))
+	told.clear()
+	var at := Vector3(2.0, 1.0, 3.0)
+	for _i in 3:
+		_server_game.hit_landed.emit(_stand_in.player_id, 0, 5.0, at, false, false)
+	await _steps(4)
+	_check(told.size() == 1 and int(told[0][0]) == other and bool(told[0][1]) and (told[0][2] as Vector3).distance_to(at) < 0.05,
+		"a blade's hits of one swing are told once, where they landed", str(told))
+	told.clear()
+	_server_me().weapons.arsenal.dry_used.emit(0)
+	_server_game.hit_landed.emit(_me(), 0, 5.0, at, false, false)
+	await _steps(4)
+	_check(told.is_empty(), "one's own click and blow are not sent back", str(told))
+	_server_game.arm(_stand_in, &"zz_pistol")
+	await _steps(int(SERVER_TICK_RATE * 0.5))
+	_server_game.hit_landed.emit(_stand_in.player_id, 0, 5.0, at, false, false)
+	await _steps(4)
+	_check(_stand_in.held_id() == &"zz_pistol" and told.is_empty(), "a gun's hit is no thud", "%s %s" % [_stand_in.held_id(), str(told)])
+	_check(_stand_in.weapons.arsenal.dry_used.get_connections().size() == 1, "and arming again listens no twice")
+	hands.queue_free()
+	_finished()
 
 
 func _test_leaving() -> void:
