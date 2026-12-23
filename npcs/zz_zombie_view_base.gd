@@ -192,6 +192,16 @@ static func look_for(p_kind: StringName, p_variant: int) -> Dictionary:
 	return look
 
 
+## Called before a ragdoll copies the body: a bone drawn long only in life (the strangler's tongue) goes back to its own
+## size, or it stands straight up off the corpse.
+func go_limp() -> void:
+	for index: int in _shape_bones:
+		_skeleton.set_bone_pose_scale(index, _dead_bones.get(index, Vector3.ONE))
+
+	for index: int in _dead_bones:
+		_skeleton.set_bone_pose_scale(index, _dead_bones[index])
+
+
 ## The pose scale each bone needs for [param shapes], a look's `bones`: bone name -> drawn size (a number, or a Vector3 in the bone's axes). A name ending in `*` sizes the bone and everything below it.
 ## Sizes are the bone's own, not inherited: each is divided by its parent's, since a pose scale carries down
 ## to every child and a long neck would give a giant head.

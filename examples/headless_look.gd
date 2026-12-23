@@ -6,13 +6,14 @@ const ZzBreakFx := preload("../game/zz_break_fx.gd")
 const ZzMapDoc := preload("../game/zz_map_doc.gd")
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
+const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzTouch := preload("../game/zz_touch.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
 
 ## Blood behind a hit body (zz_blood.gd over gs-fx's GSFxDecals) and which end of a hold's day a map's own light becomes
 ## (ZzMapDoc.take_derived_light). `godot --headless --path . res://examples/headless_look.tscn`
 
-const CHECKS := 43
+const CHECKS := 44
 
 
 
@@ -212,3 +213,15 @@ func _special_looks() -> void:
 
 	_check(worst >= 0.6, "no special squashes a bone below 0.6 (%.2f)" % worst)
 	_check(widest <= 2.7, "no special stretches a bone past 2.7 (%.2f)" % widest)
+
+	var strangler := ZzZombieView.new()
+	add_child(strangler)
+	strangler.build(&"strangler", 0)
+	strangler.present(1.0 / 60.0, ZzZombieBody.Anim.IDLE, 0)
+	var skeleton: Skeleton3D = strangler._skeleton
+	var tongue := skeleton.find_bone("Tongue1")
+	var held := skeleton.get_bone_pose_scale(tongue).y
+	strangler.go_limp()
+	var limp_y: float = (strangler._dead_bones.get(tongue, Vector3.ONE) as Vector3).y
+	_check(held > 1.05 and is_equal_approx(skeleton.get_bone_pose_scale(tongue).y, limp_y) and limp_y < held, "a ragdoll copies the strangler with its tongue at its own size (%.2f alive)" % held)
+	strangler.queue_free()

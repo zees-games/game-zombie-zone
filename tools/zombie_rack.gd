@@ -269,6 +269,7 @@ func _ragdolls(root: Node3D) -> void:
 			death.reaction = &"limp"
 			death.direction = Vector3(0.0, 0.0, -1.0)
 			death.damage = 40.0
+			view.go_limp()
 			yard.spawn(view, death)
 			view.visible = false)
 	var camera := Camera3D.new()

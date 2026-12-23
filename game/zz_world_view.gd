@@ -231,6 +231,7 @@ func _ragdoll(view: ZzZombieView, death: GSPlayerDeath) -> bool:
 	if not view.is_inside_tree() or not view.visible:
 		return false
 	ragdolls.rules.collision_mask = ragdoll_mask
+	view.go_limp()
 	return ragdolls.spawn(view, death) != null
 
 ## The bodies of the living zombies drawn now, for the phone's crosshair test (a dead one is dropped at once).
