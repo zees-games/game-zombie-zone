@@ -112,7 +112,7 @@ func _ready() -> void:
 		lap = _lap(&"auth_services", lap)
 		_build_horde()
 		lap = _lap(&"horde", lap)
-		_load_catalogue(ZzSoloHost.map_dirs("maps"))
+		_load_catalogue()
 		var _rotation := load_rotation()
 		if authoritative and catalogue.maps.is_empty():
 			# A server with nothing to play is broken, not quiet: an old pack, or the map packs never installed.
@@ -146,6 +146,13 @@ func _wire_rules() -> void:
 		body_rules.changed.connect(_on_body_rules_changed)
 	if not pass_rules.changed.is_connected(_on_body_rules_changed):
 		pass_rules.changed.connect(_on_body_rules_changed)
+
+
+## A map pack finished downloading: it joins the rotation, and is laid out if there was nothing to play.
+func _maps_arrived() -> void:
+	var _rotation := load_rotation()
+	if map_doc.is_empty():
+		_lay_out_map()
 
 
 func _exit_tree() -> void:

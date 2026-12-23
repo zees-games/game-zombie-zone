@@ -26,13 +26,11 @@ func _build_services(box_profiles: GSProfileSet) -> void:
 
 
 ## Builds the map catalogue: the content index's subscribed maps, the map directory, then [param solo_dirs].
-func _load_catalogue(solo_dirs: PackedStringArray) -> void:
+func _load_catalogue() -> void:
 	catalogue = ZzCatalogue.new()
 	# Subscribed (solo) pack maps are map documents and join the catalogue; online none.
 	catalogue.follow_content(content_index if content_index != null else GSContentIndex.shared(),
 		ZzWorkshop.accepted_map_kinds())
 	var _loaded := catalogue.load_from(config.map_directory)
-	# Solo in the client shell: the map packs it mounted for this game, which a server
-	# would have named. See `zz_solo_host.gd`.
-	for root in solo_dirs:
-		var _added := catalogue.add_directory(root)
+	# With no server: the map packs on disk, and each one downloaded later.
+	GSGameMapPacks.follow(catalogue.add_directory, "maps", _maps_arrived)

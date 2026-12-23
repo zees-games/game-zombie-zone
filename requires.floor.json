@@ -1,6 +1,7 @@
 {
   "format": 1,
   "addons": {
+    "gs_game": 100,
     "gs_bot": 61,
     "gs_lighting": 11,
     "gs_map": 52,
