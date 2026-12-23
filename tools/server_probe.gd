@@ -382,7 +382,7 @@ func _report(measured: int) -> void:
 		"dmg_to_survivors": snappedf(_dmg_survivor, 1.0), "engaged_mean": snappedf(float(_engaged) / float(maxi(measured, 1)), 0.1)}
 	if _lod != null:
 		row["lod"] = _lod.describe()
-	print("RESULT %s" % JSON.stringify(row))
+	print("RESULT %s\n%s" % [JSON.stringify(row), _game.map_bodies.counters()])
 	if _detail:
 		_print_detail()
 	get_tree().quit(0)
@@ -455,6 +455,9 @@ func _one_tick(tick: int) -> void:
 	var wt := Time.get_ticks_usec()
 	g._advance_weapons()
 	wt = _lap_logic("logic.weapons", wt)
+	if g.map != null and g.map.mechanics != null:
+		g.map.mechanics.step(tick)
+		wt = _lap_logic("logic.mechanics", wt)
 	g._advance_toys(delta)
 	wt = _lap_logic("logic.toys", wt)
 	at = _add("logic", at)

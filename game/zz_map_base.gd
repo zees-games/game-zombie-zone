@@ -148,6 +148,9 @@ var volume_damage_fn: Callable = Callable()
 
 var volume_move_fn: Callable = Callable()
 
+## The game's `zz_mechanics_lane.gd`, or null for a map without a game: the mechanics then keep their own.
+var mechanics_lane: RefCounted = null
+
 var _pending_movers: Dictionary = {}
 
 var _pending_copies: Array = []

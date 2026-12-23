@@ -1666,6 +1666,7 @@ func attach_mechanics(world: RefCounted, doors_only: bool = false) -> void:
 	made.bodies_fn = volume_bodies_fn
 	made.damage_fn = volume_damage_fn
 	made.move_fn = volume_move_fn
+	made.lane = mechanics_lane if mechanics_lane != null else made.lane
 	if authoritative and str(doc.get("world", "")) != "":
 		made.source_doc_path = local_world_prefix() + ".doc.json"
 	made.build(world, func(body: CollisionObject3D) -> void: _put_on(body, &"world"), doors_only)

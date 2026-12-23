@@ -150,6 +150,7 @@ func build(world: RefCounted, put_on: Callable, doors_only: bool = false) -> voi
 	_manifest = manifest if manifest is Dictionary else {}
 	if authoritative:
 		_build_logic()
+		lane.build(self, _volumes, _movers, _toggles, DOOR_PAD)
 
 static func _is_brush_door(mv: Variant) -> bool:
 	return DOOR_CLASSES.has(str(mv.classname).to_lower()) and (mv.kind == "slide" or mv.kind == "rotate")
@@ -181,13 +182,6 @@ static func _rest_side(mv: Variant) -> float:
 	if mv.spawn_side != 0.0 and mv.degrees != 0.0:
 		return mv.spawn_side * signf(mv.degrees)
 	return 1.0
-
-## The door's reach: its swing about the hinge, from a metre under it (a hinge is often set above the floor) to the panel's top.
-static func _door_zone(mv: Variant, node: Node3D) -> AABB:
-	var width := GSMapDoorStandIn.SIZE.x
-	if not is_nan(mv.panel_yaw) and mv.panel_width > 0.1:
-		width = mv.panel_width
-	return AABB(node.position + Vector3(-width, -1.0, -width), Vector3(width * 2.0, GSMapDoorStandIn.SIZE.y + 1.0, width * 2.0))
 
 ## Hands the drawn nodes over (from build_node): each mover's node takes its pose.
 func bind_drawn(root: Node3D) -> void:
@@ -580,33 +574,39 @@ func _occupied(zone: AABB) -> bool:
 	return occupants_fn.is_valid() and bool(occupants_fn.call(zone))
 
 func _proximity(tick: int) -> void:
+	var seen := lane.doors_near(occupants_fn, points_fn)
 	for m in _each_mover():
 		if not bool(m["auto"]) or bool(m["locked"]):
 			continue
-		var near := _occupied((m["zone"] as AABB).grow(DOOR_PAD))
+		var zone := (m["zone"] as AABB).grow(DOOR_PAD)
+		var i := int(m["idx"])
+		var near := lane.crowd_in(zone) if i < seen.size() and seen[i] == 0 else _occupied(zone)
+		var turn := 0
 		var open_ish: bool = int(m["dir"]) > 0 or float(m["from"]) > 0.0
 		if near:
 			m["last_near"] = tick
-			if int(m["dir"]) <= 0 and float(m["from"]) < 1.0 and (int(m["dir"]) < 0 or not open_ish):
-				_set_dir(m, 1, tick)
-			elif int(m["dir"]) < 0:
-				_set_dir(m, 1, tick)
+			if int(m["dir"]) < 0 or not open_ish:
+				turn = 1
 		elif open_ish and int(m["dir"]) >= 0:
 			var stay := float(m["wait"]) if float(m["wait"]) > 0.0 else STAY_OPEN_SECONDS
 			if float(tick - int(m["last_near"])) / float(tick_rate) >= stay:
-				_set_dir(m, -1, tick)
+				turn = -1
+		if turn != 0:
+			_set_dir(m, turn, tick)
+			seen.clear()  # its outputs may have moved somebody: the rest ask again
 
 func _volume_step(tick: int) -> void:
 	if _volumes.is_empty() or not points_fn.is_valid():
 		return
 	var pts: PackedVector3Array = points_fn.call()
-	for v in _volumes:
+	var seen := lane.volumes_near(pts)
+	for i in _volumes.size():
+		var v := _volumes[i]
+		var maybe := seen.is_empty() or seen[i] != 0
+		if not maybe and not bool(v["inside"]):
+			continue
 		var vol: Variant = v["vol"]
-		var any := false
-		for p in pts:
-			if vol.contains(p):
-				any = true
-				break
+		var any := maybe and any_inside(vol, pts)
 		var entity := int(v["entity"])
 		if any and not bool(v["inside"]):
 			v["inside"] = true
@@ -889,7 +889,7 @@ func _hazard_step() -> void:
 	if _vols == null or not bodies_fn.is_valid():
 		return
 	var near: Array = []
-	for b: Dictionary in bodies_fn.call():
+	for b: Dictionary in lane.bodies_near(bodies_fn):
 		var feet: Vector3 = b["position"]
 		var column := AABB(feet - Vector3(0.05, 0.0, 0.05), Vector3(0.1, float(b.get("height", 1.8)), 0.1))
 		for t in _toggles:

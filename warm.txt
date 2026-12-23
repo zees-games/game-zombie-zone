@@ -985,6 +985,7 @@ game/zz_logic_gamerules.gd
 game/zz_logic_waves.gd
 game/zz_loot.gd
 game/zz_map_base.gd
+game/zz_map_bodies.gd
 game/zz_map_commands.gd
 game/zz_map_config.gd
 game/zz_map_doc_base.gd
@@ -997,6 +998,7 @@ game/zz_map_spawns.gd
 game/zz_materials.gd
 game/zz_mechanics_base.gd
 game/zz_mechanics.gd
+game/zz_mechanics_lane.gd
 game/zz_memory.gd
 game/zz_monster_host.gd
 game/zz_movement_cvars.gd

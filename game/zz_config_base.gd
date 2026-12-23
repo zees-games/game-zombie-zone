@@ -346,6 +346,11 @@ func setup_seconds() -> float:
 ## tick, which false (or no library, the web) keeps. `zz_native_weapon_idle`.
 @export var native_weapon_idle: bool = true
 
+## Which map triggers, auto doors and hurt, push or teleport volumes have somebody near asked of gs-sim's `GSSimVolumes`
+## when the library is loaded, so the exact test runs on those alone: the same doors, outputs and hits, which false (or no
+## library, the web) keeps testing one by one. `zz_native_mechanics`.
+@export var native_mechanics: bool = true
+
 ## Most stand-ins a server keeps at once (people not counted); 0 is no cap. Each costs about 0.2 ms a tick at 64 Hz, so a big
 ## team on a small box is people plus this many. `zz_bot_max`.
 @export_range(0, 256, 1, "or_greater") var bot_max: int = 0

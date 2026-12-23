@@ -334,6 +334,7 @@ func _build_map() -> void:
 	map.volume_bodies_fn = _volume_bodies
 	map.volume_damage_fn = _volume_damage
 	map.volume_move_fn = _volume_move
+	map.mechanics_lane = map_bodies.lane(_mechanics_occupied, _mechanics_points, _volume_bodies)
 	map.mover_changed.connect(func(index: int) -> void: mover_changed.emit(index))
 	map.logic_event.connect(_on_map_logic_event)
 	map.support_broken.connect(func(index: int) -> void: support_broken.emit(index))
@@ -342,25 +343,13 @@ func _build_map() -> void:
 	add_child(map)
 
 
-## Every living body a map's hurt, push or teleport volume can touch. A zombie counts as a client of the source game (it was
-## one), so a volume made for "clients" reaches it and the map's own team filter picks who.
+## The bodies a map's volumes can touch, and the native lane that asks for few of them.
+var map_bodies := preload("zz_map_bodies.gd").new(self)
+
+
+## Every living body a map's hurt, push or teleport volume can touch (see [code]zz_map_bodies.gd[/code]).
 func _volume_bodies() -> Array:
-	var out: Array = []
-
-	for id: StringName in players:
-		var p: ZzPlayer = players[id]
-
-		if p.is_alive() and not p.watching:
-			out.append({"id": id, "body": p, "position": p.feet(), "height": 1.8, "kind": "player",
-					"name": String(id), "class": "player", "team": VOLUME_TEAM_SURVIVORS})
-
-	if horde != null and horde.spawner != null:
-		for npc in horde.spawner.all_npcs():
-			if npc.is_alive():
-				out.append({"id": npc.instance_id, "body": npc, "position": npc.position(), "height": 1.75, "kind": "player",
-						"name": "", "class": "npc", "team": VOLUME_TEAM_ZOMBIES})
-
-	return out
+	return map_bodies.all()
 
 
 ## A hurt volume's hit on a survivor or a zombie. Lethal ones kill outright (a down is for being bitten); the rest go through combat,
@@ -3895,7 +3884,9 @@ func _step(delta: float) -> void:
 	_advance_weapons()
 
 	if map != null and map.mechanics != null:
+		cost = GSFrameCost.now()
 		map.mechanics.step(_tick)
+		GSFrameCost.add(&"zz.mechanics", cost)
 		if authoritative:
 			_feed_map_uis()
 

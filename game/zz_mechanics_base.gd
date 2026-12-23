@@ -35,6 +35,8 @@ const PREDICTED_KINDS := ["push", "gravity"]
 ## How far past a volume's brushes a body is still handed to it (its column and a margin).
 const BODY_PAD := 1.0
 
+const Lane := preload("zz_mechanics_lane.gd")
+
 const GameText := preload("zz_game_text.gd")
 
 const EntityMaker := preload("zz_entity_maker.gd")
@@ -88,3 +90,22 @@ var bodies_fn: Callable = Callable()
 
 ## Server: `(body, amount, kind, entity_index)` for a hurt volume's hit.
 var damage_fn: Callable = Callable()
+
+## The native box tests that spare [method ZzMechanics.step] most of its exact ones; its own does the volumes alone.
+var lane: Lane = Lane.new()
+
+
+## Whether any of [param points] is inside the trigger volume [param vol].
+static func any_inside(vol: Variant, points: PackedVector3Array) -> bool:
+	for p in points:
+		if vol.contains(p):
+			return true
+	return false
+
+
+## The door's reach: its swing about the hinge, from a metre under it (a hinge is often set above the floor) to the panel's top.
+static func _door_zone(mv: Variant, node: Node3D) -> AABB:
+	var width := GSMapDoorStandIn.SIZE.x
+	if not is_nan(mv.panel_yaw) and mv.panel_width > 0.1:
+		width = mv.panel_width
+	return AABB(node.position + Vector3(-width, -1.0, -width), Vector3(width * 2.0, GSMapDoorStandIn.SIZE.y + 1.0, width * 2.0))
