@@ -246,17 +246,19 @@ func _ragdolls(root: Node3D) -> void:
 	floor_mesh.mesh = plane
 	floor_mesh.position = Vector3(kinds.size() * 1.2 - 1.2, 0.0, 0.0)
 	root.add_child(floor_mesh)
+	var side := OS.get_cmdline_user_args().has("--side")
 	var yard := GSPlayerRagdolls.new()
 	root.add_child(yard)
 	# Every kind stays on the sheet: the yard's own cap frees the oldest.
 	yard.rules.max_count = kinds.size()
 	for i in kinds.size():
-		var view := ZzZombieView.new()
+		var view: ZzZombieView = ZzWorldView.view_for(kinds[i])
 		root.add_child(view)
 		view.position = Vector3(float(i) * 2.4, 0.0, 0.0)
-		view.rotation.y = deg_to_rad(150.0)
+		view.rotation.y = deg_to_rad(90.0 if side else 150.0)
 		view.build(kinds[i], 4111 + i)
-		_cells.append([view, ZzZombieBody.Anim.IDLE])
+		var cell := [view, ZzZombieBody.Anim.IDLE]
+		_cells.append(cell)
 		_deferred.append(func() -> void:
 			var limbs: PackedStringArray = []
 			for arg in OS.get_cmdline_user_args():
@@ -267,18 +269,22 @@ func _ragdolls(root: Node3D) -> void:
 				view.sever_limb(StringName(limb), defs[limb], Vector3(0.0, 1.0, 2.0))
 			var death := GSPlayerDeath.new()
 			death.reaction = &"limp"
-			death.direction = Vector3(0.0, 0.0, -1.0)
+			death.direction = Vector3(1.0, 0.0, 0.0) if side else Vector3(0.0, 0.0, -1.0)
 			death.damage = 40.0
-			view.go_limp()
-			yard.spawn(view, death)
-			view.visible = false)
+			if ZzWorldView.dies_as_ragdoll(view):
+				view.go_limp()
+				yard.spawn(view, death)
+				view.visible = false
+			else:
+				cell[1] = ZzZombieBody.Anim.DEAD
+				view.die(death.reaction, death.direction, 0))
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
-	camera.size = maxf(4.0, float(kinds.size()) * 2.4 / 1.78)
+	camera.size = maxf(3.0, float(kinds.size()) * 2.4 * 0.6)
 	var mid := Vector3(kinds.size() * 1.2 - 1.2, 1.0, 0.0)
-	camera.look_at_from_position(mid + Vector3(0.0, 1.0, 30.0), mid)
+	camera.look_at_from_position(mid + Vector3(0.0, _arg_float("--lift=", 1.0), 30.0), mid)
 	get_root().size = Vector2i(2400, 600)
 
 
@@ -435,7 +441,8 @@ func _process(_delta: float) -> bool:
 			(entry[0] as ZzZombieView).present(1.0 / 30.0,
 				ZzZombieBody.Anim.DEAD if _frames >= int(entry[2]) else ZzZombieBody.Anim.IDLE, 0)
 			continue
-		(entry[0] as ZzZombieView).present(1.0 / 30.0, entry[1], 0)
+		if not ZzWorldView.death_played_out(entry[0]):
+			(entry[0] as ZzZombieView).present(1.0 / 30.0, entry[1], 0)
 
 	if _frames > 10:
 		_present_us += Time.get_ticks_usec() - started

@@ -100,6 +100,26 @@ static func view_for(kind: StringName) -> ZzZombieView:
 	var theirs := ZzPacks.view_for(kind) as ZzZombieView
 	return theirs if theirs != null else ZzZombieView.new()
 
+
+## Only the game's own view dies as a ragdoll. A pack's view script has its own skeleton and its own death:
+## copied into the yard, a mutant stood on with its legs through the floor and the oil monster never melted.
+static func dies_as_ragdoll(view: ZzZombieView) -> bool:
+	return view.get_script() == ZzZombieView
+
+## A pack's "death" clip that has played out. Presenting the view again can start it over (the mutant's asks
+## `current_animation`, empty once a clip ends), and the corpse gets up every 1.3 s.
+static func death_played_out(view: ZzZombieView) -> bool:
+	if dies_as_ragdoll(view):
+		return false
+
+	for child in view.get_children():
+		var player := child as AnimationPlayer
+
+		if player != null and player.assigned_animation == "death":
+			return not player.is_playing()
+
+	return false
+
 func add_zombie(key: int, kind: StringName, variant: int, body: Node3D) -> void:
 	if body == null or _zombies.has(key):
 		return
@@ -224,9 +244,11 @@ func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
 		body.queue_free()
 
 ## Drops [param view] as a ragdoll the way [param death] says, or false when this machine is
-## at its cap or the server turned ragdolls off (the caller draws the animated fall instead).
+## at its cap, the server turned ragdolls off or the view dies its own way (the caller draws the animated fall).
 func _ragdoll(view: ZzZombieView, death: GSPlayerDeath) -> bool:
 	if ragdolls == null or not ragdolls.rules.enabled or ragdolls.standing_count() >= ragdolls.cap():
+		return false
+	if not dies_as_ragdoll(view):
 		return false
 	if not view.is_inside_tree() or not view.visible:
 		return false
@@ -799,7 +821,8 @@ func _present_corpses(delta: float) -> void:
 		if view == null or not is_instance_valid(view):
 			continue
 
-		view.present(delta, ZzZombieBody.Anim.DEAD, 0)
+		if not death_played_out(view):
+			view.present(delta, ZzZombieBody.Anim.DEAD, 0)
 
 		if float(corpse[1]) < 1.0:
 			view.position.y -= delta * 0.6
