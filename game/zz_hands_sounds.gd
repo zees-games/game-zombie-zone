@@ -61,7 +61,7 @@ func arm(rig: ZeeWeaponRig, camera: Camera3D, own: ZzPlayer) -> void:
 	var fx := rig.shot_fx()
 	if fx != null:
 		fx.shot_sound = _muted
-	rig.used.connect(_on_own_used.bind(camera, own))
+	rig.used.connect(_on_own_used.bind(camera, own))  # perf-lint: allow dynamic_call once per rig armed
 
 
 func _muted(_id: StringName, _kind: StringName, _at: Vector3, _indoors: bool) -> bool:
@@ -75,11 +75,11 @@ func _on_own_used(outcome: GSWeaponOutcome, camera: Camera3D, own: ZzPlayer) -> 
 
 ## Another player's rig that this machine runs.
 func listen(armed: ZzPlayer) -> void:
-	if armed == null or armed.weapons == null or armed.weapons.used.is_connected(_on_rig_used.bind(armed)):
+	if armed == null or armed.weapons == null or armed.weapons.used.is_connected(_on_rig_used.bind(armed)):  # perf-lint: allow dynamic_call once per rig armed
 		return
-	armed.weapons.used.connect(_on_rig_used.bind(armed))
+	armed.weapons.used.connect(_on_rig_used.bind(armed))  # perf-lint: allow dynamic_call once per rig armed
 	if armed.weapons.arsenal != null:
-		armed.weapons.arsenal.dry_used.connect(_on_rig_dry.bind(armed))
+		armed.weapons.arsenal.dry_used.connect(_on_rig_dry.bind(armed))  # perf-lint: allow dynamic_call once per rig armed
 
 
 func _on_rig_used(outcome: GSWeaponOutcome, armed: ZzPlayer) -> void:
@@ -119,7 +119,7 @@ func watch() -> void:
 	if game == null or _fx == null:
 		return
 	for id: StringName in game.players:
-		if not mine.is_valid() or not bool(mine.call(id)):
+		if not mine.is_valid() or not bool(mine.call(id)):  # perf-lint: allow dynamic_call one short call per player a frame
 			_watch_one(id, game.players[id] as ZzPlayer)
 
 
