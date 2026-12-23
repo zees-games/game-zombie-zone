@@ -15,6 +15,7 @@ const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 const ZzEvents := preload("../game/net/zz_events.gd")
 const ZzWorldView := preload("../game/zz_world_view.gd")
+const ZzLateArt := preload("../game/zz_late_art.gd")
 const ZzTestToys := preload("zz_test_toys.gd")
 const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 
@@ -28,9 +29,9 @@ const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 ## Every number about the map here is the built-in practice street's
 ## ([method ZzCatalogue.practice]), whose comment lists where everything is.
 
-const SECTIONS := 57
+const SECTIONS := 58
 
-const CHECKS := 473
+const CHECKS := 474
 
 
 
@@ -88,6 +89,7 @@ func _run() -> void:
 	_test_what_zombies_look_like()
 	await _test_hazards()
 	await _test_loot()
+	_test_laid_weapons()
 	await _test_throwables()
 	await _test_every_box_outcome()
 	await _test_effects_stack()
@@ -573,6 +575,27 @@ func _test_solid_props_from_document() -> void:
 ## Why zombies seemed to drop nothing: the path works (a kill at certain odds lays a box and says
 ## so), and at the shipped odds a common is a one in eighty-odd drop, so a solo run that kills a
 ## few dozen mostly sees none.
+func _test_laid_weapons() -> void:
+	_section("a weapon on the ground lies on it")
+	var off: PackedStringArray = []
+	var seen := 0
+	for id: StringName in ZeeWeaponArtTable.table():
+		if not String(id).begins_with("zz_"):
+			continue
+		var node := Node3D.new()
+		add_child(node)
+		ZzLateArt.lay_down(node, id, Node3D.new())
+		var low := INF
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			low = minf(low, (node.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()).position.y)
+		seen += 1
+		if low < -0.005 or low > 0.02:
+			off.append("%s %.3f" % [id, low])
+		node.free()
+	_check(seen > 20 and off.is_empty(), "no laid gun floats or sinks", "%d checked, off: %s" % [seen, ", ".join(off)])
+	_finished()
+
+
 func _test_zombie_loot() -> void:
 	_section("a killed zombie drops a box at the configured odds")
 	var game := await _team(1, func(c: ZzConfig) -> void:

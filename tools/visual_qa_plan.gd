@@ -47,6 +47,14 @@ static func wanted(clips: PackedStringArray, anims: PackedStringArray) -> Packed
 
 
 ## --only's weapons; all: the ones the game offers, so the packs are scanned first as zz_game does.
+## gs-game's shot tool passes --out=DIR and --fps=N, a hand run "--out DIR": both count, or the frames miss the sheets.
+static func split_args(raw: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for arg in raw:
+		out.append_array(arg.split("=", true, 1))
+	return out
+
+
 static func weapon_ids(only: String) -> Array[StringName]:
 	var ids: Array[StringName] = []
 	if only.begins_with("all:"):

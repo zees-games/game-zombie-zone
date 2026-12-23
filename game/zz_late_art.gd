@@ -12,6 +12,8 @@ const EARLY: Array[String] = ["zz_pistol", "zz_knife", "zz_frag"]
 ## By path, so the game still loads on a zee-gs-weapons older than API 20: its views would not draw a gun that came late.
 const ZEE_GROUPS := "res://addons/zee_weapons/zee_weapon_groups.gd"
 const CHECK_SECONDS := 0.5
+## Metres a laid weapon's lowest point sits above the floor it lies on.
+const LAID_GAP := 0.004
 
 
 ## The download groups the module tells joining web clients about: zee's sights and suppressor (its guns are never handed out,
@@ -86,5 +88,6 @@ static func _lay_model(node: Node3D, item: StringName) -> bool:
 	node.add_child(model)
 	model.basis = Basis(Vector3.FORWARD, PI * 0.5) * art.orientation()
 	model.scale = Vector3.ONE * art.world_scale
-	model.position.y = 0.08
+	# A model's origin is its grip, so how far it reaches below that is its own: a fixed height left pistols and blades hovering.
+	model.position.y = LAID_GAP - (Transform3D(model.basis, Vector3.ZERO) * ZeeModelCache.bounds(art.model_path)).position.y
 	return true
