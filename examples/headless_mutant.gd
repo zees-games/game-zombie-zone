@@ -11,7 +11,7 @@ const ZzPacks := preload("../game/zz_packs.gd")
 ## destruction, flight, and the angry dive and slam. Counts sections AND checks.
 
 const SECTIONS := 7
-const CHECKS := 30
+const CHECKS := 35
 
 const SPOT := Vector3(0.0, 0.05, 14.0)
 
