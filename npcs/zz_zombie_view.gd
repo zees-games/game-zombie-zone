@@ -468,7 +468,12 @@ func _pace_to_ground() -> void:
 func _swap_for_real_clip(anim: int, striking: bool, overrides: Dictionary) -> void:
 	_ual = false
 
-	if UAL_FOR.has(_want_clip) and _has(UAL_FOR[_want_clip]):
+	# The free scratch bows to the floor (its hand works the ground): right over a body that is down, a hunch on a
+	# standing target, which gets the upright made swing instead.
+	var upright := STAND_FOR.has(_want_clip) and anim != ZzZombieBody.Anim.PIN and anim != ZzZombieBody.Anim.STRIKE_DOWN \
+		and _legs_gone < 2
+
+	if UAL_FOR.has(_want_clip) and _has(UAL_FOR[_want_clip]) and not upright:
 		_want_clip = UAL_FOR[_want_clip]
 		# Each body keeps its own tempo (plus or minus 15%) so a crowd does not sway together, but not on a walk or run
 		# paced to the ground: there the rate is what keeps a planted foot still, and the body's own start phase
@@ -485,6 +490,9 @@ func _swap_for_real_clip(anim: int, striking: bool, overrides: Dictionary) -> vo
 		if _want_clip == &"ual_sprint" and _speed > 0.2 and _speed < JOG_BELOW and _has(&"ual_jog"):
 			_want_clip = &"ual_jog"
 			_want_rate = clampf(_speed / (JOG_NATURAL * float(_look["height"]) / 1.75), 0.7, 1.5)
+
+	if upright and _has(STAND_FOR[_want_clip]):
+		_want_clip = STAND_FOR[_want_clip]
 
 	# A stalking crouch (not a crawler's or a leaper's, which crawl all the time) is the real squat walk.
 	if anim == ZzZombieBody.Anim.CROUCH and _want_clip == &"crawl" and overrides.get(&"walk", &"") != &"crawl" and _has(&"ual_crouch_walk"):
