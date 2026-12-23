@@ -1,0 +1,171 @@
+{
+	"entries": [
+		{
+			"category": "other",
+			"name": "Godot Engine logo (boot splash)",
+			"author": "Andrea Calabró, godotengine.org",
+			"licence": "CC BY 4.0",
+			"url": "https://godotengine.org/press/"
+		},
+		{
+			"category": "avatars",
+			"name": "Zombies (three zombies, four survivors turned zombies) and survivors",
+			"author": "Quaternius, Zombie Apocalypse Kit, simplified and recoloured by tools/build_zombie_models.py",
+			"licence": "CC0",
+			"url": "https://quaternius.com"
+		},
+		{
+			"category": "avatars",
+			"name": "Special zombie bodies (brute, bloater, strangler, spitter, sleeper, screamer)",
+			"author": "Made for this game on the Quaternius CC0 kit's rig, clips and base meshes (art-src/zombie_specials.py: procedural gear, procedurally baked albedo and normal maps)",
+			"licence": "MIT (kit parts CC0)"
+		},
+		{
+			"category": "weapons",
+			"name": "Construction-worker zombie gear, sentry turret",
+			"author": "Made for this game (art-src/zombie_worker.py, art-src/turret.py)",
+			"licence": "MIT"
+		},
+		{
+			"category": "avatars",
+			"name": "Realistic common infected",
+			"author": "Male City Zombie, OpenGameArt; decimated and rigged by art-src/zombie_city.py",
+			"licence": "CC0",
+			"url": "https://opengameart.org/node/111870"
+		},
+		{
+			"category": "avatars",
+			"name": "Walking-dead commons (gent, cop, punk, convict)",
+			"author": "Animated Zombie Characters Walking Dead loop by LasquetiSpice, modified",
+			"licence": "CC BY 4.0",
+			"url": "https://sketchfab.com/3d-models/animated-zombie-characters-walking-dead-loop-8088449c35634de18cbf531c58544f26"
+		},
+		{
+			"category": "avatars",
+			"name": "hazmat common",
+			"author": "Zombie Hazmat by LxNazarov, modified",
+			"licence": "CC BY 4.0",
+			"url": "https://sketchfab.com/3d-models/zombie-hazmat-49b3b4307f6a4d2386fdb02354158d04"
+		},
+		{
+			"category": "avatars",
+			"name": "walker common",
+			"author": "Zombie Walk Test by OSCAR CREATIVO, modified (scoreboard header names the authors)",
+			"licence": "CC BY 4.0",
+			"url": "https://sketchfab.com/3d-models/zombie-walk-test-165fd9342c364216bfdd8c2f1102223c"
+		},
+		{
+			"category": "weapons",
+			"name": "Defibrillator",
+			"author": "Defibrillator (Low Poly) by yellowbeebee, scaled and re-pivoted",
+			"licence": "CC BY 4.0",
+			"url": "https://sketchfab.com/3d-models/defibrillator-low-poly-54d46d07faab45778b10304fbc9debc3"
+		},
+		{
+			"category": "other",
+			"name": "The Mutant",
+			"author": "Buff Mutant 2.0 by Zeldrix, re-rigged and split",
+			"licence": "CC BY 4.0",
+			"url": "https://sketchfab.com/3d-models/buff-mutant-20-8933f1f4a728486e8bcbe09714b842be"
+		},
+		{
+			"category": "avatars",
+			"name": "The oil monster",
+			"author": "Scary, Lovcraftian, Toothy, Oil-monster by lealeelu, modified",
+			"licence": "CC BY 4.0",
+			"url": "https://sketchfab.com/3d-models/scary-lovcraftian-toothy-oil-monster-7b89564025b94fceb3153668f538f8f5"
+		},
+		{
+			"category": "avatars",
+			"name": "Oil monster teeth",
+			"author": "Tooth and spike collection by mStuff",
+			"licence": "CC0",
+			"url": "https://blendswap.com/blend/12455"
+		},
+		{
+			"category": "maps",
+			"name": "Cars, street furniture, crates, gravestones, furniture, shop fittings, first-person arms",
+			"author": "Kenney: Car Kit, Retro Urban Kit, City Kit (Roads), Survival Kit, Graveyard Kit, Nature Kit, Furniture Kit, Mini Market, Blocky Characters (kenney.nl)",
+			"licence": "CC0",
+			"url": "https://kenney.nl"
+		},
+		{
+			"category": "sounds",
+			"name": "Zombie moans",
+			"author": "Darsycho and ianzazz, OpenGameArt; specials' voices are made from them",
+			"licence": "CC0",
+			"url": "https://opengameart.org/content/zombie-moans"
+		},
+		{
+			"category": "sounds",
+			"name": "Recorded zombie, special, Mutant and gore sounds",
+			"author": "OpenGameArt packs by artisticdude, ArcadeParty, saturn91, Darsycho, rubberduck, Ogrebane, StarNinjas, trazzz123, Zane Little, Eldritch Grim, qubodup, EZduzziteh and Kenney; Freesound sounds by OwNathan, ArriGD, JollyGreenZ, perrybassin, GaryQ, jacksonacademyashmore, velcronator and MostyXS",
+			"licence": "CC0"
+		},
+		{
+			"category": "sounds",
+			"name": "Zombie Pain",
+			"author": "Zombie Pain by Vinrax",
+			"licence": "CC BY 3.0",
+			"url": "https://opengameart.org/content/zombie-pain"
+		},
+		{
+			"category": "sounds",
+			"name": "Other sounds and music",
+			"author": "Kenney",
+			"licence": "CC0"
+		},
+		{
+			"category": "weapons",
+			"name": "Weapons",
+			"author": "zee-gs-weapons and the recommended zz-modern-weapons (Kenney's Blaster, Weapon, Survival and Food Kits; kitbashed guns use parts of Quaternius' Ultimate Low Poly Guns Pack)",
+			"licence": "CC0",
+			"url": "https://github.com/zees-games/zee-gs-weapons"
+		},
+		{
+			"category": "weapons",
+			"name": "Modern weapons",
+			"author": "zz-modern-weapons: M4 by SpatialNeglect (Mateusz Woliński), Sniper by DJMaesen, Ka-Bar knife by vitvitskyi, SMG-M32 by Frostoise, M69 grenade by Riley Lewand, Colt Python by HYQQM, MP5, SPAS 12 and AK-47 by quick_loop, M249 by Kendrick Russell, M14 by Ecler, M79 by denis1.eremin, SCAR-H by notcplkerry, Bren 2 by D_U, Glock 17 by Friendly, Desert Eagle by ELIZION, P90 by TastyTony, AA-12 by Jawa, RPG-7 by Tactical_Beard (Sketchfab)",
+			"licence": "CC BY 4.0",
+			"url": "https://github.com/zees-games/zz-modern-weapons"
+		},
+		{
+			"category": "weapons",
+			"name": "Modern weapons, public domain",
+			"author": "VSS Vintorez by Arms Museum, P35 pistol and shotgun by Virtual Museums of Małopolska (Sketchfab), machete from Poly Haven (Ulan Cabanilla)",
+			"licence": "CC0"
+		},
+		{
+			"category": "maps",
+			"name": "Walls, floors, roads, roofs",
+			"author": "ambientCG (Lennart Demes and contributors): Concrete047A, Concrete034, PaintedPlaster017, Bricks097, Tiles107, Tiles074, WoodFloor041, Planks039, Asphalt012, Metal063, CorrugatedSteel009, Grass004, Ground037, each at https://ambientcg.com/view?id=<name>",
+			"licence": "CC0",
+			"url": "https://ambientcg.com"
+		},
+		{
+			"category": "maps",
+			"name": "Fallback textures (carpet, lockers, hedges, rubber)",
+			"author": "Kenney, Prototype Textures",
+			"licence": "CC0"
+		},
+		{
+			"category": "sounds",
+			"name": "Footsteps",
+			"author": "Kenney, Impact Sounds",
+			"licence": "CC0"
+		},
+		{
+			"category": "sounds",
+			"name": "Ambience under each map (eight moods)",
+			"author": "51 recordings from OpenGameArt, normalised and looped with ffmpeg",
+			"licence": "CC0"
+		},
+		{
+			"category": "maps",
+			"name": "Toys (barrels, tyres, balls, a bowling set)",
+			"author": "gs-props, drawn in code; sounds by Kenney",
+			"licence": "CC0",
+			"url": "https://github.com/gamespice-platform/props"
+		}
+	]
+}
