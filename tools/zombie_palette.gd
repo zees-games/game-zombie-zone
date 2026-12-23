@@ -28,6 +28,8 @@ func _initialize() -> void:
 		var mesh: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false).front()
 		var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false).front()
 		var image := (load(ZzZombieView.ATLASES[ZzZombieView.ATLAS_OF[id]]) as Texture2D).get_image()
+		if image.is_compressed():
+			image.decompress()
 		var arrays := mesh.mesh.surface_get_arrays(0)
 		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]

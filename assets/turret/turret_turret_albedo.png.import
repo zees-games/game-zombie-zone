@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/turret_turret_albedo.png-30d0e1a8f544e2d6fd54
 
 [params]
 
-compress/mode=0
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
