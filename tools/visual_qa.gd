@@ -93,7 +93,7 @@ var _zdead := false
 
 
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+	var args: PackedStringArray = "\n".join(OS.get_cmdline_user_args()).replace("--out=", "--out\n").replace("--fps=", "--fps\n").split("\n")
 	var i := 0
 	while i < args.size():
 		var key := args[i]

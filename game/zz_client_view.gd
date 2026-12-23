@@ -81,6 +81,7 @@ func _present_view_arms(delta: float, yaw: float) -> void:
 		view_arms = GSPlayerViewArms.new()
 		view_arms.hide_until_fitted = true
 		view_arms.name = "ViewArms"
+		tune_view_arms(view_arms)
 		_arms_yaw.add_child(view_arms)
 		view_arms.build(player.view_look(game.side_colour(ZzGame.SURVIVORS)), ZzPlayer.BODY_HEIGHT)
 
@@ -102,6 +103,17 @@ func _present_view_arms(delta: float, yaw: float) -> void:
 
 	var velocity := player.controller.state.velocity
 	view_arms.tick(Vector2(velocity.x, velocity.z).length(), delta)
+
+
+## The held arms' fit, set before the build: the kit's girth filled the bottom of the view and buried a pistol, and the
+## default stretch left a hand past its forearm. The values Fatal Contact ships.
+static func tune_view_arms(rig: GSPlayerViewArms) -> void:
+	rig.arm_girth = 0.8
+	rig.forearm_taper = 0.8
+	rig.reach_extend_max = 0.7
+	rig.sleeve_smooth_levels = 2
+	if &"swap_ease" in rig:  # gs-player-char 71
+		rig.swap_ease = 0.15
 
 
 ## `cl_viewarms_held 1` (the default; 0 for the view model's own arms): the survivor's arms hold the weapon where the view model measured its grip, in place of
