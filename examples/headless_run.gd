@@ -29,7 +29,7 @@ const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 ## ([method ZzCatalogue.practice]), whose comment lists where everything is.
 
 const SECTIONS := 58
-const CHECKS := 479
+const CHECKS := 480
 
 ## The barrier's switch, and the end room.
 const SWITCH := Vector3(6.5, 1.0, 36.0)
