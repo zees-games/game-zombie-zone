@@ -4,13 +4,14 @@ const ZzLoot := preload("../game/zz_loot.gd")
 const ZzBots := preload("../game/zz_bots.gd")
 const ZzMapDoc := preload("../game/zz_map_doc.gd")
 const Lane := preload("../game/zz_survivors_lane.gd")
+const AfterMove := preload("../game/zz_after_move_lane.gd")
 
 ## The team questions gs-sim answers ([member ZzConfig.native_team]) come out as the script loops do, over seeded places:
 ## puddles, projectiles, the stand-ins' searches, water and a sentry's order. Without the library the lane stays off, and
 ## the parity section only says so: the published library is pinned, and may be older than the lane.
 
-const SECTIONS := 3
-const CHECKS := 14
+const SECTIONS := 4
+const CHECKS := 18
 const ROUNDS := 300
 const TEAM := 10
 
@@ -38,6 +39,7 @@ func _run() -> void:
 
 	_test_parity(game, native)
 	_test_fallback(game, native)
+	_test_near(game)
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -180,4 +182,50 @@ func _test_fallback(game: ZzGame, native: bool) -> void:
 	game.config.native_team = false
 	game.simulate(TICK)
 	_check(not lane.live, "zz_native_team 0 keeps the script in a running match")
+	_finished()
+
+
+## A kind of volume the lane calls far must be one the script rules find nothing of, at every place asked.
+func _test_near(game: ZzGame) -> void:
+	_section("a volume the lane leaves out is one the script rules do not touch")
+	var player: ZzPlayer = game.survivors()[0]
+	var water: Array[AABB] = [AABB(Vector3(-4, -2, -4), Vector3(3, 2.4, 3)), AABB(Vector3(9, 0, 9), Vector3(2, 3, 2))]
+	var ladders: Array[AABB] = [AABB(Vector3(2, 0, 2), Vector3(0.2, 4, 1)), AABB(Vector3(-9, 1, 3), Vector3(1, 3, 0.1))]
+	player.water = water
+	_check(player.after_move == null, "new water takes the lane off until the game shares it again")
+	if not AfterMove.available():
+		print("    the library has no near_bits here: every volume is asked")
+		_check(true, "skipped: missed")
+		_check(true, "skipped: left out")
+		_check(true, "skipped: own rules")
+		_finished()
+		return
+	var lane := AfterMove.new()
+	lane.use_water(water)
+	var tunables := player.controller.tunables
+	var ladder := player.ladder
+	ladder.volumes = ladders
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1224
+	var missed := 0
+	var left_out := 0
+	for i in 4000:
+		var feet := Vector3(rng.randf_range(-12, 12), rng.randf_range(-4, 5), rng.randf_range(-12, 12))
+		var near := lane.near(null, feet, tunables, player.swim, ladder)
+		var wet := player.level_at(feet, feet + Vector3.UP * tunables.stand_height) != ZzPlayer.WaterLevel.NONE
+		var climbs := ladder.touching(feet, tunables.radius, tunables.stand_height).size != Vector3.ZERO
+		if (wet and not near & AfterMove.WATER) or (climbs and not near & AfterMove.LADDERS):
+			missed += 1
+		if near == 0:
+			left_out += 1
+	_check(missed == 0, "nothing wet or climbable is left out", "%d missed" % missed)
+	_check(left_out > 1000, "most places are near nothing", str(left_out))
+
+	var mod := GDScript.new()
+	mod.source_code = "extends \"res://game/zz_mechanics.gd\"\nfunc push_at(_f: Vector3, _h: float) -> Vector3:\n\treturn Vector3.UP\n"
+	var compiled := mod.reload() == OK
+	var own: Object = mod.new()
+	_check(compiled and lane.near(own, Vector3(50, 0, 50), tunables, player.swim, ladder) == AfterMove.ALL, "mechanics with a push_at of their own are asked everywhere")
+	if own is Node:
+		(own as Node).free()
 	_finished()

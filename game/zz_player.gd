@@ -41,21 +41,6 @@ func set_water(boxes: Array[AABB], rules: ZzWaterRules) -> void:
 	air = rules.drown_seconds if rules != null else 12.0
 
 
-## The level of [param feet] in this player's water: the feet a hand's breadth up, the waist where
-## the swim mode puts it, the eyes where [param eye] is. A question of the box list alone, so a
-## replayed tick and a server tick give one answer.
-func level_at(feet: Vector3, eye: Vector3) -> int:
-	var boxes := water
-
-	if boxes.is_empty():
-		return WaterLevel.NONE
-
-	if water_native != null:
-		return water_native.call(&"level", feet, eye, swim.waist)  # perf-lint: allow dynamic_call one call for every box
-
-	return ZzWaterRules.level_in(boxes, feet, eye, swim.waist)
-
-
 func _before_tick(tick: int) -> void:
 	var mech: Variant = mechanics_fn.call() if mechanics_fn.is_valid() else null
 
@@ -110,19 +95,22 @@ func _on_simulated(tick: int, state: GSFpsState) -> void:
 	# The map's mechanics once per tick for the ride, the volumes and the ladders (was a Callable call each).
 	var mech: Object = mechanics_fn.call() if mechanics_fn.is_valid() else null
 	_ride(tick, state, mech)
-	_volume_forces(state, mech)
-	_downed_tick(state)
-
-	swim.update(controller.motor, state)
 	if mech != null:
 		ladder.volumes = mech.ladder_boxes()
+	# Without the lane every volume is asked, as if all were near.
+	var near: int = after_move.near(mech, state.position, controller.tunables, swim, ladder) if after_move != null else AfterMove.ALL
+	if near & AfterMove.FORCES:
+		_volume_forces(state, mech)
+	_downed_tick(state)
+	if near & AfterMove.WATER:
+		swim.update(controller.motor, state)
 	var cmd := controller.current_command
-	if cmd != null:
+	if cmd != null and near & AfterMove.LADDERS:
 		var view := GSFpsMotor._view_basis(state.yaw, 0.0)
 		var intent: Vector3 = view.right * cmd.move.x + view.forward * cmd.move.y
 		ladder.wish = Vector3(intent.x, 0.0, intent.z).normalized()
 	ladder.update(controller.motor, state)
-	water_level = level_at(state.position, eye_position())
+	water_level = level_at(state.position, eye_position()) if near & AfterMove.WATER else WaterLevel.NONE
 	submerged = water_level == WaterLevel.EYES
 	# Waist-deep water too shallow to float in is waded too (GSFpsSwimMode.has_room_to_float).
 	var wading := water_level != WaterLevel.NONE and state.mode != swim.mode_id

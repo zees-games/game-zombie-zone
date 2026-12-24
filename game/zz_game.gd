@@ -1008,7 +1008,7 @@ func add_player(player_id: StringName, display_name: String, _wanted_side: int =
 	player.downed_default = StringName(config.start_weapons[0])
 	combat_feel.track_tunables(player.controller.tunables)
 	player.set_water(_water_boxes(), water_rules)
-	player.water_native = survivors_lane.water_for(player.water)
+	survivors_lane.give_water(player)
 
 	var opened := entities.open(GSEntity.KIND_PLAYER, player, &"", player_id, now())
 	player.entity_id = (opened.value as GSEntityHandle).id if opened.ok else 0

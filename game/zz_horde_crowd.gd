@@ -44,9 +44,12 @@ func _register_threat(npc: GSNpcInstance) -> void:
 
 	threat_native.register(npc.instance_id, float(npc.def.meta.get("height", 1.7)), flags)
 
+# native-twin: GSSimCrowd.fill_nodes
 func _rebuild_grid() -> void:
 	_pick_crowd()
 	crowd.clear()
+	if _fill_from_nodes():
+		return
 	_crowd_npcs.clear()
 	_crowd_ids.clear()
 	_crowd_at.clear()
@@ -80,6 +83,58 @@ func _rebuild_grid() -> void:
 	# The native grid takes the whole tick in one call.
 	if native:
 		crowd.fill(_crowd_ids, _crowd_at)
+
+## The living NPCs as of the last tick, their nodes and ids, and which rows are sleepers: read again only when it changes.
+var _roster: Array[GSNpcInstance] = []
+var _roster_nodes: Array[Node3D] = []
+var _roster_ids := PackedInt64Array()
+var _roster_sleepers := PackedInt32Array()
+## Whether the grid may read the nodes: all are 3D and no NPC has a script of its own that may place it elsewhere.
+var _roster_plain := false
+var _has_fill_nodes := ClassDB.class_exists(NATIVE_CROWD) and ClassDB.class_has_method(NATIVE_CROWD, &"fill_nodes")
+
+
+# hot-script: runs only when a zombie joined or left since the last tick
+func _read_roster(now: Array[GSNpcInstance]) -> void:
+	_roster = now
+	_roster_nodes.clear()
+	_roster_ids.clear()
+	_roster_sleepers.clear()
+	_roster_plain = true
+	for npc in now:
+		var body := npc.node as Node3D
+		if body == null or npc.get_script() != GSNpcInstance:
+			_roster_plain = false
+			return
+		if npc.def.id == ZzNpcs.SLEEPER:
+			var _s := _roster_sleepers.append(_roster_ids.size())
+		_roster_nodes.append(body)
+		var _i := _roster_ids.append(npc.instance_id)
+
+
+## [method _rebuild_grid] with the positions read from the nodes natively; false when the script loop has to.
+# native-twin: GSSimCrowd.fill_nodes
+func _fill_from_nodes() -> bool:
+	if not crowd_native or not _has_fill_nodes:
+		return false
+	var now := spawner.all_npcs()
+	if now != _roster:
+		_read_roster(now)
+	if not _roster_plain:
+		return false
+	var kill_y := float(_doc.get("kill_y", -30.0))  # perf-lint: allow dynamic_call once a tick
+	var out: PackedInt32Array = crowd.fill_nodes(_roster_ids, _roster_nodes, kill_y)  # perf-lint: allow dynamic_call one call for the whole horde
+	_crowd_npcs.assign(now)
+	for i in range(out.size() - 1, -1, -1):
+		_crowd_npcs.remove_at(out[i])
+	if threat_native != null:
+		for row in _roster_sleepers:
+			if not out.has(row):
+				var npc := now[row]
+				var sits: bool = npc.brain != null and npc.brain.get(&"state") == &"sitting"  # perf-lint: allow dynamic_call the few sleepers only
+				var _s: bool = threat_native.set_sitting(npc.instance_id, sits)  # perf-lint: allow dynamic_call the few sleepers only
+	return true
+
 
 var _crowd_ids := PackedInt64Array()
 

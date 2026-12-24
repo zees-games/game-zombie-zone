@@ -6,6 +6,7 @@ extends RefCounted
 
 const ZzPlayer := preload("zz_player.gd")
 const ZzHazards := preload("zz_hazards.gd")
+const AfterMove := preload("zz_after_move_lane.gd")
 
 const NATIVE := &"GSSimSurvivors"
 const WATER := &"GSSimWaterBoxes"
@@ -34,6 +35,7 @@ var _found := false
 var _team: Object = null
 var _bots: Object = null
 var _water: Object = null
+var _after: AfterMove = null
 
 ## What the rows are between two windows.
 const NOBODY: Array[ZzPlayer] = []
@@ -60,6 +62,8 @@ func _init() -> void:
 		_team = ClassDB.instantiate(NATIVE)
 		_bots = ClassDB.instantiate(NATIVE)
 		_water = ClassDB.instantiate(WATER)
+		if AfterMove.available():
+			_after = AfterMove.new()
 
 
 ## Whether the lane can run here: the library is loaded and has the calls (the web keeps the script).
@@ -273,16 +277,28 @@ func water_for(boxes: Array[AABB]) -> Object:
 ## Points the water questions of every survivor of [param players] at the native copy, or back at their own loop.
 func share_water(players: Dictionary) -> void:  # perf-lint: allow untyped_array the game's own table, on a change only
 	for id: StringName in players:
-		var player: ZzPlayer = players[id]
-		player.water_native = water_for(player.water)
+		give_water(players[id])
+
+
+## The same for one survivor just added, and the volumes near it after a move.
+# hot-script: runs when a survivor joins or the water changes, not per tick
+func give_water(player: ZzPlayer) -> void:
+	player.water_native = water_for(player.water)
+	player.after_move = null
+	if live and _after != null and AfterMove.fits(player, player.swim, player.ladder):
+		_after.use_water(player.water)
+		player.after_move = _after
 
 
 ## Reads [param boxes] again: a map built anew refills the list it had.
+# hot-script: once a map load or water change
 func reload_water(boxes: Array[AABB]) -> void:
 	if not _found:
 		return
 	_boxes = boxes
 	_box_count = boxes.size()
+	if _after != null:
+		_after.forget()
 	loads += 1
 	_water.call(&"load", boxes)  # perf-lint: allow dynamic_call a native class reached by name, once a map
 

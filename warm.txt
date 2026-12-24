@@ -1026,6 +1026,7 @@ game/zz_paths.gd
 game/zz_pickup_panel.gd
 game/zz_pins.gd
 game/zz_player.gd
+game/zz_after_move_lane.gd
 game/zz_player_state.gd
 game/zz_possession.gd
 game/zz_practice_street.gd

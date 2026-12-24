@@ -10,6 +10,7 @@ const ZzSlideRules := preload("zz_slide_rules.gd")
 const ZzController := preload("zz_controller.gd")
 const ZzWaterRules := preload("zz_water_rules.gd")
 const ZzFigure := preload("zz_figure.gd")
+const AfterMove := preload("zz_after_move_lane.gd")
 const ZzAvatars := preload("zz_avatars.gd")
 
 ## One survivor: how they move, how hurt they are, whether they are up, down, held or dead, and what they carry.
@@ -285,18 +286,31 @@ var command_stamp: Callable = Callable()
 enum WaterLevel { NONE, FEET, WAIST, EYES }
 
 ## The map's water volumes this player moves through, world space (see [method set_water]).
-var water: Array[AABB] = []
+var water: Array[AABB] = []:
+	set(value):
+		water = value
+		after_move = null
 
 ## gs-sim's copy of [member water] when the game keeps one (`share_water` of zz_survivors_lane.gd), else null: the script asks
 ## the boxes. Whoever sets the water again starts without one.
 var water_native: Object = null
 
+## Says which volumes are near after a move (zz_after_move_lane.gd), else null: all are asked. New water or another mode
+## script starts without one, until the game shares it again.
+var after_move: AfterMove = null
+
 ## This player's swimming mode (gs-player-controller's GSFpsSwimMode), one per player in
 ## `controller.extra_modes` so a style's rebuilt motor keeps it under the same id on every machine.
-var swim: GSFpsSwimMode = GSFpsSwimMode.new()
+var swim: GSFpsSwimMode = GSFpsSwimMode.new():
+	set(value):
+		swim = value
+		after_move = null
 
 ## Ladder climbing (gs-player-controller's GSFpsLadderMode), fed the map's ladder brushes by [method ZzMechanics.ladder_boxes].
-var ladder: GSFpsLadderMode = GSFpsLadderMode.new()
+var ladder: GSFpsLadderMode = GSFpsLadderMode.new():
+	set(value):
+		ladder = value
+		after_move = null
 
 ## Breath left, in seconds under water; refilled with the head out. Each end counts its own
 ## from its own copy of the water: the server's decides the damage, the client's is the HUD's
@@ -323,3 +337,18 @@ var player_key: String:
 
 ## Returns the map's mechanics (lifts, doors), or null. Set by the game.
 var mechanics_fn: Callable = Callable()
+
+
+## The level of [param feet] in this player's water: the waist where the swim mode puts it, the eyes where
+## [param eye] is. A question of the box list alone, so a replayed tick and a server tick give one answer.
+# native-twin: GSSimWaterBoxes.level
+func level_at(feet: Vector3, eye: Vector3) -> int:
+	var boxes := water
+
+	if boxes.is_empty():
+		return WaterLevel.NONE
+
+	if water_native != null:
+		return water_native.call(&"level", feet, eye, swim.waist)  # perf-lint: allow dynamic_call one call for every box
+
+	return ZzWaterRules.level_in(boxes, feet, eye, swim.waist)
