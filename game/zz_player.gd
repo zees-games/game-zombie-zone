@@ -624,6 +624,10 @@ func reset_map() -> void:
 	shove_ready_at = 0.0
 	biled_until = -1.0
 	burning_until = -1.0
+	zapped_until = -1.0
+	plague_until = -1.0
+	zapped = false
+	plagued = false
 	goo_stacks = 0
 	goo_until = -1.0
 	biled = false

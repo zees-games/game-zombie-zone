@@ -227,6 +227,7 @@ func _build_world_view() -> void:
 	world_view.ragdoll_rules = game.ragdoll_rules
 	world_view.fade_config = game.config
 	game.add_child(world_view)
+	preload("zz_hazard_view.gd").see(world_view, game)
 	blood = ZzBlood.new()
 	blood.mask = game.world_mask()
 	world_view.blood = blood

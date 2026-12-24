@@ -27,6 +27,13 @@ const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ACID := &"acid"
 const FIRE := &"fire"
 const HEAL := &"heal"
+## The hazard boxes' floors (zz_box_area.gd): drawn here, hurt by their own handlers.
+const BOX_ACID := &"box_acid"
+const BOX_LAVA := &"box_lava"
+const BOX_FIRE := &"box_fire"
+const BOX_ELECTRIC := &"box_electric"
+## Damage only, no area.
+const BOX_PLAGUE := &"box_plague"
 
 const SPIT := &"spit"
 const ROCK := &"rock"
@@ -184,6 +191,12 @@ func add(kind: StringName, at: Vector3, radius: float, seconds: float, amount: f
 		"since": game.now(), "amount": amount, "owner": owner}
 	area_added.emit(id, kind, at, radius, seconds)
 	return id
+
+
+## Takes an area away before its time.
+func remove(id: int) -> void:
+	if areas.erase(id):
+		area_ended.emit(id)
 
 
 ## [param fuse] seconds until a GRENADE goes off whatever it is doing (0 or less: on contact),

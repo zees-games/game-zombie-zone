@@ -3321,8 +3321,7 @@ func _advance_bodies(delta: float) -> void:
 				else:
 					var _u := player.controller.remove_modifier(ZzController.LIMP)
 
-		player.biled = player.biled_until > now_s
-		player.burning = player.burning_until > now_s
+		player.flag_statuses(now_s)
 
 		if player.goo_stacks > 0 and player.goo_until <= now_s:
 			player.goo_stacks = 0

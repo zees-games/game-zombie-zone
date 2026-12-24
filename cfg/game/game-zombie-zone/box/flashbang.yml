@@ -15,6 +15,15 @@ drop:
   brute: 1
   map: 1
 params:
+  radius:
+    - 8
+    - 12
+  look_angle:
+    - 50
+    - 70
+  slow:
+    - 0.4
+    - 0.6
   impacts:
     - "self"
     - "radius"

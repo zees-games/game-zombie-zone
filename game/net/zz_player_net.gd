@@ -65,6 +65,8 @@ var net_carry: int = 0
 
 ## Bile in bit 0, burning in bit 1, a box's blinding in bit 2, goo stacks on the screen (0 to 3) in bits 3-4, a grenade flash in bit 5.
 var net_status: int = 0
+## The flash's length in tenths of a second.
+var net_stun: int = 0
 
 const PIN_KINDS: Array[StringName] = [&"", &"pounce", &"choke", &"carry", &"ride", &"grab", &"eat"]
 const USES: Array[StringName] = [&"", &"revive", &"heal", &"loot", &"objective", &"repair", &"deploy", &"defib", &"pills"]
@@ -158,7 +160,8 @@ func _register_net_vars() -> void:
 	replicate(&"net_kits", GSNetVar.Type.VARINT).server_driven()
 	replicate(&"net_pills", GSNetVar.Type.VARINT).server_driven()
 	replicate(&"net_defibs", GSNetVar.Type.VARINT).server_driven()
-	replicate(&"net_status", GSNetVar.Type.UINT).bits(6).server_driven()
+	replicate(&"net_status", GSNetVar.Type.UINT).bits(8).server_driven()
+	replicate(&"net_stun", GSNetVar.Type.UINT).bits(6).server_driven()
 	replicate(&"net_flash", GSNetVar.Type.UINT).bits(5).server_driven()
 	replicate(&"net_carry", GSNetVar.Type.UINT).bits(10).server_driven()
 	replicate(&"net_points", GSNetVar.Type.VARINT).server_driven()
@@ -242,7 +245,8 @@ func pull() -> void:
 	net_pills = maxi(player.pills, 0)
 	net_defibs = maxi(player.defibs, 0)
 	net_carry = clampi(player.carried_count, 0, 7) | (clampi(player.carried_index, 0, 63) << 3) | (512 if player.box_out else 0)
-	net_status = (1 if player.biled else 0) | (2 if player.burning else 0) | (4 if player.box_blind else 0) | (clampi(player.goo_stacks, 0, 3) << 3) | (32 if player.flashed else 0)
+	net_status = (1 if player.biled else 0) | (2 if player.burning else 0) | (4 if player.box_blind else 0) | (clampi(player.goo_stacks, 0, 3) << 3) | (32 if player.flashed else 0) | (64 if player.zapped else 0) | (128 if player.plagued else 0)
+	net_stun = clampi(roundi(player.flash_sec * 10.0), 1, 63) if player.flashed else 0
 	net_flash = clampi(roundi(player.flash_strength * 31.0), 1, 31) if player.flashed else 0
 	net_points = maxi(player.points, 0)
 	net_ping = clampi(player.ping_ms, 0, 1023)
@@ -333,6 +337,9 @@ func _adopt() -> void:
 	player.flashed = (net_status & 32) != 0
 	player.flash_strength = net_flash / 31.0 if net_flash > 0 else 1.0
 	player.goo_stacks = (net_status >> 3) & 3
+	player.zapped = (net_status & 64) != 0
+	player.plagued = (net_status & 128) != 0
+	player.flash_sec = net_stun / 10.0 if net_stun > 0 else 4.0
 	player.points = net_points
 	player.ping_ms = net_ping
 	player.watching = net_watching

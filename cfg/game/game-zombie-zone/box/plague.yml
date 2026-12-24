@@ -15,6 +15,9 @@ drop:
   brute: 1
   map: 0.5
 params:
+  contagion:
+    - 0
+    - 0
   radius:
     - 2
     - 5

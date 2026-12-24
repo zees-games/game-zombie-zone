@@ -133,6 +133,11 @@ var burning_until: float = -1.0
 ## Replicated flags for the two above, on a client.
 var biled: bool = false
 var burning: bool = false
+## Electrocuted and plagued (hazard boxes). Server side holds the `_until`, the bools are replicated.
+var zapped_until: float = -1.0
+var plague_until: float = -1.0
+var zapped: bool = false
+var plagued: bool = false
 ## Goo on the screen: stacks (0 to 3) until [member goo_until], simulated seconds. Server side; replicated in `net_status`.
 var goo_stacks: int = 0
 var goo_until: float = -1.0
@@ -145,6 +150,16 @@ var flashed: bool = false
 var flash_until: float = 0.0
 ## How hard the flash blinds, 0..1 (distance and facing); the cover alpha. Replicated as five bits.
 var flash_strength: float = 1.0
+## How long the last flash was, for the screen. Replicated in tenths.
+var flash_sec: float = 4.0
+
+
+## The replicated flags of the timed statuses, once a server tick.
+func flag_statuses(now_s: float) -> void:
+	biled = biled_until > now_s
+	burning = burning_until > now_s
+	zapped = zapped_until > now_s
+	plagued = plague_until > now_s
 
 ## When they died, for the rescue clock. Simulated seconds.
 var died_at: float = -1.0

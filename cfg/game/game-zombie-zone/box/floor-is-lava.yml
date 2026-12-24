@@ -15,6 +15,15 @@ drop:
   brute: 1.5
   map: 1
 params:
+  radius:
+    - 4
+    - 6
+  satellites:
+    - 0
+    - 2
+  satellite_scale:
+    - 0.35
+    - 0.6
   area: true
   dps:
     - 5

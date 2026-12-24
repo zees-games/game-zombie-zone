@@ -2,6 +2,8 @@ extends "zz_world_view_things.gd"
 
 const ZzLateArt := preload("zz_late_art.gd")
 const ZzPackViews := preload("zz_pack_views.gd")
+const ZzHazards := preload("zz_hazards.gd")
+const ZzHazardView := preload("zz_hazard_view.gd")
 
 var audio: ZzAudio = null
 
@@ -405,6 +407,10 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 	var colour := Color(0.45, 0.85, 0.12, 0.55)
 
 	match kind:
+		ZzHazards.BOX_ACID, ZzHazards.BOX_LAVA, ZzHazards.BOX_FIRE, ZzHazards.BOX_ELECTRIC:
+			ZzHazardView.area(node, kind, radius)
+			_hazards[id] = node
+			return
 		&"fire":
 			colour = Color(1.0, 0.45, 0.08, 0.35)
 			_attach_cloud(node, ZzGrenadeFx.FIRE, at, radius, seconds)
@@ -431,21 +437,7 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 			if audio != null:
 				var _splat := audio.at(ZzAudio.SPLAT, at)
 
-	var disc := MeshInstance3D.new()
-	disc.name = "Pool"
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 1.0
-	cylinder.bottom_radius = 1.0
-	cylinder.height = 0.02
-	disc.mesh = cylinder
-	var material := StandardMaterial3D.new()
-	material.albedo_color = colour
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.emission_enabled = true
-	material.emission = Color(colour.r, colour.g, colour.b) * 0.6
-	disc.material_override = material
-	disc.scale = Vector3(0.2, 1.0, 0.2) * radius
-	node.add_child(disc)
+	ZzHazardView.pool(node, colour, radius)
 	_hazards[id] = node
 
 
@@ -453,7 +445,7 @@ func remove_hazard(id: int) -> void:
 	var node: Node3D = _hazards.get(id)
 	_hazards.erase(id)
 
-	if node != null and is_instance_valid(node):
+	if node != null and is_instance_valid(node) and not ZzHazardView.retire(node):
 		node.queue_free()
 
 

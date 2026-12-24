@@ -12,6 +12,18 @@
    "stacks": true,
    "max_stacks": 99,
    "params": {
+    "radius": [
+     5,
+     7
+    ],
+    "satellites": [
+     0,
+     2
+    ],
+    "satellite_scale": [
+     0.35,
+     0.6
+    ],
     "area": true,
     "dps": [
      15,
@@ -335,6 +347,18 @@
    "stacks": true,
    "max_stacks": 99,
    "params": {
+    "radius": [
+     4,
+     6
+    ],
+    "satellites": [
+     0,
+     2
+    ],
+    "satellite_scale": [
+     0.35,
+     0.6
+    ],
     "area": true,
     "dps": [
      5,
@@ -381,6 +405,18 @@
    "stacks": true,
    "max_stacks": 99,
    "params": {
+    "radius": [
+     6,
+     8
+    ],
+    "satellites": [
+     0,
+     2
+    ],
+    "satellite_scale": [
+     0.35,
+     0.6
+    ],
     "area": true,
     "dps": [
      8,
@@ -1131,6 +1167,22 @@
    "stacks": true,
    "max_stacks": 99,
    "params": {
+    "radius": [
+     5,
+     7
+    ],
+    "satellites": [
+     0,
+     1
+    ],
+    "satellite_scale": [
+     0.35,
+     0.6
+    ],
+    "still_speed": [
+     0.5,
+     0.8
+    ],
     "area": true,
     "impacts": [
      "game",
@@ -1181,6 +1233,10 @@
    "stacks": false,
    "max_stacks": 1,
    "params": {
+    "contagion": [
+     0,
+     0
+    ],
     "radius": [
      2,
      5
@@ -1320,6 +1376,18 @@
    "stacks": false,
    "max_stacks": 1,
    "params": {
+    "radius": [
+     8,
+     12
+    ],
+    "look_angle": [
+     50,
+     70
+    ],
+    "slow": [
+     0.4,
+     0.6
+    ],
     "impacts": [
      "self",
      "radius",

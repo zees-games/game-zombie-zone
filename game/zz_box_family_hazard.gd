@@ -6,4 +6,12 @@ extends RefCounted
 ## here under the box's id: `"acid": preload("zz_box_acid.gd")`. From then on it drops. Its numbers
 ## are its row in boxes/boxes.json; read them with `boxes.number(fx["box"], key)` / `boxes.count`.
 
-const HANDLERS := {}
+const HANDLERS := {
+	"acid": preload("zz_box_acid.gd"),
+	"floor-is-lava": preload("zz_box_lava.gd"),
+	"fire": preload("zz_box_fire.gd"),
+	"burnt-alive": preload("zz_box_burnt.gd"),
+	"electric": preload("zz_box_electric.gd"),
+	"plague": preload("zz_box_plague.gd"),
+	"flashbang": preload("zz_box_flashbang.gd"),
+}

@@ -4,7 +4,6 @@ extends Node
 
 const ZzBoxSfx := preload("zz_box_sfx.gd")
 const ZzPlayer := preload("zz_player.gd")
-const STUN_SEC := 4.0
 
 var _stun := GSFxScreenStun.new()
 var _tunnel := GSFxScreenTunnel.new()
@@ -26,7 +25,7 @@ static func add_to(hud: CanvasLayer) -> Node:
 ## A flash stuns once, as it lands, and wears off by itself. Call every frame.
 func flash(player: ZzPlayer) -> void:
 	if player.flashed and not _was_flashed:
-		_stun.stun(player.flash_strength, STUN_SEC)
+		_stun.stun(player.flash_strength, player.flash_sec)
 		var _bang := ZzBoxSfx.once(self, "flashbang", linear_to_db(clampf(player.flash_strength, 0.1, 1.0)))
 	_was_flashed = player.flashed
 
