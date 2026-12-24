@@ -442,10 +442,6 @@ func _pick_base_clip(anim: int) -> void:
 		_shamble = 0.0
 
 
-func _on_ladder(anim: int) -> bool:
-	return _rising_for > LADDER_AFTER and anim != ZzZombieBody.Anim.DEAD and anim != ZzZombieBody.Anim.LEAP
-
-
 ## Runs the swing's clock while striking and gives each body its own tempo.
 func _advance_strike(striking: bool, delta: float) -> void:
 	if striking:
@@ -844,30 +840,6 @@ func _pose_reel() -> void:
 	for i in 2:
 		var pull := 0.5 + 0.5 * sin(t * 6.0 + float(i) * PI)
 		_pitch(StringName("UpperArm" + (&".L" if i == 0 else &".R")), 0.8 + 0.8 * pull)
-
-
-## Airborne: arms thrown forward, knees tucked, chest leaning in.
-func _pose_leap() -> void:
-	_pitch(&"Torso", 0.3)
-
-	for side in [&".L", &".R"]:
-		_pitch(StringName("UpperArm" + side), 2.0)
-		_pitch(StringName("UpperLeg" + side), 0.7)
-		_pitch(StringName("LowerLeg" + side), -1.0)
-
-
-## Hand over hand up a ladder, paced by the height climbed: one arm reaches overhead as the other pulls down, and the
-## leg opposite the reaching arm comes up.
-func _pose_climb() -> void:
-	var phase := fposmod(_last_y / LADDER_CYCLE, 1.0) * TAU
-	_pitch(&"Torso", 0.15)
-
-	for side: String in [".L", ".R"]:
-		var reach := sin(phase if side == ".L" else phase + PI)
-		_pitch(StringName("UpperArm" + side), 2.3 + 0.5 * reach)
-		_pitch(StringName("LowerArm" + side), 0.35 - 0.3 * reach)
-		_pitch(StringName("UpperLeg" + side), 0.75 - 0.55 * reach)
-		_pitch(StringName("LowerLeg" + side), -1.1 + 0.6 * reach)
 
 
 ## A crawler holding an ankle: the near arm hooked out and pulling, the other clawing.

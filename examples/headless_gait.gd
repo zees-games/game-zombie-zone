@@ -465,7 +465,13 @@ func _test_climbs() -> void:
 
 	_check(fell > 10, "a drop off a ledge still takes the jump pose", "%d of 30 frames" % fell)
 	faller.queue_free()
+	_test_ladder()
+	_test_half_turn()
+	_test_knees()
+	_sections_finished += 1
 
+
+func _test_ladder() -> void:
 	for kind: StringName in [&"common", &"brute"]:
 		var view := ZzZombieView.new()
 		add_child(view)
@@ -501,6 +507,8 @@ func _test_climbs() -> void:
 		_check(arm >= 0.15, "%s on a ladder reaches hand over hand" % kind, "forearms travel %.2f m" % arm)
 		view.queue_free()
 
+
+func _test_half_turn() -> void:
 	for native: bool in [true, false]:
 		ZzZombieView.native_legs = native
 		var view := ZzZombieView.new()
@@ -522,6 +530,8 @@ func _test_climbs() -> void:
 
 	ZzZombieView.native_legs = true
 
+
+func _test_knees() -> void:
 	# Knees bend forward and the chest is not folded, walking and running.
 	for c: Array in [[&"common", 1.1], [&"common", 6.3], [&"brute", 1.1], [&"spitter", 1.1], [&"rider", 6.3]]:
 		var view := ZzZombieView.new()
@@ -550,8 +560,6 @@ func _test_climbs() -> void:
 
 		_check(back >= -0.04, "%s at %.1f m/s bends its knees forward" % [c[0], c[1]], "%.2f m backward at worst, chest %.0f deg forward" % [back, lean])
 		view.queue_free()
-
-	_sections_finished += 1
 
 
 ## Where a bone starts, in the skeleton's space (the kit faces +Z).

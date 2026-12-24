@@ -250,3 +250,31 @@ func _open_jaw(anim: int) -> void:
 
 	if jaw >= 0 and anim in [ZzZombieBody.Anim.SCREAM, ZzZombieBody.Anim.RAGE, ZzZombieBody.Anim.VOMIT, ZzZombieBody.Anim.SPIT]:
 		_skeleton.set_bone_pose_rotation(jaw, Quaternion(Vector3.RIGHT, 0.7) * _skeleton.get_bone_pose_rotation(jaw))
+
+
+func _on_ladder(anim: int) -> bool:
+	return _rising_for > LADDER_AFTER and anim != ZzZombieBody.Anim.DEAD and anim != ZzZombieBody.Anim.LEAP
+
+
+## Hand over hand up a ladder, paced by the height climbed: one arm reaches overhead as the other pulls down, and the
+## leg opposite the reaching arm comes up.
+func _pose_climb() -> void:
+	var phase := fposmod(_last_y / LADDER_CYCLE, 1.0) * TAU
+	_pitch(&"Torso", 0.15)
+
+	for side: String in [".L", ".R"]:
+		var reach := sin(phase if side == ".L" else phase + PI)
+		_pitch(StringName("UpperArm" + side), 2.3 + 0.5 * reach)
+		_pitch(StringName("LowerArm" + side), 0.35 - 0.3 * reach)
+		_pitch(StringName("UpperLeg" + side), 0.75 - 0.55 * reach)
+		_pitch(StringName("LowerLeg" + side), -1.1 + 0.6 * reach)
+
+
+## Airborne: arms thrown forward, knees tucked, chest leaning in.
+func _pose_leap() -> void:
+	_pitch(&"Torso", 0.3)
+
+	for side in [&".L", &".R"]:
+		_pitch(StringName("UpperArm" + side), 2.0)
+		_pitch(StringName("UpperLeg" + side), 0.7)
+		_pitch(StringName("LowerLeg" + side), -1.0)
