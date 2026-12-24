@@ -598,7 +598,7 @@ func open(type_id: StringName, player, at: Vector3, bonus := false) -> void:
 
 	var _r := sounds.fire(type_id, &"reward", at)
 
-	var message := str(outcome["message"]).replace("{name}", player.display_name)  # perf-lint: allow all a box event, not per tick
+	var message := _named(str(outcome["message"]), player.display_name)  # perf-lint: allow all a box event, not per tick
 	opened.emit(player.player_id, type_id, str(outcome["title"]), message)  # perf-lint: allow all a box event, not per tick
 
 	if game.progress != null:
@@ -736,8 +736,15 @@ func _do_drop_boxes(a: Dictionary, ctx: Dictionary) -> void:
 		var _d := drop(type, ctx["at"] + Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(1.0, 2.5))
 
 
+## [param text] with `{name}` filled in. A solo player is named "You", so the verb after it agrees.
+func _named(text: String, who: String) -> String:
+	if who == "You":
+		text = text.replace("{name} is ", "You are ").replace("{name} has ", "You have ")
+	return text.replace("{name}", who)
+
+
 func _do_message(a: Dictionary, ctx: Dictionary) -> void:
-	game.notice.emit(str(a.get("text", "")).replace("{name}", ctx["opener"].display_name if ctx["opener"] != null else "Somebody"))
+	game.notice.emit(_named(str(a.get("text", "")), ctx["opener"].display_name if ctx["opener"] != null else "Somebody"))
 
 
 ## `pick` of `choices` (each a list of actions), at random.

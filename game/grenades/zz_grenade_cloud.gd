@@ -87,6 +87,7 @@ static func _burn(fx: GSFxManager, at: Vector3, radius: float, seconds: float) -
 	if not fx.is_inside_tree():
 		return null
 	var fire := GSFxFire.area(radius)
+	fire._material.set_shader_parameter(&"fade", 1.0)  # gs-fx tweens it on put_out and never sets it
 	fire.position = at
 	fx.add_child(fire)
 	ZzBoxSfx.loop(fire, "fire_loop")

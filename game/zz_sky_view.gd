@@ -177,7 +177,7 @@ func _build_rock(node: Node3D, size: float) -> void:
 		var body := MeshInstance3D.new()
 		var rock: Dictionary = _rocks[randi() % _rocks.size()]  # perf-lint: allow all once per rock thrown
 		var mesh := rock["mesh"] as Mesh
-		var fit: float = rock["fit"]
+		var fit: Vector3 = rock["fit"]
 		var squash := Vector3(randf_range(0.8, 1.2), randf_range(0.7, 1.1), randf_range(0.8, 1.2))
 		var box := mesh.get_aabb()
 		body.mesh = mesh
@@ -190,7 +190,8 @@ func _build_rock(node: Node3D, size: float) -> void:
 	node.add_child(GSFxFire.trail(size * 0.6))
 
 
-## The kit's rocks (assets/props/nature), each scaled to 1 m across, all in one hot dark stone.
+## The kit's rocks (assets/props/nature), each scaled to 1 m on every axis (its slabs and spires
+## read as red sticks against the sky), all in one hot dark stone.
 func _load_rocks() -> void:
 	_stone = StandardMaterial3D.new()
 	_stone.albedo_color = Color(0.16, 0.11, 0.09)
@@ -209,7 +210,7 @@ func _load_rocks() -> void:
 
 		for part: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):  # perf-lint: allow all once, on the first meteor
 			var span := part.mesh.get_aabb().size
-			_rocks.append({"mesh": part.mesh, "fit": 1.0 / maxf(0.01, maxf(span.x, maxf(span.y, span.z)))})  # perf-lint: allow all once, on the first meteor
+			_rocks.append({"mesh": part.mesh, "fit": Vector3.ONE / span.max(Vector3.ONE * 0.01)})  # perf-lint: allow all once, on the first meteor
 			break
 
 		root.free()

@@ -42,6 +42,7 @@ static func area(node: Node3D, kind: StringName, radius: float, height: float = 
 			var _lava := ZzBoxSfx.loop(node, "lava_loop")
 		ZzHazards.BOX_FIRE:
 			fx = GSFxFire.area(radius, height if height > 0.0 else FIRE_HEIGHT)
+			(fx as GSFxFire)._material.set_shader_parameter(&"fade", 1.0)  # gs-fx tweens it on put_out and never sets it
 			node.add_child(fx)
 			var _fire := ZzBoxSfx.loop(node, "fire_loop", 50.0)
 		ZzHazards.BOX_ELECTRIC:
@@ -101,6 +102,8 @@ static func retire(node: Node3D) -> bool:
 			child.queue_free()
 
 	if fx is GSFxSurface:
+		# gs-fx never sets `fade`, so its drain has nothing to tween from until somebody does.
+		(fx as GSFxSurface)._material.set_shader_parameter(&"fade", 1.0)
 		(fx as GSFxSurface).drain()
 	elif fx is GSFxFire:
 		(fx as GSFxFire).put_out()
@@ -205,6 +208,7 @@ func _dress(status: int) -> Node3D:
 	match status:
 		BURNING:
 			var fire := GSFxFire.engulf()
+			fire._material.set_shader_parameter(&"fade", 1.0)  # gs-fx tweens it on put_out and never sets it
 			var _burn := ZzBoxSfx.loop(fire, "fire_loop", 20.0, -6.0)
 			return fire
 		ZAPPED:

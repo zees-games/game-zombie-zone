@@ -47,9 +47,10 @@ const MOVE_BOOST_SCALE := 1.3
 const CRAWL_BOOST_SCALE := 1.8
 
 ## I'm The Upgrade: faster by one of fixed steps (a definition is registered once on every end).
-const UPGRADE_IDS: Array[StringName] = [&"zz_upgrade_0", &"zz_upgrade_1", &"zz_upgrade_2",
-		&"zz_upgrade_3", &"zz_upgrade_4", &"zz_upgrade_5"]
-const UPGRADE_LEVELS: Array[float] = [1.1, 1.2, 1.35, 1.5, 1.75, 2.0]
+## Few on purpose: the motor's active set is a 48-bit mask shared with the admin's modifiers, which
+## register after these, so every step added here is an admin speed or gravity step lost.
+const UPGRADE_IDS: Array[StringName] = [&"zz_upgrade_0", &"zz_upgrade_1"]
+const UPGRADE_LEVELS: Array[float] = [1.2, 1.5]
 
 ## Feet in water below the waist: slower. The scale is `zz_water_wade_scale`, so it is registered
 ## again whenever that changes ([method set_wade_scale]), on every end, or a replay reads the old.
@@ -58,18 +59,19 @@ const WADING := &"zz_wading"
 ## Carrying more than the limit allows (`zz_weight_over_limit slow`): the scale is the carry rule's, set by [method set_weight_scale].
 const WEIGHT := &"zz_weight"
 
-## Standing in goo: the slow comes in four fixed steps (a definition is what both ends registered at start), the nearest to the puddle's `slow_factor`; held 0.35 s past the last tick in it.
+## Standing in goo: the slow comes in three fixed steps (a definition is what both ends registered at start), the nearest to the puddle's `slow_factor`; held 0.35 s past the last tick in it.
 const GOO_SLOW := &"zz_goo_slow_0"
 const GOO_SLOW_PREFIX := "zz_goo_slow_"
-const GOO_SLOW_LEVELS: Array[float] = [0.4, 0.55, 0.7, 0.85]
+const GOO_SLOW_LEVELS: Array[float] = [0.4, 0.6, 0.75]
 
 ## Knocked flying, toward one of eight compass points (index 0 is -Z, then clockwise).
 ## A Time Bomb's throw: the lift (clears the old velocity), then additive pushes per axis in
-## LAUNCH_STEP steps.
+## LAUNCH_STEP steps: a modifier of one step and one of two, so an axis reaches three with both.
 const LAUNCH := &"zz_launch"
 const LAUNCH_LIFT := 6.0
 const LAUNCH_STEP := 5.0
-const LAUNCH_LEVELS := 3
+const LAUNCH_LEVELS := 2
+const LAUNCH_MOST := 3  # steps on one axis: every level's modifier together
 const LAUNCH_AXES: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]
 
 const KNOCK_PREFIX := "zz_knock_"
@@ -212,10 +214,11 @@ static func launch_ids(direction: Vector3, speed: float) -> Array[StringName]:  
 	var want := Vector3(direction.x, 0.0, direction.z).normalized() * speed
 
 	for i in LAUNCH_AXES.size():
-		var level := mini(roundi(want.dot(LAUNCH_AXES[i]) / LAUNCH_STEP), LAUNCH_LEVELS) - 1
+		var steps := clampi(roundi(want.dot(LAUNCH_AXES[i]) / LAUNCH_STEP), 0, LAUNCH_MOST)
 
-		if level >= 0:
-			out.append(_launch_id(i, level))
+		for level in LAUNCH_LEVELS:
+			if steps & (1 << level) != 0:
+				out.append(_launch_id(i, level))
 
 	return out
 
