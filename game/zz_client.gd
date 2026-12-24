@@ -1431,6 +1431,7 @@ func _build_hud() -> void:
 	_attach_menu.requested.connect(_fit_requested)
 	_attach_menu.closed.connect(close_fitting)
 	hud.add_child(_attach_menu)
+	_build_tag_sweep()
 
 
 ## The phone's on-screen buttons over the HUD; none off touch. Needs the settings menu (its button

@@ -15,6 +15,45 @@ static func drawn_position(body: ZzPlayer, remote: bool) -> Vector3:
 	return body.controller.render_position()
 
 
+## Seconds between two sweeps that keep the survivors' name pills off each other, on a [Timer]: a frame without one runs no script for it.
+const TAG_SWEEP_SEC := 0.1
+## The gs-ui API level with the sweep (`GSTagDeclutter`); an older one draws its pills as before.
+const TAG_DECLUTTER_LEVEL := 44
+
+
+## Starts the sweep of the survivors' name pills.
+func _build_tag_sweep() -> void:
+	var declutter := tag_declutter()
+	if declutter == null:
+		return
+	var timer := Timer.new()
+	timer.name = "TagSweep"
+	timer.wait_time = TAG_SWEEP_SEC
+	timer.autostart = true
+	timer.timeout.connect(func() -> void:
+		if game != null:
+			sweep_tags(declutter, game, get_viewport().get_camera_3d()))
+	add_child(timer)
+
+
+## A `GSTagDeclutter`, by path because an older gs-ui has none: null then.
+# hot-script: once a client.
+static func tag_declutter() -> RefCounted:
+	if GSAddonApi.build_level("gs_ui") < TAG_DECLUTTER_LEVEL:
+		return null
+	return (load("res://addons/gs_ui/hud/gs_tag_declutter.gd") as GDScript).new()
+
+
+## Of the pills that overlap on [param camera]'s screen only the nearest stays.
+# hot-script: every TAG_SWEEP_SEC.
+static func sweep_tags(declutter: RefCounted, p_game: ZzGame, camera: Camera3D) -> void:
+	for key: StringName in p_game.players:
+		var body: ZzPlayer = p_game.players[key]
+		if body != null and is_instance_valid(body):
+			declutter.call(&"add", body._tag)  # perf-lint: allow dynamic_call every TAG_SWEEP_SEC; an older gs-ui has no such class
+	declutter.call(&"sweep", camera)  # perf-lint: allow dynamic_call every TAG_SWEEP_SEC; an older gs-ui has no such class
+
+
 
 ## The Tab board: gs-menu's, with this game's columns. The platform feeds it and holds it on Tab.
 func _dress_board() -> void:

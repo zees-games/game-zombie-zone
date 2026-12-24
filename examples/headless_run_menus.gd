@@ -6,6 +6,7 @@ extends "headless_run_helpers.gd"
 const ZzBindings := preload("../game/zz_bindings.gd")
 const ZzSettings := preload("../game/zz_settings.gd")
 const ZzBlood := preload("../game/zz_blood.gd")
+const ZzClientBoard := preload("../game/zz_client_board.gd")
 ## In the street, clear of the cars: where a fight is staged.
 const STREET := Vector3(0.0, 0.05, 14.0)
 var _sections_entered := 0
@@ -278,6 +279,13 @@ func _check_survivor_tag() -> void:
 		"above the head, turned to the camera")
 	other.present_tag(false, Vector3.ZERO, camera, 0.016)
 	_check(tag != null and not tag.visible, "and none once the body is not shown")
+	var behind := game.add_player(&"u-tag-2", "Behind")
+	other.present_tag(true, Vector3.ZERO, camera, 0.016)
+	behind.present_tag(true, Vector3(0.1, 0.0, -2.0), camera, 0.016)
+	var declutter := ZzClientBoard.tag_declutter()
+	if declutter != null:
+		ZzClientBoard.sweep_tags(declutter, game, camera)
+	_check(declutter == null or (not other._tag.cluttered and behind._tag.cluttered), "of two survivors in one place the nearer keeps the pill, the other makes way")
 	camera.queue_free()
 
 
