@@ -352,6 +352,8 @@ static func _with_ual(id: StringName, skeleton: Skeleton3D, library: AnimationLi
 				animation.loop_mode = Animation.LOOP_LINEAR if LOOPING.has(StringName(clip)) else Animation.LOOP_NONE
 				if String(clip).begins_with("ual_hit"):
 					_hold_legs(animation)
+				elif STAND_UPRIGHT.has(clip):
+					animation = _standing(animation, skeleton)
 				_soften(clip, animation)
 				var _added := merged.add_animation(clip, animation)
 			for made: StringName in STAND_FOR:

@@ -10,8 +10,11 @@ const GaitSoles := preload("../tools/gait_soles.gd")
 ## How a zombie moves: the locomotion style is chosen from the speed it really has, so a
 ## zombie at a walking or slow chasing pace shambles and only one at running pace runs.
 
-const SECTIONS := 7
-const CHECKS := 84
+const SECTIONS := 8
+const CHECKS := 92
+## The least a standing zombie's knees are open (degrees, 180 is straight) and its hips are high (of the rest pose's).
+const STAND_KNEE_MIN := 160.0
+const STAND_HIP_MIN := 0.95
 const STEP := 1.0 / 30.0
 ## A sole lower than this (m) is standing; how fast it may then slide (m/s, median) and how deep it may sink (m).
 const SOLE_DOWN := 0.04
@@ -50,6 +53,7 @@ func _run() -> void:
 	_test_looks()
 	_test_poses()
 	_test_footing()
+	_test_standing()
 	await get_tree().process_frame
 	_report_sections(_sections_entered, _sections_finished, SECTIONS, CHECKS)
 
@@ -361,6 +365,47 @@ func _test_footing() -> void:
 		if c[0] == &"leaper" and c[1] < 7.0:
 			_check(got.y < SLIDE_MAX, "%s: a standing foot does not skate" % what, "%.2f m/s" % got.y)
 			_check(got.x > SUNK_MAX, "%s: no shoe sinks into the floor" % what, "%.3f m" % got.x)
+
+	_sections_finished += 1
+
+
+func _test_standing() -> void:
+	_sections_entered += 1
+	print("a zombie that stops stands on its legs, not in a crouch")
+
+	for kind: StringName in [&"common", &"brute", &"spitter", &"rider"]:
+		var view := ZzZombieView.new()
+		add_child(view)
+		view.build(kind, 3)
+		var skeleton := view._skeleton
+		var legs: Array = view._leg_chains()
+		var rest_hip := skeleton.get_bone_global_rest(int(legs[0][0])).origin.y
+		var knee := 180.0
+		var hip := INF
+
+		for i in int(1.0 / STEP):
+			view.global_position = Vector3(1.1 * STEP * float(i), 0.0, 0.0)
+			view._bone_prev.clear()
+			view.present(STEP, ZzZombieBody.Anim.RUN, 0)
+
+		# Seven seconds standing, the longest one was seen crouched; the first second is the stop easing in.
+		for i in int(8.0 / STEP):
+			view._bone_prev.clear()
+			view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
+
+			if i * STEP < 1.0:
+				continue
+
+			for leg: Array in legs:
+				var top := skeleton.get_bone_global_pose(int(leg[0])).origin
+				var middle := skeleton.get_bone_global_pose(int(leg[1])).origin
+				var ankle: Vector3 = skeleton.get_bone_global_pose(int(leg[1])) * (leg[2] as Vector3)
+				knee = minf(knee, rad_to_deg((top - middle).angle_to(ankle - middle)))
+				hip = minf(hip, top.y / rest_hip)
+
+		_check(knee >= STAND_KNEE_MIN, "%s standing keeps its knees open" % kind, "%.0f deg" % knee)
+		_check(hip >= STAND_HIP_MIN, "%s standing keeps its hips up" % kind, "%.2f of rest" % hip)
+		view.queue_free()
 
 	_sections_finished += 1
 
