@@ -1,10 +1,16 @@
 extends RefCounted
 
-## What a client draws for a live bomb (ZzLoot.BOMB). A placeholder until there is a bomb model:
-## a black iron ball with a lit fuse.
+## What a client draws for a live bomb (ZzLoot.BOMB): a black iron ball with a fuse.
+
+const ZzBoxModels := preload("zz_box_models.gd")
 
 
 static func build() -> Node3D:
+	var model := ZzBoxModels.instantiate("bomb_ball")
+
+	if model != null:
+		return model
+
 	var root := Node3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.15

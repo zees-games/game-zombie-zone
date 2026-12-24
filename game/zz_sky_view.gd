@@ -1,20 +1,25 @@
 extends Node3D
 
-## Draws what [ZzSkyField] sends: planes, missiles, bombs and meteors on their paths. Placeholder shapes
-## (box planes, capsule ordnance, lumpy rocks) until the real models land.
+## Draws what [ZzSkyField] sends: planes, missiles, bombs and meteors on their paths.
 
 const ZzSkyField := preload("zz_sky_field.gd")
 const ZzBoxSfx := preload("zz_box_sfx.gd")
+const ZzBoxModels := preload("zz_box_models.gd")
+const ZzPaths := preload("zz_paths.gd")
 
-const ROCKS := 5
+const PLANES: Array[String] = ["plane_f15", "plane_f4", "plane_a6"]
+const ROCKS: Array[String] = [
+	"res://assets/props/nature/rock_largeA.glb", "res://assets/props/nature/rock_smallA.glb",
+	"res://assets/props/nature/rock_tallA.glb", "res://assets/props/nature/stone_largeA.glb",
+	"res://assets/props/nature/stone_smallA.glb",
+]
 ## Drawn at once, oldest dropped first.
 const MAX_LIVE := 160
 const SPARK := Color(1.0, 0.55, 0.15)
 
 var _live: Array[Dictionary] = []
-var _rocks: Array[ArrayMesh] = []
-var _plane_parts: Array[Array] = []
-var _ordnance: CapsuleMesh = null
+var _rocks: Array[Dictionary] = []
+var _stone: StandardMaterial3D = null
 var _impact_sound: AudioStream = null
 
 
@@ -103,83 +108,71 @@ func _land(at: Vector3, size: float) -> void:
 
 func _build_rock(node: Node3D, size: float) -> void:
 	if _rocks.is_empty():
-		var stone := StandardMaterial3D.new()
-		stone.albedo_color = Color(0.16, 0.11, 0.09)
-		stone.emission_enabled = true
-		stone.emission = Color(0.9, 0.25, 0.05)
-		stone.emission_energy_multiplier = 0.35
-		stone.roughness = 1.0
+		_load_rocks()
 
-		for i in ROCKS:
-			_rocks.append(_rock_mesh(i, stone))
+	if not _rocks.is_empty():
+		var body := MeshInstance3D.new()
+		var rock: Dictionary = _rocks[randi() % _rocks.size()]  # perf-lint: allow all once per rock thrown
+		var mesh := rock["mesh"] as Mesh
+		var fit: float = rock["fit"]
+		var squash := Vector3(randf_range(0.8, 1.2), randf_range(0.7, 1.1), randf_range(0.8, 1.2))
+		var box := mesh.get_aabb()
+		body.mesh = mesh
+		body.material_override = _stone
+		body.scale = squash * size * fit
+		# The kit's rocks stand on their origin; a meteor spins about its middle.
+		body.position = -box.get_center() * body.scale
+		node.add_child(body)
 
-	var body := MeshInstance3D.new()
-	body.mesh = _rocks[randi() % _rocks.size()]
-	body.scale = Vector3(size, size, size) * Vector3(randf_range(0.8, 1.2), randf_range(0.7, 1.1), randf_range(0.8, 1.2))
-	node.add_child(body)
 	node.add_child(GSFxFire.trail(size * 0.6))
 
 
-## A lumpy ball about 1 m across. The push depends on the vertex's place, so seam vertices stay together.
-func _rock_mesh(variant: int, material: Material) -> ArrayMesh:
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.5
-	sphere.height = 1.0
-	sphere.radial_segments = 10
-	sphere.rings = 6
-	var arrays := sphere.get_mesh_arrays()
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(-1)
+## The kit's rocks (assets/props/nature), each scaled to 1 m across, all in one hot dark stone.
+func _load_rocks() -> void:
+	_stone = StandardMaterial3D.new()
+	_stone.albedo_color = Color(0.16, 0.11, 0.09)
+	_stone.emission_enabled = true
+	_stone.emission = Color(0.9, 0.25, 0.05)
+	_stone.emission_energy_multiplier = 0.35
+	_stone.roughness = 1.0
 
-	for index: int in arrays[Mesh.ARRAY_INDEX]:
-		var v := verts[index]
-		var lump := float(hash(Vector3i((v * 100.0).round()) + Vector3i(variant * 977, 0, 0)) % 1000) / 1000.0
-		tool.add_vertex(v * (0.65 + lump * 0.7))
+	for path: String in ROCKS:
+		var scene := load(ZzPaths.rebase(path)) as PackedScene  # perf-lint: allow all once, on the first meteor
 
-	tool.generate_normals()
-	tool.set_material(material)
-	return tool.commit()
+		if scene == null:
+			continue
+
+		var root := scene.instantiate()
+
+		for part: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):  # perf-lint: allow all once, on the first meteor
+			var span := part.mesh.get_aabb().size
+			_rocks.append({"mesh": part.mesh, "fit": 1.0 / maxf(0.01, maxf(span.x, maxf(span.y, span.z)))})  # perf-lint: allow all once, on the first meteor
+			break
+
+		root.free()
 
 
 func _build_plane(node: Node3D) -> void:
-	if _plane_parts.is_empty():
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = Color(0.3, 0.33, 0.27)
+	var plane := ZzBoxModels.instantiate(PLANES[randi() % PLANES.size()])
 
-		# Size and place: fuselage, wings, tailplane, fin. Nose is -Z.
-		for part: Array in [[Vector3(1.4, 1.4, 11.0), Vector3.ZERO], [Vector3(12.0, 0.25, 2.4), Vector3(0.0, 0.0, 0.4)],
-				[Vector3(4.6, 0.2, 1.2), Vector3(0.0, 0.0, 4.9)], [Vector3(0.2, 2.2, 1.6), Vector3(0.0, 1.4, 4.8)]]:
-			var box := BoxMesh.new()
-			box.size = part[0]
-			box.material = paint
-			_plane_parts.append([box, part[1]])
+	if plane == null:
+		return
 
-	for part: Array in _plane_parts:
-		var mesh := MeshInstance3D.new()
-		mesh.mesh = part[0]
-		mesh.position = part[1]
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.add_child(mesh)
+	for part: MeshInstance3D in plane.find_children("*", "MeshInstance3D", true, false):  # perf-lint: allow all once per plane flown
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	node.add_child(plane)
 
 
 func _build_ordnance(node: Node3D, size: float, missile: bool) -> void:
-	if _ordnance == null:
-		var steel := StandardMaterial3D.new()
-		steel.albedo_color = Color(0.22, 0.24, 0.22)
-		_ordnance = CapsuleMesh.new()
-		_ordnance.radius = 0.22
-		_ordnance.height = 1.6
-		_ordnance.material = steel
+	var body := ZzBoxModels.instantiate("missile" if missile else "bomb_aerial")
 
-	var body := MeshInstance3D.new()
-	body.mesh = _ordnance
-	body.rotation.x = PI * 0.5
-	body.scale = Vector3.ONE * size
-	node.add_child(body)
+	if body != null:
+		body.scale = Vector3.ONE * size
+		node.add_child(body)
 
 	if missile:
 		var flame := GSFxFire.trail(0.18)
-		flame.position.z = 0.6
+		# Behind the nozzle: the model is 2.4 m long before its size.
+		flame.position.z = 1.25 * size
 		node.add_child(flame)

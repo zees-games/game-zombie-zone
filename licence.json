@@ -160,5 +160,32 @@
     "author": "TMC",
     "url": "https://github.com/zees-games/game-zombie-zone",
     "title": "Construction-worker zombie gear (modelled here on the Quaternius rig)"
+  },
+  {
+    "paths": [
+      "assets/boxes/plane_"
+    ],
+    "licence": "CC0-1.0",
+    "author": "Captain_Ahab_62",
+    "url": "https://opengameart.org/content/fighter-jets",
+    "title": "Fighter jets (re-scaled and re-exported by art-src/boxes_models.py)"
+  },
+  {
+    "paths": [
+      "assets/boxes/medkit"
+    ],
+    "licence": "CC0-1.0",
+    "author": "Poly Haven",
+    "url": "https://polyhaven.com/a/medical_box",
+    "title": "Medical Box (textures downscaled)"
+  },
+  {
+    "paths": [
+      "assets/boxes/bomb_ball"
+    ],
+    "licence": "CC0-1.0",
+    "author": "Kenney",
+    "url": "https://kenney.nl/assets/platformer-kit",
+    "title": "Platformer Kit bomb (repainted)"
   }
 ]

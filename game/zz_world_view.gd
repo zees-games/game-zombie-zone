@@ -5,6 +5,7 @@ const ZzPackViews := preload("zz_pack_views.gd")
 const ZzHazards := preload("zz_hazards.gd")
 const ZzHazardView := preload("zz_hazard_view.gd")
 const ZzBoxTickTock := preload("zz_box_tick_tock.gd")
+const ZzBoxModels := preload("zz_box_models.gd")
 
 var audio: ZzAudio = null
 
@@ -271,13 +272,7 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 				crate.position = Vector3(float(i % 2) * 0.38 - 0.19, 0.11 + float(i / 2) * 0.22, 0.0)
 				node.add_child(crate)
 		&"medkit":
-			node.add_child(_box(Vector3(0.42, 0.14, 0.3), Color(0.92, 0.92, 0.9)))
-			var cross_a := _box(Vector3(0.22, 0.02, 0.06), Color(0.85, 0.08, 0.08))
-			cross_a.position.y = 0.15
-			node.add_child(cross_a)
-			var cross_b := _box(Vector3(0.06, 0.02, 0.22), Color(0.85, 0.08, 0.08))
-			cross_b.position.y = 0.15
-			node.add_child(cross_b)
+			node.add_child(_loot_model("medkit", 0.04, _box(Vector3(0.42, 0.14, 0.3), Color(0.92, 0.92, 0.9))))
 		&"defib":
 			var unit := ZzDefibModel.instantiate()
 
@@ -289,15 +284,7 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 			else:
 				node.add_child(_box(Vector3(0.3, 0.16, 0.4), Color(0.85, 0.85, 0.88)))
 		&"pills":
-			var bottle := MeshInstance3D.new()
-			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 0.045
-			cylinder.bottom_radius = 0.045
-			cylinder.height = 0.16
-			bottle.mesh = cylinder
-			bottle.position.y = 0.08
-			bottle.material_override = _material(Color(0.95, 0.6, 0.15))
-			node.add_child(bottle)
+			node.add_child(_loot_model("pills", 0.085, _box(Vector3(0.09, 0.16, 0.09), Color(0.95, 0.6, 0.15))))
 		&"backpack":
 			var tier := clampf(float(String(item).to_int()), 1.0, 3.0)
 			var pack := _box(Vector3(0.34 + 0.06 * tier, 0.42 + 0.06 * tier, 0.2 + 0.04 * tier), Color(0.28, 0.33 - 0.04 * tier, 0.2))
@@ -322,6 +309,19 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 
 	node.set_meta(&"label", _label(kind, item))
 	_loot[id] = node
+
+
+## The box model [param id] lifted [param height] off the floor, or [param fallback] when it is not there.
+func _loot_model(id: String, height: float, fallback: Node3D) -> Node3D:
+	var model := ZzBoxModels.instantiate(id)
+
+	if model == null:
+		return fallback
+
+	fallback.free()
+	model.position.y = height
+	return model
+
 
 static func _label(kind: StringName, item: StringName) -> String:
 	match kind:
