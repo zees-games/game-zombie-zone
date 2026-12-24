@@ -4,6 +4,13 @@ extends Node
 
 const ZzBoxSfx := preload("zz_box_sfx.gd")
 const ZzPlayer := preload("zz_player.gd")
+const FLASH_CAP := 0.85
+
+## The player's flashing-lights setting (gs-menu binds it): off keeps the blur, sway and dark rim, with no white.
+var allow_flashes := true:
+	set(value):
+		allow_flashes = value
+		_stun.flash_cap = FLASH_CAP if value else 0.0
 
 var _stun := GSFxScreenStun.new()
 var _tunnel := GSFxScreenTunnel.new()

@@ -38,9 +38,9 @@ const APP_NAMESPACE := &"zombiezone"
 const DEFAULT_FOV := 85
 
 ## Stock keys nothing here applies: every sound is on the SFX bus, the client binds no
-## effects, and the chat box has no switch.
+## effects beyond the flashbang's flash, and the chat box has no switch.
 const NOT_APPLIED: Array[StringName] = [
-	&"ui_volume", &"shake_scale", &"allow_flashes", &"chat_window",
+	&"ui_volume", &"shake_scale", &"chat_window",
 ]
 
 

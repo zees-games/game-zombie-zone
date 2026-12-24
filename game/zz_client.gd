@@ -1585,6 +1585,9 @@ func _build_settings() -> void:
 	_apply_gore_pref()
 	_apply_motion_scales()
 
+	if hud != null:
+		settings.bind_fx(hud.senses)
+
 	settings.settings.changed.connect(func(key: StringName, _value: Variant, _why: StringName) -> void:
 		if key == &"gore":
 			_apply_gore_pref()
