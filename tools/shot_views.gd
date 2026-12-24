@@ -53,12 +53,12 @@ func _view_killcam(game: ZzGame, local, stand: Vector3) -> void:
 
 
 func _view_boxgun(game: ZzGame, local, stand: Vector3) -> void:
-	# A box that grants a weapon, opened on the local survivor: the gun must be drawn after it.
+	# A weapon handed to the local survivor: it must be drawn after it.
 	_clear_view(game, local, stand)
 	# Over a gun already in the same slot, the case a swap of one primary for another is.
-	game.boxes.run([{"do": "give_weapon", "id": "rifle"}], {"opener": local, "at": stand, "box": &"upgrade"})
+	var _rifle := game.arm(local, &"rifle")
 	await _seconds_of(1.0)
-	game.boxes.run([{"do": "give_weapon", "id": "smg"}], {"opener": local, "at": stand, "box": &"upgrade"})
+	var _smg := game.arm(local, &"smg")
 	await _seconds_of(maxf(_seconds, 1.0))
 
 
@@ -76,7 +76,7 @@ func _view_heal(game: ZzGame, local, stand: Vector3) -> void:
 func _view_pickup(game: ZzGame, local, stand: Vector3) -> void:
 	# A rifle in hand and the same one lying ahead: the prompt and the hold ring part-way round the crosshair.
 	_clear_view(game, local, stand)
-	game.boxes.run([{"do": "give_weapon", "id": "rifle"}], {"opener": local, "at": stand, "box": &"upgrade"})
+	var _rifle := game.arm(local, &"rifle")
 	var layer = game.weapon_layer
 	layer.rules.pickup_delay = 0.0
 	layer.rules.use_radius = 6.0
@@ -98,8 +98,8 @@ func _view_pickup(game: ZzGame, local, stand: Vector3) -> void:
 func _view_carry(game: ZzGame, local, stand: Vector3) -> void:
 	# Two primaries in one slot, a backpack on, and the weight bar and slot list on the HUD.
 	_clear_view(game, local, stand)
-	game.boxes.run([{"do": "give_weapon", "id": "rifle"}], {"opener": local, "at": stand, "box": &"upgrade"})
-	game.boxes.run([{"do": "give_weapon", "id": "smg"}], {"opener": local, "at": stand, "box": &"upgrade"})
+	var _rifle := game.arm(local, &"rifle")
+	var _smg := game.arm(local, &"smg")
 	var _worn := game.wear_backpack(local, 1)
 	await _seconds_of(maxf(_seconds, 1.5))
 
@@ -289,7 +289,7 @@ func _view_ending(game: ZzGame, local, stand: Vector3) -> void:
 
 
 func _view_crawl(game: ZzGame, local, stand: Vector3) -> void:
-	# Down and crawling: the forward key held, a Swift and a Lifeline box running so the
+	# Down and crawling: the forward key held, both speed effects running so the
 	# effects strip is in the frame, and the status line saying you may crawl. The third
 	# person one is the figure's crawl clip, at the server's crawl pace.
 	var ctx := {"opener": local, "at": stand, "box": &"lifeline"}

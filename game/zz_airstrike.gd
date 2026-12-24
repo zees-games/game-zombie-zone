@@ -1,9 +1,7 @@
 extends RefCounted
 
-## Planes cross the map's sky and fire small fast missiles and drop bombs inside a radius. Server only.
-##
-## start() params (each a number, [min, max] or Vector2): radius, seconds, interval (between pieces of
-## ordnance), damage, blast_radius, spread, planes (at once), speed, pass_gap (between a plane's passes),
+## Planes cross the sky firing missiles and dropping bombs inside a radius. Server only. start() params (number,
+## [min, max] or Vector2): radius, seconds, interval, damage, blast_radius, spread, planes, speed, pass_gap,
 ## missiles (0-1 share), missile_speed, bomb_gravity, survivor_scale, max_live (0 is unlimited).
 
 const ZzSkyField := preload("zz_sky_field.gd")

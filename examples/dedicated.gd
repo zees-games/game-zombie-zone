@@ -215,7 +215,7 @@ func _test_the_commands() -> void:
 	_check(_said(_run_command("zz_maps"), "zz_practice"), "zz_maps lists the maps")
 	_check(_said(_run_command("maps"), "zz_practice"), "the plain maps lists them too")
 	_check(_said(_run_command("map"), "Which map?"), "the plain map is this game's (it asks which, naming the maps)")
-	_check(_said(_run_command("zz_boxes"), "explosive"), "zz_boxes lists the box types")
+	_check(_said(_run_command("zz_boxes"), "acid"), "zz_boxes lists the box types")
 	_check(_said(_run_command("zz_net"), "bridge"), "zz_net says what the netcode is doing")
 
 	# A cvar's default is the value the world was built with, and setting one writes through.

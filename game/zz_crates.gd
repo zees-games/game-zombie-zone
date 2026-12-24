@@ -3,13 +3,9 @@ extends RefCounted
 const ZzConfig := preload("zz_config.gd")
 const ZzLoot := preload("zz_loot.gd")
 
-## Ammo piles and boxes lying on the ground as real rigid bodies (gs-props' `crate` toy, in a
-## [GSPropBodyBox] of their own so the map's toys keep their wire indexes): pushed by survivors and
-## zombies, shot, thrown by a blast. The server simulates; a client is sent where the awake ones
-## are, a few times a second ([signal moved_many]), and the loot entry's place follows the body,
-## so use, buy and a stand-in's pick-up find a moved crate where it lies.
-##
-## Box outcomes that throw things use [method launch] (boxes, loot) and [method bomb].
+## Ammo piles and boxes as real rigid bodies (gs-props' `crate` toy, kept apart from the map's toys).
+## The server simulates and sends the awake ones ([signal moved_many]); the loot entry follows.
+## Box outcomes that throw things use [method launch] and [method bomb].
 
 const CHANNEL := "zz.crates"
 const TOY := &"crate"

@@ -1,11 +1,8 @@
 extends "zz_box_effect.gd"
 
-## Time Bomb: the opener is the bomb. When the fuse runs out they explode and are thrown the way
-## they face, leaving a line of fire under their flight. With more than one explosion rolled, the
-## next fuse (`delay`) starts when they land.
-##
-## The throw is a controller modifier ([method ZzController.launch_ids]), never a velocity set
-## here, so the owner's prediction replays it.
+## Time Bomb: the opener explodes when the fuse ends and is thrown forward over a line of fire;
+## with more explosions rolled the next `delay` starts on landing. The throw is a controller
+## modifier ([method ZzController.launch_ids]), never a velocity, so prediction replays it.
 
 const ZzController := preload("zz_controller.gd")
 const ZzHazards := preload("zz_hazards.gd")

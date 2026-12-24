@@ -30,7 +30,7 @@ func _run() -> void:
 	wb.toggle()
 	await _frames(6)
 	var ed := _find_editor(wb.overlay) if wb.overlay != null else null
-	var opened: Variant = ed.call("open", "box", "instakill") if ed != null else null
+	var opened: Variant = ed.call("open", "box", "instant-kill") if ed != null else null
 	await _frames(8)
 	var img := root.get_viewport().get_texture().get_image()
 	var saved := img.save_png(ProjectSettings.globalize_path("res://screenshots/workbench_boxes.png"))

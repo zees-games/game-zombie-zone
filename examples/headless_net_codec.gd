@@ -89,8 +89,8 @@ func _check_codec_world() -> void:
 	_check(bool(loot["ok"]) and int(loot["id"]) == 5 and loot["kind"] == ZzLoot.WEAPON and loot["item"] == &"shotgun"
 		and (loot["at"] as Vector3).distance_to(Vector3(1.0, 0.5, 2.0)) < 0.05, "LOOT", str(loot))
 
-	var box := ZzEvents.read_box(_r(ZzEvents.write_box(SESSION, &"explosive", "Short fuse", "Ada opened it")))
-	_check(bool(box["ok"]) and box["type"] == &"explosive" and str(box["title"]) == "Short fuse"
+	var box := ZzEvents.read_box(_r(ZzEvents.write_box(SESSION, &"acid", "Short fuse", "Ada opened it")))
+	_check(bool(box["ok"]) and box["type"] == &"acid" and str(box["title"]) == "Short fuse"
 		and str(box["message"]) == "Ada opened it", "BOX")
 
 	# Every kind fits the event's kind field: at 5 bits HURT and AMMO wrapped to HELLO and MAP.

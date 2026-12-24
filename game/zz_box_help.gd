@@ -1,10 +1,8 @@
 extends "zz_box_effect.gd"
 
 ## Help: each survivor it lands on goes up one tier, and dead bodies within its radius get up.
-##
-## Down: stood up with `params.boost` borrowed health. Then, up: on the last life, one down is given
-## back with `boost` health; under `params.tier` percent, healed to it; with a down spent, one is
-## given back with `boost`; otherwise healed to full.
+## Down: stood up with `params.boost` borrowed health. Up: a spent or last down is given back with
+## `boost`; else under `params.tier` percent heals to it, otherwise healed to full.
 
 const ZzPlayer := preload("zz_player.gd")
 

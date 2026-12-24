@@ -1,12 +1,8 @@
 extends RefCounted
 
-## Rocks of many sizes fall inside a radius for a while: a small one hurts whoever it lands by, a big one
-## brings them down, the downed keep taking it, and a big one leaves fire. Server only.
-##
-## start() params (each a number, [min, max] or Vector2): radius, seconds, interval, count (per interval),
-## size, damage, down_size (size that downs), reach (harm radius per metre of size), down_scale (damage to
-## the downed), zombie_scale, fire_size, fire_radius (per metre of size), fire_seconds, burn_dps,
-## fall_speed, drift (sideways start offset), max_live (0 is unlimited).
+## Rocks fall inside a radius: a small one hurts, a big one downs and leaves fire. Server only.
+## start() params (number, [min, max] or Vector2): radius, seconds, interval, count, size, damage, down_size,
+## reach, down_scale, zombie_scale, fire_size, fire_radius, fire_seconds, burn_dps, fall_speed, drift, max_live.
 
 const ZzSkyField := preload("zz_sky_field.gd")
 

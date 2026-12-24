@@ -993,13 +993,12 @@ func _test_loot_reaches_the_client() -> void:
 func _test_a_box_reaches_the_client() -> void:
 	_section("a box opened is told to everybody, with what it did")
 	_server_game.config.box_labels = true
-	_server_game.boxes.open(&"medical", _server_me(), STREET)
+	_server_game.boxes.open(&"med-supplies", _server_me(), STREET)
 	await _steps(4)
-	_check(_heard.has("box") and int(_heard["box"][0]) == SESSION and _heard["box"][1] == &"medical"
+	_check(_heard.has("box") and int(_heard["box"][0]) == SESSION and _heard["box"][1] == &"med-supplies"
 		and str(_heard["box"][2]) != "", "who opened which, and the outcome's title",
 		str(_heard.get("box", [])))
-	_server_game.boxes.run([{"do": "damage_boost", "who": "opener", "scale": 1.5, "seconds": 20.0}],
-		{"opener": _server_me(), "at": STREET, "box": &"arsenal"})
+	_server_game.boxes.add_timed("damage", 1.5, 20.0, "Damage", _server_me().player_id)
 	await _steps(4)
 	var rows: Array = _heard.get("effects", [])
 	_check(rows.size() >= 1 and str(rows[0]["who"]) == "Ada", "and an effect that lasts is listed, on them by name", str(rows))
@@ -1025,7 +1024,7 @@ func _test_box_labels_off_hide_the_type() -> void:
 	# Opened with labels off: the outcome is the reveal (title and message reach everybody), the
 	# type is not. Armed by the section above, where the same open names its type.
 	_heard.erase("box")
-	_server_game.boxes.open(&"medical", me, STREET)
+	_server_game.boxes.open(&"med-supplies", me, STREET)
 	await _steps(4)
 	_check(_heard.has("box") and _heard["box"][1] == &"unknown" and str(_heard["box"][2]) != "" and str(_heard["box"][3]) != "",
 		"an opened box reveals the outcome but sends its type as unknown", str(_heard.get("box", [])))

@@ -98,13 +98,13 @@ func _box_profiles() -> void:
 	print("box profiles (cfg/game/game-zombie-zone/box)")
 	var text := FileAccess.get_file_as_string("res://boxes/boxes.json")
 	var floor_boxes := ZzBoxes.new(null)
-	_check(floor_boxes.load_text(text).ok and floor_boxes.types.size() == 17, "boxes.json is the floor: seventeen types")
+	_check(floor_boxes.load_text(text).ok and floor_boxes.types.size() == 32, "boxes.json is the floor: thirty-two types")
 	var doc: Dictionary = JSON.parse_string(text)
 	var stale := 0
 	for box: Dictionary in doc["boxes"]:
 		if FileAccess.get_file_as_string("%s/%s.yml" % [ZzBoxProfiles.DIR, box["id"]]) != ZzBoxProfiles.yaml_of(box):
 			stale += 1
-	_check(stale == 0 and DirAccess.get_files_at(ZzBoxProfiles.DIR).size() == 17, "the shipped files are what tools/export_box_profiles.gd writes", "%d stale" % stale)
+	_check(stale == 0 and DirAccess.get_files_at(ZzBoxProfiles.DIR).size() == 32, "the shipped files are what tools/export_box_profiles.gd writes", "%d stale" % stale)
 	var shipped := ZzBoxes.new(null)
 	var _l := shipped.load_text(text)
 	var applied := shipped.overlay_profiles(ZzBoxProfiles.make_set(PackedStringArray(["res://cfg"])))
@@ -114,20 +114,20 @@ func _box_profiles() -> void:
 		var b: Dictionary = shipped.types.get(id, {})
 		if _same(b, a):
 			same += 1
-	_check(applied == 17 and same == 17, "with the shipped files every type reads as its json", "%d applied, %d same" % [applied, same])
+	_check(applied == 32 and same == 32, "with the shipped files every type reads as its json", "%d applied, %d same" % [applied, same])
 	var base := "user://zz_box_cfg/server/game/game-zombie-zone/box"
 	DirAccess.make_dir_recursive_absolute(base)
-	var f := FileAccess.open(base + "/explosive.yml", FileAccess.WRITE)
+	var f := FileAccess.open(base + "/acid.yml", FileAccess.WRITE)
 	f.store_string("title: \"Big Bang\"\ndrop:\n  common: 9\nopen_seconds: 2.5\nsounds:\n  effect_end:\n    volume: 2\n")
 	f.close()
 	var served := ZzBoxes.new(null)
 	var _l2 := served.load_text(text)
 	var _n := served.overlay_profiles(ZzBoxProfiles.make_set(PackedStringArray(["res://cfg", "user://zz_box_cfg"])))
-	var ex: Dictionary = served.types[&"explosive"]
+	var ex: Dictionary = served.types[&"acid"]
 	_check(ex["title"] == "Big Bang" and ex["drop"]["common"] == 9 and ex["open_seconds"] == 2.5, "a per-server file overrides the shipped type")
-	_check(_same(ex["outcomes"], floor_boxes.types[&"explosive"]["outcomes"]) and served.types[&"medical"]["title"] == shipped.types[&"medical"]["title"], "and only that key and that type")
-	_check(served.sounds.slot_of(&"explosive", &"effect_end")["volume"] == 2.0 and served.sounds.slot_of(&"medical", &"effect_end")["volume"] == 1.0, "its sound slot reaches the sounds, others stay stock")
-	var f2 := FileAccess.open(base + "/explosive.yml", FileAccess.WRITE)
+	_check(_same(ex["outcomes"], floor_boxes.types[&"acid"]["outcomes"]) and served.types[&"med-supplies"]["title"] == shipped.types[&"med-supplies"]["title"], "and only that key and that type")
+	_check(served.sounds.slot_of(&"acid", &"effect_end")["volume"] == 2.0 and served.sounds.slot_of(&"med-supplies", &"effect_end")["volume"] == 1.0, "its sound slot reaches the sounds, others stay stock")
+	var f2 := FileAccess.open(base + "/acid.yml", FileAccess.WRITE)
 	f2.store_string("polarity: nasty\n")
 	f2.close()
 	var bad := ZzBoxes.new(null)
@@ -135,8 +135,8 @@ func _box_profiles() -> void:
 	GSLog.set_level(GSLog.Level.FATAL)  # the refusal logs an ERROR on purpose
 	var _n3 := bad.overlay_profiles(ZzBoxProfiles.make_set(PackedStringArray(["res://cfg", "user://zz_box_cfg"])))
 	GSLog.set_level(GSLog.Level.ERROR)
-	_check(bad.types[&"explosive"]["title"] == "Explosive Box", "a bad server file is refused and the shipped type stays")
-	DirAccess.remove_absolute(base + "/explosive.yml")
+	_check(bad.types[&"acid"]["title"] == "Acid Box", "a bad server file is refused and the shipped type stays")
+	DirAccess.remove_absolute(base + "/acid.yml")
 	_finished += 1
 
 

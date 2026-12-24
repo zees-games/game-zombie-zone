@@ -197,7 +197,7 @@ func _test_box_file() -> void:
 	var outcomes := 0
 	for id in boxes.order:
 		outcomes += ((boxes.types[id] as Dictionary)["outcomes"] as Array).size()
-	_check(outcomes >= 70, "with an outcome list worth opening", "%d outcomes" % outcomes)
+	_check(outcomes >= boxes.types.size() and boxes.types.size() >= 32, "every box has an outcome", "%d outcomes" % outcomes)
 
 	var broken := JSON.parse_string(text) as Dictionary
 	((broken["boxes"] as Array)[0]["outcomes"] as Array)[0]["actions"] = [{"do": "summon_a_dragon"}]
@@ -208,9 +208,10 @@ func _test_box_file() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var drawn := {}
-	for i in 400:
+	for i in 4000:
 		drawn[boxes.random_type(&"brute", rng)] = true
-	_check(drawn.size() == boxes.types.size(), "every type can drop", "%d of %d" % [drawn.size(), boxes.types.size()])
+	var droppable := boxes.order.filter(func(id: StringName) -> bool: return boxes._drop_weight(id, &"brute") > 0.0).size()
+	_check(drawn.size() == droppable, "every type with a brute weight can drop", "%d of %d" % [drawn.size(), droppable])
 	_finished()
 
 
@@ -1899,7 +1900,7 @@ func _test_every_box_outcome() -> void:
 			ran += 1
 
 	await _sim(game, 3.0)
-	_check(ran >= 70 and _failed == before_errors, "every outcome of every box ran", "%d" % ran)
+	_check(ran >= game.boxes.order.size() and _failed == before_errors, "every outcome of every box ran", "%d" % ran)
 	_check(game.horde.count() > 0, "and the horde they summoned is out there", "%d zombies" % game.horde.count())
 	_finished()
 
@@ -1962,8 +1963,8 @@ func _test_effects_stack() -> void:
 	_section("box effects stack and wear off")
 	var game := await _team(1)
 	var ctx := {"opener": game.survivors()[0], "at": STREET, "box": &"horde"}
-	game.boxes.run([{"do": "pace", "what": "mob_rate", "scale": 2.0, "seconds": 2.0}], ctx)
-	game.boxes.run([{"do": "pace", "what": "mob_rate", "scale": 2.0, "seconds": 4.0}], ctx)
+	game.boxes.add_timed("mob_rate", 2.0, 2.0, "Pace", &"")
+	game.boxes.add_timed("mob_rate", 2.0, 4.0, "Pace", &"")
 	_check(is_equal_approx(game.horde.mob_rate_scale, 4.0), "two doublings are four times", "x%.1f" % game.horde.mob_rate_scale)
 	var summary := game.boxes.effects_summary()
 	_check(summary.size() == 1 and int(summary[0]["stacks"]) == 2, "and the HUD is told one line, two stacks")
@@ -1975,7 +1976,7 @@ func _test_effects_stack() -> void:
 	var npc := game.horde.spawner.spawn(ZzNpcs.COMMON, STREET + Vector3(0, 0, -8), &"test")
 	npc.brain.call(&"force_target", game.survivors()[0].player_id)
 	game.survivors()[0].place_at(STREET, 0.0)
-	game.boxes.run([{"do": "freeze_zombies", "seconds": 2.0}], ctx)
+	game.boxes.add_timed("freeze", 0.0, 2.0, "Freeze", &"")
 	var at := npc.position()
 	await _sim(game, 1.0)
 	_check(npc.position().distance_to(at) < 0.2, "a freeze holds a running zombie still")
@@ -1988,7 +1989,7 @@ func _test_box_framework() -> void:
 	_section("boxes are carried, deployed, timed, stacked and ended with the round")
 	var file := ZzBoxes.new(null)
 	var loaded := file.load_text(FileAccess.get_file_as_string("res://boxes/boxes.json"))
-	var kill: Dictionary = file.types.get(&"instakill", {})
+	var kill: Dictionary = file.types.get(&"instant-kill", {})
 	_check(loaded.ok and not kill.is_empty() and kill["polarity"] == "positive" and kill["impact"] == "game"
 		and not bool(kill["stacks"]) and kill["duration"]["mode"] == "seconds", "the schema reads, and Instakill is in the file")
 	var broken: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://boxes/boxes.json"))
@@ -2003,13 +2004,13 @@ func _test_box_framework() -> void:
 	game.boxes.opened.connect(func(_id: StringName, type_id: StringName, _t: String, _m: String) -> void: seen.append(type_id))
 
 	# Carry: E picks it up, a second finds the hands full.
-	var first := game.loot.add(ZzLoot.BOX, &"medical", STREET + Vector3(0, 0, -1.2))
+	var first := game.loot.add(ZzLoot.BOX, &"med-supplies", STREET + Vector3(0, 0, -1.2))
 	_aim(me, STREET + Vector3(0, 0.3, -1.2))
 	me.actions = ZzNetCommand.ACT_USE
 	await _sim(game, 0.2)
 	me.actions = 0
 	await _sim(game, 0.1)
-	_check(me.carried == [&"medical"] and not game.loot.exists(first) and me.carried_count == 1 and me.carried_index == 0,
+	_check(me.carried == [&"med-supplies"] and not game.loot.exists(first) and me.carried_count == 1 and me.carried_index == 0,
 		"E puts a box in the hands, and the slot is told only that it is one (box_labels is off)", str(me.carried))
 	var second := game.loot.add(ZzLoot.BOX, &"horde", STREET + Vector3(0, 0, -1.2))
 	me.actions = ZzNetCommand.ACT_USE
@@ -2043,11 +2044,11 @@ func _test_box_framework() -> void:
 		"holding primary fire fills a meter and opens nothing early, and the gun is held", "%.2f" % me.use_fraction)
 	await _sim(game, deploy * 0.6)
 	_fire(me, false)
-	_check(seen == [&"medical"] and me.carried.is_empty() and me.using == &"" and not me.box_out,
+	_check(seen == [&"med-supplies"] and me.carried.is_empty() and me.using == &"" and not me.box_out,
 		"after box_deploy_seconds it opens", str(seen))
 
 	# Cancel by letting go.
-	var _c1 := game.boxes.carry(me, &"medical")
+	var _c1 := game.boxes.carry(me, &"med-supplies")
 	await _sim(game, 0.2)
 	_fire(me, true)
 	await _sim(game, deploy * 0.4)
@@ -2100,7 +2101,7 @@ func _test_box_framework() -> void:
 	# Named effects: duration, a non-stacking repeat, a stacking cap, the round's end, the opt-out.
 	game.config.box_instakill_min = 2.0
 	game.config.box_instakill_max = 2.0
-	var ctx := {"opener": me, "at": STREET, "box": &"instakill"}
+	var ctx := {"opener": me, "at": STREET, "box": &"instant-kill"}
 	game.boxes.run([{"do": "effect", "name": "instakill"}], ctx)
 	game.boxes.run([{"do": "effect", "name": "instakill"}], ctx)
 	var rows := game.boxes.effects_summary()
@@ -2144,7 +2145,7 @@ func _test_box_framework() -> void:
 	game.boxes.types[&"t_round"]["survives_round"] = true
 	game.boxes.register_handler(&"t_round", load("res://game/zz_box_effect.gd"))
 	var _r := game.boxes.activate(&"t_round", &"t_round", ctx)
-	game.boxes.run([{"do": "pace", "what": "mob_rate", "scale": 2.0, "seconds": 60.0}], ctx)
+	game.boxes.add_timed("mob_rate", 2.0, 60.0, "Pace", &"")
 	# Counted, not indexed: effects_summary() comes from a Dictionary's values, whose order is not a promise.
 	var summary := game.boxes.effects_summary()
 	var unclocked := summary.filter(func(g: Dictionary) -> bool: return float(g["seconds"]) < 0.0).size()
@@ -2208,52 +2209,51 @@ func _test_crawling_and_speed_boxes() -> void:
 	var _back: Variant = game.combat_feel.sprint.set_cvar("sv_stamina_drain", str(drain_was))
 	var _on: Variant = game.combat_feel.sprint.set_cvar("sv_sprint_noaim", "1")
 
-	# The boxes: in the file, four ways of being faster.
+	# The boxes: Lifeline is the speed box in the file; the move handler is tried on boxes made here.
 	var file := ZzBoxes.new(null)
 	var loaded := file.load_text(FileAccess.get_file_as_string("res://boxes/boxes.json"))
-	var wanted := {&"swift": ["seconds", true], &"marathon": ["round", false], &"lifeline": ["seconds", true], &"long_crawl": ["round", false]}
-	var in_file := loaded.ok
+	var lifeline: Dictionary = file.types.get(&"lifeline", {})
+	_check(loaded.ok and not lifeline.is_empty() and lifeline["duration"]["mode"] == "round" and not bool(lifeline["survives_round"])
+		and lifeline["polarity"] == "positive" and not bool(lifeline["stacks"]), "Lifeline is in boxes.json: for the round, not past it")
 
-	for id: StringName in wanted:
-		var box: Dictionary = file.types.get(id, {})
-		in_file = in_file and not box.is_empty() and box["duration"]["mode"] == wanted[id][0] \
-			and bool(box["survives_round"]) == wanted[id][1] and box["polarity"] == "positive" and not bool(box["stacks"])
-
-	_check(in_file, "swift, marathon, lifeline and long crawl are in boxes.json: seconds or the round, survives_round as documented")
+	var swift: Dictionary = (game.boxes.types[&"lifeline"] as Dictionary).duplicate(true)
+	swift.merge({"id": &"t_swift", "title": "Test Swift", "survives_round": true, "params": {"modifier": "move"},
+		"duration": {"mode": "seconds", "min": 2.0, "max": 2.0}}, true)
+	game.boxes.types[&"t_swift"] = swift
+	var marathon: Dictionary = swift.duplicate(true)
+	marathon.merge({"id": &"t_marathon", "duration": {"mode": "round", "min": 0.0, "max": 0.0}}, true)
+	game.boxes.types[&"t_marathon"] = marathon
 
 	game.stand_up(me)
 	# Revived limping is a slower walk of its own; this measures the box against a healthy run.
 	me.health.health = game.config.max_health
 	me.temp_health = 0.0
 	await _sim(game, 0.2)
-	var ctx := {"opener": me, "at": STREET, "box": &"swift"}
-	game.boxes.types[&"swift"]["duration"] = {"mode": "seconds", "min": 2.0, "max": 2.0}
+	var ctx := {"opener": me, "at": STREET, "box": &"t_swift"}
 	game.boxes.run([{"do": "effect", "name": "move_speed"}], ctx)
-	_check(me.controller.has_modifier(ZzController.MOVE_BOOST) and game.boxes.is_active(&"move_speed"), "Swift gives every survivor the move modifier")
+	_check(me.controller.has_modifier(ZzController.MOVE_BOOST) and game.boxes.is_active(&"move_speed"), "a move box gives every survivor the move modifier")
 	var quick: float = await _walk(game, me, start, 1.0)
 	_check(quick > run_gone * 1.15, "and they cover more ground", "%.2f m against %.2f" % [quick, run_gone])
 	game.boxes.run([{"do": "effect", "name": "move_speed"}], ctx)
-	var rows := game.boxes.effects_summary().filter(func(g: Dictionary) -> bool: return g["title"] == "Swift Box")
-	_check(rows.size() == 1 and int(rows[0]["stacks"]) == 1, "a second one only lengthens it, as the file says")
+	var rows := game.boxes.effects_summary().filter(func(g: Dictionary) -> bool: return g["title"] == "Test Swift")
+	_check(rows.size() == 1 and int(rows[0]["stacks"]) == 1, "a second one only lengthens it, as the box says")
 	await _sim(game, 2.6)
 	_check(not me.controller.has_modifier(ZzController.MOVE_BOOST) and not game.boxes.is_active(&"move_speed"), "and it wears off when its seconds are up")
 
 	# The whole round: gone at the round's end whatever survives_round says; seconds survive it.
-	game.boxes.types[&"marathon"]["duration"] = {"mode": "round", "min": 0.0, "max": 0.0}
-	game.boxes.run([{"do": "effect", "name": "move_speed"}], {"opener": me, "at": STREET, "box": &"marathon"})
+	game.boxes.run([{"do": "effect", "name": "move_speed"}], {"opener": me, "at": STREET, "box": &"t_marathon"})
 	game.boxes.end_round()
-	_check(not me.controller.has_modifier(ZzController.MOVE_BOOST), "Marathon lasts the round and not past it")
-	game.boxes.types[&"swift"]["duration"] = {"mode": "seconds", "min": 30.0, "max": 30.0}
+	_check(not me.controller.has_modifier(ZzController.MOVE_BOOST), "a round-long box lasts the round and not past it")
+	game.boxes.types[&"t_swift"]["duration"] = {"mode": "seconds", "min": 30.0, "max": 30.0}
 	game.boxes.run([{"do": "effect", "name": "move_speed"}], ctx)
 	game.boxes.end_round()
-	_check(me.controller.has_modifier(ZzController.MOVE_BOOST), "a Swift (survives_round) outlasts a wave", "")
+	_check(me.controller.has_modifier(ZzController.MOVE_BOOST), "a survives_round box with its own clock outlasts a wave", "")
 	game.boxes.reset()
 	_check(not me.controller.has_modifier(ZzController.MOVE_BOOST), "and a new map clears it")
 
 	# Crawl speed: felt only while down, and no box is dropped where nobody can crawl.
 	var crawl_ctx := {"opener": me, "at": STREET, "box": &"lifeline"}
-	game.boxes.types[&"lifeline"]["duration"] = {"mode": "seconds", "min": 30.0, "max": 30.0}
-	game.boxes.run([{"do": "effect", "name": "crawl_speed"}], crawl_ctx)
+	game.boxes.run([{"do": "effect", "name": "lifeline"}], crawl_ctx)
 	_hurt(game, me, 500.0)
 	var boosted: float = await _walk(game, me, start, 1.5)
 	_check(me.is_down() and me.controller.has_modifier(ZzController.CRAWL_BOOST) and boosted > crawled * 1.4,
@@ -2263,14 +2263,14 @@ func _test_crawling_and_speed_boxes() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var dud := false
-	var seen_swift := false
+	var others := false
 
 	for _i in 400:
 		var drawn := game.boxes.random_type(&"brute", rng)
-		dud = dud or drawn == &"lifeline" or drawn == &"long_crawl"
-		seen_swift = seen_swift or drawn == &"swift"
+		dud = dud or drawn == &"lifeline"
+		others = others or drawn != &""
 
-	_check(not dud and seen_swift, "with crawling off a crawl box is never dropped, and the others still are")
+	_check(not dud and others, "with crawling off a crawl box is never dropped, and the others still are")
 	game.crawl_rules.set_cvar("1.4")
 	_finished()
 
@@ -2488,7 +2488,7 @@ func _test_stand_ins_take_a_box() -> void:
 	# A stand-in may already have latched onto a far shelf item during setup, and a latched item is kept past its reach: judge afresh.
 	for p in seats:
 		game.bots._memory(p).erase("pick")
-	var box := game.loot.add(ZzLoot.BOX, &"medical", STREET + Vector3(0, 0, -3.0))
+	var box := game.loot.add(ZzLoot.BOX, &"med-supplies", STREET + Vector3(0, 0, -3.0))
 	var seen: Array = []
 	game.boxes.opened.connect(func(_id: StringName, _t: StringName, _u: String, _m: String) -> void: seen.append(_t))
 	var longest := 0.0
@@ -2523,7 +2523,7 @@ func _test_stand_in_and_a_box_behind_a_wall() -> void:
 	wall.add_child(shape)
 	game.add_child(wall)
 	wall.global_position = STREET + Vector3(0.0, 2.0, 0.0)
-	var id := game.loot.add(ZzLoot.BOX, &"medical", STREET + Vector3(0, 0, -0.6))
+	var id := game.loot.add(ZzLoot.BOX, &"med-supplies", STREET + Vector3(0, 0, -0.6))
 	var gave_up := -1.0
 	var played := 0.0
 	while played < 9.0:

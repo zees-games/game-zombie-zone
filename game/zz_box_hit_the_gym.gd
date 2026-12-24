@@ -1,9 +1,7 @@
 extends "zz_box_effect.gd"
 
-## Hit The Gym: its holder can carry `params.carry` times the weight, for the round.
-##
-## The arsenal reads its limit from a [GSWeaponCarry], shared by everybody; the holder gets a copy
-## of it with the gym's factor on top, kept in step with the shared rules each tick.
+## Hit The Gym: its holder can carry `params.carry` times the weight, for the round. The arsenal's limit
+## is a shared [GSWeaponCarry], so the holder gets a copy with the gym's factor, kept in step each tick.
 
 
 func available(boxes, _params: Dictionary) -> bool:  # perf-lint: allow all signature fixed by zz_box_effect.gd

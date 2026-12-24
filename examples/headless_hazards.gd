@@ -43,7 +43,7 @@ func _test_acid_on_the_pool() -> void:
 	var me := game.survivors()[0]
 	me.place_at(SPOT, 0.0)
 	var told: Array = []
-	game.hazards.area_added.connect(func(id: int, kind: StringName, _at: Vector3, _r: float, _s: float) -> void: told.append([id, kind]))
+	game.hazards.area_added.connect(func(id: int, kind: StringName, _at: Vector3, _r: float, _s: float, _h: float) -> void: told.append([id, kind]))
 	var id := game.hazards.add(ZzHazards.ACID, SPOT, 3.0, 6.0, 6.0, 0)
 	_check(game.hazards.pool.areas.has(id) and game.hazards.areas.has(id) and told == [[id, ZzHazards.ACID]], "an acid pool lives in the shared pool, is mirrored for the wire and announced once")
 	var first := me.health.health

@@ -92,7 +92,7 @@ func _test_fire_smoke_flash() -> void:
 	var me := game.survivors()[0]
 	me.place_at(SPOT, 0.0)
 	var kinds: Array = []
-	game.hazards.area_added.connect(func(_id: int, kind: StringName, _at: Vector3, _r: float, _s: float) -> void: kinds.append(kind))
+	game.hazards.area_added.connect(func(_id: int, kind: StringName, _at: Vector3, _r: float, _s: float, _h: float) -> void: kinds.append(kind))
 	var at := SPOT + Vector3(0.0, 0.6, 6.0)
 
 	for id: StringName in [&"gr_incendiary", &"gr_smoke", &"gr_flash"]:

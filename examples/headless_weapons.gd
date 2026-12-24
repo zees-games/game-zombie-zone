@@ -411,7 +411,7 @@ func _test_box_guns_are_drawn() -> void:
 		var ids := ZzWeapons.ids_of(tier)
 
 		for id in ids:
-			game.boxes.run([{"do": "give_weapon", "id": String(id)}], {"opener": me, "at": me.global_position, "box": &"upgrade"})
+			var _given := game.arm(me, id)
 			await _frames(settle)
 			var waited := 0
 
