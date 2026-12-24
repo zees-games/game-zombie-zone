@@ -111,6 +111,7 @@ func _present_view_arms(delta: float, yaw: float) -> void:
 
 
 ## The held arms' fit, set before the build: the family's ([method GSHeldViewArms.tune]). A shell older than it keeps this game's earlier numbers.
+# hot-script: runs once per arms rig, as it is built; sets rig properties or calls gs-player-char
 static func tune_view_arms(rig: GSPlayerViewArms) -> void:
 	if shared_fit_available():
 		load(HELD_ARMS_SCRIPT).call(&"tune", rig)  # perf-lint: allow dynamic_call gs-player-char 136 API, once per rig
@@ -123,6 +124,7 @@ static func tune_view_arms(rig: GSPlayerViewArms) -> void:
 		rig.swap_ease = 0.15
 
 
+# hot-script: an addon version lookup through GSAddonApi and ResourceLoader, no math or loop
 static func shared_fit_available() -> bool:
 	return held_arms_available() and GSAddonApi.build_level("gs_player_char") >= SHARED_FIT_LEVEL
 
@@ -150,6 +152,7 @@ func _on_model_ready(id: StringName, weapon: Node3D) -> void:
 
 
 ## Takes [param model]'s hands for the held arms and sizes its hands frame for them, when this shell has them.
+# hot-script: runs once, when the view model is made; connects signals
 func _take_held_hands(model: Node3D) -> void:
 	if not held_arms_available():
 		return
@@ -163,6 +166,7 @@ static func held_arms_available() -> bool:
 	return GSAddonApi.build_level("gs_player_char") >= HELD_ARMS_LEVEL and ResourceLoader.exists(HELD_ARMS_SCRIPT)
 
 
+# hot-script: one local view: flag tests and calls into the view model and gs-player-char's GDScript, no loop
 func _present_held_hands() -> void:
 	var opted := cl_viewarms_held and held_arms_available()
 	if view_model != null and is_instance_valid(view_model):
@@ -182,5 +186,6 @@ func _present_held_hands() -> void:
 
 ## Looked through a scope the view model puts its gun and hands away; the held arms go with them, or they hold nothing
 ## across the lens.
+# hot-script: asks the GDScript view model three yes/no questions, nothing to compute
 func _scope_hides_hands() -> bool:
 	return view_model.is_scoped() or view_model.scope_picture_up() or view_model.arms_hidden_by_scope()

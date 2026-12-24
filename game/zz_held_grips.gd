@@ -24,6 +24,7 @@ var _made: GSViewGrip = null
 
 
 ## Takes the weapon now in hand; anything but a medieval one leaves [method grip] answering null.
+# hot-script: runs on model_ready (a weapon put in hand), never per frame; reads the pack's GDScript tables
 func hold(id: StringName, weapon: Node3D) -> void:
 	_kind = &""
 	_made = null
@@ -53,6 +54,7 @@ func hold(id: StringName, weapon: Node3D) -> void:
 
 
 ## The grip for this frame in [param anchor]'s space, or null when the weapon held is not a medieval one.
+# hot-script: one local weapon: a few engine Transform3D products written into gs-player-char's GDScript GSViewGrip, no loop
 func grip(anchor: Node3D) -> GSViewGrip:
 	if _kind == &"" or not is_instance_valid(_weapon):
 		return null
@@ -74,6 +76,7 @@ func grip(anchor: Node3D) -> GSViewGrip:
 	return _made
 
 
+# hot-script: called only by hold, on a weapon switch; reads ProjectSettings and loads a script
 static func _global_script(name: StringName) -> Script:
 	for entry: Dictionary in ProjectSettings.get_global_class_list():  # perf-lint: allow all once a weapon switch
 		if StringName(entry.get("class", "")) == name:  # perf-lint: allow all once a weapon switch
