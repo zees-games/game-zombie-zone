@@ -11,6 +11,8 @@ What is ours is the same as `zombie_city.py`: the character's meshes joined, dec
 normal map, from the full mesh) into one 1024 map each, and the family's rig re-fitted to the character's joints so the
 family's clips play on it (the source's own loop is not used). Source bones are Mixamo-named; a finger or toe it lacks is
 placed relative to the hand or foot.
+
+Then run `shoe_ankles.py` on the GLB: it gives the shoes an ankle.
 """
 import bpy, bmesh, sys, os, math, re, mathutils
 from mathutils import Vector

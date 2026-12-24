@@ -11,7 +11,7 @@ const GaitSoles := preload("../tools/gait_soles.gd")
 ## zombie at a walking or slow chasing pace shambles and only one at running pace runs.
 
 const SECTIONS := 7
-const CHECKS := 52
+const CHECKS := 74
 const STEP := 1.0 / 30.0
 ## A sole lower than this (m) is standing; how fast it may then slide (m/s, median) and how deep it may sink (m).
 const SOLE_DOWN := 0.04
@@ -19,6 +19,8 @@ const SLIDE_MAX := 0.5
 const SUNK_MAX := -0.04
 ## The most a head goes up and down over the steps (m).
 const BOB_MAX := 0.15
+## The fastest a foot goes against its body, of the ground speed: a swing that waits too long, or a foot put down again elsewhere, is thrown.
+const THROW_MAX := 3.2
 
 var _sections_entered := 0
 var _sections_finished := 0
@@ -91,13 +93,12 @@ func _test_view() -> void:
 	_sections_finished += 1
 
 
-## The lowest of the two feet's bone heights (view space, floor 0, from the local poses as they are now: the skeleton's cached global poses are last frame's) over a walk, as [min, max].
+## The height of the lowest point of either sole (floor 0) over a walk, as [min, max].
 func _foot_band(kind: StringName, speed: float) -> Vector2:
 	var view := ZzZombieView.new()
 	add_child(view)
 	view.build(kind, 1)
-	var skeleton: Skeleton3D = view._skeleton
-	var feet: Array[int] = [view._limbs.get("Foot.L", -1), view._limbs.get("Foot.R", -1)]
+	var soles: Array = GaitSoles.of(view)
 	var band := Vector2(99.0, -99.0)
 
 	for i in 150:
@@ -111,8 +112,9 @@ func _foot_band(kind: StringName, speed: float) -> Vector2:
 
 		var low := 99.0
 
-		for f in feet:
-			low = minf(low, (skeleton.global_transform * GSHumanoidIk.global_pose(skeleton, f)).origin.y)
+		for sole: Array in soles:
+			for point in GaitSoles.world(view._skeleton, sole):
+				low = minf(low, point.y)
 
 		band = Vector2(minf(band.x, low), maxf(band.y, low))
 
@@ -257,8 +259,8 @@ func _test_poses() -> void:
 
 
 ## How a walking or running body's shoes meet the ground, straight or turning: x the deepest sole (m), y the median slide (m/s) of
-## the sole that carries it, z how far the head goes up and down (m). Run at 30 Hz past a second of settling, as the measure tool does.
-func _footing(kind: StringName, speed: float, turn: float) -> Vector3:
+## the sole that carries it, z how far the head goes up and down (m), w the fastest an ankle goes against its body (m/s). Run at 30 Hz past a second of settling, as the measure tool does.
+func _footing(kind: StringName, speed: float, turn: float) -> Vector4:
 	var view := ZzZombieView.new()
 	add_child(view)
 	view.build(kind, 1)
@@ -269,6 +271,8 @@ func _footing(kind: StringName, speed: float, turn: float) -> Vector3:
 	var head := view._skeleton.find_bone("Head")
 	var top := -INF
 	var bottom := INF
+	var thrown := 0.0
+	var ankles := PackedVector3Array()
 
 	for i in 150:
 		view.rotation.y += turn * STEP
@@ -280,7 +284,12 @@ func _footing(kind: StringName, speed: float, turn: float) -> Vector3:
 		for sole: Array in soles:
 			now.append_array(GaitSoles.world(view._skeleton, sole))
 
+		var legs := GaitSoles.ankles(view)
+
 		if i >= 45:
+			for a in legs.size():
+				thrown = maxf(thrown, legs[a].distance_to(ankles[a]) / STEP)
+
 			var height := (view._skeleton.global_transform * view._skeleton.get_bone_global_pose(head)).origin.y
 			top = maxf(top, height)
 			bottom = minf(bottom, height)
@@ -296,10 +305,11 @@ func _footing(kind: StringName, speed: float, turn: float) -> Vector3:
 				slides.append(Vector2(d.x, d.z).length() / STEP)
 
 		prior = now
+		ankles = legs
 
 	slides.sort()
 	view.queue_free()
-	return Vector3(sunk, slides[slides.size() / 2] if not slides.is_empty() else INF, top - bottom)
+	return Vector4(sunk, slides[slides.size() / 2] if not slides.is_empty() else INF, top - bottom, thrown)
 
 
 ## A standing shoe neither skates nor sinks and a head does not bounce, at each kind's own speeds: [kind, speed, turn, the targets it
@@ -308,14 +318,14 @@ func _test_footing() -> void:
 	_sections_entered += 1
 	print("shoes stand still on the ground")
 	var cases := [
-		[&"common", 2.4, 0.0, ["sole", "head"]],
-		[&"common", 5.0, 0.0, ["slide", "sole", "head"]],
-		[&"common", 5.0, 1.5, ["slide", "sole", "head"]],
-		[&"brute", 3.4, 0.0, ["head"]],
-		[&"brute", 6.1, 0.0, ["head"]],
+		[&"common", 2.4, 0.0, []],
+		[&"common", 5.0, 0.0, []],
+		[&"common", 5.0, 1.5, []],
+		[&"brute", 3.4, 0.0, []],
+		[&"brute", 6.1, 0.0, []],
 		[&"rider", 2.2, 0.0, []],
-		[&"rider", 7.0, 0.0, ["slide", "head"]],
-		[&"leaper", 7.4, 0.0, ["slide", "head"]],
+		[&"rider", 7.0, 0.0, []],
+		[&"leaper", 7.4, 0.0, []],
 	]
 
 	for c: Array in cases:
@@ -324,6 +334,7 @@ func _test_footing() -> void:
 		_footing_target(c[3], "slide", got.y < SLIDE_MAX, "%s: a standing foot does not skate" % what, "%.2f m/s" % got.y)
 		_footing_target(c[3], "sole", got.x > SUNK_MAX, "%s: no shoe sinks into the floor" % what, "%.3f m" % got.x)
 		_footing_target(c[3], "head", got.z < BOB_MAX, "%s: its head does not bounce" % what, "%.2f m" % got.z)
+		_footing_target(c[3], "thrown", got.w < THROW_MAX * float(c[1]), "%s: no foot is thrown" % what, "%.1f m/s" % got.w)
 
 	_sections_finished += 1
 

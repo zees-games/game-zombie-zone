@@ -18,13 +18,11 @@ static func of(view: ZzZombieView) -> Array:
 	var skin := view._mesh.skin
 
 	for side: String in [".L", ".R"]:
-		var bone: int = view._limbs.get("Foot" + side, -1)
+		# A common infected's shoes hang from a bone of their own.
+		var bone: int = view._limbs.get("Shoe" + side, -1)
+		if bone < 0:
+			bone = view._limbs.get("Foot" + side, -1)
 		var shoe := _hanging_from(view, bone, points, bones, weights)
-
-		# The common infected's shoes are one piece with its shins.
-		if shoe.is_empty():
-			bone = view._limbs.get("LowerLeg" + side, -1)
-			shoe = _hanging_from(view, bone, points, bones, weights)
 
 		var bind := _bind_of(view, bone)
 		var low := INF
@@ -73,5 +71,16 @@ static func world(skeleton: Skeleton3D, sole: Array) -> PackedVector3Array:
 
 	for p: Vector3 in sole[1]:
 		out.append(at * p)
+
+	return out
+
+
+## Where the two ankles are in the body's own space, from the poses as they are now.
+static func ankles(view: Node3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var skeleton: Skeleton3D = view._skeleton
+
+	for leg: Array in view._leg_chains():
+		out.append(GSHumanoidIk.global_pose(skeleton, leg[1]) * (leg[2] as Vector3))
 
 	return out

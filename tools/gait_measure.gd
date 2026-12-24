@@ -1,7 +1,7 @@
 extends Node
 
-## How each kind walks and runs, in numbers: a planted foot's slide (m/s), how deep a sole goes under the floor, how often no foot is down,
-## the pace the feet keep (`own`, m/s: the ground speed that would not slide) and how far the head bobs.
+## How each kind walks and runs, in numbers: a planted foot's slide, how deep a sole sinks, how often no foot is down, the pace the feet
+## keep (`own`, m/s), the head's bob, and an ankle's fastest move in one frame (`jump`, m/s: a foot put somewhere, not carried, shows as tens).
 ## godot --headless --path . res://tools/gait_measure.tscn -- [--kinds=common,brute] [--speeds=1.1,6.3] [--turn=90]
 
 const ZzPacks := preload("../game/zz_packs.gd")
@@ -88,6 +88,8 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 	var head := skeleton.find_bone("Head")
 	var high := -INF
 	var lowest := INF
+	var jump := 0.0
+	var ankles := PackedVector3Array()
 
 	for i in 210:
 		view.rotation.y += _turn * STEP
@@ -104,20 +106,19 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 		for s: Array in soles:
 			now.append_array(GaitSoles.world(skeleton, s))
 
+		var legs := GaitSoles.ankles(view) if view is ZzZombieView else PackedVector3Array()
+
 		if i >= 60:
 			frames += 1
+
+			jump = maxf(jump, _fastest(ankles, legs))
 
 			if head >= 0:
 				var top := (skeleton.global_transform * skeleton.get_bone_global_pose(head)).origin.y
 				high = maxf(high, top)
 				lowest = minf(lowest, top)
 
-			var low := 0
-
-			for p in now.size():
-				if (now[p] as Vector3).y < (now[low] as Vector3).y:
-					low = p
-
+			var low := _lowest(now)
 			var y := (now[low] as Vector3).y
 			sunk = minf(sunk, y)
 
@@ -129,15 +130,35 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 				own.append(speed - d.dot(-view.global_basis.z) / STEP)
 
 		prior = now
+		ankles = legs
 
 	var current: Variant = view.get(&"_clip")
 	clip = current if current is StringName else &""
 	slides.sort()
 	own.sort()
-	print("gait %-10s %4.1f m/s clip %-18s slide med %5.2f p90 %5.2f m/s (n %3d) sole %6.2f m air %3.0f%% own %5.2f bob %.2f m rate %.2f" % [
+	print("gait %-10s %4.1f m/s clip %-18s slide med %5.2f p90 %5.2f m/s (n %3d) sole %6.2f m air %3.0f%% own %5.2f bob %.2f m jump %5.1f m/s rate %.2f" % [
 		kind, speed, clip, _at(slides, 0.5), _at(slides, 0.9), slides.size(), sunk,
-		100.0 * float(airborne) / maxf(float(frames), 1.0), _at(own, 0.5), high - lowest, float(view.get(&"_rate")) if view.get(&"_rate") != null else -1.0])
+		100.0 * float(airborne) / maxf(float(frames), 1.0), _at(own, 0.5), high - lowest, jump, float(view.get(&"_rate")) if view.get(&"_rate") != null else -1.0])
 	view.free()
+
+
+static func _fastest(before: PackedVector3Array, now: PackedVector3Array) -> float:
+	var most := 0.0
+
+	for a in now.size():
+		most = maxf(most, now[a].distance_to(before[a]) / STEP)
+
+	return most
+
+
+static func _lowest(points: Array) -> int:
+	var low := 0
+
+	for p in points.size():
+		if (points[p] as Vector3).y < (points[low] as Vector3).y:
+			low = p
+
+	return low
 
 
 ## Steps the clip player of a view that keeps its own (the mutant's): it runs on process frames, which a measuring loop does not wait for.

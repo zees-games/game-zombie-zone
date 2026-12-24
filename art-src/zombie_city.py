@@ -11,6 +11,8 @@ the full mesh) into one 1024 map each, so the body is one surface and one draw c
 is the family's zombie rig (`zombie_basic.glb`: same bone names, same clips) re-fitted to this body's joints
 so the clips play on realistic proportions. The kit's body is a third head, short legs; this one is not, so
 the rig is moved, not the mesh squeezed. The kit's clip translations are scaled with the rig.
+
+Then run `shoe_ankles.py` on the GLB: it gives the shoes an ankle.
 """
 import bpy, bmesh, sys, os, math, mathutils, mathutils.bvhtree
 from mathutils import Vector

@@ -75,7 +75,7 @@ func _index_bones() -> void:
 	_limbs.clear()
 	_legs.clear()
 	_plant.reset()
-	for bone in ["UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot"]:
+	for bone in ["UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot", "Shoe"]:
 		for side in [".L", ".R"]:
 			_limbs[bone + side] = _skeleton.find_bone(bone + side)
 
@@ -640,10 +640,12 @@ func _pose(anim: int) -> void:
 		_plant_feet()
 	else:
 		_plant.reset()
+		_foot_yaw.clear()
 		if anim in STANDING_ANIMS and _clip != &"crawl":
 			_ground_feet()
 		else:
 			_hold.clear()
+			_rest_shoes()
 
 	if anim == ZzZombieBody.Anim.STRIKE_DOWN:
 		_pose_ground_strike()
