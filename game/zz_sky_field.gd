@@ -4,8 +4,8 @@ extends RefCounted
 ## signal that says something left the sky. Server only.
 ##
 ## The sky is found once per map. The extent comes from the map's "sky" boxes when it has them, else the
-## ground survivors walk; the ceiling is the lowest sky roof; the flying height clears every box and every
-## collider under it (rays, so mesh and terrain maps count too).
+## ground survivors walk. The flying height is measured over the ground in play: of a few heights, the one
+## from which planes are most seen and have most room (rays, so mesh and terrain maps count too).
 
 const ZzMapDoc := preload("zz_map_doc.gd")
 
@@ -14,12 +14,21 @@ const MISSILE := 1
 const BOMB := 2
 const METEOR := 3
 
-## Metres kept over the tallest thing, the lowest and highest a plane flies over the floor, and the open-sky roof.
-const CLEARANCE := 9.0
-const MIN_HEIGHT := 14.0
-const MAX_HEIGHT := 60.0
-const OPEN_SKY := 50.0
-const PROBES := 6
+## The height used with nothing to measure, and the one the pick leans towards.
+const OPEN_SKY := 28.0
+const HEIGHTS: Array[float] = [10.0, 14.0, 20.0, 28.0, 36.0, 46.0, 60.0]
+const COMPASS: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]
+const LOOK_REACH := 30.0
+const GROUND_POINTS := 60
+const SCORE_POINTS := 8
+## Room is measured this far each way: longer rays across a big mesh map cost most of the pick.
+const SCORE_RUN := 70.0
+## Ticks a new map's colliders are given before its sky is read.
+const WARM_TICKS := 10
+## Invisible brushes one sight line passes before it gives up and calls itself clear.
+const HIDDEN_HOPS := 6
+## The shortest stretch a plane flies each side of where it is going.
+const MIN_RUN := 30.0
 
 ## One thing crossing the sky: a plane pass or a falling projectile, on a path both ends can draw.
 signal shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float)
@@ -30,6 +39,8 @@ var rng := RandomNumberGenerator.new()
 var _map_id := 0
 var _extent := AABB()
 var _altitude := 0.0
+var _hidden: Array[AABB] = []
+var _waited := 0
 
 
 func _init(owner_game: Node) -> void:
@@ -83,6 +94,20 @@ func ground(at: Vector3) -> Vector3:
 	return at if hit == Vector3.INF else hit
 
 
+## Reads a new map's sky early (it costs up to a second on a big one) instead of at the first box.
+func warm() -> void:
+	var map: Node = game.map
+
+	if map == null or map.get_instance_id() == _map_id:
+		return
+
+	_waited += 1
+
+	if _waited >= WARM_TICKS:
+		_waited = 0
+		_detect()
+
+
 ## The horizontal reach of the sky (y is unused).
 func extent() -> AABB:
 	_detect()
@@ -108,14 +133,10 @@ func _detect() -> void:
 
 	_map_id = map.get_instance_id()
 	var region: AABB = map.playable_region()
-	var floor_y := region.position.y
-	var top_y := region.end.y
 	var sky := AABB()
 	var all := AABB()
 	var have_sky := false
 	var have_all := false
-	var ceiling := INF
-	var tallest := top_y
 
 	for box: Dictionary in map.doc.get("boxes", []):  # perf-lint: allow all box shots only; the map is read once
 		var size := ZzMapDoc.v3(box["size"])
@@ -124,10 +145,6 @@ func _detect() -> void:
 		if str(box.get("kind", "")) == "sky":  # perf-lint: allow all box shots only; the map is read once
 			sky = sky.merge(box_aabb) if have_sky else box_aabb
 			have_sky = true
-
-			if size.y <= minf(size.x, size.z) and box_aabb.position.y > floor_y + 3.0:
-				ceiling = minf(ceiling, box_aabb.position.y)
-
 			continue
 
 		all = all.merge(box_aabb) if have_all else box_aabb
@@ -135,31 +152,164 @@ func _detect() -> void:
 
 	if region.size == Vector3.ZERO:
 		region = all if have_all else AABB(Vector3(-40.0, 0.0, -40.0), Vector3(80.0, 8.0, 80.0))
-		floor_y = region.position.y
-		tallest = region.end.y
-
-	for box: Dictionary in map.doc.get("boxes", []):  # perf-lint: allow all box shots only; the map is read once
-		var size := ZzMapDoc.v3(box["size"])
-		var at := ZzMapDoc.v3(box["at"])
-		var top := at.y + size.y * 0.5
-
-		var footprint := AABB(Vector3(at.x - size.x * 0.5, region.position.y, at.z - size.z * 0.5), Vector3(size.x, 1.0, size.z))
-		if str(box.get("kind", "")) != "sky" and top > tallest and top < ceiling and region.intersects(footprint):  # perf-lint: allow all box shots only; the map is read once
-			tallest = top
-
-	var probe_top := minf(ceiling - 0.5, floor_y + MAX_HEIGHT * 2.0)
-
-	for i in PROBES:
-		for j in PROBES:
-			var x := region.position.x + region.size.x * (float(i) + 0.5) / PROBES
-			var z := region.position.z + region.size.z * (float(j) + 0.5) / PROBES
-			var hit: Vector3 = game.ray_hit(Vector3(x, probe_top, z), Vector3(x, floor_y - 1.0, z))
-
-			if hit != Vector3.INF:
-				tallest = maxf(tallest, hit.y)
 
 	_extent = sky if have_sky else region.grow(40.0)
-	_altitude = clampf(tallest + CLEARANCE, floor_y + MIN_HEIGHT, maxf(floor_y + MAX_HEIGHT, tallest + 2.0))
 
-	if ceiling < INF:
-		_altitude = maxf(minf(_altitude, ceiling - 1.5), floor_y + 4.0)
+	# The region's floor and top say nothing about where people stand (a converted map carries a
+	# skybox room far below and towers far above), so heights are measured from the ground in play.
+	var ground := play_ground()
+	var base := region.position.y
+
+	if not ground.is_empty():
+		var ys := PackedFloat32Array()
+
+		for at: Vector3 in ground:
+			ys.append(at.y)
+
+		ys.sort()
+		base = ys[(ys.size() - 1) * 4 / 5]
+
+	_hidden.clear()
+
+	for box: Dictionary in map.doc.get("boxes", []):  # perf-lint: allow all box shots only; the map is read once
+		var kind := str(box.get("kind", ""))  # perf-lint: allow all box shots only; the map is read once
+
+		if kind != "clip" and kind != "nodraw":
+			continue
+
+		var size := ZzMapDoc.v3(box["size"])
+		var box_aabb := AABB(ZzMapDoc.v3(box["at"]) - size * 0.5, size)
+
+		if box_aabb.end.y > base + 3.0:
+			_hidden.append(box_aabb.grow(0.1))
+
+	_altitude = _pick_altitude(ground, base)
+
+
+## Ground people stand on: spawns, zombie spawns, nav floors and terrain, thinned.
+func play_ground() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var map: Node = game.map
+
+	if map == null:
+		return out
+
+	var doc: Dictionary = map.doc
+
+	for side: String in (doc.get("spawns", {}) as Dictionary):
+		for entry: Dictionary in doc["spawns"][side]:
+			out.append(ZzMapDoc.v3(entry["at"]))
+
+	for at: Variant in doc.get("zombie_spawns", []):
+		if at is Array:
+			out.append(ZzMapDoc.v3(at))
+
+	for f: Array in (doc.get("nav", {}) as Dictionary).get("floors", []):
+		out.append(Vector3((float(f[0]) + float(f[2])) * 0.5, float(f[4]), (float(f[1]) + float(f[3])) * 0.5))
+
+	if map.terrain != null:
+		for p: Vector3 in map.terrain.walk_points(12.0):
+			out.append(p)
+
+	if out.size() <= GROUND_POINTS:
+		return out
+
+	var thinned: Array[Vector3] = []
+
+	for i in GROUND_POINTS:
+		thinned.append(out[i * out.size() / GROUND_POINTS])
+
+	return thinned
+
+
+## [method ZzGame.ray_hit] for what can be seen: invisible brushes (clip, nodraw) are looked through.
+func sight(from: Vector3, to: Vector3) -> Vector3:
+	var start := from
+
+	for hop in HIDDEN_HOPS:
+		var hit: Vector3 = game.ray_hit(start, to)
+
+		if hit == Vector3.INF:
+			return hit
+
+		var past := _past_hidden(hit, to)
+
+		if past == Vector3.INF:
+			return hit
+
+		start = past
+
+	return Vector3.INF
+
+
+## One end of a plane's pass: [param end] pulled in to just short of the wall or tower between it and
+## [param mid], so a plane is not born inside it; never nearer than MIN_RUN, so a pass stays a pass.
+func run_end(mid: Vector3, end: Vector3) -> Vector3:
+	_detect()
+	var hit := sight(mid, end)
+
+	if hit == Vector3.INF:
+		return end
+
+	return mid.move_toward(end, maxf(mid.distance_to(hit) - 1.5, MIN_RUN))
+
+
+## Where the segment leaves the invisible brush [param hit] is on, or INF when it is on none.
+func _past_hidden(hit: Vector3, to: Vector3) -> Vector3:
+	for box: AABB in _hidden:
+		if not box.has_point(hit):
+			continue
+
+		var out: Variant = box.intersects_segment(to, hit)
+
+		if out == null or box.has_point(to):
+			return to
+
+		return (out as Vector3).move_toward(to, 0.05)
+
+	return Vector3.INF
+
+
+## The height over [param base] from which planes are most seen and have most room, leaning high.
+func _pick_altitude(ground: Array[Vector3], base: float) -> float:
+	if ground.is_empty():
+		return base + OPEN_SKY
+
+	var half := clampf(maxf(_extent.size.x, _extent.size.z) * 0.5, MIN_RUN, SCORE_RUN)
+	var best := base + OPEN_SKY
+	var best_score := -1.0
+
+	for h: float in HEIGHTS:
+		var score := _score(ground, base + h, half) + minf(h, OPEN_SKY) / OPEN_SKY * 0.5
+
+		if score > best_score:
+			best_score = score
+			best = base + h
+
+	return best
+
+
+## Seen (counted twice) plus room to fly, both 0..1, from a sample of the ground.
+func _score(ground: Array[Vector3], height: float, half: float) -> float:
+	var count := mini(SCORE_POINTS, ground.size())
+	var total := 0.0
+
+	for k in count:
+		var eye := ground[k * ground.size() / count] + Vector3.UP * 1.6
+		var mid := Vector3(eye.x, maxf(height, eye.y + 1.0), eye.z)
+
+		for dir: Vector3 in COMPASS:
+			var look := Vector3(eye.x, mid.y, eye.z) + dir * LOOK_REACH
+
+			if sight(eye, look) == Vector3.INF:
+				total += 2.0
+				break
+
+		if sight(eye, mid) != Vector3.INF:
+			continue
+
+		for dir: Vector3 in COMPASS:
+			var hit := sight(mid, mid + dir * half)
+			total += (1.0 if hit == Vector3.INF else mid.distance_to(hit) / half) * 0.25
+
+	return total / count

@@ -20,6 +20,7 @@ func _init(game: Node) -> void:
 
 
 func tick(delta: float) -> void:
+	field.warm()
 	airstrike.tick(delta)
 	meteors.tick(delta)
 

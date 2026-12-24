@@ -87,8 +87,9 @@ func _fly(run: Dictionary, now: float) -> void:  # perf-lint: allow all runs onl
 		var sky := field.extent()
 		var half := clampf(maxf(sky.size.x, sky.size.z) * 0.5, float(run["radius"]) + 25.0, 140.0)
 		var height := field.altitude() + field.rng.randf_range(-1.0, 1.0)
-		var from := Vector3(over.x, height, over.z) - dir * half
-		var to := Vector3(over.x, height, over.z) + dir * half
+		var mid := Vector3(over.x, height, over.z)
+		var from := field.run_end(mid, mid - dir * half)
+		var to := field.run_end(mid, mid + dir * half)
 		var seconds := from.distance_to(to) / maxf(5.0, field.draw(ZzSkyField.span(params, "speed", 40.0, 70.0)))
 		plane["from"] = from
 		plane["to"] = to
