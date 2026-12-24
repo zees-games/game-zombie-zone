@@ -9,10 +9,10 @@ extends "zz_box_effect.gd"
 const ZzPlayer := preload("zz_player.gd")
 
 
-func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:
-	var game = boxes.game
-	var box := StringName(str(fx["box"]))
-	var player = game.player_by_id(StringName(str(fx["who"])))
+func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: allow all box framework is untyped; box event
+	var game = boxes.game  # perf-lint: allow all box framework is untyped; box event
+	var box := StringName(str(fx["box"]))  # perf-lint: allow all box framework is untyped; box event
+	var player = game.player_by_id(StringName(str(fx["who"])))  # perf-lint: allow all box framework is untyped; box event
 
 	if player != null:
 		_lift(boxes, box, player)
@@ -54,7 +54,7 @@ func _lift(boxes, box: StringName, player) -> void:  # perf-lint: allow all a bo
 
 ## A dead body back where it lies, one down from dead again, as a defib leaves it.
 func _raise(boxes, box: StringName, body) -> void:  # perf-lint: allow all a box event, not per tick
-	var game = boxes.game
+	var game = boxes.game  # perf-lint: allow all box framework is untyped; box event
 	body.life = ZzPlayer.Life.UP
 	body.watching = false
 	body.incaps = maxi(game.config.max_incaps - 1, 0)
@@ -71,4 +71,4 @@ func _raise(boxes, box: StringName, body) -> void:  # perf-lint: allow all a box
 		game.spectate.on_spawned(body.player_id)
 
 	game.player_rescued.emit(body.player_id)
-	game.notice.emit("%s got back up." % body.display_name)
+	game.notice.emit("%s got back up." % body.display_name)  # perf-lint: allow all box framework is untyped; box event

@@ -14,7 +14,7 @@ static func apply(hud) -> void:  # perf-lint: allow all the HUD, which preloads 
 	var upgraded := false
 
 	for row: Dictionary in hud._effect_rows:
-		var id := str(row.get("id", ""))
+		var id := str(row.get("id", ""))  # perf-lint: allow string_build the row ids are Variant
 		if (id == "real-life" or id == "im-the-upgrade") and hud._effect_on(row, since):
 			real = real or id == "real-life"
 			upgraded = upgraded or id == "im-the-upgrade"

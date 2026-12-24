@@ -4,16 +4,16 @@ extends "zz_box_effect.gd"
 ## (`params.capacity` overrides it; 0 is the server's max players, else the team's size).
 
 
-func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:
-	var game = boxes.game
-	var box := StringName(str(fx["box"]))
+func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: allow all box framework is untyped; box event
+	var game = boxes.game  # perf-lint: allow all box framework is untyped; box event
+	var box := StringName(str(fx["box"]))  # perf-lint: allow all box framework is untyped; box event
 	var capacity: int = boxes.count(box, "capacity", 0)
 
 	if capacity <= 0:
 		capacity = game.server_slots if game.server_slots > 0 else maxi(game.team_size(), game.survivors().size())
 
 	var left := maxi(1, ceili(capacity * boxes.number(box, "fraction", 0.25)))
-	var dead: Array = game.survivors().filter(func(p) -> bool: return not p.is_alive() and p.died_at >= 0.0)
+	var dead: Array = game.survivors().filter(func(p) -> bool: return not p.is_alive() and p.died_at >= 0.0)  # perf-lint: allow all box framework is untyped; box event
 	dead.shuffle()
 
 	for p in dead:

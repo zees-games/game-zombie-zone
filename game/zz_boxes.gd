@@ -705,7 +705,7 @@ func _do_turret(a: Dictionary, ctx: Dictionary) -> void:
 	if game.turrets == null or opener == null:
 		return
 
-	var res: GSResult = game.turrets.deploy(opener, ZzBoxTurret.drawn(self, a, ctx))
+	var res: GSResult = game.turrets.deploy(opener, ZzBoxTurret.make_action(self, a, ctx))
 
 	if not res.ok and not ctx.get("bonus", false):
 		# Not spent: the box goes back in the hands it came from, and the player is told why.

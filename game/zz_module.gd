@@ -286,7 +286,6 @@ func _keep_the_round_full() -> void:
 	var wanted := 0
 	var slots: int = server.config.max_players if server != null and server.config != null else -1
 	world.server_slots = slots
-
 	if _bots == null or _bots.get_bool():
 		wanted = _quota.wanted(humans, slots)
 
