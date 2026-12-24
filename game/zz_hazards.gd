@@ -60,7 +60,7 @@ const GRAVITY := 18.0
 ## The thrown-thing rules (goo and rock hit radii, bile and pipe lure and time, burn) are [ZzConfig]'s `hazard_*` fields (`zz_hazard_*` cvars).
 const _CONFIG := preload("zz_config.gd")
 
-signal area_added(id: int, kind: StringName, at: Vector3, radius: float, seconds: float)
+signal area_added(id: int, kind: StringName, at: Vector3, radius: float, seconds: float, height: float)
 signal area_ended(id: int)
 signal launched(id: int, kind: StringName, from: Vector3, velocity: Vector3)
 signal landed(id: int, kind: StringName, at: Vector3)
@@ -166,7 +166,7 @@ func _on_pool_added(id: int, kind: StringName, at: Vector3, radius: float, secon
 	var a: Dictionary = pool.areas[id]
 	areas[id] = {"kind": kind, "at": at, "radius": radius, "until": a["until"], "since": a["since"],
 		"amount": a["amount"], "owner": a["owner"]}
-	area_added.emit(id, kind, at, radius, seconds)
+	area_added.emit(id, kind, at, radius, seconds, 0.0)
 
 
 func _on_pool_ended(id: int) -> void:
@@ -184,14 +184,14 @@ func configure(kind: StringName, values: Dictionary) -> void:
 	profiles[kind] = GSHazardProfile.from_values(values, profiles.get(kind, GSHazardProfile.new()))
 
 
-func add(kind: StringName, at: Vector3, radius: float, seconds: float, amount: float, owner: int = 0) -> int:
+func add(kind: StringName, at: Vector3, radius: float, seconds: float, amount: float, owner: int = 0, height: float = 0.0) -> int:
 	if profiles.has(kind):
 		return pool.add(profiles[kind], at, game.now(), owner, amount, radius, seconds)
 
 	var id := _take_id()
 	areas[id] = {"kind": kind, "at": at, "radius": radius, "until": game.now() + seconds,
-		"since": game.now(), "amount": amount, "owner": owner}
-	area_added.emit(id, kind, at, radius, seconds)
+		"since": game.now(), "amount": amount, "owner": owner, "height": height}
+	area_added.emit(id, kind, at, radius, seconds, height)
 	return id
 
 

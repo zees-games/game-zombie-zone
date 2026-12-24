@@ -395,7 +395,7 @@ func _attach_cloud(node: Node3D, fx: int, at: Vector3, radius: float, seconds: f
 	if cloud != null:
 		cloud.reparent(node)
 
-func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: float) -> void:
+func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: float, height: float = 0.0) -> void:
 	remove_hazard(id)
 	var node := Node3D.new()
 	node.name = "Hazard_%d" % id
@@ -409,7 +409,7 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 
 	match kind:
 		ZzHazards.BOX_ACID, ZzHazards.BOX_LAVA, ZzHazards.BOX_FIRE, ZzHazards.BOX_ELECTRIC:
-			ZzHazardView.area(node, kind, radius)
+			ZzHazardView.area(node, kind, radius, height)
 			_hazards[id] = node
 			return
 		&"fire":

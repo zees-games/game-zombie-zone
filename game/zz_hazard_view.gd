@@ -7,7 +7,7 @@ const ZzHazards := preload("zz_hazards.gd")
 const ZzBoxSfx := preload("zz_box_sfx.gd")
 
 const FX_META := &"box_fx"
-## Above a jump; the drawn flames are not replicated per opening.
+## Flames of an area that came with no height of its own.
 const FIRE_HEIGHT := 2.8
 const BALL_HEIGHT := 1.5
 const STRIKE_EVERY := 0.25
@@ -26,7 +26,7 @@ var _plagued: Dictionary[StringName, Node3D] = {}
 var _frame := 0
 
 
-static func area(node: Node3D, kind: StringName, radius: float) -> void:
+static func area(node: Node3D, kind: StringName, radius: float, height: float = 0.0) -> void:
 	var fx: Node3D = null
 
 	match kind:
@@ -39,7 +39,7 @@ static func area(node: Node3D, kind: StringName, radius: float) -> void:
 			node.add_child(fx)
 			var _lava := ZzBoxSfx.loop(node, "lava_loop")
 		ZzHazards.BOX_FIRE:
-			fx = GSFxFire.area(radius, FIRE_HEIGHT)
+			fx = GSFxFire.area(radius, height if height > 0.0 else FIRE_HEIGHT)
 			node.add_child(fx)
 			var _fire := ZzBoxSfx.loop(node, "fire_loop", 50.0)
 		ZzHazards.BOX_ELECTRIC:

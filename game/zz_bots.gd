@@ -96,7 +96,7 @@ func _drive_each() -> void:
 func _decide(player, command: GSFpsCommand) -> void:
 	var memory := _memory(player)
 
-	if player.is_pinned() and player.pin_kind != &"grab":
+	if (player.is_pinned() and player.pin_kind != &"grab") or _shock_still(player, memory):
 		return
 
 	# Grabbed by the ankle: shoot what holds you.

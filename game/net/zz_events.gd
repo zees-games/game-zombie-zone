@@ -832,23 +832,22 @@ static func read_effects(r: GSNetReader) -> Dictionary:
 
 # Hazards and thrown things
 
-static func write_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: float) -> PackedByteArray:
+static func write_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: float, height: float = 0.0) -> PackedByteArray:
 	var w := _w()
 	w.write_varint(id)
 	w.write_string(String(kind), ID_BYTES)
 	_pos(w, at)
 	w.write_float_range(clampf(radius, 0.0, 64.0), 0.0, 64.0, 12)
 	w.write_float_range(clampf(seconds, 0.0, 600.0), 0.0, 600.0, 14)
+	w.write_float_range(clampf(height, 0.0, 16.0), 0.0, 16.0, 8)
 	return w.to_bytes()
 
 
 static func read_hazard(r: GSNetReader) -> Dictionary:
-	var id := r.read_varint()
-	var kind := r.read_string(ID_BYTES)
-	var at := _read_pos(r)
-	var radius := r.read_float_range(0.0, 64.0, 12)
-	var seconds := r.read_float_range(0.0, 600.0, 14)
-	return {"id": id, "kind": StringName(kind), "at": at, "radius": radius, "seconds": seconds, "ok": r.ok()}
+	# Dictionary values are read in the order written here, which is the wire order.
+	return {"id": r.read_varint(), "kind": StringName(r.read_string(ID_BYTES)), "at": _read_pos(r),
+		"radius": r.read_float_range(0.0, 64.0, 12), "seconds": r.read_float_range(0.0, 600.0, 14),
+		"height": r.read_float_range(0.0, 16.0, 8), "ok": r.ok()}
 
 
 static func write_turret(id: int, at: Vector3, yaw: float, seconds: float) -> PackedByteArray:

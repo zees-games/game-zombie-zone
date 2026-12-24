@@ -2,6 +2,8 @@ extends "zz_bots_sight.gd"
 
 const ZzNavGraph := preload("zz_nav_graph.gd")
 
+const ZzHazards := preload("zz_hazards.gd")
+
 # The stand-ins' moving and looking: walking a route on the path budget, turning a view, getting unstuck, keeping out
 # of hazards and out of the way of the people at the keyboard. [code]zz_bots.gd[/code] decides where to go.
 
@@ -238,6 +240,31 @@ func _can_walk_to(player: ZzPlayer, at: Vector3) -> bool:
 	GSFrameCost.add(&"zz.bots.reach", cost)
 	nav.filter = kept
 	return not path.is_empty()
+
+
+## Inside an electric box's area moving, firing and switching all shock: the stand-in does none of them.
+## Only asked by [method _decide], so a command left empty is what it sends.
+func _shock_still(player: ZzPlayer, memory: Dictionary) -> bool:  # perf-lint: allow untyped_array bot memory is a mixed table
+	if game.hazards == null or game.hazards.areas.is_empty():
+		return false
+
+	var feet: Vector3 = player.feet()
+
+	for id: int in game.hazards.areas:  # perf-lint: allow untyped_array int keys of a Dictionary, typed
+		var a: Dictionary = game.hazards.areas[id]  # perf-lint: allow untyped_array the hazard table is untyped
+
+		if a["kind"] != ZzHazards.BOX_ELECTRIC:
+			continue
+
+		var off: Vector3 = feet - (a["at"] as Vector3)
+
+		if absf(off.y) <= 3.0 and Vector2(off.x, off.z).length() <= float(a["radius"]):
+			# Standing still on purpose is not being stuck.
+			memory["idle_at"] = Vector3.INF
+			memory["stuck_at"] = Vector3.INF
+			return true
+
+	return false
 
 
 ## Standing in acid or fire: step out of it, whatever else.

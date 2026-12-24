@@ -151,8 +151,8 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 				_broadcast(ZzEvents.Kind.UNPIN, ZzEvents.write_death(session_of(victim), 0, why)))
 
 		if game.hazards != null:
-			game.hazards.area_added.connect(func(id: int, kind: StringName, at: Vector3, radius: float, seconds: float) -> void:
-				_broadcast(ZzEvents.Kind.HAZARD, ZzEvents.write_hazard(id, kind, at, radius, seconds)))
+			game.hazards.area_added.connect(func(id: int, kind: StringName, at: Vector3, radius: float, seconds: float, height: float) -> void:
+				_broadcast(ZzEvents.Kind.HAZARD, ZzEvents.write_hazard(id, kind, at, radius, seconds, height)))
 			game.hazards.area_ended.connect(func(id: int) -> void:
 				_broadcast(ZzEvents.Kind.HAZARD_GONE, ZzEvents.write_id(id)))
 			game.hazards.launched.connect(func(id: int, kind: StringName, from: Vector3, velocity: Vector3) -> void:
@@ -1033,7 +1033,7 @@ func _tell_the_world(peer_id: int) -> void:
 		for id: int in game.hazards.areas:
 			var a: Dictionary = game.hazards.areas[id]
 			_tell(peer_id, ZzEvents.Kind.HAZARD, ZzEvents.write_hazard(id, a["kind"], a["at"], float(a["radius"]),
-				maxf(float(a["until"]) - game.now(), 0.0)))
+				maxf(float(a["until"]) - game.now(), 0.0), float(a.get("height", 0.0))))
 
 	if game.turrets != null:
 		for id: int in game.turrets.turrets:
@@ -1518,7 +1518,7 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 		ZzEvents.Kind.HAZARD:
 			var h := ZzEvents.read_hazard(reader)
 			if bool(h["ok"]):
-				hazard_added.emit(int(h["id"]), h["kind"], h["at"], float(h["radius"]), float(h["seconds"]))
+				hazard_added.emit(int(h["id"]), h["kind"], h["at"], float(h["radius"]), float(h["seconds"]), float(h["height"]))
 		ZzEvents.Kind.HAZARD_GONE:
 			var ended := ZzEvents.read_id(reader)
 			if bool(ended["ok"]):

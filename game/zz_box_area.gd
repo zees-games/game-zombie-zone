@@ -57,13 +57,14 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 		if boxes.game.ray_hit(at + FLOOR_UP, out + FLOOR_UP) == Vector3.INF:
 			spots.append(Vector4(out.x, out.y, out.z, radius * boxes.number(box, "satellite_scale", 0.45)))
 
+	# Rolled first: the clients are told the height with the area.
+	roll(boxes, fx)
 	var ids := PackedInt32Array()
 	for spot in spots:
-		var _added := ids.append(boxes.game.hazards.add(kind(), Vector3(spot.x, spot.y, spot.z), spot.w, seconds, 0.0))
+		var _added := ids.append(boxes.game.hazards.add(kind(), Vector3(spot.x, spot.y, spot.z), spot.w, seconds, 0.0, 0, float(data.get("height", 0.0))))
 
 	data["spots"] = spots
 	data["ids"] = ids
-	roll(boxes, fx)
 
 
 func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
