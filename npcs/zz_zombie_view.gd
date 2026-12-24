@@ -393,6 +393,10 @@ func _track_motion(at: Vector3, delta: float) -> void:
 		_velocity = _velocity.lerp(along, ease_in)
 		_stride_phase += moved * delta / _cycle_metres()
 		_climb = lerpf(_climb, (at.y - _last_y) / delta, clampf(delta * 10.0, 0.0, 1.0))
+		var rising := _climb > LADDER_RISE_MIN and _climb < LADDER_RISE_MAX and _speed < LADDER_FLAT_MAX
+		_rising_for = _rising_for + delta if rising else 0.0
+		var airborne := not rising and absf(_climb) > maxf(JUMP_RATE, JUMP_SLOPE * _speed)
+		_airborne_for = _airborne_for + delta if airborne else 0.0
 	_last_at = at
 	_last_y = at.y
 
@@ -421,8 +425,8 @@ func _pick_base_clip(anim: int) -> void:
 			_want_clip = &"walk"
 			_gait = GAIT_SHAMBLE
 
-	# Off the ground and going up or falling fast: a climb, a leap, a drop from a ledge.
-	if anim != ZzZombieBody.Anim.DEAD and anim != ZzZombieBody.Anim.LEAP and absf(_climb) > 2.5:
+	# Off the ground and going up or falling fast: a leap, a drop from a ledge.
+	if anim != ZzZombieBody.Anim.DEAD and anim != ZzZombieBody.Anim.LEAP and _airborne_for > JUMP_AFTER:
 		_want_clip = &"jump_idle"
 
 	# A common lunging while it runs swings on the move.
@@ -430,6 +434,16 @@ func _pick_base_clip(anim: int) -> void:
 		_want_clip = &"attack_run"
 	elif anim == ZzZombieBody.Anim.ATTACK and kind == &"common" and (attack_anim == 2 or (attack_anim == 0 and (variant & 8) != 0)):
 		_want_clip = &"attack_idle"
+
+	# On a ladder the legs and arms are posed by hand ([method _pose_climb]) over the idle clip.
+	if _on_ladder(anim):
+		_want_clip = &"idle"
+		_want_rate = 1.0
+		_shamble = 0.0
+
+
+func _on_ladder(anim: int) -> bool:
+	return _rising_for > LADDER_AFTER and anim != ZzZombieBody.Anim.DEAD and anim != ZzZombieBody.Anim.LEAP
 
 
 ## Runs the swing's clock while striking and gives each body its own tempo.
@@ -661,6 +675,9 @@ func _pose(anim: int) -> void:
 	elif anim == ZzZombieBody.Anim.GRAB:
 		_pose_reach()
 
+	if _on_ladder(anim):
+		_pose_climb()
+
 	if head >= 0 and anim != ZzZombieBody.Anim.DEAD:
 		var loll := 0.18 * sin(_shown * 1.3 + float(variant))
 		_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.FORWARD, loll) * _skeleton.get_bone_pose_rotation(head))
@@ -837,6 +854,20 @@ func _pose_leap() -> void:
 		_pitch(StringName("UpperArm" + side), 2.0)
 		_pitch(StringName("UpperLeg" + side), 0.7)
 		_pitch(StringName("LowerLeg" + side), -1.0)
+
+
+## Hand over hand up a ladder, paced by the height climbed: one arm reaches overhead as the other pulls down, and the
+## leg opposite the reaching arm comes up.
+func _pose_climb() -> void:
+	var phase := fposmod(_last_y / LADDER_CYCLE, 1.0) * TAU
+	_pitch(&"Torso", 0.15)
+
+	for side: String in [".L", ".R"]:
+		var reach := sin(phase if side == ".L" else phase + PI)
+		_pitch(StringName("UpperArm" + side), 2.3 + 0.5 * reach)
+		_pitch(StringName("LowerArm" + side), 0.35 - 0.3 * reach)
+		_pitch(StringName("UpperLeg" + side), 0.75 - 0.55 * reach)
+		_pitch(StringName("LowerLeg" + side), -1.1 + 0.6 * reach)
 
 
 ## A crawler holding an ankle: the near arm hooked out and pulling, the other clawing.

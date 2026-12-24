@@ -10,8 +10,8 @@ const GaitSoles := preload("../tools/gait_soles.gd")
 ## How a zombie moves: the locomotion style is chosen from the speed it really has, so a
 ## zombie at a walking or slow chasing pace shambles and only one at running pace runs.
 
-const SECTIONS := 8
-const CHECKS := 103
+const SECTIONS := 9
+const CHECKS := 137
 ## The least a standing zombie's knees are open (degrees, 180 is straight) and its hips are high (of the rest pose's).
 const STAND_KNEE_MIN := 160.0
 const STAND_HIP_MIN := 0.95
@@ -56,6 +56,7 @@ func _run() -> void:
 	_test_poses()
 	_test_footing()
 	_test_standing()
+	_test_climbs()
 	await get_tree().process_frame
 	_report_sections(_sections_entered, _sections_finished, SECTIONS, CHECKS)
 
@@ -387,41 +388,193 @@ func _test_standing() -> void:
 	_sections_entered += 1
 	print("a zombie that stops stands on its legs, not in a crouch")
 
-	for kind: StringName in [&"common", &"brute", &"spitter", &"rider"]:
+	for native: bool in [true, false]:
+		ZzZombieView.native_legs = native
+		var legs_by := "native" if native else "script"
+		for kind: StringName in [&"common", &"brute", &"spitter", &"rider"]:
+			var view := ZzZombieView.new()
+			add_child(view)
+			view.build(kind, 3)
+			var skeleton := view._skeleton
+			var legs: Array = view._leg_chains()
+			var rest_hip := skeleton.get_bone_global_rest(int(legs[0][0])).origin.y
+			var knee := 180.0
+			var hip := INF
+
+			for i in int(1.0 / STEP):
+				view.global_position = Vector3(1.1 * STEP * float(i), 0.0, 0.0)
+				view._bone_prev.clear()
+				view.present(STEP, ZzZombieBody.Anim.RUN, 0)
+
+			# Seven seconds standing, the longest one was seen crouched; the first second is the stop easing in.
+			for i in int(8.0 / STEP):
+				view._bone_prev.clear()
+				view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
+
+				if i * STEP < 1.0:
+					continue
+
+				for leg: Array in legs:
+					var top := skeleton.get_bone_global_pose(int(leg[0])).origin
+					var middle := skeleton.get_bone_global_pose(int(leg[1])).origin
+					var ankle: Vector3 = skeleton.get_bone_global_pose(int(leg[1])) * (leg[2] as Vector3)
+					knee = minf(knee, rad_to_deg((top - middle).angle_to(ankle - middle)))
+					hip = minf(hip, top.y / rest_hip)
+
+			_check(knee >= STAND_KNEE_MIN, "%s standing keeps its knees open (%s legs)" % [kind, legs_by], "%.0f deg" % knee)
+			_check(hip >= STAND_HIP_MIN, "%s standing keeps its hips up (%s legs)" % [kind, legs_by], "%.2f of rest" % hip)
+			var idle := view._anim.get_animation(view._qualified(view._clip))
+			_check(idle.loop_mode != Animation.LOOP_NONE, "%s standing keeps breathing (%s legs)" % [kind, legs_by], "%s plays once and freezes" % view._clip)
+			view.queue_free()
+
+	ZzZombieView.native_legs = true
+
+	_sections_finished += 1
+
+
+## Ramps and steps keep the gait, a ladder is climbed limb over limb, and a turn on the spot does not cross the feet.
+func _test_climbs() -> void:
+	_sections_entered += 1
+	print("going up and down: a ramp or a step keeps the gait, a ladder is climbed, a turn keeps the feet apart")
+
+	# [what, ground speed, rise a second, height of a step taken once a second]
+	for c: Array in [["up a ramp", 5.4, 3.1, 0.0], ["down a ramp", 5.4, -3.1, 0.0], ["up steps", 1.1, 0.0, 0.3], ["up tall steps", 4.0, 0.0, 0.45]]:
 		var view := ZzZombieView.new()
 		add_child(view)
-		view.build(kind, 3)
-		var skeleton := view._skeleton
-		var legs: Array = view._leg_chains()
-		var rest_hip := skeleton.get_bone_global_rest(int(legs[0][0])).origin.y
-		var knee := 180.0
-		var hip := INF
+		view.build(&"common", 1)
+		var popped := 0
 
-		for i in int(1.0 / STEP):
-			view.global_position = Vector3(1.1 * STEP * float(i), 0.0, 0.0)
+		for i in 120:
+			var t := float(i) * STEP
+			view.global_position = Vector3(0.0, float(c[2]) * t + float(c[3]) * floorf(t), -float(c[1]) * t)
+			view.present(STEP, ZzZombieBody.Anim.RUN, 0)
+			popped += 1 if view._want_clip == &"jump_idle" else 0
+
+		_check(popped == 0, "%s at %.1f m/s keeps its gait clip" % [c[0], c[1]], "%d of 120 frames in the jump pose" % popped)
+		view.queue_free()
+
+	var faller := ZzZombieView.new()
+	add_child(faller)
+	faller.build(&"common", 1)
+	var fell := 0
+
+	for i in 30:
+		faller.global_position = Vector3(0.0, -10.0 * float(i * i) * STEP * STEP, -2.0 * float(i) * STEP)
+		faller.present(STEP, ZzZombieBody.Anim.RUN, 0)
+		fell += 1 if faller._want_clip == &"jump_idle" else 0
+
+	_check(fell > 10, "a drop off a ledge still takes the jump pose", "%d of 30 frames" % fell)
+	faller.queue_free()
+
+	for kind: StringName in [&"common", &"brute"]:
+		var view := ZzZombieView.new()
+		add_child(view)
+		view.build(kind, 1)
+		var low := PackedFloat32Array([INF, INF, INF, INF])
+		var high := PackedFloat32Array([-INF, -INF, -INF, -INF])
+		var apart := 0.0
+		var jumping := 0
+
+		for i in 120:
+			view.global_position = Vector3(0.0, 3.0 * float(i) * STEP, 0.0)
 			view._bone_prev.clear()
 			view.present(STEP, ZzZombieBody.Anim.RUN, 0)
 
-		# Seven seconds standing, the longest one was seen crouched; the first second is the stop easing in.
-		for i in int(8.0 / STEP):
-			view._bone_prev.clear()
-			view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
-
-			if i * STEP < 1.0:
+			if i < 15:
 				continue
 
-			for leg: Array in legs:
-				var top := skeleton.get_bone_global_pose(int(leg[0])).origin
-				var middle := skeleton.get_bone_global_pose(int(leg[1])).origin
-				var ankle: Vector3 = skeleton.get_bone_global_pose(int(leg[1])) * (leg[2] as Vector3)
-				knee = minf(knee, rad_to_deg((top - middle).angle_to(ankle - middle)))
-				hip = minf(hip, top.y / rest_hip)
+			jumping += 1 if view._want_clip == &"jump_idle" else 0
+			var at: Array[float] = []
 
-		_check(knee >= STAND_KNEE_MIN, "%s standing keeps its knees open" % kind, "%.0f deg" % knee)
-		_check(hip >= STAND_HIP_MIN, "%s standing keeps its hips up" % kind, "%.2f of rest" % hip)
+			for b in 4:
+				var y := _ankle_of(view, b).y if b < 2 else _tip_of(view, "LowerArm.L" if b == 2 else "LowerArm.R").y
+				low[b] = minf(low[b], y)
+				high[b] = maxf(high[b], y)
+				at.append(y)
+
+			apart = maxf(apart, absf(at[0] - at[1]))
+
+		var foot := minf(high[0] - low[0], high[1] - low[1])
+		var arm := minf(high[2] - low[2], high[3] - low[3])
+		_check(jumping == 0, "%s on a ladder is not in the jump pose" % kind, "%d frames" % jumping)
+		_check(foot >= 0.15 and apart >= 0.15, "%s on a ladder steps up it" % kind, "feet travel %.2f m, %.2f m apart" % [foot, apart])
+		_check(arm >= 0.15, "%s on a ladder reaches hand over hand" % kind, "forearms travel %.2f m" % arm)
+		view.queue_free()
+
+	for native: bool in [true, false]:
+		ZzZombieView.native_legs = native
+		var view := ZzZombieView.new()
+		add_child(view)
+		view.build(&"common", 1)
+		var worst := INF
+
+		for i in 90:
+			view.rotation.y = PI * clampf(float(i - 15) * STEP / 2.0, 0.0, 1.0)
+			view._bone_prev.clear()
+			view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
+			worst = minf(worst, _ankle_of(view, 0).x - _ankle_of(view, 1).x) if i >= 5 else worst
+
+		var legs: Array = view._leg_chains()
+		var rest := (legs[0][3] as Vector3).x - (legs[1][3] as Vector3).x
+		_check(worst * signf(rest) >= absf(rest) * 0.5, "a half turn on the spot keeps the feet apart (%s legs)" % ("native" if native else "script"),
+				"%.2f m at the narrowest, %.2f at rest" % [worst, rest])
+		view.queue_free()
+
+	ZzZombieView.native_legs = true
+
+	# Knees bend forward and the chest is not folded, walking and running.
+	for c: Array in [[&"common", 1.1], [&"common", 6.3], [&"brute", 1.1], [&"spitter", 1.1], [&"rider", 6.3]]:
+		var view := ZzZombieView.new()
+		add_child(view)
+		view.build(c[0], 1)
+		var back := 0.0
+		var lean := 0.0
+
+		for i in 120:
+			view.global_position = Vector3(0.0, 0.0, -float(c[1]) * float(i) * STEP)
+			view._bone_prev.clear()
+			view.present(STEP, ZzZombieBody.Anim.RUN, 0)
+
+			if i < 30:
+				continue
+
+			for side: String in [".L", ".R"]:
+				var hip := _joint_of(view, "UpperLeg" + side)
+				var knee := _joint_of(view, "LowerLeg" + side)
+				var ankle := _ankle_of(view, 0 if side == ".L" else 1)
+				var share := clampf(inverse_lerp(hip.y, ankle.y, knee.y), 0.0, 1.0)
+				back = minf(back, knee.z - lerpf(hip.z, ankle.z, share))
+
+			var chest := _joint_of(view, "Head") - _joint_of(view, "UpperLeg.L")
+			lean = maxf(lean, rad_to_deg(atan2(chest.z, chest.y)))
+
+		_check(back >= -0.04, "%s at %.1f m/s bends its knees forward" % [c[0], c[1]], "%.2f m backward at worst, chest %.0f deg forward" % [back, lean])
 		view.queue_free()
 
 	_sections_finished += 1
+
+
+## Where a bone starts, in the skeleton's space (the kit faces +Z).
+func _joint_of(view: ZzZombieView, bone: String) -> Vector3:
+	var index: int = view._bones.get(StringName(bone), view._limbs.get(bone, view._skeleton.find_bone(bone)))
+	return view._skeleton.get_bone_global_pose(index).origin if index >= 0 else Vector3.ZERO
+
+
+## Where a bone ends: its first child's joint; [param rest] the rest pose's.
+func _tip_of(view: ZzZombieView, bone: String) -> Vector3:
+	var index: int = view._bones.get(StringName(bone), view._limbs.get(bone, -1))
+
+	if index < 0:
+		return Vector3.ZERO
+
+	var children := view._skeleton.get_bone_children(index)
+	var end: int = children[0] if not children.is_empty() else index
+	return view._skeleton.get_bone_global_pose(end).origin
+
+
+func _ankle_of(view: ZzZombieView, side: int) -> Vector3:
+	var leg: Array = view._leg_chains()[side]
+	return view._skeleton.get_bone_global_pose(int(leg[1])) * (leg[2] as Vector3)
 
 
 func _footing_target(open: Array, id: String, met: bool, what: String, detail: String) -> void:

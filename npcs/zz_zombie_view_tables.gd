@@ -159,7 +159,7 @@ const HIT_AT := 0.37
 
 
 ## Clips that loop; the rest play once and hold their last frame.
-const LOOPING: Array[StringName] = [&"idle", &"walk", &"run", &"run_arms", &"crawl", &"attack_idle", &"jump_idle", &"attack_run", &"attack_idle_stand", &"ual_zombie_idle", &"ual_zombie_walk", &"ual_sprint", &"ual_jog", &"ual_crouch_walk"]
+const LOOPING: Array[StringName] = [&"idle", &"walk", &"run", &"run_arms", &"crawl", &"attack_idle", &"jump_idle", &"attack_run", &"attack_idle_stand", &"ual_idle", &"ual_zombie_idle", &"ual_zombie_walk", &"ual_sprint", &"ual_jog", &"ual_crouch_walk"]
 
 ## Real clips (Universal Animation Library, CC0, baked by gs-player-char) a body plays in place
 ## of the made one when they are in the library; absent, the made clip plays as before.
@@ -167,7 +167,7 @@ const UAL_FOR := {&"idle": &"ual_zombie_idle", &"walk": &"ual_zombie_walk", &"ru
 	&"attack": &"ual_zombie_scratch", &"hit": &"ual_hit_chest"}
 ## The made swings on standing legs (their own leg keys squat as if on a chair), by the clip each replaces.
 const STAND_FOR := {&"attack": &"attack_stand", &"attack_idle": &"attack_idle_stand"}
-## Real clips whose own legs are a half squat (Zombie_Idle: knees at 118 degrees at the source), so a zombie that stopped
+## Real clips whose own legs are bent (Zombie_Idle: knees at 118 degrees at the source; Idle: a brute's at 157, a spitter's at 149), so a zombie that stopped
 ## stayed crouched for as long as it stood: they keep their upper body and stand on the rest legs, as the swings do.
 ## `ual_idle` is what the long-handed mutants stand on, and its knees are bent too.
 const STAND_UPRIGHT: Array[StringName] = [&"ual_zombie_idle", &"ual_idle"]

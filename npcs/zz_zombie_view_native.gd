@@ -151,6 +151,12 @@ func _step_legs() -> void:
 ## A body off its planted feet: [method _ground_feet] when [param standing], else the shoes at rest.
 # native-twin: GSSimZombieLegs.ground
 func _stand_legs(standing: bool) -> void:
+	# A held foot stays where it was put; a body turning on the spot lets go before its legs wind round each other.
+	var yaw := global_rotation.y
+	var turned := absf(angle_difference(_hold_yaw, yaw)) > HOLD_TURN
+	var still := _speed < START_SPEED and not turned
+	if turned or not standing or _speed >= START_SPEED:
+		_hold_yaw = yaw
 	if _feet_native():
 		_native_feet.call(&"let_go")  # perf-lint: allow dynamic_call a native class reached by name
 		if not standing:
@@ -158,11 +164,13 @@ func _stand_legs(standing: bool) -> void:
 		elif not _legs.is_empty():
 			_read_pelvis()
 			_native_feet.call(&"ground", _skeleton, _skeleton.global_transform, _pelvis_base, _pelvis_middle,  # perf-lint: allow dynamic_call a native class reached by name
-					_legs_held, _speed < START_SPEED)
+					_legs_held, still)
 		return
 	_plant.reset()
 	_foot_yaw.clear()
 	if standing:
+		if turned:
+			_hold.clear()
 		_ground_feet()
 	else:
 		_hold.clear()

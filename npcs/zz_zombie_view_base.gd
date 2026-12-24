@@ -61,6 +61,21 @@ var _gait: StringName = GAIT_SHAMBLE
 var _shamble: float = 0.0
 var _limbs: Dictionary = {}
 var _climb: float = 0.0
+## Seconds the body has been leaving the floor fast, and seconds it has been rising steadily on the spot (a ladder).
+var _airborne_for: float = 0.0
+var _rising_for: float = 0.0
+## Off the floor: a climb rate over JUMP_RATE that the ground speed does not explain (stairs and ramps rise JUMP_SLOPE
+## of it at most), held for JUMP_AFTER so one step snapped up or down is not a jump.
+const JUMP_RATE := 2.5
+const JUMP_SLOPE := 0.75
+const JUMP_AFTER := 0.12
+## A ladder: rising between these rates, barely moving across the floor, for LADDER_AFTER.
+const LADDER_RISE_MIN := 1.0
+const LADDER_RISE_MAX := 4.5
+const LADDER_FLAT_MAX := 0.8
+const LADDER_AFTER := 0.2
+## Metres climbed in one hand-over-hand cycle.
+const LADDER_CYCLE := 0.9
 ## The body's ground velocity, smoothed like [member _speed], and the rate the clip last played at.
 var _velocity := Vector3.ZERO
 var _rate := 1.0
@@ -77,6 +92,9 @@ var _stride_phase := 0.0
 var _legs_held := 0.0
 ## The clip is a run and the planted feet carry it ([method _carry_legs]): the clip then keeps time with the feet.
 var _running := false
+## The yaw the standing feet were put down at, and how far the body turns before they are put down again.
+var _hold_yaw: float = 0.0
+const HOLD_TURN := 0.35
 ## Where each foot of a body standing still is held on the floor ([method _ground_feet]), world space; INF where free.
 var _hold: Array[Vector3] = []
 ## A foot this near the floor in the clip is planted, and held.

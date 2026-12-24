@@ -439,7 +439,7 @@ func _carry_legs(shambling: bool, delta: float) -> void:
 	# A body on all fours with both legs: its crawl clip slides its toes along with it, so its feet are planted too.
 	_crawling = _want_clip == &"crawl" and _speed > 0.2 and _legs_gone == 0 and not _leg_chains().is_empty()
 	_legs_held = 1.0 if shambling or _running or _crawling else move_toward(_legs_held, 0.0, delta * 3.0)
-	if _want_clip == &"jump_idle":
+	if _want_clip == &"jump_idle" or _rising_for > LADDER_AFTER:
 		_legs_held = 0.0
 	_gait_delta = delta
 	_drop_kept = move_toward(_drop_kept, 0.0, delta * DROP_EASE) if _running or shambling or _crawling else 0.0

@@ -80,6 +80,8 @@ A death is gs-player-char's: the server picks a `GSPlayerDeath` reaction from th
 
 **A pack's own view is never ragdolled** (`ZzWorldView.dies_as_ragdoll`: the mutant, the oil monster, the parasite host): its skeleton is not the kit's and its `die` is the authored death, so it is kept as a corpse and plays that. A clip that has played out is held, not presented again (`death_played_out`), or the mutant's starts over and the corpse gets up.
 
+**Ramps, ladders, turns, idle (2026-12-24).** The jump pose needs 0.12 s of rising or falling faster than a ramp allows, so slopes and steps keep the walk. A steady climb with little ground speed is a ladder: hand over hand, paced by height (GDScript `_pose_climb`; not yet in gs-sim). Standing feet are released past 0.35 rad of turn so they never cross. `ual_idle` loops and takes rest legs. `headless_gait` holds each.
+
 ## A holder at the lens
 
 The server puts a leaper or a rider on top of its victim, which is right for everybody else and puts its body round the victim's own camera (the play test saw "two black polygons", the inside of its mesh). For the victim alone, the holder's view is taken out from under its body (the camera fade hides whatever hangs off a collider at the lens) and stood a step in front of the camera, facing them (`ZzWorldView._present_lens_holder`). `tools/shot.sh --view=pinned --pin=ride --pin-me` draws it. `--view=pinned --pin=pounce|carry|choke --cam=orbit --target=holder|pair --dist=2.2 --yaw=0,90,180,270 --times=0.15,0.45 --seconds=0.2` circles a held pair and saves a frame per time and yaw (`tools/shot_orbit.gd` lists the flags). The strangler's hold is the tongue reel (`_pose_reel`, anim TONGUE): its `_pose_hold` branch is not reached.
