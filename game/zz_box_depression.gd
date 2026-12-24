@@ -13,5 +13,5 @@ func on_stack(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature 
 
 
 func _draw_price(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	var jitter: float = boxes.number(StringName(str(fx["box"])), "price_jitter", 1.0, 1.0)
-	fx["data"]["price"] = float(fx["data"].get("price", 1.0)) * jitter
+	var jitter: float = boxes.number(StringName(str(fx["box"])), "price_jitter", 1.0, 1.0)  # perf-lint: allow all once per box open
+	fx["data"]["price"] = float(fx["data"].get("price", 1.0)) * jitter  # perf-lint: allow all once per box open

@@ -9,7 +9,7 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 		"special_rate": boxes.number(id, "special_rate", 1.3, 2.0),
 		"special_health": boxes.number(id, "special_health", 1.2, 1.6),
 	}
-	var horde = boxes.game.horde
+	var horde = boxes.game.horde  # perf-lint: allow all once per box open
 
 	if horde == null:
 		return
@@ -21,7 +21,7 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 
 
 func on_end(boxes, _fx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	var horde = boxes.game.horde
+	var horde = boxes.game.horde  # perf-lint: allow all once per box open
 
 	if horde == null:
 		return

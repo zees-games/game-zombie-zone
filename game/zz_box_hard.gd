@@ -20,12 +20,12 @@ func on_end(boxes, _fx: Dictionary) -> void:  # perf-lint: allow all signature f
 
 
 func _rise(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	var id := StringName(str(fx["box"]))
-	var data: Dictionary = fx["data"]
-	var scales: Dictionary = data.get("scales", {})
+	var id := StringName(str(fx["box"]))  # perf-lint: allow all once per box open
+	var data: Dictionary = fx["data"]  # perf-lint: allow all once per box open
+	var scales: Dictionary = data.get("scales", {})  # perf-lint: allow all once per box open
 
-	for r: Array in RISES:
-		scales[r[0]] = float(scales.get(r[0], 1.0)) * float(boxes.number(id, r[1], r[2], r[3]))
+	for r: Array in RISES:  # perf-lint: allow all once per box open
+		scales[r[0]] = float(scales.get(r[0], 1.0)) * float(boxes.number(id, r[1], r[2], r[3]))  # perf-lint: allow all once per box open
 
 	data["scales"] = scales
 

@@ -5,7 +5,7 @@ extends "zz_box_effect.gd"
 const ZzNpcs := preload("zz_npcs.gd")
 
 func on_start(boxes, fx: Dictionary, ctx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	var horde = boxes.game.horde
+	var horde = boxes.game.horde  # perf-lint: allow all once per box open
 	var kinds := ZzNpcs.specials()
 
 	if horde == null or kinds.is_empty():
@@ -21,4 +21,4 @@ func on_start(boxes, fx: Dictionary, ctx: Dictionary) -> void:  # perf-lint: all
 		if horde.nav != null:
 			spot = horde.nav.snap(spot, 3.0)
 
-		var _npc = horde.spawn_special(kinds[int(boxes.count(id, "kind", 0, kinds.size() - 1)) % kinds.size()], spot)
+		var _npc = horde.spawn_special(kinds[int(boxes.count(id, "kind", 0, kinds.size() - 1)) % kinds.size()], spot)  # perf-lint: allow all once per box open

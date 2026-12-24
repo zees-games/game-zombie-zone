@@ -5,7 +5,7 @@ extends "zz_box_effect.gd"
 ## the commons run for `rush_seconds`.
 
 func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	var horde = boxes.game.horde
+	var horde = boxes.game.horde  # perf-lint: allow all once per box open
 
 	if horde == null:
 		return
