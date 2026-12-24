@@ -4077,7 +4077,7 @@ func _shoot_toys(shot: GSShot) -> void:
 			var _broke := GSMapSupport.shoot(map.supports, shot.origin, raw as Vector3, maxf(shot.max_range, 1.0), shot.damage, wall)
 
 
-## The first toy on a shot's ray, nearer than a wall, pushed as gs-props pushes it from the shot's damage times the weapon's
+## The first map toy on a shot's ray (a loot crate is [method ZzCrates.shoot]'s), nearer than a wall, pushed as gs-props pushes it from the shot's damage times the weapon's
 ## `props/forces.json` multiplier for that kind of toy. The toy's index, or -1.
 func push_toy(shot: GSShot, direction: Vector3) -> int:
 	var box := map.toys
@@ -4092,7 +4092,7 @@ func push_toy(shot: GSShot, direction: Vector3) -> int:
 	if found.is_empty():
 		return -1
 	var toy := GSPropBodyBox.toy_of(found.get("collider"))
-	if toy == null or shot.damage <= 0.0:
+	if toy == null or box.toy(toy.index) != toy or shot.damage <= 0.0:
 		return -1
 	var scale: float = prop_force.multiplier(shot.weapon_id, toy.kind)
 	var speed := clampf(shot.damage * GSPropBodyBox.SHOT_SPEED_PER_DAMAGE, GSPropBodyBox.SHOT_SPEED_MIN, GSPropBodyBox.SHOT_SPEED_MAX)

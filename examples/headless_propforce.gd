@@ -1,13 +1,14 @@
 extends "zz_suite.gd"
 
 const ZzCatalogue := preload("../game/zz_catalogue.gd")
+const ZzLoot := preload("../game/zz_loot.gd")
 const ZzPropForce := preload("../game/zz_prop_force.gd")
 const ZzTestToys := preload("zz_test_toys.gd")
 
-## The per-weapon force table on loose props: lookup rules, the shipped file, and a shot moving a barrel further with a bigger multiplier.
+## The per-weapon force table on loose props: lookup rules, the shipped file, and a barrel moving further with a bigger multiplier, a crate pushed only once.
 
-const SECTIONS := 2
-const CHECKS := 9
+const SECTIONS := 3
+const CHECKS := 11
 
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _run() -> void:
 	print("")
 	_test_table()
 	await _test_shot()
+	await _test_crate()
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -83,4 +85,26 @@ func _test_shot() -> void:
 	_check(plain > 0.02, "the base shot still pushes the barrel", "%.3f m" % plain)
 	_check(heavy > plain * 1.5, "three times the force carries it further", "%.3f vs %.3f m" % [heavy, plain])
 	_check(none < 0.02, "zero leaves it where it stood", "%.3f m" % none)
+	_finished()
+
+
+func _test_crate() -> void:
+	_section("a shot loot crate is pushed once, on a map with toys")
+	var game := await _team(1, _quiet)
+	var me := game.survivors()[0]
+	var spot := game.map.toys.toy(1).body.global_position + Vector3(10.0, 0.0, 0.0)
+	var id: int = game.loot.add(ZzLoot.AMMO, &"", spot)
+	for _i in range(40):
+		game.crates.tick(TICK)
+		await get_tree().physics_frame
+	var here: Vector3 = game.loot.position_of(id)
+	var shot := GSShot.make(&"test", me.entity_id, game.current_tick(), 0)
+	shot.weapon_id = &"zz_m4"
+	shot.origin = here + Vector3(0.0, 0.2, -2.0)
+	shot.direction = Vector3(0.0, 0.0, 1.0)
+	shot.damage = 30.0
+	shot.max_range = 40.0
+	_check(game.push_toy(shot, shot.direction) == -1, "the map's toy push leaves a crate alone")
+	_check(game.crates.shoot(shot.origin, shot.direction, shot.max_range, shot.damage) >= 0, "the crates' own shot pushes it")
+
 	_finished()

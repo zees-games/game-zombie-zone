@@ -2,8 +2,7 @@ extends "shot.gd"
 
 ## Every box opened in a running match with the stand-ins playing, frames of each (tools/boxes_shot.tscn):
 ##   ../gpu.sh shot --pull screenshots . xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --resolution 1280x720 res://tools/boxes_shot.tscn -- --view=boxes --out=res://screenshots/boxes.png --zz-warmup-seconds=0 --zz-start-grace-seconds=0
-##   [--boxes=acid,fire] [--zz-map-ids=zz_mall]
-## Prints `BOX <id> ... max_frame_ms=` per box and the sky's height over the ground in play.
+## Options [--boxes=acid,fire] [--zz-map-ids=zz_mall]; prints `BOX <id> ... max_frame_ms=` per box and the sky's height in play.
 
 ## Seconds after the open a player's frame is taken.
 const MARKS: Array[float] = [1.0, 4.0]
