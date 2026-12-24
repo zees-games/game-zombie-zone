@@ -8,6 +8,8 @@ const ZzNpcs := preload("zz_npcs.gd")
 const ZzUnstick := preload("zz_unstick.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const WAVE := &"wave"
+## gs-spawn's watch with its rows in GameSpice Sim; a gs-spawn before it has no such file.
+const ROWS := "res://addons/gs_spawn/core/gs_spawn_watch_rows.gd"
 ## A survivor this close to a zombie is a fight, not a snag.
 const FIGHT := 3.0
 
@@ -17,6 +19,8 @@ var cull: GSSpawnCull
 var removed: Dictionary = {}
 var _horde: Object
 var _watched: Dictionary = {}
+## The kinds of the zombies sampled this tick.
+var _kinds: Array[StringName] = []
 
 
 func _init(p_horde: Object, kill_y: float) -> void:
@@ -34,13 +38,18 @@ func _init(p_horde: Object, kill_y: float) -> void:
 	rules.unreachable_action = GSSpawnDecision.Action.IGNORE
 	rules.far_action = GSSpawnDecision.Action.DESPAWN
 	rules.far_sec = 1.0e9
-	watch = GSSpawnWatch.new(rules)
+	var rows: GDScript = load(ROWS) if ResourceLoader.exists(ROWS) else null
+	watch = rows.make(rules) if rows != null else null  # perf-lint: allow dynamic_call once per horde
+
+	if watch == null:
+		watch = GSSpawnWatch.new(rules)
+
 	cull = GSSpawnCull.new(rules)
 	cull.nudge_fn = _nudge
 	cull.despawn_fn = _despawn
 
 
-## Once a horde tick: reports every zombie, advances the clock and applies what the cull decides.
+## Once a horde tick: tells the watch who lives and where they are, and applies what the cull decides.
 func tick(delta: float) -> void:
 	var here := PackedVector3Array()
 
@@ -48,6 +57,12 @@ func tick(delta: float) -> void:
 		here.append(_horde.survivor_position(id))
 
 	watch.set_players(here)
+
+	# Asked each tick, so a watch a mod puts in its place is told in the way it knows.
+	if watch.has_method(&"open"):  # perf-lint: allow dynamic_call one question a tick
+		var _culled := cull.apply(cull.process(_watch_rows(here, delta)))
+		return
+
 	var seen := {}
 
 	for npc: GSNpcInstance in _horde.spawner.all_npcs():
@@ -65,6 +80,33 @@ func tick(delta: float) -> void:
 
 	_watched = seen
 	var _applied := cull.apply(cull.process(watch.advance(delta)))
+
+
+## The same with the watch's rows in GameSpice Sim: it says whose sample is due (a thirtieth of the horde a tick), and only
+## those are asked where they are and whether they walk.
+func _watch_rows(here: PackedVector3Array, delta: float) -> Array[GSSpawnVerdict]:
+	var spawner: GSNpcSpawner = _horde.spawner
+	var ids := PackedInt64Array()
+
+	for npc in spawner.all_npcs():
+		ids.append(npc.instance_id)
+
+	var at := PackedVector3Array()
+	var goals := PackedByteArray()
+	var wanted: PackedInt64Array = watch.open(ids, delta)  # perf-lint: allow dynamic_call one call for the whole horde
+
+	for id: int in watch.gone():  # perf-lint: allow dynamic_call one call a tick
+		cull.forget(id)
+
+	_kinds.clear()
+
+	for id in wanted:
+		var npc := spawner.get_npc(id)
+		at.append(npc.position())
+		goals.append(int(walks(npc, here)))
+		_kinds.append(&"special" if ZzNpcs.is_special(npc.def.id) else &"common")
+
+	return watch.judge(at, goals, _kinds)  # perf-lint: allow dynamic_call one call for every sample of the tick
 
 
 ## Whether [param npc] has somewhere to go and is going: chasing, investigating or luring on a
