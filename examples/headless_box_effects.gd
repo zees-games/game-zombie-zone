@@ -10,7 +10,7 @@ const ZzBoxTurret := preload("../game/zz_box_turret.gd")
 ## The revamped boxes, each opened in a quiet world with its numbers pinned (min == max). Counts sections AND checks.
 
 const SECTIONS := 9
-const CHECKS := 30
+const CHECKS := 31
 
 const SPOT := Vector3(0.0, 0.05, 14.0)
 const AWAY := Vector3(0.0, 0.0, -8.0)
@@ -117,6 +117,14 @@ func _test_own_instakill(game: ZzGame) -> void:
 	_check(game.boxes.zombie_damage(ZzNpcs.COMMON, 50.0, 1.0, me.player_id) > 50.0
 		and is_equal_approx(game.boxes.zombie_damage(ZzNpcs.COMMON, 50.0, 1.0, &"somebody-else"), 1.0),
 		"an opener's own Instakill boosts only their shots")
+	var spit := game.horde.spawner.spawn(ZzNpcs.SPITTER, SPOT + AWAY, &"test")
+	var hit := GSDamage.make(me.entity_id, 0, 160.0, null)
+	hit.base_amount = 40.0
+	var rated := spit.def.max_health / (spit.node.get_node(^"Health") as GSHealth).max_health
+	var held := game.horde.limb_damage(spit, hit)
+	hit.attacker = 0
+	_check(is_equal_approx(held, 40.0 * rated) and is_equal_approx(game.horde.limb_damage(spit, hit), 160.0 * rated),
+		"and the boost does not reach the limbs its holder hits", "%.1f" % held)
 
 
 func _test_round_boxes() -> void:
