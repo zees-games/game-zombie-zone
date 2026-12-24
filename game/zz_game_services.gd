@@ -6,6 +6,7 @@ extends "zz_game_state.gd"
 func _build_services(box_profiles: GSProfileSet) -> void:
 	pins = ZzPins.new(self)
 	hazards = ZzHazards.new(self)
+	sky = ZzSkySystems.new(self)
 	turrets = ZzTurrets.new(self)
 	hazards.exploded.connect(func(at: Vector3, radius: float, kind: StringName) -> void:
 		exploded.emit(at, radius, kind))

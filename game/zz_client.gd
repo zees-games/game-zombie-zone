@@ -553,6 +553,7 @@ func _build_netcode() -> GSResult:
 	bridge.loot_removed.connect(func(id: int, _by: int) -> void: world_view.remove_loot(id))
 	bridge.loot_moved.connect(world_view.move_loot_many)
 	bridge.hazard_added.connect(world_view.add_hazard)
+	bridge.sky_shot.connect(world_view.sky_shot)
 	bridge.hazard_removed.connect(world_view.remove_hazard)
 	bridge.turret_added.connect(world_view.add_turret)
 	bridge.turret_fired.connect(world_view.fire_turret)
@@ -708,6 +709,7 @@ func _hear_the_world() -> void:
 			_on_unpin(_session(victim), why))
 
 	if game.hazards != null:
+		game.sky.field.shot.connect(world_view.sky_shot)
 		game.hazards.area_added.connect(world_view.add_hazard)
 		game.hazards.area_ended.connect(world_view.remove_hazard)
 		game.hazards.launched.connect(world_view.throw)

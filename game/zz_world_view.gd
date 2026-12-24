@@ -2,6 +2,7 @@ extends "zz_world_view_things.gd"
 
 const ZzLateArt := preload("zz_late_art.gd")
 const ZzPackViews := preload("zz_pack_views.gd")
+const ZzSkyView := preload("zz_sky_view.gd")
 
 var audio: ZzAudio = null
 
@@ -63,6 +64,9 @@ var ragdoll_rules: GSPlayerRagdollRules = null
 
 ## How far each zombie is animated, shadowed and drawn; the client points it at `crowd_detail`.
 var lod := ZzZombieLod.new()
+
+var _sky_view: ZzSkyView = null
+
 
 func _ready() -> void:
 	_rng.seed = Time.get_ticks_usec()
@@ -391,6 +395,16 @@ func _attach_cloud(node: Node3D, fx: int, at: Vector3, radius: float, seconds: f
 
 	if cloud != null:
 		cloud.reparent(node)
+
+## A plane pass or something falling ([code]zz_sky_view.gd[/code]).
+func sky_shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) -> void:
+	if _sky_view == null:
+		_sky_view = ZzSkyView.new()
+		_sky_view.name = "Sky"
+		add_child(_sky_view)
+
+	_sky_view.shot(kind, from, to, seconds, size)
+
 
 func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: float) -> void:
 	remove_hazard(id)

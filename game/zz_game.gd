@@ -1266,6 +1266,8 @@ func _on_round_started(number: int) -> void:
 		pins.clear()
 	if hazards != null:
 		hazards.clear()
+	if sky != null:
+		sky.clear()
 	grenades.clear()
 	if turrets != null:
 		turrets.clear()
@@ -3910,6 +3912,7 @@ func _advance_world(delta: float) -> void:
 		cost = GSFrameCost.now()
 		survivors_lane.open()
 		hazards.tick(delta)
+		sky.tick(delta)
 		grenades.tick()
 		survivors_lane.close()
 		GSFrameCost.add(&"zz.hazards", cost)

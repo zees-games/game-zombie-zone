@@ -1,6 +1,7 @@
 extends "zz_net_bridge_state.gd"
 
 const ZzNetHands := preload("zz_net_hands.gd")
+const ZzEventsSky := preload("zz_events_sky.gd")
 const ZzCaps := preload("../zz_caps.gd")
 
 func _exit_tree() -> void:
@@ -155,6 +156,8 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 				_broadcast(ZzEvents.Kind.HAZARD, ZzEvents.write_hazard(id, kind, at, radius, seconds)))
 			game.hazards.area_ended.connect(func(id: int) -> void:
 				_broadcast(ZzEvents.Kind.HAZARD_GONE, ZzEvents.write_id(id)))
+			game.sky.field.shot.connect(func(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) -> void:
+				_broadcast(ZzEvents.Kind.SKY, ZzEventsSky.write_shot(kind, from, to, seconds, size)))
 			game.hazards.launched.connect(func(id: int, kind: StringName, from: Vector3, velocity: Vector3) -> void:
 				_broadcast(ZzEvents.Kind.THROW, ZzEvents.write_throw(id, kind, from, velocity)))
 			game.hazards.landed.connect(func(id: int, kind: StringName, at: Vector3) -> void:
@@ -1538,6 +1541,10 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 			var t := ZzEvents.read_throw(reader)
 			if bool(t["ok"]):
 				thrown.emit(int(t["id"]), t["kind"], t["from"], t["velocity"])
+		ZzEvents.Kind.SKY:
+			var sk := ZzEventsSky.read_shot(reader)
+			if bool(sk["ok"]):
+				sky_shot.emit(int(sk["kind"]), sk["from"], sk["to"], float(sk["seconds"]), float(sk["size"]))
 		ZzEvents.Kind.BOUNCE:
 			var bn := ZzEvents.read_bounce(reader)
 			if bool(bn["ok"]):

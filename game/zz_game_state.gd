@@ -20,6 +20,7 @@ const ZzFittings := preload("zz_fittings.gd")
 const ZzGrenadeFx := preload("zz_grenade_fx.gd")
 const ZzImpactMarks := preload("zz_impact_marks.gd")
 const ZzHazards := preload("zz_hazards.gd")
+const ZzSkySystems := preload("zz_sky_systems.gd")
 const ZzTurrets := preload("zz_turrets.gd")
 const ZzHorde := preload("zz_horde.gd")
 const ZzLoot := preload("zz_loot.gd")
@@ -255,6 +256,7 @@ var stats_file: String = ""
 var horde: ZzHorde = null
 var pins: ZzPins = null
 var hazards: ZzHazards = null
+var sky: ZzSkySystems = null
 ## Server only. The sentry turrets a box deployed.
 var turrets: ZzTurrets = null
 var loot: ZzLoot = null
