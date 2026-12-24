@@ -14,6 +14,9 @@ const ZzWeapons := preload("zz_weapons.gd")
 const ZzWeaponIcons := preload("zz_weapon_icons.gd")
 
 const ZzNavMeter := preload("zz_nav_meter.gd")
+const ZzBoxToast := preload("zz_box_toast.gd")
+
+var _toasts: ZzBoxToast
 
 ## What a survivor needs on screen, and nothing that would make a dark street less dark. [codeblock] bottom left your health: real health green, borrowed health white over it; down, a red bleed bar and how many downs are left; your medkit and pills left the team: each name, their health, and whether they are up, down, held or dead bottom right what you are holding and how much is in it top the objective, a hold-out's clock, a survival map's clock centre the crosshair, what E would do, the bar of what
 ## you are holding E for, and the bar of somebody picking you up right what the boxes are doing to the game, stacked ("Horde frenzy x4 1:12") over it all which way a hit came from; bile, a flash, fire, the last-life grey [/codeblock] [b]The keys are read from the bindings, not written here.[/b] Every prompt says the key the action is on NOW, from the same table the menu's Controls page edits. [b]The glance pieces are gs-ui's[/b]: health is a [GSVitals] (borrowed health as its `bonus`, DOWN and DEAD as
@@ -239,9 +242,16 @@ func box_banner(title: String, message: String, colour: Color) -> void:
 	_banner_line.text = message
 	_banner_for = 4.0
 
-## Who opened which box, bottom right (the full HUD draws it).
-func box_notice(_title: String, _who: String, _colour: Color) -> void:
-	pass
+## Who opened which box, bottom right (`zz_box_toast.gd`), made on the first one.
+func box_notice(title: String, who: String, colour: Color) -> void:
+	if _root == null:
+		return
+
+	if _toasts == null:
+		_toasts = ZzBoxToast.new()
+		_root.add_child(_toasts)
+
+	_toasts.make_toast(title, who, colour)
 
 ## Kept for the client's call; nothing is drawn. The "press E to ..." line was a box that said what a key does,
 ## and the owner had the HUD stop explaining itself.

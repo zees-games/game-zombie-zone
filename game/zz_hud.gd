@@ -15,15 +15,6 @@ const LOADOUT_TOP := 24.0 + GSLoadoutBar.SLOT_H + GSLoadoutBar.WEIGHT_H + 8.0
 const CORNER_TOP := LOADOUT_TOP + 106.0 + 12.0
 
 const ZzHudSenses := preload("zz_hud_senses.gd")
-const ZzBoxToast := preload("zz_box_toast.gd")
-
-var _toasts: ZzBoxToast
-
-
-func box_notice(title: String, who: String, colour: Color) -> void:
-	if _toasts != null:
-		_toasts.add(title, who, colour)
-
 const ZzShopIcons := preload("zz_shop_icons.gd")
 
 var _icons: ZzShopIcons = null
@@ -105,16 +96,6 @@ func _build() -> void:
 	# The glance pieces read their colours from the theme on the type GSHudPiece; set on
 	# the root, every piece under it inherits them. See [method piece_theme].
 	_root.theme = piece_theme()
-
-	_toasts = ZzBoxToast.new()
-	_toasts.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_toasts.offset_left = -360.0
-	_toasts.offset_right = -24.0
-	_toasts.offset_top = -CORNER_TOP - 200.0
-	_toasts.offset_bottom = -CORNER_TOP
-	_root.add_child(_toasts)
 	_follow()
 
 	_top = _label(24)

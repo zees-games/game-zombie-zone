@@ -403,7 +403,7 @@ func _add_tunables_specials(world: ZzGame) -> void:
 func _add_tunables_specials_2(world: ZzGame) -> void:
 	var config := world.config
 
-	_add_box_tunables(world)
+	_register_boxes(world)
 	_tunable("zz_box_carry", float(config.box_carry), "How many boxes a survivor carries (0: E opens them on the ground)",
 		func(value: float) -> void: config.box_carry = int(value))
 	_tunable("zz_box_deploy_seconds", config.box_deploy_seconds, "Seconds primary fire is held to open a carried box (0.5 to 15, default 1; the config file key is box_deploy_seconds)",
@@ -619,11 +619,8 @@ func _cap_refusal(cvar_name: String, value: float, range_of: Array) -> String:
 		return ZzCaps.pair_refusal(cvar_name, value, float((game as ZzGame).config.get(ZzCaps.PAIRS[cvar_name][0])))
 	return ""
 
-## One cvar, its default taken from the configuration rather than written twice: a literal default
-## would be a second copy of what `defaults < JSON < environment < argv` decided, so `ZZ_ROUND_SECONDS=240`
-## would report 300 and reset itself when written back.
 ## The box rules, and `zz_box_<id>_<number>_min`/`_max` for every number of every box.
-func _add_box_tunables(world: ZzGame) -> void:
+func _register_boxes(world: ZzGame) -> void:
 	var config := world.config
 
 	for name: String in ["box_drop_common_max", "box_drop_special_max", "box_drop_brute_max", "box_special_multi",
@@ -637,8 +634,11 @@ func _add_box_tunables(world: ZzGame) -> void:
 	if world.boxes == null:
 		return
 
+	world.boxes.opened.connect(func(_id: StringName, type_id: StringName, _title: String, message: String) -> void:
+		_announce("%s: %s" % [world.boxes.title_of(type_id), message]))
+
 	for id: StringName in world.boxes.order:
-		var box: Dictionary = world.boxes.types[id]
+		var box: Dictionary = world.boxes.types[id]  # perf-lint: allow untyped_array a parsed box, registered once
 		var keys: Array[String] = ["weight"]
 
 		if str((box["duration"] as Dictionary).get("mode", "")) == "seconds":
@@ -657,6 +657,14 @@ func _add_box_tunables(world: ZzGame) -> void:
 					func(value: float) -> void: config.box_params[slot] = value)
 
 
+## A line to every player's chat; the module says how.
+func _announce(_line: String) -> void:
+	pass
+
+
+## One cvar, its default taken from the configuration rather than written twice: a literal default
+## would be a second copy of what `defaults < JSON < environment < argv` decided, so `ZZ_ROUND_SECONDS=240`
+## would report 300 and reset itself when written back.
 func _tunable(
 	cvar_name: String, current: float, description: String, apply: Callable, range_of: Array = []
 ) -> void:

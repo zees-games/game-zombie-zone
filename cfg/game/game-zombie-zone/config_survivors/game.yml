@@ -236,3 +236,28 @@
 # hazard_afterburn_seconds: 4.0
 # Damage per second of a burning zombie; a brute takes half (`zz_hazard_burn_dps`). [0.0..]
 # hazard_burn_dps: 18.0
+
+# --- Boxes
+# The top of each drop chance's range (-1: exactly the value above).
+# box_drop_common_max: -1.0
+# box_drop_special_max: -1.0
+# box_drop_brute_max: -1.0
+# A special's chance of dropping several boxes, and how many then.
+# box_special_multi: 0.35
+# box_special_multi_max: -1.0
+# box_special_count_min: 2
+# box_special_count_max: 4
+# Boxes off a brute: the best of `box_brute_bias` draws from the range, so usually many.
+# box_brute_count_min: 0
+# box_brute_count_max: 8
+# box_brute_bias: 2
+# Metres the extra boxes of a multi-drop land from the body.
+# box_scatter_min: 0.6
+# box_scatter_max: 2.2
+# Chaos on opening, each a chance (0: off), -1 tops as above: it is another box, every number rolls at its to...
+# box_chaos_wild: 0.03
+# box_chaos_wild_max: -1.0
+# box_chaos_extreme: 0.08
+# box_chaos_extreme_max: -1.0
+# box_chaos_double: 0.04
+# box_chaos_double_max: -1.0

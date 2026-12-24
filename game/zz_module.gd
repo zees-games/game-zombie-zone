@@ -15,10 +15,6 @@ func _game_load() -> GSResult:
 	_wire_map(world)
 	_wire_progress(world)
 	_add_tunables(world)
-
-	if world.boxes != null:
-		world.boxes.opened.connect(func(_id: StringName, type_id: StringName, _title: String, message: String) -> void:
-			_announce("%s: %s" % [world.boxes.title_of(type_id), message]))
 	var _weapon_drop_cvars := world.weapon_layer.rules.bind_cvars(add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED)
 	var _knife_cvars := GSWeaponKnives.bind_cvars(world.weapon_layer.knife_rules, add_cvar, "zz_knife", GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
 	world.grenades.bind_cvars(add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)

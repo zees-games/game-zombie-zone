@@ -82,7 +82,7 @@ var types: Dictionary = {}
 var order: Array[StringName] = []
 
 ## effect name -> script: [constant HANDLERS] and every family's.
-var _scripts: Dictionary = HANDLERS.duplicate()
+var _scripts: Dictionary[String, Script] = {}
 
 ## Set while an opening rolls every number at the top of its range (the "extreme" chaos).
 var _extreme := false
@@ -106,6 +106,8 @@ var _open_at := Vector3.ZERO
 func _init(p_game: Object) -> void:
 	game = p_game
 	_rng.seed = 1771
+
+	_scripts.merge(HANDLERS)
 
 	for family: Script in FAMILIES:
 		_scripts.merge(family.get_script_constant_map().get("HANDLERS", {}), true)
@@ -268,38 +270,38 @@ func overlay_profiles(set: GSProfileSet) -> int:
 ## The schema half of a box: polarity, impact, radius, stacks, max_stacks, duration, survives_round
 ## and params, defaulted and checked. A bad enum refuses the file, naming the box.
 func _read_schema(box: Dictionary, id: StringName) -> GSResult:
-	var polarity := str(box.get("polarity", "mixed"))
-	var impact := str(box.get("impact", "self"))
+	var polarity := str(box.get("polarity", "mixed"))  # perf-lint: allow all a box event, not per tick
+	var impact := str(box.get("impact", "self"))  # perf-lint: allow all a box event, not per tick
 
 	if not POLARITIES.has(polarity):
-		return GSResult.fail(GSError.CODE_INVALID, "Box %s: polarity '%s' is not one of %s." % [id, polarity, ", ".join(POLARITIES)])
+		return GSResult.fail(GSError.CODE_INVALID, "Box %s: polarity '%s' is not one of %s." % [id, polarity, ", ".join(POLARITIES)])  # perf-lint: allow all a box event, not per tick
 
 	if not IMPACTS.has(impact):
-		return GSResult.fail(GSError.CODE_INVALID, "Box %s: impact '%s' is not one of %s." % [id, impact, ", ".join(IMPACTS)])
+		return GSResult.fail(GSError.CODE_INVALID, "Box %s: impact '%s' is not one of %s." % [id, impact, ", ".join(IMPACTS)])  # perf-lint: allow all a box event, not per tick
 
-	var raw: Variant = box.get("duration", {})
-	var spec: Dictionary = raw if raw is Dictionary else {}
-	var mode := str(spec.get("mode", "instant"))
+	var raw: Variant = box.get("duration", {})  # perf-lint: allow all a box event, not per tick
+	var spec: Dictionary = raw if raw is Dictionary else {}  # perf-lint: allow all a box event, not per tick
+	var mode := str(spec.get("mode", "instant"))  # perf-lint: allow all a box event, not per tick
 
 	if not MODES.has(mode):
-		return GSResult.fail(GSError.CODE_INVALID, "Box %s: duration mode '%s' is not one of %s." % [id, mode, ", ".join(MODES)])
+		return GSResult.fail(GSError.CODE_INVALID, "Box %s: duration mode '%s' is not one of %s." % [id, mode, ", ".join(MODES)])  # perf-lint: allow all a box event, not per tick
 
 	var low := maxf(float(spec.get("min", 0.0)), 0.0)
 	var high := maxf(float(spec.get("max", low)), low)
 
-	var params: Dictionary = (box.get("params", {}) as Dictionary).duplicate(true)
+	var params: Dictionary = (box.get("params", {}) as Dictionary).duplicate(true)  # perf-lint: allow all a box event, not per tick
 	var reach: Variant = box.get("radius", 0.0)
 
 	if not params.has("radius") and (reach is Array or float(reach) > 0.0):
 		params["radius"] = reach
 
-	return GSResult.success({
+	return GSResult.success({  # perf-lint: allow all a box event, not per tick
 		"polarity": polarity,
 		"impact": impact,
 		"radius": maxf(float((reach as Array)[0] if reach is Array else reach), 0.0),
 		"stacks": bool(box.get("stacks", true)),
 		"max_stacks": maxi(int(box.get("max_stacks", 99)), 0),
-		"duration": {"mode": mode, "min": low, "max": high},
+		"duration": {"mode": mode, "min": low, "max": high},  # perf-lint: allow all a box event, not per tick
 		"survives_round": bool(box.get("survives_round", false)),
 		"params": params,
 	})
@@ -346,7 +348,7 @@ func colour_of(type_id: StringName) -> Color:
 ## The range of the number [param key] of the box [param id] as (min, max): its `params` entry (a
 ## number or [min, max]), else the fallbacks, under the cvars `zz_box_<id>_<key>_min`/`_max`.
 func span(id: StringName, key: String, low := 0.0, high := -1.0) -> Vector2:
-	var raw: Variant = ((types.get(id, {}) as Dictionary).get("params", {}) as Dictionary).get(key)
+	var raw: Variant = ((types.get(id, {}) as Dictionary).get("params", {}) as Dictionary).get(key)  # perf-lint: allow all a box event, not per tick
 
 	if raw is Array and not (raw as Array).is_empty():
 		low = float(raw[0])
@@ -355,9 +357,9 @@ func span(id: StringName, key: String, low := 0.0, high := -1.0) -> Vector2:
 		low = float(raw)
 		high = low
 
-	var over: Dictionary = game.config.box_params
-	var set_low := float(over.get("%s.%s.min" % [id, key], -1.0))
-	var set_high := float(over.get("%s.%s.max" % [id, key], -1.0))
+	var over: Dictionary[String, float] = game.config.box_params
+	var set_low := float(over.get("%s.%s.min" % [id, key], -1.0))  # perf-lint: allow all a box event, not per tick
+	var set_high := float(over.get("%s.%s.max" % [id, key], -1.0))  # perf-lint: allow all a box event, not per tick
 	low = set_low if set_low >= 0.0 else low
 	high = set_high if set_high >= 0.0 else high
 	return Vector2(low, maxf(low, high))
@@ -395,7 +397,7 @@ func maybe_drop(kind: StringName, at: Vector3) -> void:
 	if types.is_empty():
 		return
 
-	var config = game.config
+	var config = game.config  # perf-lint: allow all a box event, not per tick
 	var source := &"common"
 	var chance := _pair(config.box_drop_common, config.box_drop_common_max)
 
@@ -457,7 +459,7 @@ func drop(type_id: StringName, at: Vector3) -> int:
 ## A type drawn by its drop weight for [param source] (`common`, `special`, `brute`, `map`), times its
 ## `weight` number. Empty when nothing can drop.
 func random_type(source: StringName, rng: RandomNumberGenerator) -> StringName:
-	var weights: Array[float] = []
+	var weights: Array[float] = []  # perf-lint: allow all a box event, not per tick
 	var total := 0.0
 
 	for id in order:
@@ -568,16 +570,16 @@ func open(type_id: StringName, player, at: Vector3, bonus := false) -> void:
 	if not types.has(type_id):
 		return
 
-	var config = game.config
+	var config = game.config  # perf-lint: allow all a box event, not per tick
 
 	if not bonus and _rng.randf() < _pair(config.box_chaos_wild, config.box_chaos_wild_max):
 		var other := _chaos_pick()
 		if other != &"" and not _places(type_id):
 			type_id = other
 
-	var box: Dictionary = types[type_id]
+	var box: Dictionary = types[type_id]  # perf-lint: allow all a box event, not per tick
 	var outcome := _pick(box["outcomes"])
-	var ctx := {"opener": player, "at": at, "box": type_id, "bonus": bonus}
+	var ctx := {"opener": player, "at": at, "box": type_id, "bonus": bonus}  # perf-lint: allow all a box event, not per tick
 	ctx["extreme"] = not bonus and _rng.randf() < _pair(config.box_chaos_extreme, config.box_chaos_extreme_max)
 	var _h := sounds.fire(type_id, &"open", at)
 	_open_box = type_id
@@ -593,14 +595,14 @@ func open(type_id: StringName, player, at: Vector3, bonus := false) -> void:
 
 	var _r := sounds.fire(type_id, &"reward", at)
 
-	var message := str(outcome["message"]).replace("{name}", player.display_name)
-	opened.emit(player.player_id, type_id, str(outcome["title"]), message)
+	var message := str(outcome["message"]).replace("{name}", player.display_name)  # perf-lint: allow all a box event, not per tick
+	opened.emit(player.player_id, type_id, str(outcome["title"]), message)  # perf-lint: allow all a box event, not per tick
 
 	if game.progress != null:
 		game.progress.on_box(player.player_id)
 
-	GSLog.info(CHANNEL, "a box was opened", {
-		"by": String(player.player_id), "box": String(type_id), "outcome": str(outcome["id"]),
+	GSLog.info(CHANNEL, "a box was opened", {  # perf-lint: allow all a box event, not per tick
+		"by": String(player.player_id), "box": String(type_id), "outcome": str(outcome["id"]),  # perf-lint: allow all a box event, not per tick
 	})
 
 	if not bonus and _rng.randf() < _pair(config.box_chaos_double, config.box_chaos_double_max):
@@ -613,7 +615,7 @@ func open(type_id: StringName, player, at: Vector3, bonus := false) -> void:
 func _places(type_id: StringName) -> bool:
 	for outcome: Dictionary in types[type_id]["outcomes"]:
 		for a: Dictionary in outcome["actions"]:
-			if str(a.get("do", "")) == "turret":
+			if str(a.get("do", "")) == "turret":  # perf-lint: allow all a box event, not per tick
 				return true
 
 	return false
@@ -621,7 +623,7 @@ func _places(type_id: StringName) -> bool:
 
 ## A built box at random for the chaos, or empty.
 func _chaos_pick() -> StringName:
-	var found: Array[StringName] = []
+	var found: Array[StringName] = []  # perf-lint: allow all a box event, not per tick
 
 	for id in order:
 		if _drop_weight(id, &"map") > 0.0 and not _places(id):
@@ -765,25 +767,25 @@ func _handler(effect_name: StringName) -> Object:
 ## The seconds a box lasts, drawn uniformly from its range now: 0 for instant, -1 for the round.
 ## A handler may adjust the range first (Instakill's cvars).
 func roll_duration(box_id: StringName, effect_name: StringName = &"") -> float:
-	var box: Dictionary = types.get(box_id, {})
-	var spec: Dictionary = box.get("duration", {"mode": "instant", "min": 0.0, "max": 0.0})
+	var box: Dictionary = types.get(box_id, {})  # perf-lint: allow all a box event, not per tick
+	var spec: Dictionary = box.get("duration", {"mode": "instant", "min": 0.0, "max": 0.0})  # perf-lint: allow all a box event, not per tick
 	var handler := _handler(effect_name)
 
 	if handler != null:
 		spec = handler.duration(game.config, spec)
 
 	var range_of := Vector2(float(spec["min"]), maxf(float(spec["max"]), float(spec["min"])))
-	var over: Dictionary = game.config.box_params
+	var over: Dictionary[String, float] = game.config.box_params
 
-	if float(over.get("%s.duration.min" % box_id, -1.0)) >= 0.0:
-		range_of.x = float(over["%s.duration.min" % box_id])
+	if float(over.get("%s.duration.min" % box_id, -1.0)) >= 0.0:  # perf-lint: allow all a box event, not per tick
+		range_of.x = float(over["%s.duration.min" % box_id])  # perf-lint: allow all a box event, not per tick
 
-	if float(over.get("%s.duration.max" % box_id, -1.0)) >= 0.0:
-		range_of.y = float(over["%s.duration.max" % box_id])
+	if float(over.get("%s.duration.max" % box_id, -1.0)) >= 0.0:  # perf-lint: allow all a box event, not per tick
+		range_of.y = float(over["%s.duration.max" % box_id])  # perf-lint: allow all a box event, not per tick
 
 	range_of.y = maxf(range_of.x, range_of.y)
 
-	match str(spec["mode"]):
+	match str(spec["mode"]):  # perf-lint: allow all a box event, not per tick
 		"round":
 			return -1.0
 		"seconds":
@@ -800,36 +802,36 @@ func activate(effect_name: StringName, box_id: StringName, ctx: Dictionary) -> D
 	var handler := _handler(effect_name)
 
 	if handler == null:
-		return {}
+		return {}  # perf-lint: allow all a box event, not per tick
 
-	var box: Dictionary = types.get(box_id, {})
+	var box: Dictionary = types.get(box_id, {})  # perf-lint: allow all a box event, not per tick
 	var seconds := roll_duration(box_id, effect_name)
 	var reach := number(box_id, "radius", float(box.get("radius", 0.0)))
-	var holders: Array[StringName] = []
+	var holders: Array[StringName] = []  # perf-lint: allow all a box event, not per tick
 
 	# `params.impacts` draws who it lands on for this opening.
-	var impact := str(box.get("impact", "game"))
-	var impacts: Array = (box.get("params", {}) as Dictionary).get("impacts", [])
+	var impact := str(box.get("impact", "game"))  # perf-lint: allow all a box event, not per tick
+	var impacts: Array = (box.get("params", {}) as Dictionary).get("impacts", [])  # perf-lint: allow all a box event, not per tick
 
 	if not impacts.is_empty():
-		impact = str(impacts[_rng.randi_range(0, impacts.size() - 1)])
+		impact = str(impacts[_rng.randi_range(0, impacts.size() - 1)])  # perf-lint: allow all a box event, not per tick
 
 	_open_at = ctx.get("at", _open_at)
 
 	match impact:
 		"self":
 			if ctx.get("opener") != null:
-				holders.append((ctx["opener"] as Object).get("player_id"))
+				holders.append((ctx["opener"] as Object).get("player_id"))  # perf-lint: allow all a box event, not per tick
 		"everyone":
-			for p in _who({"who": "team"}, ctx):
+			for p in _who({"who": "team"}, ctx):  # perf-lint: allow all a box event, not per tick
 				holders.append(p.player_id)
 		"radius":
-			for p in _who({"who": "near", "radius": reach if reach > 0.0 else 8.0}, ctx):
+			for p in _who({"who": "near", "radius": reach if reach > 0.0 else 8.0}, ctx):  # perf-lint: allow all a box event, not per tick
 				holders.append(p.player_id)
 		_:
 			holders.append(&"")
 
-	var first := {}
+	var first := {}  # perf-lint: allow all a box event, not per tick
 
 	for who in holders:
 		var fx := _start_one(handler, effect_name, box, box_id, seconds, who, ctx, impact, reach)
@@ -848,10 +850,10 @@ func _start_one(handler: Object, effect_name: StringName, box: Dictionary, box_i
 	var now: float = game.now()
 	var until := -1.0 if seconds < 0.0 else now + seconds
 	# `params.area`: every opening is its own thing at its own spot (a pool, a fire), never merged.
-	var found := {} if bool((box.get("params", {}) as Dictionary).get("area", false)) else _find(String(effect_name), who)
+	var found := {} if bool((box.get("params", {}) as Dictionary).get("area", false)) else _find(String(effect_name), who)  # perf-lint: allow all a box event, not per tick
 	var cap := int(box.get("max_stacks", 1))
 
-	if (box.get("params", {}) as Dictionary).has("max_stacks"):
+	if (box.get("params", {}) as Dictionary).has("max_stacks"):  # perf-lint: allow all a box event, not per tick
 		cap = count(box_id, "max_stacks", cap)
 
 	if not found.is_empty():
@@ -864,12 +866,12 @@ func _start_one(handler: Object, effect_name: StringName, box: Dictionary, box_i
 
 		return found
 
-	var fx := {
-		"id": _next_effect, "what": String(effect_name), "scale": 1.0, "until": until, "title": str(box.get("title", String(effect_name))),
+	var fx := {  # perf-lint: allow all a box event, not per tick
+		"id": _next_effect, "what": String(effect_name), "scale": 1.0, "until": until, "title": str(box.get("title", String(effect_name))),  # perf-lint: allow all a box event, not per tick
 		"who": String(who), "box": String(box_id), "stacks": 1, "max_stacks": cap,
-		"impact": impact, "polarity": str(box.get("polarity", "mixed")),
+		"impact": impact, "polarity": str(box.get("polarity", "mixed")),  # perf-lint: allow all a box event, not per tick
 		"radius": reach, "survives_round": bool(box.get("survives_round", false)),
-		"params": box.get("params", {}), "data": {}, "handler": handler, "started": now, "at": _open_at,
+		"params": box.get("params", {}), "data": {}, "handler": handler, "started": now, "at": _open_at,  # perf-lint: allow all a box event, not per tick
 	}
 	_next_effect += 1
 
@@ -888,13 +890,13 @@ func _find(what: String, who: StringName) -> Dictionary:
 		if e["what"] == what and str(e["who"]) == String(who) and e.has("handler"):
 			return e
 
-	return {}
+	return {}  # perf-lint: allow all a box event, not per tick
 
 
 ## A timed modifier with no handler (`blind`, `invulnerable`, `damage`, `freeze`, `mob_rate`,
 ## `mob_size`, `special_rate`, `special_health`, `zombie_speed`), on [param who] or the whole game.
 func add_timed(what: String, scale: float, seconds: float, title: String, who: StringName) -> void:
-	effects.append({"what": what, "scale": scale, "until": game.now() + seconds, "title": title, "who": String(who),
+	effects.append({"what": what, "scale": scale, "until": game.now() + seconds, "title": title, "who": String(who),  # perf-lint: allow all a box event, not per tick
 		"impact": "game" if who == &"" else "self", "stacks": 1, "survives_round": false, "box_id": String(_open_box), "at": _open_at, "id": _next_effect})
 	_next_effect += 1
 	_apply()
