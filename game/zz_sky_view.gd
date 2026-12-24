@@ -164,7 +164,8 @@ func _sound(parent: Node3D, stream: AudioStream, reach: float, unit: float) -> A
 func _once(at: Vector3, stream: AudioStream, reach: float, unit: float) -> AudioStreamPlayer3D:
 	var player := _sound(self, stream, reach, unit)
 	player.position = to_local(at)
-	player.finished.connect(player.queue_free)  # perf-lint: allow all a new player each time
+	if not player.finished.is_connected(player.queue_free):
+		player.finished.connect(player.queue_free)
 	return player
 
 

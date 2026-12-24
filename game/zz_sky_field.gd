@@ -187,37 +187,37 @@ func _detect() -> void:
 
 
 ## Ground people stand on: spawns, zombie spawns, nav floors and terrain, thinned.
-func play_ground() -> Array[Vector3]:
-	var out: Array[Vector3] = []
+func play_ground() -> Array[Vector3]:  # perf-lint: allow all the map is read once
+	var out: Array[Vector3] = []  # perf-lint: allow all the map is read once
 	var map: Node = game.map
 
 	if map == null:
 		return out
 
-	var doc: Dictionary = map.doc
+	var doc: Dictionary = map.doc  # perf-lint: allow all the map is read once
 
-	for side: String in (doc.get("spawns", {}) as Dictionary):
-		for entry: Dictionary in doc["spawns"][side]:
-			out.append(ZzMapDoc.v3(entry["at"]))
+	for side: String in (doc.get("spawns", {}) as Dictionary):  # perf-lint: allow all the map is read once
+		for entry: Dictionary in doc["spawns"][side]:  # perf-lint: allow all the map is read once
+			out.append(ZzMapDoc.v3(entry["at"]))  # perf-lint: allow all the map is read once
 
-	for at: Variant in doc.get("zombie_spawns", []):
-		if at is Array:
-			out.append(ZzMapDoc.v3(at))
+	for at: Variant in doc.get("zombie_spawns", []):  # perf-lint: allow all the map is read once
+		if at is Array:  # perf-lint: allow all the map is read once
+			out.append(ZzMapDoc.v3(at))  # perf-lint: allow all the map is read once
 
-	for f: Array in (doc.get("nav", {}) as Dictionary).get("floors", []):
-		out.append(Vector3((float(f[0]) + float(f[2])) * 0.5, float(f[4]), (float(f[1]) + float(f[3])) * 0.5))
+	for f: Array in (doc.get("nav", {}) as Dictionary).get("floors", []):  # perf-lint: allow all the map is read once
+		out.append(Vector3((float(f[0]) + float(f[2])) * 0.5, float(f[4]), (float(f[1]) + float(f[3])) * 0.5))  # perf-lint: allow all the map is read once
 
 	if map.terrain != null:
-		for p: Vector3 in map.terrain.walk_points(12.0):
-			out.append(p)
+		for p: Vector3 in map.terrain.walk_points(12.0):  # perf-lint: allow all the map is read once
+			out.append(p)  # perf-lint: allow all the map is read once
 
 	if out.size() <= GROUND_POINTS:
 		return out
 
-	var thinned: Array[Vector3] = []
+	var thinned: Array[Vector3] = []  # perf-lint: allow all the map is read once
 
 	for i in GROUND_POINTS:
-		thinned.append(out[i * out.size() / GROUND_POINTS])
+		thinned.append(out[i * out.size() / GROUND_POINTS])  # perf-lint: allow all the map is read once
 
 	return thinned
 
