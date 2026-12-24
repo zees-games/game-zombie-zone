@@ -15,7 +15,7 @@ const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd
 ## covers: docs/comment-notes.md). Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 9
-const CHECKS := 29
+const CHECKS := 30
 const NATIVE := &"GSSimZombieBrains"
 const NATIVE_CROWD := &"GSSimCrowdGrid"
 const SEEDS := 60

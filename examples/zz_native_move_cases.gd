@@ -7,10 +7,11 @@ const NATIVE := &"GSSimZombieBody"
 const GROUND := 30.0
 
 
-## Makes [param t]'s two checks over [param seeds] grounds of 200 moves each. Skipped, both passed, on an older library.
+## Makes [param t]'s three checks over [param seeds] grounds of 200 moves each. Skipped, all passed, on an older library.
 static func check(t: Node, seeds: int) -> void:
 	if not ClassDB.class_exists(NATIVE):
 		print("  this gs-sim has no %s: the moves are not compared" % NATIVE)
+		t._check(true, "no native move in this library")
 		t._check(true, "no native move in this library")
 		t._check(true, "no native move in this library")
 		return
