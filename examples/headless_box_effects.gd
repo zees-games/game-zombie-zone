@@ -9,7 +9,7 @@ const ZzBoxTurret := preload("../game/zz_box_turret.gd")
 ## The revamped boxes, each opened in a quiet world with its numbers pinned (min == max). Counts sections AND checks.
 
 const SECTIONS := 9
-const CHECKS := 29
+const CHECKS := 30
 
 const SPOT := Vector3(0.0, 0.05, 14.0)
 const AWAY := Vector3(0.0, 0.0, -8.0)
@@ -105,7 +105,17 @@ func _test_life_boxes() -> void:
 	_check(not me.is_alive(), "9 Lives waits out its delay")
 	await _sim(game, 1.0)
 	_check(me.is_alive() and not game.boxes.is_active(&"9-lives", me.player_id), "9 Lives brings its holder back and spends the stack")
+	_test_own_instakill(game)
 	_finished()
+
+
+func _test_own_instakill(game: ZzGame) -> void:
+	var me := game.survivors()[0]
+	game.boxes.types[&"instant-kill"]["params"]["impacts"] = ["self"]
+	game.boxes.run([{"do": "effect", "name": "instakill"}], {"opener": me, "at": SPOT, "box": &"instant-kill"})
+	_check(game.boxes.zombie_damage(ZzNpcs.COMMON, 50.0, 1.0, me.player_id) > 50.0
+		and is_equal_approx(game.boxes.zombie_damage(ZzNpcs.COMMON, 50.0, 1.0, &"somebody-else"), 1.0),
+		"an opener's own Instakill boosts only their shots")
 
 
 func _test_round_boxes() -> void:
