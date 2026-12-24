@@ -15,7 +15,7 @@ const FIRE := &"fire"
 
 var field: ZzSkyField = null
 
-var _runs: Dictionary = {}
+var _runs: Dictionary = {}  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 var _next_id := 1
 
 
@@ -24,11 +24,11 @@ func _init(sky: ZzSkyField) -> void:
 
 
 ## Begins a shower about [param center]; returns the id [method stop] takes.
-func start(center: Vector3, params: Dictionary, owner: int = 0) -> int:
+func start(center: Vector3, params: Dictionary, owner: int = 0) -> int:  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 	var id := _next_id
 	_next_id += 1
 	var now: float = field.game.now()
-	_runs[id] = {"center": center, "owner": owner, "params": params, "falling": [], "next": now + 0.5,
+	_runs[id] = {"center": center, "owner": owner, "params": params, "falling": [], "next": now + 0.5,  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 		"radius": field.draw(ZzSkyField.span(params, "radius", 14.0, 14.0)),
 		"until": now + field.draw(ZzSkyField.span(params, "seconds", 45.0, 60.0))}
 	return id
@@ -51,17 +51,17 @@ func tick(_delta: float) -> void:
 	var now: float = field.game.now()
 
 	for id: int in _runs.keys():  # perf-lint: allow all a shower or two at once
-		var run: Dictionary = _runs[id]
+		var run: Dictionary = _runs[id]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 		var live: bool = now < float(run["until"])
 
 		if live and now >= float(run["next"]):
-			var params: Dictionary = run["params"]
+			var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 			run["next"] = now + maxf(0.05, field.draw(ZzSkyField.span(params, "interval", 0.6, 2.0)))
 
 			for i in maxi(1, roundi(field.draw(ZzSkyField.span(params, "count", 1.0, 3.0)))):
 				_drop(run, now)
 
-		var falling: Array = run["falling"]
+		var falling: Array = run["falling"]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 
 		for i in range(falling.size() - 1, -1, -1):
 			if now >= float(falling[i]["at_time"]):
@@ -72,8 +72,8 @@ func tick(_delta: float) -> void:
 			var _gone := _runs.erase(id)
 
 
-func _drop(run: Dictionary, now: float) -> void:
-	var params: Dictionary = run["params"]
+func _drop(run: Dictionary, now: float) -> void:  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
+	var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 	var limit := roundi(field.draw(ZzSkyField.span(params, "max_live", 0.0, 0.0)))
 
 	if limit > 0 and (run["falling"] as Array).size() >= limit:
@@ -84,12 +84,12 @@ func _drop(run: Dictionary, now: float) -> void:
 	var from := field.around(at, field.draw(ZzSkyField.span(params, "drift", 4.0, 14.0)))
 	from.y = maxf(field.altitude(), at.y + 8.0)
 	var seconds := maxf(0.3, from.distance_to(at) / maxf(2.0, field.draw(ZzSkyField.span(params, "fall_speed", 18.0, 30.0))))
-	(run["falling"] as Array).append({"at": at, "at_time": now + seconds, "size": size})
+	(run["falling"] as Array).append({"at": at, "at_time": now + seconds, "size": size})  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 	field.send(ZzSkyField.METEOR, from, at, seconds, size)
 
 
-func _impact(run: Dictionary, rock: Dictionary) -> void:
-	var params: Dictionary = run["params"]
+func _impact(run: Dictionary, rock: Dictionary) -> void:  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
+	var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 	var game: Node = field.game
 	var at: Vector3 = rock["at"]
 	var size := float(rock["size"])

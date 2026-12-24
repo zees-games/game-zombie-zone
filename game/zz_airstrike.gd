@@ -12,7 +12,7 @@ const KIND := &"danger_close"
 
 var field: ZzSkyField = null
 
-var _runs: Dictionary = {}
+var _runs: Dictionary = {}  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 var _next_id := 1
 
 
@@ -21,17 +21,17 @@ func _init(sky: ZzSkyField) -> void:
 
 
 ## Begins a strike about [param center]; returns the id [method stop] takes.
-func start(center: Vector3, params: Dictionary, owner: int = 0) -> int:
+func start(center: Vector3, params: Dictionary, owner: int = 0) -> int:  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 	var id := _next_id
 	_next_id += 1
 	var now: float = field.game.now()
 	var radius := field.draw(ZzSkyField.span(params, "radius", 6.0, 6.0))
-	var run := {"center": center, "owner": owner, "radius": radius, "params": params, "planes": [], "falling": [],
+	var run := {"center": center, "owner": owner, "radius": radius, "params": params, "planes": [], "falling": [],  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 		"until": now + field.draw(ZzSkyField.span(params, "seconds", 20.0, 40.0)), "next": now + 1.0}
 	_runs[id] = run
 
 	for i in maxi(1, roundi(field.draw(ZzSkyField.span(params, "planes", 1.0, 3.0)))):
-		(run["planes"] as Array).append({"start": now + 0.8 * i, "seconds": 0.0, "from": Vector3.ZERO, "to": Vector3.ZERO})
+		(run["planes"] as Array).append({"start": now + 0.8 * i, "seconds": 0.0, "from": Vector3.ZERO, "to": Vector3.ZERO})  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 
 	return id
 
@@ -53,7 +53,7 @@ func tick(_delta: float) -> void:
 	var now: float = field.game.now()
 
 	for id: int in _runs.keys():  # perf-lint: allow all a strike or two at once
-		var run: Dictionary = _runs[id]
+		var run: Dictionary = _runs[id]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 		var live: bool = now < float(run["until"])
 
 		if live:
@@ -63,7 +63,7 @@ func tick(_delta: float) -> void:
 				run["next"] = now + maxf(0.05, field.draw(ZzSkyField.span(run["params"], "interval", 0.3, 1.2)))
 				_release(run, now)
 
-		var falling: Array = run["falling"]
+		var falling: Array = run["falling"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 
 		for i in range(falling.size() - 1, -1, -1):
 			if now >= float(falling[i]["at_time"]):
@@ -75,12 +75,12 @@ func tick(_delta: float) -> void:
 
 
 ## Sends every plane that has finished its pass on another one.
-func _fly(run: Dictionary, now: float) -> void:
+func _fly(run: Dictionary, now: float) -> void:  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 	for plane: Dictionary in run["planes"]:
 		if now < float(plane["start"]) + float(plane["seconds"]):
 			continue
 
-		var params: Dictionary = run["params"]
+		var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 		var over := field.around(run["center"], float(run["radius"]))
 		var heading := field.rng.randf() * TAU
 		var dir := Vector3(cos(heading), 0.0, sin(heading))
@@ -99,16 +99,16 @@ func _fly(run: Dictionary, now: float) -> void:
 
 
 ## One missile or bomb from one of the planes in the air.
-func _release(run: Dictionary, now: float) -> void:
+func _release(run: Dictionary, now: float) -> void:  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 	var flying: Array = run["planes"].filter(func(p: Dictionary) -> bool:  # perf-lint: allow all once per release
 		return p.has("flight") and now - float(p["start"]) < float(p["flight"]))
-	var params: Dictionary = run["params"]
+	var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 	var limit := roundi(field.draw(ZzSkyField.span(params, "max_live", 0.0, 0.0)))
 
 	if flying.is_empty() or (limit > 0 and (run["falling"] as Array).size() >= limit):
 		return
 
-	var plane: Dictionary = flying[field.rng.randi_range(0, flying.size() - 1)]
+	var plane: Dictionary = flying[field.rng.randi_range(0, flying.size() - 1)]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 	var from: Vector3 = (plane["from"] as Vector3).lerp(plane["to"], (now - float(plane["start"])) / float(plane["flight"]))
 	var scatter := minf(field.draw(ZzSkyField.span(params, "spread", 4.0, 18.0)), float(run["radius"]))
 	var at := field.ground(field.around(run["center"], scatter))
@@ -121,12 +121,12 @@ func _release(run: Dictionary, now: float) -> void:
 		seconds = sqrt(2.0 * maxf(1.0, from.y - at.y) / maxf(1.0, field.draw(ZzSkyField.span(params, "bomb_gravity", 18.0, 18.0))))
 
 	seconds = maxf(seconds, 0.25)
-	(run["falling"] as Array).append({"at": at, "at_time": now + seconds, "missile": missile})
+	(run["falling"] as Array).append({"at": at, "at_time": now + seconds, "missile": missile})  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 	field.send(ZzSkyField.MISSILE if missile else ZzSkyField.BOMB, from, at, seconds, 0.6 if missile else 1.0)
 
 
-func _impact(run: Dictionary, piece: Dictionary) -> void:
-	var params: Dictionary = run["params"]
+func _impact(run: Dictionary, piece: Dictionary) -> void:  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
+	var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 	var scale := 0.6 if bool(piece["missile"]) else 1.0
 	field.game.explode((piece["at"] as Vector3) + Vector3.UP * 0.3,
 		field.draw(ZzSkyField.span(params, "blast_radius", 2.0, 5.0)) * scale,

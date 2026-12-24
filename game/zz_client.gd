@@ -321,6 +321,7 @@ func _start_offline() -> void:
 	_fill_offline_team()
 	_adopt(game.add_player(&"local", "You", 0, true))
 	_hear_the_world()
+	preload("zz_sky_view.gd").see(world_view, game.sky.field.shot)
 	# Each map brings the team it is built for: a dozen at the school, four on the street.
 	game.world_rebuilt.connect(_fill_offline_team)
 
@@ -553,7 +554,7 @@ func _build_netcode() -> GSResult:
 	bridge.loot_removed.connect(func(id: int, _by: int) -> void: world_view.remove_loot(id))
 	bridge.loot_moved.connect(world_view.move_loot_many)
 	bridge.hazard_added.connect(world_view.add_hazard)
-	bridge.sky_shot.connect(world_view.sky_shot)
+	preload("zz_sky_view.gd").see(world_view, bridge.sky_shot)
 	bridge.hazard_removed.connect(world_view.remove_hazard)
 	bridge.turret_added.connect(world_view.add_turret)
 	bridge.turret_fired.connect(world_view.fire_turret)
@@ -709,7 +710,6 @@ func _hear_the_world() -> void:
 			_on_unpin(_session(victim), why))
 
 	if game.hazards != null:
-		game.sky.field.shot.connect(world_view.sky_shot)
 		game.hazards.area_added.connect(world_view.add_hazard)
 		game.hazards.area_ended.connect(world_view.remove_hazard)
 		game.hazards.launched.connect(world_view.throw)

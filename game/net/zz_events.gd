@@ -145,9 +145,7 @@ enum Kind {
 	FITTING,
 	## A thrown grenade bounced: its id, where, and the velocity it left with.
 	BOUNCE,
-	HAND, ## Somebody else's dry click or blow ([code]zz_net_hands.gd[/code]).
-	## A plane pass or a falling missile, bomb or meteor ([code]zz_events_sky.gd[/code]).
-	SKY,
+	HAND, SKY, ## Somebody else's dry click or blow ([code]zz_net_hands.gd[/code]). SKY: a plane pass or a falling missile, bomb or meteor ([code]zz_events_sky.gd[/code]).
 }
 
 ## What a MAP_FX says.

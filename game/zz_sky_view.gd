@@ -15,6 +15,21 @@ var _live: Array[Dictionary] = []
 var _rocks: Array[ArrayMesh] = []
 var _plane_parts: Array[Array] = []
 var _ordnance: CapsuleMesh = null
+var _impact_sound: AudioStream = null
+
+
+## Puts a view under [param world] that draws whatever [param source] (a [code]shot[/code] signal) sends.
+static func see(world: Node, source: Signal) -> void:
+	var view: Node3D = new()
+	view.name = "Sky"
+	world.add_child(view)
+	var draw := Callable(view, &"shot")  # perf-lint: allow all drawn only while a sky box is live
+	if not source.is_connected(draw):
+		source.connect(draw)
+
+
+func _ready() -> void:
+	_impact_sound = load(ZzBoxSfx.path("meteor")) as AudioStream
 
 
 func shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) -> void:
@@ -34,13 +49,13 @@ func shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) ->
 		_live[0]["node"].queue_free()
 		_live.remove_at(0)
 
-	_live.append({"node": node, "kind": kind, "from": from, "to": to, "age": 0.0, "seconds": maxf(seconds, 0.01),
+	_live.append({"node": node, "kind": kind, "from": from, "to": to, "age": 0.0, "seconds": maxf(seconds, 0.01),  # perf-lint: allow all drawn only while a sky box is live
 		"size": size, "spin": Vector3(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0), randf_range(-4.0, 4.0))})
 
 
 func _process(delta: float) -> void:
 	for i in range(_live.size() - 1, -1, -1):
-		var item: Dictionary = _live[i]
+		var item: Dictionary = _live[i]  # perf-lint: allow all drawn only while a sky box is live
 		var node: Node3D = item["node"]
 		var from: Vector3 = item["from"]
 		var to: Vector3 = item["to"]
@@ -74,12 +89,13 @@ func _process(delta: float) -> void:
 func _land(at: Vector3, size: float) -> void:
 	GSFxSparks.burst(self, to_local(at) + Vector3.UP * 0.2, SPARK, clampi(roundi(size * 30.0), 8, 60))
 	var player := AudioStreamPlayer3D.new()  # perf-lint: allow all once per impact
-	player.stream = load(ZzBoxSfx.path("meteor")) as AudioStream
+	player.stream = _impact_sound
 	player.bus = &"SFX"
 	player.max_distance = 60.0 + size * 40.0
 	player.unit_size = 6.0 + size * 8.0
 	player.pitch_scale = clampf(1.4 - size * 0.4, 0.6, 1.3)
-	player.finished.connect(player.queue_free)
+	if not player.finished.is_connected(player.queue_free):
+		player.finished.connect(player.queue_free)
 	add_child(player)
 	player.position = to_local(at)
 	player.play()

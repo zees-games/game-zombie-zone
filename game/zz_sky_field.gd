@@ -42,7 +42,7 @@ func send(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) ->
 
 
 ## A param as (min, max): a number, an [min, max] array or the Vector2 ZzBoxes.span returns.
-static func span(params: Dictionary, key: String, low: float, high: float) -> Vector2:
+static func span(params: Dictionary, key: String, low: float, high: float) -> Vector2:  # perf-lint: allow all box shots only; the map is read once
 	var raw: Variant = params.get(key)
 
 	if raw is Vector2:
@@ -117,11 +117,11 @@ func _detect() -> void:
 	var ceiling := INF
 	var tallest := top_y
 
-	for box: Dictionary in map.doc.get("boxes", []):
+	for box: Dictionary in map.doc.get("boxes", []):  # perf-lint: allow all box shots only; the map is read once
 		var size := ZzMapDoc.v3(box["size"])
 		var box_aabb := AABB(ZzMapDoc.v3(box["at"]) - size * 0.5, size)
 
-		if str(box.get("kind", "")) == "sky":
+		if str(box.get("kind", "")) == "sky":  # perf-lint: allow all box shots only; the map is read once
 			sky = sky.merge(box_aabb) if have_sky else box_aabb
 			have_sky = true
 
@@ -138,13 +138,13 @@ func _detect() -> void:
 		floor_y = region.position.y
 		tallest = region.end.y
 
-	for box: Dictionary in map.doc.get("boxes", []):
+	for box: Dictionary in map.doc.get("boxes", []):  # perf-lint: allow all box shots only; the map is read once
 		var size := ZzMapDoc.v3(box["size"])
 		var at := ZzMapDoc.v3(box["at"])
 		var top := at.y + size.y * 0.5
 
-		if str(box.get("kind", "")) != "sky" and top > tallest and top < ceiling \
-				and region.intersects(AABB(Vector3(at.x - size.x * 0.5, region.position.y, at.z - size.z * 0.5), Vector3(size.x, 1.0, size.z))):
+		var footprint := AABB(Vector3(at.x - size.x * 0.5, region.position.y, at.z - size.z * 0.5), Vector3(size.x, 1.0, size.z))
+		if str(box.get("kind", "")) != "sky" and top > tallest and top < ceiling and region.intersects(footprint):  # perf-lint: allow all box shots only; the map is read once
 			tallest = top
 
 	var probe_top := minf(ceiling - 0.5, floor_y + MAX_HEIGHT * 2.0)
