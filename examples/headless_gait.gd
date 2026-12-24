@@ -265,6 +265,12 @@ func _footing(kind: StringName, speed: float, turn: float) -> Vector4:
 	add_child(view)
 	view.build(kind, 1)
 	var soles: Array = GaitSoles.of(view)
+
+	if soles.any(func(sole: Array) -> bool: return (sole[1] as Array).is_empty()):
+		# Nothing to measure is a failure of every target, never a pass.
+		view.queue_free()
+		return Vector4(-INF, INF, INF, INF)
+
 	var sunk := 0.0
 	var slides: Array[float] = []
 	var prior := PackedVector3Array()

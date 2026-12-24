@@ -24,6 +24,11 @@ static func of(view: ZzZombieView) -> Array:
 			bone = view._limbs.get("Foot" + side, -1)
 		var shoe := _hanging_from(view, bone, points, bones, weights)
 
+		# A body with no weight on its feet still has shoes: they turn with the shin.
+		if shoe.is_empty():
+			bone = view._limbs.get("LowerLeg" + side, -1)
+			shoe = _hanging_from(view, bone, points, bones, weights)
+
 		var bind := _bind_of(view, bone)
 		var low := INF
 
