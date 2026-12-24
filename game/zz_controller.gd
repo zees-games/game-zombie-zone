@@ -67,6 +67,9 @@ const KNOCK_SPEED := 9.0
 const KNOCK_LIFT := 5.0
 
 
+## The roster walk may call [method _on_pre_simulate]: [member before_fn] only poses the movers.
+const WALK_HOOKS := true
+
 ## Called with the tick before the motor sweeps (a replay's included): the map poses its movers.
 var before_fn: Callable = Callable()
 
