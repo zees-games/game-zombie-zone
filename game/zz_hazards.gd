@@ -306,7 +306,7 @@ func _advance_flying(delta: float) -> void:
 
 		# A rocket goes off on the first zombie it meets, not on the wall behind the crowd: the
 		# world ray does not see zombies.
-		if p["kind"] == ROCKET and game.horde != null and not game.horde.spawner.npcs_near(to + Vector3(0.0, -1.0, 0.0), 1.1).is_empty():
+		if p["kind"] == ROCKET and game.horde != null and not game.horde.zombies_near(to + Vector3(0.0, -1.0, 0.0), 1.1).is_empty():
 			_land(id, p, to)
 			continue
 
@@ -383,7 +383,7 @@ func _advance_areas(delta: float) -> void:
 					game.hazard_damage(player, float(a["amount"]) * delta, int(a["owner"]), FIRE)
 					player.burning_until = maxf(player.burning_until, now + 0.6)
 
-				for npc in game.horde.spawner.npcs_near(at, radius + 0.4):
+				for npc in game.horde.zombies_near(at, radius + 0.4):
 					_burning[npc.instance_id] = now + _cfg().hazard_afterburn_seconds
 			HEAL:
 				for player in game.survivors_within(at, radius, 1.0):

@@ -33,5 +33,5 @@ func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow a
 		return
 
 	for spot: Vector4 in (fx["data"] as Dictionary).get("spots", []):
-		for npc: GSNpcInstance in boxes.game.horde.spawner.npcs_near(Vector3(spot.x, spot.y, spot.z), spot.w):
+		for npc: GSNpcInstance in boxes.game.horde.zombies_near(Vector3(spot.x, spot.y, spot.z), spot.w):
 			boxes.game.hazards.ignite(npc)

@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## The sky is found once per map. The extent comes from the map's "sky" boxes when it has them, else the
 ## ground survivors walk. The flying height is measured over the ground in play: of a few heights, the one
-## from which planes are most seen and have most room (rays, so mesh and terrain maps count too).
+## from which planes are most seen and have most room (rays, so mesh and terrain maps count too). The rays are
+## spread over ticks (they took up to about a second on a big map); until they are done it is OPEN_SKY up.
 
 const ZzMapDoc := preload("zz_map_doc.gd")
 
@@ -29,6 +30,11 @@ const WARM_TICKS := 10
 const HIDDEN_HOPS := 6
 ## The shortest stretch a plane flies each side of where it is going.
 const MIN_RUN := 30.0
+## The most of one tick the height pick keeps casting for; it goes on where it left off on the next.
+const PICK_BUDGET_USEC := 1500
+## A ground point's sight lines: COMPASS looks, one straight up, then COMPASS room rays.
+const UP_RAY := 4
+const POINT_RAYS := 9
 
 ## One thing crossing the sky: a plane pass or a falling projectile, on a path both ends can draw.
 signal shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float)
@@ -41,6 +47,16 @@ var _extent := AABB()
 var _altitude := 0.0
 var _hidden: Array[AABB] = []
 var _waited := 0
+var _picking := false
+var _ground: Array[Vector3] = []
+var _base := 0.0
+var _half := 0.0
+var _pick_height := 0
+var _pick_point := 0
+var _pick_ray := 0
+var _pick_total := 0.0
+var _pick_score := -1.0
+var _pick_best := 0.0
 
 
 func _init(owner_game: Node) -> void:
@@ -94,11 +110,21 @@ func ground(at: Vector3) -> Vector3:
 	return at if hit == Vector3.INF else hit
 
 
-## Reads a new map's sky early (it costs up to a second on a big one) instead of at the first box.
+## Reads a new map's sky early instead of at the first box, then casts the height pick a slice a tick.
 func warm() -> void:
 	var map: Node = game.map
 
-	if map == null or map.get_instance_id() == _map_id:
+	if map == null:
+		return
+
+	if map.get_instance_id() == _map_id:
+		if _picking:
+			var until := Time.get_ticks_usec() + PICK_BUDGET_USEC
+			_pick_step()
+
+			while _picking and Time.get_ticks_usec() < until:
+				_pick_step()
+
 		return
 
 	_waited += 1
@@ -106,6 +132,14 @@ func warm() -> void:
 	if _waited >= WARM_TICKS:
 		_waited = 0
 		_detect()
+
+
+## Casts what is left of the height pick now. For tools: in a match it would stall a tick on a big map.
+func finish_pick() -> void:
+	_detect()
+
+	while _picking:
+		_pick_step()
 
 
 ## The horizontal reach of the sky (y is unused).
@@ -126,6 +160,7 @@ func _detect() -> void:
 	if map == null:
 		_extent = AABB(Vector3(-60.0, 0.0, -60.0), Vector3(120.0, 0.0, 120.0))
 		_altitude = OPEN_SKY
+		_picking = false
 		return
 
 	if map.get_instance_id() == _map_id:
@@ -183,7 +218,7 @@ func _detect() -> void:
 		if box_aabb.end.y > base + 3.0:
 			_hidden.append(box_aabb.grow(0.1))
 
-	_altitude = _pick_altitude(ground, base)
+	_start_pick(ground, base)
 
 
 ## Ground people stand on: spawns, zombie spawns, nav floors and terrain, thinned.
@@ -270,46 +305,74 @@ func _past_hidden(hit: Vector3, to: Vector3) -> Vector3:
 	return Vector3.INF
 
 
-## The height over [param base] from which planes are most seen and have most room, leaning high.
-func _pick_altitude(ground: Array[Vector3], base: float) -> float:
-	if ground.is_empty():
-		return base + OPEN_SKY
-
-	var half := clampf(maxf(_extent.size.x, _extent.size.z) * 0.5, MIN_RUN, SCORE_RUN)
-	var best := base + OPEN_SKY
-	var best_score := -1.0
-
-	for h: float in HEIGHTS:
-		var score := _score(ground, base + h, half) + minf(h, OPEN_SKY) / OPEN_SKY * 0.5
-
-		if score > best_score:
-			best_score = score
-			best = base + h
-
-	return best
+## Sets up the pick of the height over [param base] from which planes are most seen and have most room,
+## leaning high. A height's score is seen (counted twice) plus room to fly, both 0..1, from a sample of the ground.
+func _start_pick(ground: Array[Vector3], base: float) -> void:
+	_altitude = base + OPEN_SKY
+	_ground = ground
+	_base = base
+	_half = clampf(maxf(_extent.size.x, _extent.size.z) * 0.5, MIN_RUN, SCORE_RUN)
+	_picking = not ground.is_empty()
+	_pick_height = 0
+	_pick_point = 0
+	_pick_ray = 0
+	_pick_total = 0.0
+	_pick_score = -1.0
+	_pick_best = _altitude
 
 
-## Seen (counted twice) plus room to fly, both 0..1, from a sample of the ground.
-func _score(ground: Array[Vector3], height: float, half: float) -> float:
-	var count := mini(SCORE_POINTS, ground.size())
-	var total := 0.0
+## One sight line of the pick.
+func _pick_step() -> void:
+	var count := mini(SCORE_POINTS, _ground.size())
+	var eye := _ground[_pick_point * _ground.size() / count] + Vector3.UP * 1.6
+	var mid := Vector3(eye.x, maxf(_base + HEIGHTS[_pick_height], eye.y + 1.0), eye.z)
 
-	for k in count:
-		var eye := ground[k * ground.size() / count] + Vector3.UP * 1.6
-		var mid := Vector3(eye.x, maxf(height, eye.y + 1.0), eye.z)
+	if _pick_ray < UP_RAY:
+		var look := Vector3(eye.x, mid.y, eye.z) + COMPASS[_pick_ray] * LOOK_REACH
 
-		for dir: Vector3 in COMPASS:
-			var look := Vector3(eye.x, mid.y, eye.z) + dir * LOOK_REACH
+		if sight(eye, look) == Vector3.INF:
+			_pick_total += 2.0
+			_pick_ray = UP_RAY
+		else:
+			_pick_ray += 1
 
-			if sight(eye, look) == Vector3.INF:
-				total += 2.0
-				break
+		return
 
-		if sight(eye, mid) != Vector3.INF:
-			continue
+	if _pick_ray == UP_RAY:
+		if sight(eye, mid) == Vector3.INF:
+			_pick_ray += 1
+		else:
+			_next_point(count)
 
-		for dir: Vector3 in COMPASS:
-			var hit := sight(mid, mid + dir * half)
-			total += (1.0 if hit == Vector3.INF else mid.distance_to(hit) / half) * 0.25
+		return
 
-	return total / count
+	var hit := sight(mid, mid + COMPASS[_pick_ray - UP_RAY - 1] * _half)
+	_pick_total += (1.0 if hit == Vector3.INF else mid.distance_to(hit) / _half) * 0.25
+	_pick_ray += 1
+
+	if _pick_ray == POINT_RAYS:
+		_next_point(count)
+
+
+## On to the next ground point, and past the last one to the next height; past the last height it is picked.
+func _next_point(count: int) -> void:
+	_pick_ray = 0
+	_pick_point += 1
+
+	if _pick_point < count:
+		return
+
+	var h := HEIGHTS[_pick_height]
+	var score := _pick_total / count + minf(h, OPEN_SKY) / OPEN_SKY * 0.5
+
+	if score > _pick_score:
+		_pick_score = score
+		_pick_best = _base + h
+
+	_pick_point = 0
+	_pick_total = 0.0
+	_pick_height += 1
+
+	if _pick_height == HEIGHTS.size():
+		_altitude = _pick_best
+		_picking = false

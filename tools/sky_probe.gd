@@ -62,6 +62,7 @@ func _measure(id: StringName, game: ZzGame) -> void:
 	seed(7)
 	var began := Time.get_ticks_usec()
 	var sky: AABB = field.extent()
+	field.finish_pick()
 	print("SKYMS %s detect_ms=%d hidden=%d" % [id, (Time.get_ticks_usec() - began) / 1000, field._hidden.size()])
 	var height: float = field.altitude()
 	var ground := field.play_ground()
