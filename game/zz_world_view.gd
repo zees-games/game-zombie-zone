@@ -2,6 +2,7 @@ extends "zz_world_view_things.gd"
 
 const ZzLateArt := preload("zz_late_art.gd")
 const ZzPackViews := preload("zz_pack_views.gd")
+const ZzPackRagdoll := preload("../npcs/zz_pack_ragdoll.gd")
 const ZzHazards := preload("zz_hazards.gd")
 const ZzHazardView := preload("zz_hazard_view.gd")
 const ZzBoxTickTock := preload("zz_box_tick_tock.gd")
@@ -234,12 +235,12 @@ func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
 func _ragdoll(view: ZzZombieView, death: GSPlayerDeath) -> bool:
 	if ragdolls == null or not ragdolls.rules.enabled or ragdolls.standing_count() >= ragdolls.cap():
 		return false
-	if not ZzPackViews.dies_as_ragdoll(view):
+	if not ZzPackRagdoll.dies_as_ragdoll(view):
 		return false
 	if not view.is_inside_tree() or not view.visible:
 		return false
 	ragdolls.rules.collision_mask = ragdoll_mask
-	return ZzPackViews.drop_ragdoll(ragdolls, view, death)
+	return ZzPackRagdoll.drop_ragdoll(ragdolls, view, death)
 
 ## The bodies of the living zombies drawn now, for the phone's crosshair test (a dead one is dropped at once).
 func live_bodies() -> Array:

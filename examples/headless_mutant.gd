@@ -1,6 +1,7 @@
 extends "zz_suite.gd"
 
 const ZzPackViews := preload("res://game/zz_pack_views.gd")
+const ZzPackRagdoll := preload("res://npcs/zz_pack_ragdoll.gd")
 
 const ZzNpcs := preload("../game/zz_npcs.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
@@ -209,7 +210,7 @@ func _test_view() -> void:
 	var blob := ZzWorldView.view_for(ZzNpcs.OIL_MONSTER)
 	root.add_child(blob)
 	blob.build(ZzNpcs.OIL_MONSTER, 1)
-	_check(not ZzPackViews.dies_as_ragdoll(blob), "the limbless oil monster melts by its own clip, never as a ragdoll")
+	_check(not ZzPackRagdoll.dies_as_ragdoll(blob), "the limbless oil monster melts by its own clip, never as a ragdoll")
 	blob.free()
 	await _check_pack_ragdolls(root)
 
@@ -228,7 +229,7 @@ func _test_view() -> void:
 	fallen.free()
 
 	var ours := ZzWorldView.view_for(&"common")
-	_check(ZzPackViews.dies_as_ragdoll(ours), "the game's own zombie still ragdolls")
+	_check(ZzPackRagdoll.dies_as_ragdoll(ours), "the game's own zombie still ragdolls")
 	ours.free()
 	var credits := " ".join(ZzPacks.credit_lines())
 	_check(credits.contains("Zeldrix") and credits.contains("lealeelu"), "the pack credits both own-model kinds")
@@ -252,7 +253,7 @@ func _check_pack_ragdolls(root: Node3D) -> void:
 		view.build(kind, 1)
 		var skeleton := view._model.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
 		var names := range(skeleton.get_bone_count()).map(skeleton.get_bone_name)
-		_check(ZzPackViews.dies_as_ragdoll(view), "%s can be dropped as a body" % kind)
+		_check(ZzPackRagdoll.dies_as_ragdoll(view), "%s can be dropped as a body" % kind)
 		var ragdolls := GSPlayerRagdolls.new()
 		ragdolls.rules = GSPlayerRagdollRules.new()
 		root.add_child(ragdolls)
@@ -260,7 +261,7 @@ func _check_pack_ragdolls(root: Node3D) -> void:
 		death.reaction = GSPlayerDeathReactions.LIMP
 		death.direction = Vector3.FORWARD
 		death.damage = 40.0
-		var dropped := ZzPackViews.drop_ragdoll(ragdolls, view, death)
+		var dropped := ZzPackRagdoll.drop_ragdoll(ragdolls, view, death)
 		var body := ragdolls.get_child(ragdolls.get_child_count() - 1) as GSPlayerRagdoll if dropped else null
 		_check(body != null and body.part_count() >= 6 and body.joint_count() >= 5, "%s: its limbs are jointed parts" % kind,
 				str(body.describe()) if body != null else "no body")
