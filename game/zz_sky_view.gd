@@ -15,12 +15,22 @@ const ROCKS: Array[String] = [
 ]
 ## Drawn at once, oldest dropped first.
 const MAX_LIVE := 160
+## Where the thud is in meteor.ogg: it starts this long before the rock lands.
+const METEOR_LEAD := 1.65
+## A plane's engine fades over the end of its run rather than stopping dead.
+const FADE_SEC := 1.2
 const SPARK := Color(1.0, 0.55, 0.15)
 
 var _live: Array[Dictionary] = []
 var _rocks: Array[Dictionary] = []
 var _stone: StandardMaterial3D = null
-var _impact_sound: AudioStream = null
+var _meteor_sound: AudioStream = null
+var _jet_sound: AudioStreamOggVorbis = null
+var _launch_sound: AudioStream = null
+var _missile_sound: AudioStreamOggVorbis = null
+var _whistle_sound: AudioStream = null
+var _missile_impact: AudioStream = null
+var _bomb_impact: AudioStream = null
 
 
 ## Puts a view under [param world] that draws whatever [param source] (a [code]shot[/code] signal) sends.
@@ -34,7 +44,19 @@ static func see(world: Node, source: Signal) -> void:
 
 
 func _ready() -> void:
-	_impact_sound = load(ZzBoxSfx.path("meteor")) as AudioStream
+	_meteor_sound = load(ZzBoxSfx.path("meteor")) as AudioStream
+	_launch_sound = load(ZzBoxSfx.path("missile_launch")) as AudioStream
+	_whistle_sound = load(ZzBoxSfx.path("bomb_whistle")) as AudioStream
+	_missile_impact = load(ZzBoxSfx.path("missile_impact")) as AudioStream
+	_bomb_impact = load(ZzBoxSfx.path("bomb_impact")) as AudioStream
+	_jet_sound = _looped("jet_loop")
+	_missile_sound = _looped("missile_loop")
+
+
+static func _looped(sound: String) -> AudioStreamOggVorbis:
+	var stream := (load(ZzBoxSfx.path(sound)) as AudioStream).duplicate() as AudioStreamOggVorbis  # perf-lint: allow all once per view
+	stream.loop = true
+	return stream
 
 
 func shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) -> void:
@@ -42,20 +64,33 @@ func shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) ->
 	add_child(node)
 	node.position = from
 
+	var engine: AudioStreamPlayer3D = null
+
 	match kind:
 		ZzSkyField.PLANE:
 			_build_plane(node)
+			engine = _sound(node, _jet_sound, 420.0, 34.0)
+			engine.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
 		ZzSkyField.METEOR:
 			_build_rock(node, size)
+		ZzSkyField.MISSILE:
+			_build_ordnance(node, size, true)
+			# The launch stays where it was fired; the burn travels with the missile.
+			_once(from, _launch_sound, 260.0, 20.0)
+			var burn := _sound(node, _missile_sound, 220.0, 14.0)
+			burn.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
 		_:
-			_build_ordnance(node, size, kind == ZzSkyField.MISSILE)
+			_build_ordnance(node, size, false)
+			# The whistle ends as the bomb lands, so a short fall starts part way through it.
+			var whistle := _sound(node, _whistle_sound, 200.0, 16.0)
+			whistle.play(maxf(_whistle_sound.get_length() - seconds, 0.0))
 
 	if _live.size() >= MAX_LIVE:
 		_live[0]["node"].queue_free()
 		_live.remove_at(0)
 
 	_live.append({"node": node, "kind": kind, "from": from, "to": to, "age": 0.0, "seconds": maxf(seconds, 0.01),  # perf-lint: allow all drawn only while a sky box is live
-		"size": size, "spin": Vector3(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0), randf_range(-4.0, 4.0))})
+		"size": size, "engine": engine, "spin": Vector3(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0), randf_range(-4.0, 4.0))})
 
 
 func _process(delta: float) -> void:
@@ -68,9 +103,20 @@ func _process(delta: float) -> void:
 		item["age"] = float(item["age"]) + delta
 		var t := float(item["age"]) / float(item["seconds"])
 
+		if kind == ZzSkyField.PLANE:
+			var left := float(item["seconds"]) - float(item["age"])
+			(item["engine"] as AudioStreamPlayer3D).volume_db = linear_to_db(clampf(left / FADE_SEC, 0.01, 1.0))
+		elif kind == ZzSkyField.METEOR and not item.has("heard") and float(item["seconds"]) - float(item["age"]) <= METEOR_LEAD:
+			item["heard"] = true
+			_meteor_roar(to, float(item["size"]), METEOR_LEAD - (float(item["seconds"]) - float(item["age"])))
+
 		if t >= 1.0:
 			if kind == ZzSkyField.METEOR:
 				_land(to, float(item["size"]))
+			elif kind == ZzSkyField.MISSILE:
+				_once(to, _missile_impact, 380.0, 30.0)
+			elif kind == ZzSkyField.BOMB:
+				_once(to, _bomb_impact, 450.0, 40.0)
 
 			node.queue_free()
 			_live.remove_at(i)
@@ -93,17 +139,33 @@ func _process(delta: float) -> void:
 
 func _land(at: Vector3, size: float) -> void:
 	GSFxSparks.burst(self, to_local(at) + Vector3.UP * 0.2, SPARK, clampi(roundi(size * 30.0), 8, 60))
-	var player := AudioStreamPlayer3D.new()  # perf-lint: allow all once per impact
-	player.stream = _impact_sound
-	player.bus = &"SFX"
-	player.max_distance = 60.0 + size * 40.0
-	player.unit_size = 6.0 + size * 8.0
+
+
+## The meteor's roar and thud, started early enough that the thud is the landing.
+func _meteor_roar(at: Vector3, size: float, skip: float) -> void:
+	var player := _once(at, _meteor_sound, 60.0 + size * 40.0, 6.0 + size * 8.0)
 	player.pitch_scale = clampf(1.4 - size * 0.4, 0.6, 1.3)
-	if not player.finished.is_connected(player.queue_free):
-		player.finished.connect(player.queue_free)
-	add_child(player)
+	player.play(maxf(skip, 0.0))
+
+
+## A sound at [param parent], playing; it goes when its parent does.
+func _sound(parent: Node3D, stream: AudioStream, reach: float, unit: float) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()  # perf-lint: allow all once per sky shot
+	player.stream = stream
+	player.bus = &"SFX"
+	player.max_distance = reach
+	player.unit_size = unit
+	player.autoplay = true
+	parent.add_child(player)
+	return player
+
+
+## A one-shot left at [param at], freed when it ends.
+func _once(at: Vector3, stream: AudioStream, reach: float, unit: float) -> AudioStreamPlayer3D:
+	var player := _sound(self, stream, reach, unit)
 	player.position = to_local(at)
-	player.play()
+	player.finished.connect(player.queue_free)  # perf-lint: allow all a new player each time
+	return player
 
 
 func _build_rock(node: Node3D, size: float) -> void:

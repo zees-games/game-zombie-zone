@@ -235,6 +235,63 @@ def meteor():
     return echo(s)
 
 
+def jet_loop():
+    """A jet overhead: tearing low roar and a thin turbine whine."""
+    s = [v * 6.0 for v in noise(6.0, 260, 35, decay=1e9, seed=20)]
+    add(s, noise(6.0, 2600, 700, decay=1e9, seed=21), 0.0, 0.55)
+    for f, g in ((47.0, 0.35), (71.0, 0.2), (1870.0, 0.035), (2410.0, 0.025)):
+        add(s, tone(6.0, f, decay=1e9, wobble=0.006, wobble_hz=7.0 + f % 3), 0.0, g)
+    return seamless(drive(s, 1.6), 0.6)
+
+
+def missile_launch():
+    s = silence(1.8)
+    add(s, drive(noise(0.25, 8000, 300, attack=0.0003, decay=0.05, seed=22), 7.0), 0.0, 0.9)
+    add(s, drive(tone(0.6, 110, 36, decay=0.18), 2.5), 0.0, 0.7)
+    add(s, noise(1.7, 3800, 250, attack=0.05, decay=0.55, seed=23), 0.02, 2.4)
+    return echo(s)
+
+
+def missile_loop():
+    """A rocket coming in: hard hiss over a shaking low burn."""
+    s = [v * 1.8 for v in noise(3.0, 5200, 900, decay=1e9, seed=24)]
+    add(s, noise(3.0, 320, 50, decay=1e9, seed=25), 0.0, 3.5)
+    add(s, tone(3.0, 930, decay=1e9, wobble=0.03, wobble_hz=13), 0.0, 0.09)
+    add(s, tone(3.0, 58, decay=1e9, wobble=0.1, wobble_hz=29), 0.0, 0.3)
+    return seamless(drive(s, 2.0), 0.4)
+
+
+def bomb_whistle():
+    """Two close whistles sliding down, swelling to the end: the impact is where the file stops."""
+    s = silence(2.6)
+    for f, g in ((1850.0, 0.5), (1893.0, 0.35), (3710.0, 0.06)):
+        add(s, tone(2.6, f, f * 0.28, decay=1e9, wobble=0.008, wobble_hz=9), 0.0, g)
+    add(s, noise(2.6, 2400, 600, decay=1e9, seed=26), 0.0, 0.3)
+    return [v * (0.12 + 0.88 * (i / len(s)) ** 2) for i, v in enumerate(s)]
+
+
+def missile_impact():
+    s = silence(3.0)
+    add(s, drive(noise(0.3, 9000, 200, attack=0.0002, decay=0.045, seed=27), 10.0), 0.0, 1.0)
+    add(s, drive(tone(1.3, 90, 27, decay=0.35), 3.5), 0.01, 1.0)
+    add(s, noise(2.0, 1100, 40, decay=0.4, seed=28), 0.02, 2.6)
+    add(s, noise(0.6, 6000, 2500, attack=0.05, decay=0.14, seed=29), 0.18, 0.4)
+    return echo(s)
+
+
+def bomb_impact():
+    """Heavier and longer than the missile: the ground thump, then rumble and falling rubble."""
+    s = silence(4.4)
+    add(s, drive(noise(0.4, 5000, 60, attack=0.0003, decay=0.08, seed=30), 9.0), 0.0, 0.9)
+    add(s, drive(tone(2.4, 62, 19, decay=0.7), 4.0), 0.0, 1.0)
+    add(s, noise(4.2, 240, 25, attack=0.05, decay=1.2, seed=31), 0.05, 5.0)
+    rng = random.Random(32)
+    for i in range(60):
+        add(s, noise(0.04, rng.uniform(700, 3500), 300, attack=0.0002, decay=rng.uniform(0.004, 0.012), seed=200 + i),
+            rng.uniform(0.35, 2.4), rng.uniform(0.15, 0.7))
+    return echo(s, (0.11, 0.19, 0.31, 0.47), 0.38)
+
+
 # name -> (builder, peak level)
 SOUNDS = {
     "open_bad": (open_bad, 0.95), "open_good": (open_good, 0.75), "open_neutral": (open_neutral, 0.8),
@@ -242,6 +299,8 @@ SOUNDS = {
     "tick": (tick, 0.85), "bomb_ticking": (bomb_ticking, 0.85), "flashbang": (flashbang, 0.95),
     "fire_loop": (fire_loop, 0.7), "lava_loop": (lava_loop, 0.7), "acid_loop": (acid_loop, 0.55),
     "electric_loop": (electric_loop, 0.6), "zap": (zap, 0.9), "meteor": (meteor, 0.95),
+    "jet_loop": (jet_loop, 0.85), "missile_launch": (missile_launch, 0.9), "missile_loop": (missile_loop, 0.75),
+    "bomb_whistle": (bomb_whistle, 0.75), "missile_impact": (missile_impact, 0.95), "bomb_impact": (bomb_impact, 0.98),
 }
 
 
