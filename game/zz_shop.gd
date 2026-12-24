@@ -32,7 +32,8 @@ func radius() -> float:
 func multiplier() -> float:
 	var base := clampf(float(_block().get("price_multiplier", 1.0)), 0.0, 100.0)
 	var stacks: int = game.boxes.stacks_of(&"depression") if game.boxes != null else 0
-	return base * pow(game.config.box_depression_price, stacks)
+	var jitter: float = game.boxes.data_of(&"depression").get("price", 1.0) if stacks > 0 else 1.0  # perf-lint: allow all a price read, not per tick
+	return base * pow(game.config.box_depression_price, stacks) * jitter
 
 
 func _categories() -> Array:

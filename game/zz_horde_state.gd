@@ -167,6 +167,26 @@ var special_health_scale: float = 1.0
 var mob_size_scale: float = 1.0
 var zombie_speed_scale: float = 1.0
 
+## What the horde boxes set (`zz_box_angry.gd`, `zz_box_hard.gd`, `zz_box_horde.gd`): the running
+## share of an Angry Box (-1 the cvar's), a rush's extra share and its end, what runners and
+## mutants are sped by, and the mutants allowed over the cap.
+var box_sprinters: float = -1.0
+var box_rush_share: float = 0.0
+var box_rush_until: float = -1.0
+var box_sprint_speed: float = 1.0
+var box_attack_rate: float = 1.0
+var box_mutant_speed: float = 1.0
+var box_special_extra: int = 0
+
+
+func reset_box_rules() -> void:
+	box_sprinters = -1.0
+	box_rush_until = -1.0
+	box_sprint_speed = 1.0
+	box_attack_rate = 1.0
+	box_mutant_speed = 1.0
+	box_special_extra = 0
+
 ## Gates opened this map, so the graph is rebuilt without them.
 var open_gates: PackedStringArray = PackedStringArray()
 
@@ -250,3 +270,27 @@ func any_zombie_in(zone: AABB) -> bool:
 			return true
 
 	return false
+
+## The share of commons running now: an Angry Box's, plus a Horde Box's rush.
+func runner_fraction() -> float:
+	var share := 0.0
+
+	if game != null and game.boxes != null and game.boxes.is_active(&"angry"):
+		share = box_sprinters if box_sprinters >= 0.0 else config.angry_runner_fraction
+
+	if _time < box_rush_until:
+		share = minf(share + box_rush_share, 1.0)
+
+	return share
+
+## Whether a common with this [param roll] (0 to 1, fixed per zombie) runs now.
+func is_runner(roll: float) -> bool:
+	return roll < runner_fraction()
+
+## What an Angry Box multiplies this zombie's pace by.
+func _box_pace(npc: GSNpcInstance) -> float:
+	if ZzNpcs.is_special(npc.def.id):
+		return box_mutant_speed
+
+	var roll: Variant = npc.brain.get(&"runner_roll") if npc.brain != null else null  # perf-lint: allow all only while an Angry Box is on
+	return box_sprint_speed if roll != null and is_runner(float(roll)) else 1.0

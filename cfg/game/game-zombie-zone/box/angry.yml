@@ -15,6 +15,15 @@ drop:
   brute: 1
   map: 0.5
 params:
+  mutant_speed:
+    - 1.1
+    - 1.35
+  sprint_speed:
+    - 1
+    - 1.3
+  attack_speed:
+    - 1.2
+    - 1.6
   special_rate:
     - 1.3
     - 2

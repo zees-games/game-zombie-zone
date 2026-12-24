@@ -63,7 +63,7 @@ const ACTIONS: Array[String] = ["effect", "turret", "drop_boxes", "message", "ra
 
 ## The built-in handlers: effect name -> script (see zz_box_effect.gd). A new box's handler goes in
 ## its family file, not here.
-const HANDLERS := {"instakill": ZzBoxInstakill, "depression": ZzBoxEffect, "move_speed": ZzBoxSpeed, "crawl_speed": ZzBoxSpeed}
+const HANDLERS := {"instakill": ZzBoxInstakill, "move_speed": ZzBoxSpeed, "crawl_speed": ZzBoxSpeed}
 
 ## The family files, each with its own `HANDLERS` of the same shape.
 const FAMILIES := [ZzBoxHazardFamily, ZzBoxBlastFamily, ZzBoxHordeFamily, ZzBoxSupportFamily]
@@ -408,6 +408,8 @@ func maybe_drop(kind: StringName, at: Vector3) -> void:
 	elif ZzNpcs.is_special(kind):
 		source = &"special"
 		chance = _pair(config.box_drop_special, config.box_drop_special_max)
+
+	chance *= float(data_of(&"careful-what-you-wish-for").get(String(source), 1.0))
 
 	if _rng.randf() >= chance:
 		return
@@ -977,6 +979,11 @@ func stacks_of(effect_name: StringName) -> int:
 	return int(_find(String(effect_name), &"").get("stacks", 0))
 
 
+## The game-wide effect [param effect_name]'s own `data`, empty when it is off.
+func data_of(effect_name: StringName) -> Dictionary:  # perf-lint: allow all a zombie death or a price read, not per tick
+	return _find(String(effect_name), &"").get("data", {})  # perf-lint: allow all a zombie death or a price read, not per tick
+
+
 ## Pushes the game-wide effects into the horde.
 func _apply() -> void:
 	var horde = game.horde
@@ -995,8 +1002,15 @@ func _product(what: String) -> float:
 	var out := 1.0
 
 	for e in effects:
-		if e["what"] == what and str(e["who"]) == "":
+		if str(e["who"]) != "":
+			continue
+
+		if e["what"] == what:
 			out *= float(e["scale"])
+
+		# A named box's handler lists what it multiplies in `data.scales`.
+		if e.has("data"):
+			out *= float((e["data"] as Dictionary).get("scales", {}).get(what, 1.0))  # perf-lint: allow all a box event, not per tick
 
 	return out
 

@@ -344,7 +344,7 @@ func _test_common_speed() -> void:
 			if not is_equal_approx(horde.common_chase_speed(roll), c.common_run_speed):
 				runners = -9999
 
-	_check(absf(float(runners) / float(total) - c.angry_runner_fraction) < 0.02,
+	_check(absf(float(runners) / float(total) - horde.runner_fraction()) < 0.02,
 		"an Angry Box makes the configured share of commons run", "%d of %d" % [runners, total])
 	var spawned := 0
 

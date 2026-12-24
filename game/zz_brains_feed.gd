@@ -37,10 +37,10 @@ static func feed(h: Object) -> void:
 	var game: Object = h.game
 	var config: Object = h.config
 	var stacks: int = h.hard_stacks()
-	var angry: bool = game != null and game.boxes != null and game.boxes.is_active(&"angry")
+	var runners: float = h.runner_fraction()
 	var down_attack: bool = game != null and bool(game.config.down_attack)
 	native.call(&"set_rules", ZzNpcs.common_chase_speed(config, stacks, false),
-		ZzNpcs.common_chase_speed(config, stacks, true), angry, config.angry_runner_fraction, down_attack)
+		ZzNpcs.common_chase_speed(config, stacks, true), runners > 0.0, runners, down_attack)
 
 	# The spawner's repath tuning, which the stored walk (`walk_stored`) paths by.
 	var sp: GSNpcSpawner = h.spawner

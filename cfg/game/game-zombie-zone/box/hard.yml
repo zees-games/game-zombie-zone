@@ -15,6 +15,15 @@ drop:
   brute: 1
   map: 0.5
 params:
+  special_health:
+    - 1
+    - 1.15
+  mob_size:
+    - 1
+    - 1.2
+  extra_mutants:
+    - 0
+    - 1
   spawn_rate:
     - 1.05
     - 1.3

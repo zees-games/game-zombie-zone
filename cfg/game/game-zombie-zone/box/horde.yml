@@ -15,6 +15,12 @@ drop:
   brute: 1.5
   map: 1
 params:
+  difficulty_step:
+    - 0.25
+    - 0.25
+  rush_seconds:
+    - 15
+    - 30
   size:
     - 15
     - 35

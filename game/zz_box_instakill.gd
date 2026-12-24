@@ -26,8 +26,15 @@ func duration(config, spec: Dictionary) -> Dictionary:
 	return out
 
 
-func modify_zombie_damage(boxes, _fx: Dictionary, kind: StringName, max_health: float, amount: float) -> float:
+## `special_scale` is drawn per opening; a changed `zz_box_instakill_special_scale` replaces it.
+func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
+	var cvar := float(boxes.game.config.box_instakill_special_scale)
+	var drawn: float = boxes.number(StringName(str(fx["box"])), "special_scale", 4.0, 4.0)
+	fx["data"]["special"] = drawn if is_equal_approx(cvar, 4.0) else cvar
+
+
+func modify_zombie_damage(boxes, fx: Dictionary, kind: StringName, max_health: float, amount: float) -> float:
 	if kind == ZzNpcs.COMMON or kind == ZzNpcs.SLEEPER:
 		return maxf(amount, max_health * 2.0 + 1.0)
 
-	return amount * float(boxes.game.config.box_instakill_special_scale)
+	return amount * float(fx["data"].get("special", 4.0))  # perf-lint: allow all one lookup per special hit

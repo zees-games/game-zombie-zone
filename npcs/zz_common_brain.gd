@@ -59,6 +59,13 @@ var _last_hop_at: Vector3 = Vector3.INF
 var _woken_at: float = INF
 
 
+## A runner under an Angry Box swings faster too.
+func _attack_scale() -> float:
+	var h := horde()
+	var rate: float = h.box_attack_rate if h != null and h.box_attack_rate != 1.0 and h.is_runner(runner_roll) else 1.0
+	return super() / rate
+
+
 func _build() -> void:
 	var seed_id := npc.seed if npc != null else 0
 	var roll := GSNpcAiNode.deterministic_unit(seed_id, 4111)

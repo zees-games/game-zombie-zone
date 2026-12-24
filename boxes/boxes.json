@@ -796,6 +796,14 @@
    "stacks": true,
    "max_stacks": 99,
    "params": {
+    "difficulty_step": [
+     0.25,
+     0.25
+    ],
+    "rush_seconds": [
+     15,
+     30
+    ],
     "size": [
      15,
      35
@@ -841,6 +849,18 @@
    "stacks": false,
    "max_stacks": 1,
    "params": {
+    "mutant_speed": [
+     1.1,
+     1.35
+    ],
+    "sprint_speed": [
+     1,
+     1.3
+    ],
+    "attack_speed": [
+     1.2,
+     1.6
+    ],
     "special_rate": [
      1.3,
      2
@@ -890,6 +910,18 @@
    "stacks": true,
    "max_stacks": 10,
    "params": {
+    "special_health": [
+     1,
+     1.15
+    ],
+    "mob_size": [
+     1,
+     1.2
+    ],
+    "extra_mutants": [
+     0,
+     1
+    ],
     "spawn_rate": [
      1.05,
      1.3
@@ -974,6 +1006,10 @@
    "stacks": false,
    "max_stacks": 1,
    "params": {
+    "angle": [
+     0,
+     6.283
+    ],
     "mutants": [
      2,
      4
@@ -1642,6 +1678,12 @@
    "stacks": true,
    "max_stacks": 4,
    "survives_round": true,
+   "params": {
+    "price_jitter": [
+     1,
+     1
+    ]
+   },
    "duration": {
     "mode": "seconds",
     "min": 120,

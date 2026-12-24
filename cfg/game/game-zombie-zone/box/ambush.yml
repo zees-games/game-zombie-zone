@@ -15,6 +15,9 @@ drop:
   brute: 1
   map: 1
 params:
+  angle:
+    - 0
+    - 6.283
   mutants:
     - 2
     - 4

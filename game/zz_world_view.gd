@@ -674,7 +674,7 @@ func set_effects(rows: Array) -> void:
 	var stacks := 0
 
 	for row: Variant in rows:
-		if row is Dictionary and str((row as Dictionary).get("id", "")) == "hard":
+		if row is Dictionary and str((row as Dictionary).get("id", "")) in ["hard", "angry"]:
 			stacks += int((row as Dictionary).get("stacks", 0))
 
 	hard_stacks = stacks
