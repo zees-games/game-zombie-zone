@@ -75,6 +75,7 @@ func _test_build(id: StringName) -> void:
 	var worst_sections := {}
 	var seen_prune := false
 	var landed := 0.0
+	var most_queued := 0.0
 	var ticks := 0
 
 	# The first tick builds the map (its own cost, not the navigation's) and starts the graph; every later tick up to the one that lands it is timed.
@@ -84,8 +85,11 @@ func _test_build(id: StringName) -> void:
 		seen_prune = seen_prune or stage == "prune"
 		var before: Dictionary = game.horde.sections.duplicate()
 		var at := Time.get_ticks_usec()
+		var queued := _queued_ms()
 		game.simulate(TICK)
-		var spent := float(Time.get_ticks_usec() - at) / 1000.0
+		queued = _queued_ms() - queued
+		var spent := maxf(float(Time.get_ticks_usec() - at) / 1000.0 - queued, 0.0)
+		most_queued = maxf(most_queued, queued)
 
 		if ticks > 1 and not game.horde.nav_blocks_play():
 			landed = spent
@@ -104,6 +108,7 @@ func _test_build(id: StringName) -> void:
 	_check(landed <= MAX_LAND_MS, "the tick that lands the graph took at most %d ms" % int(MAX_LAND_MS), "%.0f ms" % landed)
 	print("  the worst tick's horde sections (ms): %s" % worst_sections)
 	print("  start %.0f ms, worst tick %.0f ms (%s), landing tick %.0f ms, %d ticks waited, sections %s" % [opened, worst, worst_stage, landed, ticks, game.horde.sections])
+	print("  left out: at most %.0f ms of a tick waiting for a core" % most_queued)
 	remove_child(game)
 	game.free()
 	_finished += 1
@@ -118,3 +123,11 @@ func _grown(before: Dictionary, after: Dictionary) -> Dictionary:
 			out[key] = snappedf(grew, 0.1)
 
 	return out
+
+
+# Milliseconds the main thread has been ready to run with no core free (Linux; 0 elsewhere). A full test box holds a tick
+# for over a second this way. Work, locks and sleeps are not in it, so a stall of the build's own still counts.
+func _queued_ms() -> float:
+	var file := FileAccess.open("/proc/self/schedstat", FileAccess.READ)
+	var fields := file.get_buffer(128).get_string_from_ascii().split(" ") if file != null else PackedStringArray()
+	return float(fields[1]) / 1.0e6 if fields.size() > 1 else 0.0
