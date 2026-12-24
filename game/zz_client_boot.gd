@@ -15,7 +15,7 @@ func _sim_host_first() -> bool:
 	# `--sim_host 1`: the solo game's simulation in a second process, joined over loopback; a failure plays it here.
 	if ZzSimHost.wanted():
 		# The native start menu's cover stays up while the server boots.
-		var tree := get_tree()
+		var tree := get_tree()  # perf-lint: allow singleton_lookup
 		tree.call_group(&"gs_launch_cover", &"hold")
 		await _start_sim_host()
 		tree.call_group(&"gs_launch_cover", &"release")
