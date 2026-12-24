@@ -1225,9 +1225,9 @@ func start() -> void:
 	# A map laid out before the module added the delivered maps is the practice street; if the
 	# server now has maps it would rather play, the first map is one of those (zombiezone_client
 	# found a server reading six maps and playing the built-in one).
-	# Nor the one laid out before the start menu's choice arrived with them.
+	# The start menu's choice stays; one laid out before that choice arrived does not.
 	if _start_map_ready() or not map_doc.is_empty() and catalogue != null and next_map_id == &"" \
-			and not catalogue.playable(config.map_ids).has(StringName(str(map_doc.get("id", "")))):
+			and not (catalogue.playable(config.map_ids) + [asked_start_map()]).has(StringName(str(map_doc.get("id", "")))):
 		map_doc = {}
 
 	# Built again here: on a server nothing was listening when the world opened (the module
