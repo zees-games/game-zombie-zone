@@ -2594,7 +2594,8 @@ func _test_stand_ins_and_the_pass_through_level() -> void:
 
 func _test_a_crowd_is_cheap() -> void:
 	_section("a crowd on a survivor fits in a tick")
-	var game := await _team(1, func(c: ZzConfig) -> void: c.wanderer_density = 0.0)
+	# Quiet: a director special pinning the lone survivor ends the map and empties the street.
+	var game := await _team(1, _quiet)
 	var me := game.survivors()[0]
 	me.health.invulnerable = true
 	me.place_at(STREET, 0.0)
@@ -2603,10 +2604,9 @@ func _test_a_crowd_is_cheap() -> void:
 		if npc != null:
 			npc.brain.call(&"force_target", me.player_id)
 	await _sim(game, 4.0)
-	var per_tick := await _cheapest_tick_ms(game, 12.0)
-
 	var near := game.horde.spawner.npcs_near(me.feet(), 6.0).size()
 	_check(near > 15, "sixty arrive", "%d within 6 m" % near)
+	var per_tick := await _cheapest_tick_ms(game, 12.0)
 	_check(per_tick < 12.0, "and a tick costs less than a 64 Hz tick has", "%.2f ms" % per_tick)
 	_finished()
 
