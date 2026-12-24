@@ -241,9 +241,10 @@ func _check_client_endings(client: ZzClient, rules: ZzEndCameraRules, spot: Vect
 	client.slowmo_in_headless = true
 	client._on_map_ending(true, 0.5, 1.0, null)
 	_check(is_equal_approx(Engine.time_scale, 0.5), "an ending with slow motion slows the clock", str(Engine.time_scale))
-	await get_tree().create_timer(0.3, true, false, true).timeout
-	client._on_map_ending(true, 0.5, 2.0, null)
-	await get_tree().create_timer(0.35, true, false, true).timeout
+	await _clock_wait(0.3)
+	# Holds 2 s, far past the first ending's 0.5 s, so a slow frame cannot run it out before the check.
+	client._on_map_ending(true, 0.5, 4.0, null)
+	await _clock_wait(0.35)
 	_check(is_equal_approx(Engine.time_scale, 0.5), "a second ending is not cut short by the first one's timer", str(Engine.time_scale))
 	client.reset_slowmo()
 	_check(Engine.time_scale == 1.0, "leaving or changing map gives the clock back")
@@ -266,6 +267,15 @@ func _check_client_endings(client: ZzClient, rules: ZzEndCameraRules, spot: Vect
 	await get_tree().create_timer(3.2).timeout
 	_check(client.end_camera_weight() == 0.0 and client.camera.global_position.distance_to(spec_spot) > 1.0,
 		"and a spectator's own camera comes back after it")
+
+
+## [param seconds] by the clock and at least 2 frames, as the slow-motion reset waits.
+func _clock_wait(seconds: float) -> void:
+	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
+	var frames := 0
+	while frames < 2 or Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		frames += 1
 
 
 func _test_spectate_tap() -> void:

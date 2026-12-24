@@ -19,11 +19,18 @@ func _on_map_ending(_won: bool, raw_scale: float, raw_seconds: float, raw_point:
 	_slowed = true
 	Engine.time_scale = time_scale
 	# Only the newest ending's timer may restore the clock: an older one would end this one early.
-	var gen := _slow_gen
-	var t := get_tree().create_timer(real_seconds, true, false, true)
-	t.timeout.connect(func() -> void:
-		if gen == _slow_gen:
-			reset_slowmo())
+	_reset_slowmo_after(real_seconds, _slow_gen)
+
+
+## Waits on the clock and at least 2 frames: a SceneTreeTimer counts frame time, so one long frame would end the slow motion at once.
+func _reset_slowmo_after(real_seconds: float, gen: int) -> void:
+	var until := Time.get_ticks_msec() + int(real_seconds * 1000.0)
+	var frames := 0
+	while gen == _slow_gen and is_inside_tree() and (frames < 2 or Time.get_ticks_msec() < until):
+		await get_tree().process_frame
+		frames += 1
+	if gen == _slow_gen:
+		reset_slowmo()
 
 
 ## Gives the clock back to normal speed and drops any pending slow-motion timer.
