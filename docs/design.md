@@ -35,9 +35,21 @@ At zero health a survivor goes **down** (a pool of 300 that bleeds out, a pistol
 
 ## Decision 5: a box is data, and an outcome is a list of verbs
 
-`boxes/boxes.json` is the whole content: 32 types, each with weighted outcomes (a title, a message and a list of actions). The verbs are `effect`, `turret`, `drop_boxes`, `message` and `random`; `ZzBoxes.load_text` refuses a file with a verb it does not have, with the reason. A **box with no built outcome is never dropped or sold** (`ZzBoxes.built(id)`). `headless_run` predates this set.
+`boxes/boxes.json` is the whole content: 32 types, each with weighted outcomes (a title, a message and a list of actions). The verbs are `effect`, `turret`, `drop_boxes`, `message` and `random`; `ZzBoxes.load_text` refuses a file with a verb it does not have, with the reason. A **box with no built outcome is never dropped or sold** (`ZzBoxes.built(id)`). `headless_box_effects` opens one of each kind of box with its numbers pinned.
 
 **The handler seam.** A box's outcome is `{"do": "effect", "name": "<box id>"}`, and the handler is a `ZzBoxEffect` subclass in one of the family files `game/zz_box_family_{hazard,blast,horde,support}.gd`: add `"<id>": preload("zz_box_<x>.gd")` to that file's `HANDLERS`. Nothing else needs editing. Hooks: `duration`, `available`, `on_start`, `on_stack`, `on_tick`, `on_end`, `modify_zombie_damage`.
+
+**The set.** Numbers are each box's `params` and `duration` in `boxes.json`; this says only what each one does.
+
+| Family file | Good | Bad or mixed |
+| --- | --- | --- |
+| `support` | `med-supplies` (throws medkits, pills, defibs), `help` (up one tier, nearby dead get up), `back-from-the-dead` (a share of the server's capacity returns), `heal` (pulses of full health), `refill` (everyone's ammunition), `9-lives` (stacks of coming back), `hit-the-gym` (carry more, for the round), `im-the-upgrade` (move and revive faster), `lifeline` (the downed crawl faster, for the round) | `real-life` (no HUD), `more-wishes` (throws more boxes) |
+| `hazard` | | `acid`, `floor-is-lava`, `fire`, `burnt-alive`, `electric` (moving or firing inside shocks; stand-ins stand still), `plague` (spreads), `flashbang` |
+| `blast` | | `bombs-below`, `meteor-strike`, `time-bomb`, `tick-tock`, `danger-close` |
+| `horde` | | `horde`, `angry`, `hard`, `ambush`, `swarm`, `depression` (prices up, carry down, across rounds), `careful-what-you-wish-for` |
+| `ZzBoxes` itself | `instant-kill`, `turret` | |
+
+Areas a box leaves (`zz_box_area.gd`) are ordinary `ZzHazards` areas, so clients draw them from the hazard messages; fire's drawn `flame_height` travels with the area, including in the join snapshot.
 
 **Box physics (2026-12-23).** Outcomes that throw things call `game.crates.launch(position, velocity, kind, item, lifetime)` for a box or any loot, and `game.crates.bomb(position, velocity, fuse, radius, damage, owner)` for a bomb that slides and explodes; the box passes its own drawn fuse, radius and damage. Both are server-side rigid bodies (the physics engine, so no second simulation in Rust) replicated as ordinary loot.
 
