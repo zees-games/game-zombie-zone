@@ -21,7 +21,7 @@ func _leg_chains() -> Array:
 			var length := _skeleton.get_bone_rest(lower).origin.length() + ankle.length()
 			# The sole's two ends (heel under the ankle, toe ahead of it), in the foot bone's own space.
 			var back := _skeleton.get_bone_global_rest(foot).affine_inverse()
-			var heel := back * Vector3(rest.x, 0.0, rest.z)
+			var heel := back * Vector3(rest.x, 0.0, rest.z - length * HEEL_PER_LEG)
 			var toe := back * Vector3(rest.x, 0.0, rest.z + length * TOE_PER_LEG)
 			_legs.append([upper, lower, ankle, rest, length, foot, heel, toe])
 	return _legs
@@ -115,8 +115,14 @@ func _ground_feet() -> void:
 
 
 const SEATED := 0.01
-## The toe's reach ahead of the ankle, of the leg's length.
-const TOE_PER_LEG := 0.18
+## The sole's reach ahead of the ankle and behind it, of the leg's length, measured on the bodies' own shoes: a toe taken too
+## short stayed 13 cm under the floor through a whole step.
+const TOE_PER_LEG := 0.5
+const HEEL_PER_LEG := 0.12
+## The least a stepping toe is ahead of its ankle, of the sole's reach.
+const TOE_AHEAD := 0.3
+## The clips whose legs the planted feet carry, and the phase of each at which its left foot lands.
+const RUN_CLIPS := {&"ual_jog": 0.93, &"ual_sprint": 0.96, &"run_arms": 0.58, &"run": 0.58, &"attack_run": 0.58}
 ## The most a leg bone turns in a second through the shamble's IK (see _limit_leg_steps).
 const LEG_TURN_DEG_PER_S := 1500.0
 var _bone_prev := {}
@@ -164,12 +170,14 @@ func _plant_feet() -> void:
 	var to_world := _skeleton.global_transform
 	var to_skeleton := to_world.affine_inverse()
 	var homes: Array[Vector3] = []
+	var ahead := Vector3(0.0, 0.0, _hips_ahead(legs))
 	for leg: Array in legs:
-		homes.append(to_world * (leg[3] as Vector3))
+		homes.append(to_world * ((leg[3] as Vector3) + ahead))
 	# The legs keep their own cadence, from the ground covered (see step_length), not the clip's: the real walk's stride at the
 	# pace of a shamble is over a metre a step, further than a leg reaches, and playing the clip faster to shorten it popped the bones.
 	var speed := maxf(_velocity.length(), 0.05)
-	var stride := 2.0 * step_length(speed, float(_look.get("height", 1.75)))
+	var stride := _cycle_metres()
+	_plant.duty = run_duty(_pace()) if _running else walk_duty(_pace())
 	# A planted foot's stance drifts duty * stride from where it landed; past `reach` it is re-planted (a visible skate).
 	_plant.reach = maxf(0.6, _plant.duty * stride * 1.15)
 	# A lifted foot clears the floor (LIFT, more on a taller body) before it moves forward, and lands from above it: a foot kept
@@ -177,7 +185,7 @@ func _plant_feet() -> void:
 	_plant.lift = LIFT * maxf(1.0, float(_look.get("height", 1.75)) / 1.75)
 	_plant.settle = SETTLE
 	var feet := _plant.step(fposmod(_stride_phase, 1.0), homes, _velocity, stride / speed)
-	var drop := 0.0
+	var drop := _lean * LEAN_DROP * float(legs[0][4])
 	for i in legs.size():
 		var hip := GSHumanoidIk.global_pose(_skeleton, legs[i][0]).origin
 		var gap := to_skeleton * feet[i] - hip
@@ -185,6 +193,12 @@ func _plant_feet() -> void:
 		var longest := float(legs[i][4]) * 0.97
 		if gap.length() > longest and flat < longest:
 			drop = maxf(drop, -gap.y - sqrt(longest * longest - flat * flat))
+	# A run's legs reach furthest at each landing and push-off; hips let up at once between them bounce a quarter of a metre a step.
+	if _running:
+		drop = maxf(drop, _drop_kept)
+		_drop_kept = drop
+	else:
+		drop = minf(drop, WALK_DIP * float(legs[0][4]))
 	if drop > 0.0:
 		_lift_pelvis(Vector3(0.0, -drop * _legs_held, 0.0))
 	for i in legs.size():
@@ -192,6 +206,21 @@ func _plant_feet() -> void:
 	_limit_leg_steps(legs)
 	for leg: Array in legs:
 		_set_foot(leg, _legs_held)
+
+
+## The share of it the steps follow: all of it dips the toes at a sprint.
+const HIPS_AHEAD_SHARE := 0.8
+
+
+## How far a running common's clip carries its hips ahead of the spot its feet stand on at rest (behind it is negative): its steps
+## are centred under the hips, or every stride is asked past the leg's reach at one end.
+func _hips_ahead(legs: Array) -> float:
+	if not _running or kind != &"common":
+		return 0.0
+	var ahead := 0.0
+	for leg: Array in legs:
+		ahead += GSHumanoidIk.global_pose(_skeleton, leg[0]).origin.z - (leg[3] as Vector3).z
+	return HIPS_AHEAD_SHARE * ahead / legs.size()
 
 
 ## The foot bone hangs from Root, not from the shin, so it is carried to the ankle its leg reached, by [param weight]: left on the
@@ -203,14 +232,19 @@ func _set_foot(leg: Array, weight: float) -> void:
 	var above := GSHumanoidIk.global_pose(_skeleton, _skeleton.get_bone_parent(foot))
 	var gap := (ankle - GSHumanoidIk.global_pose(_skeleton, foot).origin) * weight
 	_skeleton.set_bone_pose_position(foot, _skeleton.get_bone_pose_position(foot) + above.basis.inverse() * gap)
-	for end in [6, 7]:
+	for end: int in [6, 7]:
 		var pose := GSHumanoidIk.global_pose(_skeleton, foot)
 		var arm := pose * (leg[end] as Vector3) - pose.origin
 		var reach := arm.length()
+		var height := arm.y
 		var flat := Vector2(arm.x, arm.z)
-		if pose.origin.y + arm.y >= 0.0 or reach < 0.001 or flat.length_squared() < 0.000001:
+		if end == 7 and _legs_held > 0.01 and arm.z < TOE_AHEAD * reach:
+			# A walking toe hangs down but never points back: lifted off the floor from there, it would flip end for end in one frame.
+			flat.y = TOE_AHEAD * reach
+			height = -sqrt(maxf(reach * reach - flat.length_squared(), 0.0))
+		height = clampf(maxf(height, -pose.origin.y), -reach, reach)
+		if reach < 0.001 or (is_equal_approx(height, arm.y) and is_equal_approx(flat.y, arm.z)):
 			continue
-		var height := clampf(-pose.origin.y, -reach, reach)
 		flat = flat.normalized() * sqrt(reach * reach - height * height)
 		var turn := Quaternion(arm / reach, Vector3(flat.x, height, flat.y) / reach)
 		var parent := above.basis.get_rotation_quaternion()
@@ -221,7 +255,7 @@ func _set_foot(leg: Array, weight: float) -> void:
 ## reach runs out mid-step); each leg bone is let turn only so far a second, so that swing is a few frames' turn, not a pop.
 func _limit_leg_steps(legs: Array) -> void:
 	# The common infected's legs reach the floor as the plant expects; held back, its feet lag and skate.
-	if kind == &"common":
+	if kind == &"common" or _running:
 		return
 	var frame := Engine.get_process_frames()
 	var most := deg_to_rad(LEG_TURN_DEG_PER_S) * get_process_delta_time()
@@ -236,6 +270,67 @@ func _limit_leg_steps(legs: Array) -> void:
 					now = (before[0] as Quaternion).slerp(now, most / turn)
 					_skeleton.set_bone_pose_rotation(bone, now)
 			_bone_prev[bone] = [now, frame]
+
+
+## Share of a gait cycle a foot stands: over half in a walk, under half in a run, when both are off the floor between steps.
+const WALK_DUTY := 0.6
+## The most a walk lowers its hips for a leg to reach, of the leg's length: past it the trailing foot comes up instead.
+const WALK_DIP := 0.12
+
+
+## A brisk shamble stands on each foot for less of its step, so a leg is not asked past its reach at either end.
+static func walk_duty(pace: float) -> float:
+	return clampf(remap(pace, 1.2, 2.4, WALK_DUTY, 0.45), 0.45, WALK_DUTY)
+
+
+static func run_duty(pace: float) -> float:
+	return clampf(remap(pace, 2.5, 6.5, 0.5, 0.28), 0.2, WALK_DUTY)
+
+
+## The ground speed as a 1.75 m body would feel it.
+func _pace() -> float:
+	return _speed * 1.75 / float(_look.get("height", 1.75))
+
+
+## Metres of ground one gait cycle (two steps) covers. A running foot can only stay down while its leg still reaches it, so a run's
+## cycle is what the leg covers in a stance over the share of the cycle that stance is.
+func _cycle_metres() -> float:
+	if not _running or _leg_chains().is_empty():
+		return 2.0 * step_length(_speed, float(_look.get("height", 1.75)))
+	var pace := _pace()
+	var stance := float(_legs[0][4]) * _skeleton.global_basis.get_scale().y * clampf(remap(pace, 1.0, 6.0, 0.6, 1.05), 0.5, 1.1)
+	return stance / run_duty(pace)
+
+
+## Whether the planted feet carry the legs this frame: all of a shamble and all of a run, taken at once when the body sets off (a foot
+## half on the clip, half on the floor, skates through the blend) and let go over a third of a second.
+func _carry_legs(shambling: bool, delta: float) -> void:
+	_running = RUN_CLIPS.has(_want_clip) and _speed > 0.2 and _legs_gone == 0 and not _leg_chains().is_empty()
+	_legs_held = 1.0 if shambling or _running else move_toward(_legs_held, 0.0, delta * 3.0)
+	if _want_clip == &"jump_idle":
+		_legs_held = 0.0
+	_drop_kept = move_toward(_drop_kept, 0.0, delta * DROP_EASE) if _running else 0.0
+	_lean = move_toward(_lean, float(_look.get("run_lean", 0.0)) if _running else 0.0, delta * 3.0)
+
+
+## How low a look with a `run_lean` runs: the chest pitched over its knees, the face up at what it chases.
+var _lean := 0.0
+## The hips' drop at a full lean, of the leg's length.
+const LEAN_DROP := 0.22
+## How far a run's hips are held down for its reach, and the metres a second they come back up.
+var _drop_kept := 0.0
+const DROP_EASE := 0.2
+
+
+## Where in its loop a run's clip belongs for its legs and arms to swing with the planted feet.
+func _clip_phase() -> float:
+	return fposmod(_stride_phase + float(RUN_CLIPS.get(_clip, 0.0)), 1.0)
+
+
+## Seconds of clip that bring a [param length] second loop up to [method _clip_phase]; none when it is already ahead.
+func _stride_advance(length: float) -> float:
+	var ahead := fposmod(_clip_phase() - _anim.current_animation_position / maxf(length, 0.01), 1.0)
+	return ahead * length if ahead < 0.75 else 0.0
 
 
 ## Metres between one footfall and the next of a body [param height] tall going [param speed]: short shuffling steps at a

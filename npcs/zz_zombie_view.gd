@@ -341,9 +341,9 @@ func present(delta: float, anim: int, flags: int) -> void:
 	_shamble = move_toward(_shamble, 1.0 if shambling else 0.0, delta * 3.0)
 	# The legs take hold at once when the body sets off (a foot half on the clip, half on the floor, skates through the blend)
 	# and let go with the shamble.
-	_legs_held = 1.0 if shambling else _shamble
 	_swap_for_real_clip(anim, striking, overrides)
 	_pick_reaction_clip(delta, anim, striking)
+	_carry_legs(shambling, delta)
 	_prior_anim = anim
 
 	var clip := _want_clip
@@ -379,7 +379,7 @@ func _track_motion(at: Vector3, delta: float) -> void:
 		var ease_in := 1.0 if _speed < START_SPEED and moved > START_SPEED else clampf(delta * 8.0, 0.0, 1.0)
 		_speed = lerpf(_speed, moved, ease_in)
 		_velocity = _velocity.lerp(along, ease_in)
-		_stride_phase += moved * delta / (2.0 * step_length(_speed, float(_look.get("height", 1.75))))
+		_stride_phase += moved * delta / _cycle_metres()
 		_climb = lerpf(_climb, (at.y - _last_y) / delta, clampf(delta * 10.0, 0.0, 1.0))
 	_last_at = at
 	_last_y = at.y
@@ -478,7 +478,8 @@ func _swap_for_real_clip(anim: int, striking: bool, overrides: Dictionary) -> vo
 			_want_rate = 1.8 / SWING_PERIOD
 
 		# A slow run is the jog: the sprint clip's stride at 3 m/s is a skid.
-		if _want_clip == &"ual_sprint" and _speed > 0.2 and _speed < JOG_BELOW * float(_look["height"]) / 1.75 and _has(&"ual_jog"):
+		var jog_below := JOG_BELOW * (JOG_KEEP if _clip == &"ual_jog" else 1.0) * float(_look["height"]) / 1.75
+		if _want_clip == &"ual_sprint" and _speed > 0.2 and _speed < jog_below and _has(&"ual_jog"):
 			_want_clip = &"ual_jog"
 			_want_rate = clampf(_speed / (JOG_NATURAL * float(_look["height"]) / 1.75), 0.7, 1.5)
 
@@ -569,7 +570,8 @@ func _advance_clip(clip: StringName, rate: float) -> void:
 		# the end, where the player stops and nothing writes the pose again.
 		_anim.seek(maxf(length - 0.01, 0.0), true)
 	else:
-		_anim.advance(_owed * rate)
+		# A lunge swings its arms in its own time, whatever its legs do.
+		_anim.advance(_stride_advance(length) if _running and clip != &"attack_run" else _owed * rate)
 
 
 func _play(clip: StringName, _rate: float) -> void:
@@ -597,6 +599,8 @@ func _play(clip: StringName, _rate: float) -> void:
 		_anim.seek(fposmod(float(variant) * 0.618034, 1.0) * _anim.current_animation_length, true)
 	if hit_ends:
 		_anim.seek(_resume_phase * _anim.current_animation_length, true)
+	if _running and clip != &"attack_run":
+		_anim.seek(_clip_phase() * _anim.current_animation_length, true)
 
 
 ## The kind's shape and stance over whatever the clip is doing: its bones' scales, a hunch, the
@@ -627,7 +631,12 @@ func _pose(anim: int) -> void:
 	var head: int = _bones.get(&"Head", -1)
 
 	if (_shamble > 0.01 or _legs_held > 0.01) and anim != ZzZombieBody.Anim.DEAD:
-		_pose_shamble()
+		if _shamble > 0.01:
+			_pose_shamble()
+		if _running:
+			_lean_run()
+		if anim == ZzZombieBody.Anim.WALK or anim == ZzZombieBody.Anim.RUN or anim == ZzZombieBody.Anim.SHAMBLE:
+			_tuck_arms()
 		_plant_feet()
 	else:
 		_plant.reset()

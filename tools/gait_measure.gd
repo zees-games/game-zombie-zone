@@ -1,18 +1,21 @@
 extends Node
 
-## Numbers for how each zombie kind walks and runs at its own speeds, headless: how fast a planted
-## foot slides (m/s, median and 90th percentile), how deep a sole goes under the floor, how often no
-## foot is down.
-## godot --headless --path . res://tools/gait_measure.tscn -- [--kinds=common,brute] [--speeds=1.1,6.3]
+## How each kind walks and runs, in numbers: a planted foot's slide (m/s), how deep a sole goes under the floor, how often no foot is down,
+## the pace the feet keep (`own`, m/s: the ground speed that would not slide) and how far the head bobs.
+## godot --headless --path . res://tools/gait_measure.tscn -- [--kinds=common,brute] [--speeds=1.1,6.3] [--turn=90]
 
 const ZzPacks := preload("../game/zz_packs.gd")
 const ZzWorldView := preload("../game/zz_world_view.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
+const GaitSoles := preload("gait_soles.gd")
 
 const STEP := 1.0 / 30.0
 ## A sole point this close to the floor bears weight.
 const DOWN := 0.05
+
+## Radians a second the walk turns by.
+var _turn := 0.0
 
 
 func _ready() -> void:
@@ -27,7 +30,10 @@ func _run() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	var kinds: PackedStringArray = str(args.get("kinds", "common,brute,leaper,strangler,bloater,ram,spitter,rider,sleeper,screamer,riot,mutant")).split(",")
+	_turn = deg_to_rad(float(args.get("turn", "0")))
 	var speeds: PackedStringArray = str(args.get("speeds", "1.1,2.4,4.3,6.3")).split(",")
+
+	await _warm(kinds)
 
 	for kind in kinds:
 		for speed in speeds:
@@ -35,6 +41,23 @@ func _run() -> void:
 		await get_tree().process_frame
 
 	get_tree().quit()
+
+
+## Bodies load in the background: a first view of a kind has no mesh to find its soles in for some frames.
+func _warm(kinds: PackedStringArray) -> void:
+	var first: Array[Node] = []
+
+	for kind in kinds:
+		var view: Node3D = ZzWorldView.view_for(StringName(kind))
+		add_child(view)
+		view.call(&"build", StringName(kind), 1)
+		first.append(view)
+
+	for _f in 60:
+		await get_tree().process_frame
+
+	for view in first:
+		view.queue_free()
 
 
 func _measure(kind: StringName, speed: float, variant: int) -> void:
@@ -48,18 +71,7 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 		view.queue_free()
 		return
 
-	var soles: Array = []
-
-	for side in ["L", "R"]:
-		var foot := _bone(skeleton, "Foot", side)
-		if foot < 0:
-			continue
-
-		var rest := skeleton.global_transform * skeleton.get_bone_global_rest(foot)
-		var ankle := rest.origin
-		var back := rest.affine_inverse()
-		var toe := Vector3(ankle.x, 0.0, ankle.z) + Vector3.FORWARD * 0.16 * rest.basis.get_scale().y / maxf(skeleton.global_basis.get_scale().y, 0.001)
-		soles.append([foot, back * Vector3(ankle.x, 0.0, ankle.z), back * toe])
+	var soles: Array = GaitSoles.of(view) if view is ZzZombieView and (view as ZzZombieView)._limbs.has("Foot.L") else bone_soles(skeleton)
 
 	if soles.is_empty():
 		print("gait %-10s no foot bones: %s" % [kind, _names(skeleton)])
@@ -71,25 +83,35 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 	var airborne := 0
 	var frames := 0
 	var prior: Array = []
+	var own: Array[float] = []
 	var clip := &""
+	var head := skeleton.find_bone("Head")
+	var high := -INF
+	var lowest := INF
 
 	for i in 210:
-		view.global_position = Vector3(0.0, 0.0, -speed * STEP * float(i))
+		view.rotation.y += _turn * STEP
+		view.global_position += -view.global_basis.z * speed * STEP
 		var held: Variant = view.get(&"_bone_prev")
 
 		if held is Dictionary:
 			(held as Dictionary).clear()
 
 		view.call(&"present", STEP, ZzZombieBody.Anim.RUN, 0)
+		advance_own(view)
 		var now: Array = []
 
 		for s: Array in soles:
-			var at := skeleton.global_transform * GSHumanoidIk.global_pose(skeleton, s[0])
-			now.append(at * (s[1] as Vector3))
-			now.append(at * (s[2] as Vector3))
+			now.append_array(GaitSoles.world(skeleton, s))
 
 		if i >= 60:
 			frames += 1
+
+			if head >= 0:
+				var top := (skeleton.global_transform * skeleton.get_bone_global_pose(head)).origin.y
+				high = maxf(high, top)
+				lowest = minf(lowest, top)
+
 			var low := 0
 
 			for p in now.size():
@@ -104,16 +126,43 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 			elif not prior.is_empty() and (prior[low] as Vector3).y <= DOWN + 0.03:
 				var d: Vector3 = (now[low] as Vector3) - (prior[low] as Vector3)
 				slides.append(Vector2(d.x, d.z).length() / STEP)
+				own.append(speed - d.dot(-view.global_basis.z) / STEP)
 
 		prior = now
 
 	var current: Variant = view.get(&"_clip")
 	clip = current if current is StringName else &""
 	slides.sort()
-	print("gait %-10s %4.1f m/s clip %-18s slide med %5.2f p90 %5.2f m/s (n %3d) sole %6.2f m air %3.0f%%" % [
+	own.sort()
+	print("gait %-10s %4.1f m/s clip %-18s slide med %5.2f p90 %5.2f m/s (n %3d) sole %6.2f m air %3.0f%% own %5.2f bob %.2f m rate %.2f" % [
 		kind, speed, clip, _at(slides, 0.5), _at(slides, 0.9), slides.size(), sunk,
-		100.0 * float(airborne) / maxf(float(frames), 1.0)])
+		100.0 * float(airborne) / maxf(float(frames), 1.0), _at(own, 0.5), high - lowest, float(view.get(&"_rate")) if view.get(&"_rate") != null else -1.0])
 	view.free()
+
+
+## Steps the clip player of a view that keeps its own (the mutant's): it runs on process frames, which a measuring loop does not wait for.
+static func advance_own(view: Node) -> void:
+	for child in view.get_children():
+		if child is AnimationPlayer:
+			(child as AnimationPlayer).advance(STEP)
+
+
+## Heel and toe of a body that is not the shared one, from its foot bones at rest.
+static func bone_soles(skeleton: Skeleton3D) -> Array:
+	var out: Array = []
+
+	for side: String in ["L", "R"]:
+		var foot := _bone(skeleton, "Foot", side)
+		foot = _bone(skeleton, "Leg", side) if foot < 0 else foot
+		if foot < 0:
+			continue
+
+		var rest := skeleton.get_bone_global_rest(foot)
+		var ankle := rest.origin
+		var back := rest.affine_inverse()
+		out.append([foot, [back * Vector3(ankle.x, 0.0, ankle.z), back * Vector3(ankle.x, 0.0, ankle.z + 0.16)]])
+
+	return out
 
 
 static func _at(sorted: Array[float], q: float) -> float:

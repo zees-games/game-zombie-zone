@@ -71,6 +71,8 @@ const SETTLE := 0.25
 var _stride_phase := 0.0
 ## How much the planted feet hold the legs: whole while the body shambles, fading with [member _shamble] after.
 var _legs_held := 0.0
+## The clip is a run and the planted feet carry it ([method _carry_legs]): the clip then keeps time with the feet.
+var _running := false
 ## Where each foot of a body standing still is held on the floor ([method _ground_feet]), world space; INF where free.
 var _hold: Array[Vector3] = []
 ## A foot this near the floor in the clip is planted, and held.

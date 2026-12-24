@@ -6,12 +6,15 @@ const ZzNpcs := preload("../game/zz_npcs.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzWorldView := preload("../game/zz_world_view.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
+const GaitMeasure := preload("../tools/gait_measure.gd")
 
 ## The mutant: its catalogue entry, both gravity guns (zap, prop pull and throw), gun and jetpack
 ## destruction, flight, and the angry dive and slam. Counts sections AND checks.
 
-const SECTIONS := 8
-const CHECKS := 38
+const SECTIONS := 9
+const CHECKS := 41
+## How fast (m/s, median) a standing foot may slide under a walking mutant.
+const WALK_SLIDE_MAX := 0.5
 
 const SPOT := Vector3(0.0, 0.05, 14.0)
 
@@ -37,6 +40,7 @@ func _run() -> void:
 	await _test_jetpack()
 	await _test_dive()
 	await _test_view()
+	_test_walk()
 	_test_gear_seated()
 
 	for world in _worlds.duplicate():
@@ -248,6 +252,53 @@ const CLASS_DIR := "user://carry_class_cfg"
 
 ## The specials' gear is modelled as separate pieces. A small piece (the kit's shoes are the only large loose
 ## ones) that touches nothing reads as floating at close range.
+## The median slide (m/s) of the sole that carries a mutant going [param speed], and the deepest it goes under the floor.
+func _footing(speed: float) -> Vector2:
+	const STEP := 1.0 / 30.0
+	var view := ZzWorldView.view_for(ZzNpcs.MUTANT)
+	add_child(view)
+	view.build(ZzNpcs.MUTANT, 1)
+	var soles: Array = GaitMeasure.bone_soles(view._skeleton)
+	var slides: Array[float] = []
+	var sunk := 0.0
+	var prior := PackedVector3Array()
+
+	for i in 150:
+		view.global_position += -view.global_basis.z * speed * STEP
+		view.present(STEP, ZzZombieBody.Anim.RUN, 0)
+		GaitMeasure.advance_own(view)
+		var now := PackedVector3Array()
+
+		for sole: Array in soles:
+			now.append_array(GaitMeasure.GaitSoles.world(view._skeleton, sole))
+
+		if i >= 45:
+			var low := 0
+
+			for p in now.size():
+				low = p if now[p].y < now[low].y else low
+
+			var d := now[low] - prior[low]
+			slides.append(Vector2(d.x, d.z).length() / STEP)
+			sunk = minf(sunk, now[low].y)
+
+		prior = now
+
+	slides.sort()
+	view.free()
+	return Vector2(slides[slides.size() / 2], sunk)
+
+
+func _test_walk() -> void:
+	_section("the mutant's standing foot holds the ground at its own walking speeds")
+	var slow := _footing(1.2)
+	var full := _footing(2.4)
+	_check(slow.x < WALK_SLIDE_MAX, "it does not skate at 1.2 m/s", "%.2f m/s" % slow.x)
+	_check(full.x < WALK_SLIDE_MAX, "it does not skate at 2.4 m/s", "%.2f m/s" % full.x)
+	_check(minf(slow.y, full.y) > -0.06, "its feet stay on the floor", "%.3f m" % minf(slow.y, full.y))
+	_finished()
+
+
 func _test_gear_seated() -> void:
 	_section("meshes: no small piece of a special's gear hangs in the air")
 	for kind: String in ["brute", "spitter", "strangler"]:

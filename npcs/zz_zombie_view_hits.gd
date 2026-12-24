@@ -157,6 +157,28 @@ func _pitch(bone: StringName, angle: float) -> void:
 		_pitch_index(index, angle)
 
 
+func _lean_run() -> void:
+	if _lean < 0.01:
+		return
+	_pitch(&"Abdomen", 0.45 * _lean)
+	_pitch(&"Torso", 0.5 * _lean)
+	_pitch(&"Head", -0.75 * _lean)
+
+
+## Brings both upper arms in toward the ribs by the look's `tuck` (radians), about the body's forward axis: a body whose
+## shoulders are scaled up carries its arms straight out to the sides in the shared walk and run clips.
+func _tuck_arms() -> void:
+	var tuck: float = _look.get("tuck", 0.0)
+	if is_zero_approx(tuck):
+		return
+	var left: int = _limbs.get("UpperArm.L", -1)
+	var right: int = _limbs.get("UpperArm.R", -1)
+	if left >= 0:
+		_roll_index(left, -tuck)
+	if right >= 0:
+		_roll_index(right, tuck)
+
+
 ## Kneeling over a downed survivor: knees bent, chest folded over, both arms raised on the windup
 ## and driven down on the landing frame.
 func _pose_ground_strike() -> void:

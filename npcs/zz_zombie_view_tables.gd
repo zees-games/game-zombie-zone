@@ -171,6 +171,8 @@ const LOWER_BODY: Array[String] = ["UpperLeg", "LowerLeg", "Foot", "Toes", "Body
 ## Under this ground speed (m/s for a 1.75 m body, more for a taller one) a run is the jog; the clips' own ground speeds, for the playback rate.
 const JOG_BELOW := 4.2
 const JOG_NATURAL := 3.6
+## A jogging body keeps the jog up to this many times JOG_BELOW, so one at the edge does not flicker between two clips.
+const JOG_KEEP := 1.1
 const CROUCH_NATURAL := 1.4
 ## How many times a clip's leg and head keys are averaged with their neighbours.
 const SMOOTH_PASSES := 2

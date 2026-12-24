@@ -5,13 +5,20 @@ const ZzNpcs := preload("../game/zz_npcs.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
+const GaitSoles := preload("../tools/gait_soles.gd")
 
 ## How a zombie moves: the locomotion style is chosen from the speed it really has, so a
 ## zombie at a walking or slow chasing pace shambles and only one at running pace runs.
 
-const SECTIONS := 6
-const CHECKS := 42
+const SECTIONS := 7
+const CHECKS := 52
 const STEP := 1.0 / 30.0
+## A sole lower than this (m) is standing; how fast it may then slide (m/s, median) and how deep it may sink (m).
+const SOLE_DOWN := 0.04
+const SLIDE_MAX := 0.5
+const SUNK_MAX := -0.04
+## The most a head goes up and down over the steps (m).
+const BOB_MAX := 0.15
 
 var _sections_entered := 0
 var _sections_finished := 0
@@ -33,6 +40,7 @@ func _run() -> void:
 	_test_speeds()
 	_test_looks()
 	_test_poses()
+	_test_footing()
 	await get_tree().process_frame
 	_report_sections(_sections_entered, _sections_finished, SECTIONS, CHECKS)
 
@@ -246,3 +254,83 @@ func _test_poses() -> void:
 		view.queue_free()
 
 	_sections_finished += 1
+
+
+## How a walking or running body's shoes meet the ground, straight or turning: x the deepest sole (m), y the median slide (m/s) of
+## the sole that carries it, z how far the head goes up and down (m). Run at 30 Hz past a second of settling, as the measure tool does.
+func _footing(kind: StringName, speed: float, turn: float) -> Vector3:
+	var view := ZzZombieView.new()
+	add_child(view)
+	view.build(kind, 1)
+	var soles: Array = GaitSoles.of(view)
+	var sunk := 0.0
+	var slides: Array[float] = []
+	var prior := PackedVector3Array()
+	var head := view._skeleton.find_bone("Head")
+	var top := -INF
+	var bottom := INF
+
+	for i in 150:
+		view.rotation.y += turn * STEP
+		view.global_position += -view.global_basis.z * speed * STEP
+		view._bone_prev.clear()
+		view.present(STEP, ZzZombieBody.Anim.RUN, 0)
+		var now := PackedVector3Array()
+
+		for sole: Array in soles:
+			now.append_array(GaitSoles.world(view._skeleton, sole))
+
+		if i >= 45:
+			var height := (view._skeleton.global_transform * view._skeleton.get_bone_global_pose(head)).origin.y
+			top = maxf(top, height)
+			bottom = minf(bottom, height)
+			var low := 0
+
+			for p in now.size():
+				low = p if now[p].y < now[low].y else low
+
+			sunk = minf(sunk, now[low].y)
+
+			if now[low].y < SOLE_DOWN and prior[low].y < SOLE_DOWN:
+				var d := now[low] - prior[low]
+				slides.append(Vector2(d.x, d.z).length() / STEP)
+
+		prior = now
+
+	slides.sort()
+	view.queue_free()
+	return Vector3(sunk, slides[slides.size() / 2] if not slides.is_empty() else INF, top - bottom)
+
+
+## A standing shoe neither skates nor sinks and a head does not bounce, at each kind's own speeds: [kind, speed, turn, the targets it
+## does not meet yet]. An unmet target is printed as OPEN with its number, never counted as a pass; take it off the list once met.
+func _test_footing() -> void:
+	_sections_entered += 1
+	print("shoes stand still on the ground")
+	var cases := [
+		[&"common", 2.4, 0.0, ["sole", "head"]],
+		[&"common", 5.0, 0.0, ["slide", "sole", "head"]],
+		[&"common", 5.0, 1.5, ["slide", "sole", "head"]],
+		[&"brute", 3.4, 0.0, ["head"]],
+		[&"brute", 6.1, 0.0, ["head"]],
+		[&"rider", 2.2, 0.0, []],
+		[&"rider", 7.0, 0.0, ["slide", "head"]],
+		[&"leaper", 7.4, 0.0, ["slide", "head"]],
+	]
+
+	for c: Array in cases:
+		var got := _footing(c[0], c[1], c[2])
+		var what := "%s at %.1f m/s%s" % [c[0], c[1], ", turning" if c[2] != 0.0 else ""]
+		_footing_target(c[3], "slide", got.y < SLIDE_MAX, "%s: a standing foot does not skate" % what, "%.2f m/s" % got.y)
+		_footing_target(c[3], "sole", got.x > SUNK_MAX, "%s: no shoe sinks into the floor" % what, "%.3f m" % got.x)
+		_footing_target(c[3], "head", got.z < BOB_MAX, "%s: its head does not bounce" % what, "%.2f m" % got.z)
+
+	_sections_finished += 1
+
+
+func _footing_target(open: Array, id: String, met: bool, what: String, detail: String) -> void:
+	if open.has(id):
+		print("  OPEN  %s: %s, %s" % [what, detail, "met" if met else "not met"])
+		return
+
+	_check(met, what, detail)
