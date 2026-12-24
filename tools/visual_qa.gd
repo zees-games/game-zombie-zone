@@ -302,6 +302,8 @@ func _weapon_clip(id: StringName, clip: String) -> void:
 			# A full magazine refuses the reload and the clip filmed a still gun: spend two rounds first, off camera, so the
 			# clip is a partial reload whatever ran before it (a by-the-round reload of two shells, a magazine swap).
 			var arsenal: GSWeaponArsenal = (_client.get("weapons") as Object).get("arsenal")
+			# A one-round gun (M79, RPG) refuses R while full: fired in the clip, its shot starts the reload.
+			var single := arsenal.current() != null and arsenal.current().def.magazine <= 1
 			for _shot in 6:
 				var now := arsenal.current()
 				if now == null or now.magazine_space() >= 2 or now.magazine <= 1:
@@ -312,7 +314,9 @@ func _weapon_clip(id: StringName, clip: String) -> void:
 				await _wait(0.7)
 			await _wait(0.6)
 			await _capture(clip, count, func(i: int) -> void:
-				_reload = i >= _count(0.1) and i < _count(0.2))
+				_fire = single and i >= _count(0.1) and i < _count(0.2)
+				_reload = not single and i >= _count(0.1) and i < _count(0.2))
+			_fire = false
 		"inspect":
 			# The look-over starts only at rest: no key is bound to it yet, so the capture asks the view model as a key would.
 			var model: Object = _client.get("view_model")
@@ -664,6 +668,8 @@ func _finish(count: int) -> void:
 		worst[check] = row.get("value")
 		if not row.get("pass", true):
 			fail.append("%s %s > %s %s" % [check, str(row.get("value")), str(row.get("limit")), String(row.get("note", ""))])
+	if _clip == "reload" and not _avatar and _zombie == null and not _frames.any(func(f: Dictionary) -> bool: return f.get("reload", 0.0) > 0.0):
+		fail.append("never reloaded on camera: no frame had reload > 0")
 	var verdict := {"item": _subject, "clip": _clip, "frames": count, "fps": fps, "pass": fail.is_empty(), "fail": fail,
 		"notes": notes, "worst": worst}
 	print("VISUALQA " + JSON.stringify(verdict))
