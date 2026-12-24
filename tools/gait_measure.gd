@@ -75,14 +75,7 @@ func _warm(kinds: PackedStringArray) -> void:
 
 
 func _measure(kind: StringName, speed: float, variant: int) -> void:
-	var view: Node3D = ZzWorldView.view_for(kind)
-	add_child(view)
-	view.call(&"build", kind, variant)
-
-	if view is ZzZombieView:
-		var look := (view as ZzZombieView)._look.duplicate()
-		look.merge(_override, true)
-		(view as ZzZombieView)._look = look
+	var view := _built(kind, variant)
 
 	var skeleton: Skeleton3D = view.get(&"_skeleton")
 
@@ -104,7 +97,6 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 	var frames := 0
 	var prior: Array = []
 	var own: Array[float] = []
-	var clip := &""
 	var head := skeleton.find_bone("Head")
 	var high := -INF
 	var lowest := INF
@@ -156,19 +148,34 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 		prior = now
 		ankles = legs
 
+	_report(view, kind, speed, slides, own, {"sunk": sunk, "air": float(airborne) / maxf(float(frames), 1.0), "bob": high - lowest, "jump": jump, "split": split, "skeleton": skeleton})
+	view.free()
+
+
+func _built(kind: StringName, variant: int) -> Node3D:
+	var view: Node3D = ZzWorldView.view_for(kind)
+	add_child(view)
+	view.call(&"build", kind, variant)
+
+	if view is ZzZombieView:
+		var look := (view as ZzZombieView)._look.duplicate()
+		look.merge(_override, true)
+		(view as ZzZombieView)._look = look
+	return view
+
+
+func _report(view: Node3D, kind: StringName, speed: float, slides: Array[float], own: Array[float], seen: Dictionary) -> void:
 	var current: Variant = view.get(&"_clip")
-	clip = current if current is StringName else &""
+	var clip: StringName = current if current is StringName else &""
 	slides.sort()
 	own.sort()
 	print("gait %-10s %4.1f m/s clip %-18s slide med %5.2f p90 %5.2f m/s (n %3d) sole %6.2f m air %3.0f%% own %5.2f bob %.2f m jump %5.1f m/s rate %.2f" % [
-		kind, speed, clip, _at(slides, 0.5), _at(slides, 0.9), slides.size(), sunk,
-		100.0 * float(airborne) / maxf(float(frames), 1.0), _at(own, 0.5), high - lowest, jump, float(view.get(&"_rate")) if view.get(&"_rate") != null else -1.0])
+		kind, speed, clip, _at(slides, 0.5), _at(slides, 0.9), slides.size(), seen["sunk"],
+		100.0 * float(seen["air"]), _at(own, 0.5), seen["bob"], seen["jump"], float(view.get(&"_rate")) if view.get(&"_rate") != null else -1.0])
 	if view is ZzZombieView and not (view as ZzZombieView)._leg_chains().is_empty():
 		var body := view as ZzZombieView
-		var leg := float(body._legs[0][4]) * skeleton.global_basis.get_scale().y
-		print("gait %-10s %4.1f m/s leg %.2f m split %.2f m (%.2f legs) cycle %.2f m" % [kind, speed, leg, split, split / leg, body._cycle_metres()])
-
-	view.free()
+		var leg := float(body._legs[0][4]) * (seen["skeleton"] as Skeleton3D).global_basis.get_scale().y
+		print("gait %-10s %4.1f m/s leg %.2f m split %.2f m (%.2f legs) cycle %.2f m" % [kind, speed, leg, seen["split"], float(seen["split"]) / leg, body._cycle_metres()])
 
 
 static func _fastest(before: PackedVector3Array, now: PackedVector3Array) -> float:
