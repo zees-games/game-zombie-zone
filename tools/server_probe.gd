@@ -68,6 +68,8 @@ var _snapshot_auto := true
 ## --split: the inline snapshot path run here instead of the manager's, lapped as
 ## si_relevant, si_thin, si_scores, si_prioritise, si_budget and snap_build (_send_to_peer) per peer.
 var _split := false
+## --ship: the game's own tick, not the lapped copy below, which leaves out the native lanes. For function-level profiles.
+var _ship := "--ship" in OS.get_cmdline_user_args()
 ## Snapshots built, for the prep/join/apply means of a native or pooled run.
 var _snaps := 0
 ## --far-every=N --far=M: GSNetInterest thinning, everything past M metres sent every Nth snapshot (unset: the config's net_far_*).
@@ -133,20 +135,16 @@ func _ready() -> void:
 			_split = true
 		elif arg == "--acks":
 			_acks = true
-		elif arg == "--no-native":
-			_native = false
+		elif arg == "--no-native" or arg == "--no-native-interest":
+			_native = _native and arg != "--no-native"
 			_native_interest = false
-		elif arg == "--no-native-interest":
-			_native_interest = false
-		elif arg == "--native":
+		elif arg == "--native" or arg == "--native-interest":
 			_native = true
-		elif arg == "--native-interest":
-			_native = true
-			_native_interest = true
-		elif arg.begins_with("--net="):
-			var kv := arg.trim_prefix("--net=").split("=", true, 1)
-			if kv.size() == 2:
-				_net_fields[kv[0]] = kv[1]
+			_native_interest = _native_interest or arg == "--native-interest"
+		elif arg.begins_with("--net=") or arg.begins_with("--cvar="):
+			var kv := arg.split("=", true, 2)
+			if kv.size() == 3:
+				(_net_fields if kv[0] == "--net" else _cvars)[kv[1]] = kv[2]
 		elif arg == "--relevance=off":
 			_relevance = false
 		elif arg.begins_with("--npc-workers="):
@@ -167,10 +165,6 @@ func _ready() -> void:
 			var pair := arg.trim_prefix("--cfg=").split("=", true, 1)
 			if pair.size() == 2:
 				_cfg[pair[0]] = str_to_var(pair[1])
-		elif arg.begins_with("--cvar="):
-			var cv := arg.trim_prefix("--cvar=").split("=", true, 1)
-			if cv.size() == 2:
-				_cvars[cv[0]] = cv[1]
 		elif arg == "--no-fill":
 			_fill = false
 		elif arg.begins_with("--wave="):
@@ -442,6 +436,11 @@ func _one_tick(tick: int) -> void:
 	var delta := g.delta_for_tick()
 	var at := Time.get_ticks_usec()
 	var total_start := at
+	if _ship:
+		g.tick_once(tick)
+		at = _tick_net(tick, _add("game", at))
+		_lap["total"] = at - total_start
+		return
 	g._advance_phase(delta)
 	g._refresh_humans()
 	if g.bots != null:
