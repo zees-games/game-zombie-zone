@@ -19,6 +19,9 @@ params:
   damage:
     - 80
     - 160
+  radius:
+    - 6
+    - 6
 outcomes:
   - id: "tick-tock"
     title: "Tick Tock Box!"

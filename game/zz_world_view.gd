@@ -4,6 +4,7 @@ const ZzLateArt := preload("zz_late_art.gd")
 const ZzPackViews := preload("zz_pack_views.gd")
 const ZzHazards := preload("zz_hazards.gd")
 const ZzHazardView := preload("zz_hazard_view.gd")
+const ZzBoxTickTock := preload("zz_box_tick_tock.gd")
 
 var audio: ZzAudio = null
 
@@ -416,6 +417,10 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 			_attach_cloud(node, ZzGrenadeFx.FIRE, at, radius, seconds)
 		&"heal":
 			colour = Color(0.3, 1.0, 0.45, 0.3)
+		&"ticking":
+			ZzBoxTickTock.show(node)
+			_hazards[id] = node
+			return
 		&"flash":
 			var burst := OmniLight3D.new()
 			burst.light_color = Color(1.0, 1.0, 0.95)

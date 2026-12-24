@@ -51,6 +51,8 @@ const BEAM_PULL := &"beam_pull"
 const SLAM := &"slam"
 ## The oil monster's: black goo (a puddle), the trail it leaves sliding, and the glob it spits (hits a survivor directly, then leaves a GOO puddle).
 const GOO := &"goo"
+## Hurts nobody: where a box's bomb is ticking, for the clients' sound and sparks.
+const TICKING := &"ticking"
 const GOO_TRAIL := &"goo_trail"
 const GOO_SPIT := &"goo_spit"
 const GRAVITY := 18.0

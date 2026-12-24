@@ -34,6 +34,27 @@ params:
   speed:
     - 40
     - 70
+  radius:
+    - 18
+    - 18
+  pass_gap:
+    - 0.5
+    - 2
+  missiles:
+    - 0.6
+    - 0.6
+  missile_speed:
+    - 90
+    - 130
+  bomb_gravity:
+    - 18
+    - 18
+  survivor_scale:
+    - 1
+    - 1
+  max_live:
+    - 0
+    - 0
 outcomes:
   - id: "danger-close"
     title: "Danger Close Box!"

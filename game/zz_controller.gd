@@ -59,6 +59,14 @@ const GOO_SLOW_PREFIX := "zz_goo_slow_"
 const GOO_SLOW_LEVELS: Array[float] = [0.4, 0.55, 0.7, 0.85]
 
 ## Knocked flying, toward one of eight compass points (index 0 is -Z, then clockwise).
+## A Time Bomb's throw: the lift (clears the old velocity), then additive pushes per axis in
+## LAUNCH_STEP steps.
+const LAUNCH := &"zz_launch"
+const LAUNCH_LIFT := 6.0
+const LAUNCH_STEP := 5.0
+const LAUNCH_LEVELS := 3
+const LAUNCH_AXES: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]
+
 const KNOCK_PREFIX := "zz_knock_"
 const KNOCK_DIRECTIONS := 8
 
@@ -149,6 +157,44 @@ func _register_extensions() -> void:
 		goo.refreshable = true
 		goo.max_speed_scale = GOO_SLOW_LEVELS[i]
 		var _g := motor.register_modifier(goo)
+
+	_register_launch()
+
+
+func _register_launch() -> void:
+	var launch := GSFpsModifier.make(LAUNCH)
+	launch.duration_sec = 0.05
+	launch.refreshable = true
+	launch.impulse = Vector3(0.0, LAUNCH_LIFT, 0.0)
+	launch.impulse_clears_velocity = true
+	var _lift := motor.register_modifier(launch)
+
+	for i in LAUNCH_AXES.size():
+		for level in LAUNCH_LEVELS:
+			var push := GSFpsModifier.make(_launch_id(i, level))
+			push.duration_sec = 0.05
+			push.refreshable = true
+			push.impulse = LAUNCH_AXES[i] * float(level + 1) * LAUNCH_STEP
+			var _push := motor.register_modifier(push)
+
+
+static func _launch_id(axis: int, level: int) -> StringName:
+	return StringName("%s_%d_%d" % [LAUNCH, axis, level])  # perf-lint: allow all registration and a box event
+
+
+## The modifiers that throw a survivor along [param direction] (flattened) at about [param speed]:
+## the lift, then one push per axis, each to the nearest LAUNCH_STEP. Add them in this order.
+static func launch_ids(direction: Vector3, speed: float) -> Array[StringName]:  # perf-lint: allow all a box event, not per tick
+	var out: Array[StringName] = [LAUNCH]  # perf-lint: allow all a box event, not per tick
+	var want := Vector3(direction.x, 0.0, direction.z).normalized() * speed
+
+	for i in LAUNCH_AXES.size():
+		var level := mini(roundi(want.dot(LAUNCH_AXES[i]) / LAUNCH_STEP), LAUNCH_LEVELS) - 1
+
+		if level >= 0:
+			out.append(_launch_id(i, level))
+
+	return out
 
 
 ## Sets the pace of a downed survivor, [param metres_per_second] (0: cannot move). Registers the

@@ -144,6 +144,50 @@
     "fire_seconds": [
      5,
      12
+    ],
+    "radius": [
+     14,
+     14
+    ],
+    "count": [
+     1,
+     3
+    ],
+    "down_size": [
+     1.2,
+     1.2
+    ],
+    "reach": [
+     2.2,
+     2.2
+    ],
+    "down_scale": [
+     0.5,
+     0.5
+    ],
+    "zombie_scale": [
+     3,
+     3
+    ],
+    "fire_size": [
+     1.1,
+     1.1
+    ],
+    "fire_radius": [
+     1.6,
+     1.6
+    ],
+    "fall_speed": [
+     18,
+     30
+    ],
+    "drift": [
+     4,
+     14
+    ],
+    "max_live": [
+     0,
+     0
     ]
    },
    "duration": {
@@ -205,6 +249,18 @@
     "fire_seconds": [
      5,
      10
+    ],
+    "self_damage": [
+     0,
+     0
+    ],
+    "fire_radius": [
+     1,
+     1.4
+    ],
+    "burn_dps": [
+     6,
+     10
     ]
    },
    "duration": {
@@ -247,6 +303,10 @@
     "damage": [
      80,
      160
+    ],
+    "radius": [
+     6,
+     6
     ]
    },
    "duration": {
@@ -309,6 +369,34 @@
     "speed": [
      40,
      70
+    ],
+    "radius": [
+     18,
+     18
+    ],
+    "pass_gap": [
+     0.5,
+     2
+    ],
+    "missiles": [
+     0.6,
+     0.6
+    ],
+    "missile_speed": [
+     90,
+     130
+    ],
+    "bomb_gravity": [
+     18,
+     18
+    ],
+    "survivor_scale": [
+     1,
+     1
+    ],
+    "max_live": [
+     0,
+     0
     ]
    },
    "duration": {

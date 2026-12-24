@@ -355,7 +355,8 @@ func shoot(origin: Vector3, direction: Vector3, reach: float, damage: float) -> 
 		if along.length_squared() < 0.01:
 			along = normal
 	var speed := clampf(damage * GSPropBodyBox.SHOT_SPEED_PER_DAMAGE, GSPropBodyBox.SHOT_SPEED_MIN,
-		GSPropBodyBox.SHOT_SPEED_MAX) * _between(game.config.crate_shot_push_min, game.config.crate_shot_push_max)
+		GSPropBodyBox.SHOT_SPEED_MAX) * _factor(id_of(toy), "shot_push", game.config.crate_shot_push_min,
+			game.config.crate_shot_push_max)
 	var mass := clampf(toy.body.mass, 0.25, GSPropBodyBox.SHOT_MASS_CAP)
 	return _box.hit(found["collider"], found["position"], along, speed * mass)
 
@@ -364,7 +365,35 @@ func shoot(origin: Vector3, direction: Vector3, reach: float, damage: float) -> 
 func blast(at: Vector3, radius: float, speed: float) -> int:
 	if _toys.is_empty() or not _ready() or not _box.rules.enabled:
 		return 0
-	return _box.blast(at, radius, speed * _between(game.config.crate_blast_min, game.config.crate_blast_max))
+	# gs-props pushes by the toy's `mass` (each toy has its own def), so scaling that for the call
+	# gives every box type its own force.
+	var masses: Dictionary[int, float] = {}  # perf-lint: allow all once per blast
+	var any := false
+
+	for id: int in _toys:
+		var toy: GSPropBody = _toys[id]
+		var factor := _factor(id, "blast_force", game.config.crate_blast_min, game.config.crate_blast_max)
+		masses[id] = float(toy.def["mass"])
+		toy.def["mass"] = masses[id] * factor
+		any = any or factor > 0.0
+
+	var moved := _box.blast(at, radius, speed) if any else 0
+
+	for id: int in masses:
+		if _toys.has(id):
+			(_toys[id] as GSPropBody).def["mass"] = masses[id]
+
+	return moved
+
+
+## A crate's own `key` [min, max] when it holds a box whose profile sets it, else the cvar pair.
+func _factor(id: int, key: String, low: float, high: float) -> float:
+	var item: StringName = (game.loot.entries.get(id, {}) as Dictionary).get("item", &"")  # perf-lint: allow all a shot or a blast, not per tick
+
+	if game.boxes != null and game.boxes.types.has(item):
+		return game.boxes.number(item, key, low, high)
+
+	return _between(low, high)
 
 
 func describe() -> Dictionary:

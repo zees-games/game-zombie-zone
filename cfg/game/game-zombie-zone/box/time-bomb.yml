@@ -33,6 +33,15 @@ params:
   fire_seconds:
     - 5
     - 10
+  self_damage:
+    - 0
+    - 0
+  fire_radius:
+    - 1
+    - 1.4
+  burn_dps:
+    - 6
+    - 10
 outcomes:
   - id: "time-bomb"
     title: "Time Bomb Box!"
