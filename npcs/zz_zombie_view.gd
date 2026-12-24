@@ -333,7 +333,7 @@ func present(delta: float, anim: int, flags: int) -> void:
 	_want_clip = overrides.get(_want_clip, _want_clip)
 
 	# No legs: it drags itself on its arms and leaves a trail.
-	if _legs_gone >= 2 and anim != ZzZombieBody.Anim.DEAD and (_want_clip == &"walk" or _want_clip == &"run" or _want_clip == &"run_arms" or _want_clip == &"idle"):
+	if _legs_gone >= 2 and anim != ZzZombieBody.Anim.DEAD and (_want_clip == &"walk" or _want_clip == &"run" or _want_clip == &"run_arms" or _want_clip == &"idle" or _want_clip == &"ual_idle"):
 		_want_clip = &"crawl"
 		_trail(at)
 

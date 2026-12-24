@@ -14,7 +14,7 @@ const ZzZombieHitboxes := preload("../game/zz_zombie_hitboxes.gd")
 ## destruction, flight, and the angry dive and slam. Counts sections AND checks.
 
 const SECTIONS := 13
-const CHECKS := 57
+const CHECKS := 64
 ## How fast (m/s, median) a standing foot may slide under a walking mutant.
 const WALK_SLIDE_MAX := 0.5
 
@@ -448,6 +448,16 @@ func _test_look_shapes() -> void:
 	for case: Array in [[&"leaper", ZzZombieBody.Anim.IDLE], [&"crawler", ZzZombieBody.Anim.ATTACK], [&"rider", ZzZombieBody.Anim.IDLE]]:
 		var low := await _lowest_skin(case[0], case[1])
 		_check(low > -0.12, "%s: its arms lie on the floor, not under it (lowest skin %.3f m)" % [case[0], low])
+	for kind: StringName in [&"strangler", &"ram", &"spitter", &"brute", &"sleeper", &"screamer"]:
+		var low := await _lowest_skin(kind, ZzZombieBody.Anim.IDLE)
+		_check(low > -0.05, "%s: standing, its hands and tongue stay above the floor (lowest skin %.3f m)" % [kind, low])
+	var stump := ZzZombieView.new()
+	add_child(stump)
+	stump.build(&"brute", 0)
+	stump._legs_gone = 2
+	stump.present(0.08, ZzZombieBody.Anim.IDLE, 0)
+	_check(stump._want_clip == &"crawl", "brute: legless and still, it lies in the crawl, not its idle (%s)" % stump._want_clip)
+	stump.queue_free()
 	_finished()
 
 
