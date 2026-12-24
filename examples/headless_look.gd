@@ -9,11 +9,13 @@ const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzTouch := preload("../game/zz_touch.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
+const ZzWorldView := preload("../game/zz_world_view.gd")
+const ZzZombieLimbs := preload("../npcs/zz_zombie_limbs.gd")
 
 ## Blood behind a hit body (zz_blood.gd over gs-fx's GSFxDecals) and which end of a hold's day a map's own light becomes
 ## (ZzMapDoc.take_derived_light). `godot --headless --path . res://examples/headless_look.tscn`
 
-const CHECKS := 44
+const CHECKS := 47
 
 
 
@@ -30,6 +32,8 @@ func _run() -> void:
 	_fade()
 	_touch_fit()
 	_special_looks()
+	_cut_limbs_stay_off()
+	_running_body_keeps_its_way()
 	_report(CHECKS)
 
 
@@ -162,6 +166,16 @@ func _fade() -> void:
 	var second := (b.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override as ShaderMaterial
 	_check(is_equal_approx(float(first.get_shader_parameter(&"fade")), 0.5) and is_equal_approx(float(second.get_shader_parameter(&"fade")), 0.8),
 		"two zombies of one kind keep independent alpha")
+	var gib := Node3D.new()
+	gib.name = "Gib_test"
+	gib.add_to_group(GSNpcGibs.GROUP)
+	var flesh := MeshInstance3D.new()
+	flesh.material_override = StandardMaterial3D.new()
+	gib.add_child(flesh)
+	add_child(gib)
+	a._fade_new_parts(&"test", Vector3.ZERO)
+	_check(is_equal_approx((flesh.material_override as BaseMaterial3D).albedo_color.a, 0.5), "a limb cut off a faded zombie flies at its alpha, a plain material too")
+	gib.free()
 	a.set_fade(0.3)
 	_check(is_equal_approx(float(first.get_shader_parameter(&"fade")), 0.3), "a stack change mid-life updates the same zombie")
 	a.set_fade(1.0)
@@ -225,3 +239,51 @@ func _special_looks() -> void:
 	var limp_y: float = (strangler._dead_bones.get(tongue, Vector3.ONE) as Vector3).y
 	_check(held > 1.05 and is_equal_approx(skeleton.get_bone_pose_scale(tongue).y, limp_y) and limp_y < held, "a ragdoll copies the strangler with its tongue at its own size (%.2f alive)" % held)
 	strangler.queue_free()
+
+
+## A limb shot off in life stays off the ragdoll: going limp puts the shaped bones back to their own size, and a special's
+## cut head or arm is one of those bones.
+func _cut_limbs_stay_off() -> void:
+	var regrown := PackedStringArray()
+	var cuts := 0
+	for kind: StringName in [&"common", &"brute", &"bloater", &"screamer", &"strangler", &"spitter", &"sleeper"]:
+		var defs := ZzZombieLimbs.defs_for(kind, 0.0)
+		for limb: StringName in defs:
+			var view := ZzZombieView.new()
+			add_child(view)
+			view.build(kind, 0)
+			view.present(1.0 / 60.0, ZzZombieBody.Anim.IDLE, 0)
+			var _joint := view.sever_limb(limb, defs[limb], Vector3.ZERO)
+			view.go_limp()
+			for bone: int in view._skeleton.get_meta(GSNpcGibs.COLLAPSED, []):
+				cuts += 1
+				if view._skeleton.get_bone_pose_scale(bone).x > 0.01:
+					regrown.append("%s %s" % [kind, limb])
+			view.free()
+	_check(cuts >= 28 and regrown.is_empty(), "no cut limb grows back on the ragdoll (%d cuts, back: %s)" % [cuts, ", ".join(regrown)])
+
+
+## A zombie killed at a run falls on along its way: its ragdoll starts with the speed the body was drawn at.
+func _running_body_keeps_its_way() -> void:
+	var world := ZzWorldView.new()
+	add_child(world)
+	var view := ZzZombieView.new()
+	world.add_child(view)
+	view.build(&"common", 0)
+	for i in 60:
+		view.position.x = 4.0 * i / 60.0
+		view.present(1.0 / 60.0, ZzZombieBody.Anim.RUN, 0)
+	var fall := GSPlayerDeath.new()
+	fall.reaction = &"limp"
+	fall.direction = Vector3.FORWARD
+	var fell := world._ragdoll(view, fall)
+	var along := 0.0
+	var parts := 0
+	if fell:
+		for part: Node3D in (world.ragdolls.live()[0] as GSPlayerRagdoll).part_nodes():
+			if part is RigidBody3D:
+				along += (part as RigidBody3D).linear_velocity.x
+				parts += 1
+	along /= maxi(parts, 1)
+	_check(fell and along > 2.5 and along < 6.0, "a zombie killed at a 4 m/s run falls on along its way (%.1f m/s over %d parts)" % [along, parts])
+	world.free()

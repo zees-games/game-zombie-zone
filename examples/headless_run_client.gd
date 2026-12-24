@@ -4,6 +4,8 @@ extends "headless_run_menus.gd"
 
 
 const ZzClient := preload("../game/zz_client.gd")
+const ZzHorde := preload("../game/zz_horde.gd")
+const ZzWorldView := preload("../game/zz_world_view.gd")
 const ZzViewMotion := preload("../game/zz_view_motion.gd")
 const ZzEndCameraRules := preload("../game/zz_end_camera_rules.gd")
 
@@ -51,6 +53,7 @@ func _test_the_client_platform() -> void:
 		and tier_surfaces.max_texture_size == int(GSMapTextureTier.settings(tier_quality)["max_size"]),
 		"the video setting's texture quality caps the map art", "%d %d" % [GSMapTextureTier.current_quality, tier_surfaces.max_texture_size])
 	await _check_client_cover(client, platform)
+	_check_solo_kill_leaves_a_body(client)
 	var tab := InputEventKey.new()
 	tab.physical_keycode = KEY_TAB
 	tab.pressed = true
@@ -97,6 +100,21 @@ func _test_the_client_platform() -> void:
 	client.free()
 	await get_tree().process_frame
 	_finished()
+
+
+## Offline the horde tells the client itself that a zombie is gone: a killed one has to leave its body, one tidied away must not.
+func _check_solo_kill_leaves_a_body(client: ZzClient) -> void:
+	var horde: ZzHorde = client.game.horde
+	var world: ZzWorldView = client.world_view
+	var at := client.player.global_position + Vector3(3.0, 0.0, 0.0)
+	var bodies := func() -> int: return world.ragdolls.standing_count() + world._corpses.size()
+	var before: int = bodies.call()
+	var tidied := horde.spawner.spawn(&"common", at, &"test")
+	var _gone := horde.spawner.remove(tidied.instance_id)
+	_check(bodies.call() == before, "a zombie tidied away leaves no body in Solo", str(bodies.call()))
+	var shot := horde.spawner.spawn(&"common", at, &"test")
+	var _killed := horde.spawner.report_death(shot.instance_id, &"local")
+	_check(bodies.call() == before + 1, "a zombie killed in Solo leaves its body", "%d bodies, %d before" % [bodies.call(), before])
 
 
 ## Frames until the ending camera has fully blended in (capped), so the check never depends on the frame rate.

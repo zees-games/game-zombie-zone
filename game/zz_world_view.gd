@@ -240,7 +240,7 @@ func _ragdoll(view: ZzZombieView, death: GSPlayerDeath) -> bool:
 		return false
 	ragdolls.rules.collision_mask = ragdoll_mask
 	view.go_limp()
-	return ragdolls.spawn(view, death) != null
+	return ragdolls.spawn(view, death, view.drawn_velocity()) != null
 
 ## The bodies of the living zombies drawn now, for the phone's crosshair test (a dead one is dropped at once).
 func live_bodies() -> Array:

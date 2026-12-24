@@ -46,12 +46,17 @@ func _fade_meshes(meshes: Array) -> void:
 
 		m.material_override = mat
 
-		if mat is ShaderMaterial:
-			(mat as ShaderMaterial).set_shader_parameter(&"fade", _fade)
-		elif mat is BaseMaterial3D:
-			var c := (mat as BaseMaterial3D).albedo_color
-			c.a = _fade
-			(mat as BaseMaterial3D).albedo_color = c
+		_set_alpha(mat, _fade)
+
+
+## A gib wears the shader or a plain material, so both take the alpha here.
+static func _set_alpha(mat: Material, alpha: float) -> void:
+	if mat is ShaderMaterial:
+		(mat as ShaderMaterial).set_shader_parameter(&"fade", alpha)
+	elif mat is BaseMaterial3D:
+		var c := (mat as BaseMaterial3D).albedo_color
+		c.a = alpha
+		(mat as BaseMaterial3D).albedo_color = c
 
 
 static func _faded_copy(source: Material) -> Material:
@@ -97,4 +102,4 @@ func _fade_new_parts(limb: StringName, joint: Vector3) -> void:
 	for mi: Node in best.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		m.material_override = _faded_copy(m.material_override if m.material_override != null else _mesh.get_meta(&"zz_solid") if _mesh.has_meta(&"zz_solid") else _mesh.material_override)
-		(m.material_override as ShaderMaterial).set_shader_parameter(&"fade", _fade)
+		_set_alpha(m.material_override, _fade)

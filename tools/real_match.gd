@@ -6,6 +6,7 @@ extends GSGameRealMatch
 
 const ZzBindings := preload("../game/zz_bindings.gd")
 const ZzWeapons := preload("../game/zz_weapons.gd")
+const Deaths := preload("real_match_deaths.gd")
 ## The soak's weapons, one or two per slot (melee, sidearm, primary, heavy, thrown), as data names them: each resolves to the installed
 ## pack's weapon (ZzWeapons.resolve), and one the game cannot arm is left out.
 const SWAP_WEAPONS := "knife,pistol,revolver,smg,rifle,shotgun,sniper,minigun,launcher,frag"
@@ -17,6 +18,15 @@ const SWITCH_SECONDS := 2.0
 
 func _scene() -> String:
 	return "res://game/zz.tscn"
+
+
+## `deaths` films bodies falling (real_match_deaths.gd); every other clip is play.
+func _clip(item: String, clip: String) -> void:
+	if clip == "deaths":
+		var deaths := Deaths.new(self)
+		await deaths.run(item)
+	else:
+		await super._clip(item, clip)
 
 
 ## ZZ has no map picker: --maps lays a map out through the game (menu background stills).

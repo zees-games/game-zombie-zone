@@ -211,6 +211,11 @@ func _settle_gear(dead: bool) -> void:
 		_floor.settle(_death_from.origin.y - position.y, _dead_for > CORPSE_RESTS)
 
 
+## The speed the body is drawn moving at, along the ground: what its ragdoll starts with.
+func drawn_velocity() -> Vector3:
+	return _velocity
+
+
 ## Called before a ragdoll copies the body: a bone drawn long only in life (the strangler's tongue) goes back to its own
 ## size, or it stands straight up off the corpse.
 func go_limp() -> void:
@@ -219,6 +224,10 @@ func go_limp() -> void:
 
 	for index: int in _dead_bones:
 		_skeleton.set_bone_pose_scale(index, _dead_bones[index])
+
+	# A limb already cut off stays off: on a special its bone is a shaped one too.
+	for gone: int in _skeleton.get_meta(GSNpcGibs.COLLAPSED, []):
+		_skeleton.set_bone_pose_scale(gone, Vector3.ONE * 0.001)
 
 
 ## The pose scale each bone needs for [param shapes], a look's `bones`: bone name -> drawn size (a number, or a Vector3 in the bone's axes). A name ending in `*` sizes the bone and everything below it.

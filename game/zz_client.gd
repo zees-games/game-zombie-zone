@@ -698,7 +698,8 @@ func _hear_the_world() -> void:
 			world_view.add_zombie(npc.instance_id, npc.def.id, body.variant if body != null else 0, body))
 		game.horde.zombie_removed.connect(func(npc: GSNpcInstance) -> void:
 			_on_zombie(npc.def.id, false)
-			world_view.remove_zombie(npc.instance_id, not npc.alive and npc.health <= 0.0))
+			# The spawner says so before it clears `alive`: health is what tells a kill from a tidy-up.
+			world_view.remove_zombie(npc.instance_id, npc.health <= 0.0))
 		game.horde.mob_started.connect(func(_size: int) -> void:
 			if audio != null:
 				var _horde := audio.play(ZzAudio.REAL_HORDE))

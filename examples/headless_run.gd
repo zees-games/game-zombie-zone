@@ -14,7 +14,6 @@ const ZzWeapons := preload("../game/zz_weapons.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 const ZzEvents := preload("../game/net/zz_events.gd")
-const ZzWorldView := preload("../game/zz_world_view.gd")
 const ZzTestToys := preload("zz_test_toys.gd")
 const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 
@@ -29,7 +28,7 @@ const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 ## ([method ZzCatalogue.practice]), whose comment lists where everything is.
 
 const SECTIONS := 58
-const CHECKS := 481
+const CHECKS := 483
 
 ## The barrier's switch, and the end room.
 const SWITCH := Vector3(6.5, 1.0, 36.0)
