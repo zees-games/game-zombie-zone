@@ -273,7 +273,7 @@ func advance(delta: float, ticks: int = 1) -> void:
 	else:
 		velocity.y = maxf(velocity.y - GRAVITY * delta, -FALL_FASTEST)
 
-	if cheap_step and is_on_floor() and _cheap_move(Vector3(horizontal.x, 0.0, horizontal.z) * delta):
+	if cheap_step and is_on_floor() and _open_move(Vector3(horizontal.x, 0.0, horizontal.z) * delta):
 		last_floor_at = global_position
 		return
 
@@ -333,6 +333,34 @@ func _step_up(direction: Vector3) -> void:
 ## Set by the brain past `zz_body_cheap_from`: [method advance] tries [method _cheap_move] first.
 var cheap_step: bool = false
 var _ray: PhysicsRayQueryParameters3D = null
+## `ZzConfig.native_brains`, told by the brain with [member cheap_step]: false keeps [method _cheap_move].
+var native_step: bool = true
+## gs-sim's `GSSimZombieBody.open_move` bound to this body; invalid without the library or where a mod overrides a hook.
+var _native_move: Callable = Callable()
+var _native_asked: bool = false
+var _native: Object = null
+
+const NATIVE_BODY := &"GSSimZombieBody"
+const MOVE_HOOKS: PackedStringArray = ["_cheap_move", "_blocked_ahead"]
+
+
+## [method _cheap_move], in one native call where the library has it.
+func _open_move(motion: Vector3) -> bool:
+	if native_step and not _native_asked:
+		_bind_native()
+	if native_step and _native_move.is_valid():
+		return _native_move.call(motion, radius, height)  # perf-lint: allow dynamic_call a native class reached by name
+	return _cheap_move(motion)
+
+
+func _bind_native() -> void:
+	_native_asked = true
+	if not ClassDB.class_exists(NATIVE_BODY) \
+			or GSNativeHooks.overridden(self, load("res://npcs/zz_zombie_body.gd"), MOVE_HOOKS, "zombie moves in the open"):
+		return
+	_native = ClassDB.instantiate(NATIVE_BODY)
+	_native.call(&"bind", self, STEP_UP)
+	_native_move = Callable(_native, &"open_move")
 
 
 ## A move in the open by rays: two ahead (above a step's lip, and at the chest) and one down onto

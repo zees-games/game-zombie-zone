@@ -729,6 +729,7 @@ func _think_every() -> int:
 			var packed := core.body_stride(_nearest, near, far, dormant, cheap) as int
 			b.set_stride(packed & 255)
 			b.cheap_step = (packed >> 8) != 0
+			b.native_step = config == null or bool(config.native_brains)
 
 	# Within reach of a swing or the ring round somebody, every tick; a run at somebody from
 	# further off, every second tick (its body still moves every tick), every third past twenty

@@ -6,6 +6,7 @@ const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const CommonBrain := preload("../npcs/zz_common_brain.gd")
 const ZombieMove := preload("../npcs/zz_zombie_brain_move.gd")
 const DecideCases := preload("zz_native_decide_cases.gd")
+const MoveCases := preload("zz_native_move_cases.gd")
 const SteerState := preload("zz_native_steer_state.gd")
 const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd")
 
@@ -13,8 +14,8 @@ const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd
 ## worlds, to the bit: the commons' chase plan, the spaced heading, the fused steer and the native decide (what each
 ## covers: docs/comment-notes.md). Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
-const SECTIONS := 8
-const CHECKS := 27
+const SECTIONS := 9
+const CHECKS := 29
 const NATIVE := &"GSSimZombieBrains"
 const NATIVE_CROWD := &"GSSimCrowdGrid"
 const SEEDS := 60
@@ -104,10 +105,24 @@ func _run() -> void:
 	_finished += 1
 
 	_entered += 1
+	print("seeded grounds, a far zombie's native move in the open against the script's")
+	await MoveCases.check(self, 12)
+	_finished += 1
+
+	_entered += 1
 	print("the verify mode runs both and finds them the same")
 	_check(_verify(), "brains_verify counts no mismatch over ten seeded worlds")
 	_finished += 1
 
+	_check_pacing()
+	if _world != null:
+		_world.free()
+		_world = null
+
+	_report_sections(_entered, _finished, SECTIONS, CHECKS)
+
+
+func _check_pacing() -> void:
 	_entered += 1
 	print("think pacing: the spawner counts the zombies' ticks natively, the same thoughts as each counting its own")
 	_check(ZzConfig.new().native_pacing, "ZzConfig.native_pacing is on by default")
@@ -124,11 +139,6 @@ func _run() -> void:
 	_check(counts[0] > 1000 and counts[1] == 0, "pacing_verify matched the script pacer call for call",
 		"%d checked, %d differ" % counts)
 	_finished += 1
-	if _world != null:
-		_world.free()
-		_world = null
-
-	_report_sections(_entered, _finished, SECTIONS, CHECKS)
 
 
 ## A zombie killed mid-think (a blast, a hazard, a stand-in's shot answered in the same tick) is removed at once and
