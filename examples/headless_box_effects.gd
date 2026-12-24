@@ -3,6 +3,7 @@ extends "zz_suite.gd"
 const ZzEvents := preload("../game/net/zz_events.gd")
 const ZzHazards := preload("../game/zz_hazards.gd")
 const ZzLoot := preload("../game/zz_loot.gd")
+const ZzNpcs := preload("../game/zz_npcs.gd")
 const ZzController := preload("../game/zz_controller.gd")
 const ZzBoxTurret := preload("../game/zz_box_turret.gd")
 

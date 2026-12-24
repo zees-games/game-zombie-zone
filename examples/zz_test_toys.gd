@@ -1,5 +1,9 @@
 extends RefCounted
 
+const ZzConfig := preload("../game/zz_config.gd")
+const ZzGame := preload("../game/zz_game.gd")
+const ZzNpcs := preload("../game/zz_npcs.gd")
+
 ## Test-only helpers: the box set-up and arithmetic of [code]headless_run.gd[/code], and physics props
 ## (toys) for the practice street, which places none in play. Set
 ## `ZzCatalogue.practice_toys` before a game starts.
