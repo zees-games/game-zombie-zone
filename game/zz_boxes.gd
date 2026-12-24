@@ -230,7 +230,7 @@ func use_audio(manager: GSAudioManager) -> Dictionary:
 
 func _sounds_for(id: StringName) -> Dictionary:
 	var raw: Variant = (types.get(id, {}) as Dictionary).get("sounds", {})
-	return sounds.set_slots(id, raw if raw is Dictionary else {})
+	return sounds.set_slots(id, preload("zz_box_sfx.gd").slots_for(id, raw))
 
 
 ## Lays the `box` profiles (cfg/game/<game>/box, the server's layer, live edits) over the types read from the file: a profile of a known

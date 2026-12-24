@@ -196,7 +196,7 @@ var _goo: GSFxScreenGoo = null
 
 var _blind: ColorRect = null
 
-var _flash: ColorRect = null
+var senses: Node = null  # zz_hud_senses.gd
 
 var _fire: ColorRect = null
 

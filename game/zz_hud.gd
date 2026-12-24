@@ -14,6 +14,7 @@ const LOADOUT_TOP := 24.0 + GSLoadoutBar.SLOT_H + GSLoadoutBar.WEIGHT_H + 8.0
 ## Where the bottom-right HUD (loadout, ammo, fire mode) ends; gs-core's loading panel sits above it.
 const CORNER_TOP := LOADOUT_TOP + 106.0 + 12.0
 
+const ZzHudSenses := preload("zz_hud_senses.gd")
 const ZzShopIcons := preload("zz_shop_icons.gd")
 
 var _icons: ZzShopIcons = null
@@ -85,7 +86,7 @@ func _build() -> void:
 	add_child(_goo)
 	_grey = _cover("LastLife", Color(0.12, 0.12, 0.12))
 	_blind = _cover("Blind", Color(0.97, 0.97, 0.94))
-	_flash = _cover("Flash", Color(1.0, 1.0, 1.0))
+	senses = ZzHudSenses.add_to(self)
 
 	# Under every HUD piece: the scope is the view, the HUD still reads over it.
 	scope = ZeeScopeOverlay.new()
@@ -991,12 +992,7 @@ func _draw_overlays(delta: float) -> void:
 	_fade(_wet, 0.38 if player.submerged else 0.0, step * 2.0)
 	_draw_air()
 	_fade(_blind, 1.0 if (player.blinded or player.box_blind) else 0.0, step * 0.5)
-	# A flash is white at once and clears slowly; a box blind eases in.
-	if player.flashed:
-		_flash.modulate.a = player.flash_strength
-		_flash.visible = true
-	else:
-		_fade(_flash, 0.0, step * 0.4)
+	senses.flash(player)
 	_fade(_fire, 0.18 if player.burning else 0.0, step)
 	_fade(_grey, 0.35 if player.is_alive() and player.incaps >= game.config.max_incaps and not player.is_down() else 0.0, step * 0.3)
 

@@ -145,7 +145,7 @@ static func sound_catalogue() -> GSAudioCatalogue:
 	c.add(_flat(YOU_ARE_DEAD, &"SFX", 1, 100, ""))
 	c.add(_flat(MAP_WON, &"UI", 1, 80, ""))
 	c.add(_flat(MAP_LOST, &"UI", 1, 80, ""))
-	c.add(_flat(BOX_OPEN, &"SFX", 2, 85, "box_open"))
+	c.add(_flat(BOX_OPEN, &"SFX", 2, 85, "box/spawn"))
 	c.add(_flat(PICKUP, &"UI", 2, 70, ""))
 	c.add(_flat(HEALED, &"UI", 1, 70, ""))
 	c.add(_flat(DEFIB_CHARGE, &"SFX", 1, 80, ""))

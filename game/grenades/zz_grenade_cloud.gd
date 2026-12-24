@@ -6,6 +6,8 @@ extends RefCounted
 ## Client visuals of the utility grenades through gs-fx: smoke and fire clouds, and the blind flash the player's flash settings cap.
 ## The cloud scenes ship in `fx/` beside this script; [method add_defs] takes another folder only to override them.
 
+const ZzBoxSfx := preload("../zz_box_sfx.gd")
+
 const SMOKE_ID := &"smoke_cloud"
 const FIRE_ID := &"fire_cloud"
 const BLIND_ID := &"blind_flash"
@@ -68,12 +70,24 @@ static func show(fx: GSFxManager, tree: SceneTree, info: Dictionary, own_id: int
 				def.flash_peak = maxf(strength, 0.05)
 				var _shown := fx.flash(BLIND_ID)
 		GSUtilityZones.Fx.SMOKE, GSUtilityZones.Fx.FIRE:
-			var id := SMOKE_ID if int(info["fx"]) == GSUtilityZones.Fx.SMOKE else FIRE_ID
+			if int(info["fx"]) == GSUtilityZones.Fx.FIRE:
+				return _burn(fx, info["position"], float(info["radius"]), seconds)
 			var scale := Vector3.ONE * float(info["radius"]) * 0.5
-			var cloud := fx.spawn(id, Transform3D(Basis.IDENTITY.scaled(scale), info["position"]))
+			var cloud := fx.spawn(SMOKE_ID, Transform3D(Basis.IDENTITY.scaled(scale), info["position"]))
 			if cloud != null and tree != null:
 				tree.create_timer(seconds).timeout.connect(func() -> void:
 					if is_instance_valid(cloud):
 						cloud.queue_free())
 			return cloud
 	return null
+
+
+## A burning patch is gs-fx's shader fire with its crackle, not a particle cloud; it puts itself out.
+static func _burn(fx: GSFxManager, at: Vector3, radius: float, seconds: float) -> Node:
+	if not fx.is_inside_tree():
+		return null
+	var fire := GSFxFire.area(radius)
+	fire.position = at
+	fx.add_child(fire)
+	ZzBoxSfx.loop(fire, "fire_loop")
+	return fire.burn_for(seconds)
