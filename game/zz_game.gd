@@ -1471,7 +1471,7 @@ func _rotation_next() -> StringName:
 
 
 ## The next map, built.
-func _lay_out_map() -> void:
+func _lay_out_map() -> void:  # hot-script: runs when a map is laid out, not per tick
 	if catalogue == null:
 		return
 
