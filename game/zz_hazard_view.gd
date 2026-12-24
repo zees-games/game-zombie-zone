@@ -24,13 +24,15 @@ var _burning: Dictionary[StringName, Node3D] = {}
 var _zapped: Dictionary[StringName, Node3D] = {}
 var _plagued: Dictionary[StringName, Node3D] = {}
 var _frame := 0
+## Instance ids of the hazard nodes that ride a survivor, to that survivor's player id.
+var _riders: Dictionary[int, StringName] = {}
 
 
 static func area(node: Node3D, kind: StringName, radius: float, height: float = 0.0) -> void:
 	var fx: Node3D = null
 
 	match kind:
-		ZzHazards.BOX_ACID:
+		ZzHazards.BOX_ACID, ZzHazards.ACID:
 			fx = GSFxSurface.acid(radius)
 			node.add_child(fx)
 			var _acid := ZzBoxSfx.loop(node, "acid_loop")
@@ -58,6 +60,14 @@ static func area(node: Node3D, kind: StringName, radius: float, height: float = 
 			node.add_child(timer)
 
 	node.set_meta(FX_META, fx)
+
+
+## Keeps [param node] on the survivor standing nearest it now, for as long as both last.
+static func follow(world: Node, node: Node3D) -> void:
+	var view := world.get_node_or_null(^"BoxBodies")  # perf-lint: allow all once per area
+
+	if view != null:
+		view.call(&"_ride", node)  # perf-lint: allow all once per area
 
 
 ## The flat disc of every other hazard.
@@ -124,6 +134,38 @@ func _process(_delta: float) -> void:
 	_sweep(_burning)
 	_sweep(_zapped)
 	_sweep(_plagued)
+	_carry()
+
+
+func _ride(node: Node3D) -> void:
+	var nearest := &""
+	var best := INF
+
+	for player: Object in _game.survivors():  # perf-lint: allow all once per area
+		var away: float = player.feet().distance_squared_to(node.global_position)
+
+		if away < best:
+			best = away
+			nearest = player.player_id
+
+	if nearest != &"":
+		_riders[node.get_instance_id()] = nearest
+
+
+func _carry() -> void:
+	if _riders.is_empty():
+		return
+
+	for id: int in _riders.keys():  # perf-lint: allow all one a time bomb
+		var node := instance_from_id(id) as Node3D
+
+		if node == null:
+			var _gone := _riders.erase(id)
+			continue
+
+		for player: Object in _game.survivors():  # perf-lint: allow all a handful of survivors
+			if player.player_id == _riders[id]:
+				node.global_position = player.feet()
 
 
 ## Takes off what nothing wore this frame.

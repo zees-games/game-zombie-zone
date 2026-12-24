@@ -1,10 +1,8 @@
 extends Node
 
-## Where each map's planes fly and whether anybody can see them (zz_sky_field.gd). One `SKY` line a map:
-## `open` of the ground with nothing overhead up to the flying height, `seen` of the ground with a plane in
-## view from somewhere on a pass, `run` of a pass's full length flown before a wall or tower ends it,
-## `short` the passes so pulled in.
-## Run: tools/sky_probe.tscn [-- map_id...]
+## Where each map's planes fly and whether they are seen (zz_sky_field.gd). One `SKY` line a map: `open` ground
+## with clear air to that height, `seen` ground with a plane in view, `run` of a pass flown before a wall or
+## tower, `short` the passes pulled in. Run: tools/sky_probe.tscn [-- map_id...]
 
 const ZzGame := preload("../game/zz_game.gd")
 const ZzConfig := preload("../game/zz_config.gd")

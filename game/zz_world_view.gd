@@ -408,7 +408,9 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 	var colour := Color(0.45, 0.85, 0.12, 0.55)
 
 	match kind:
-		ZzHazards.BOX_ACID, ZzHazards.BOX_LAVA, ZzHazards.BOX_FIRE, ZzHazards.BOX_ELECTRIC:
+		ZzHazards.BOX_ACID, ZzHazards.BOX_LAVA, ZzHazards.BOX_FIRE, ZzHazards.BOX_ELECTRIC, ZzHazards.ACID:
+			if kind == ZzHazards.ACID and audio != null:
+				var _splat := audio.at(ZzAudio.SPLAT, at)
 			ZzHazardView.area(node, kind, radius, height)
 			_hazards[id] = node
 			return
@@ -419,6 +421,8 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 			colour = Color(0.3, 1.0, 0.45, 0.3)
 		&"ticking":
 			ZzBoxTickTock.show(node)
+			if radius < ZzBoxTickTock.TICK_REACH - 0.15: # a time bomb's: it rides the runner
+				ZzHazardView.follow(self, node)
 			_hazards[id] = node
 			return
 		&"flash":
@@ -438,9 +442,6 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 			colour = Color(0.02, 0.02, 0.04, 0.85)
 			if kind == &"goo" and audio != null:
 				var _glop := audio.at(ZzAudio.SPLAT, at)
-		&"acid":
-			if audio != null:
-				var _splat := audio.at(ZzAudio.SPLAT, at)
 
 	ZzHazardView.pool(node, colour, radius)
 	_hazards[id] = node

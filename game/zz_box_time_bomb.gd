@@ -8,6 +8,8 @@ const ZzController := preload("zz_controller.gd")
 const ZzHazards := preload("zz_hazards.gd")
 
 const TICK_EVERY := 1.0
+## Smaller than a planted bomb's: a client tells the two apart by it ([ZzWorldView]).
+const TICK_REACH := 0.3
 const FIRE_GAP := 1.5
 const FIRE_DROP := Vector3(0.0, -30.0, 0.0)
 const OFF_GROUND := 0.2
@@ -50,7 +52,7 @@ func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow 
 
 	if now >= float(data["tick"]):
 		data["tick"] = now + TICK_EVERY
-		var _area: int = boxes.game.hazards.add(ZzHazards.TICKING, player.feet(), 0.6,
+		var _area: int = boxes.game.hazards.add(ZzHazards.TICKING, player.feet(), TICK_REACH,
 			minf(TICK_EVERY, float(data["boom"]) - now), 0.0, player.entity_id)
 
 

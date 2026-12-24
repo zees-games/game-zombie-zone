@@ -1,12 +1,8 @@
 extends RefCounted
 
-## What the sky systems (airstrike, meteors) share: where this map's sky is, the random draws and the one
-## signal that says something left the sky. Server only.
-##
-## The sky is found once per map. The extent comes from the map's "sky" boxes when it has them, else the
-## ground survivors walk. The flying height is measured over the ground in play: of a few heights, the one
-## from which planes are most seen and have most room (rays, so mesh and terrain maps count too). The rays are
-## spread over ticks (they took up to about a second on a big map); until they are done it is OPEN_SKY up.
+## What the sky systems (airstrike, meteors) share: where this map's sky is, the random draws and "shot". Server only.
+## Found once per map: the "sky" boxes' extent, else the ground survivors walk; the height is the one planes are
+## most seen and have most room from (rays spread over ticks; OPEN_SKY up until they are done).
 
 const ZzMapDoc := preload("zz_map_doc.gd")
 
