@@ -5,5 +5,20 @@
 	"bots": 3,
 	"server_scene": "res://scenes/zz_server.tscn",
 	"module": "res://game/zz_module.gd",
-	"max_players": 24
+	"max_players": 24,
+	"maps": [
+		{"id": "zz_practice", "name": "Practice Street", "detail": "One street at night. Get from one shelter to the other."}
+	],
+	"options": [
+		{"key": "bot_difficulty", "label": "Bot difficulty", "type": "choice", "default": "medium", "choices": [{"value": "easy", "label": "Easy"}, {"value": "medium", "label": "Medium"}, {"value": "hard", "label": "Hard"}, {"value": "nightmare", "label": "Nightmare"}]},
+		{"key": "zz_commons_per_survivor", "label": "Zombies per survivor", "type": "float", "default": 6, "min": 0, "max": 50, "step": 1},
+		{"key": "zz_mob_size_per_survivor", "label": "Horde size per survivor", "type": "float", "default": 3, "min": 0, "max": 40, "step": 1},
+		{"key": "zz_common_health", "label": "Zombie health", "type": "int", "default": 50, "min": 1, "max": 1000, "step": 1},
+		{"key": "zz_max_health", "label": "Survivor health", "type": "int", "default": 100, "min": 1, "max": 400, "step": 1},
+		{"key": "zz_director_enabled", "label": "Hordes", "type": "bool", "default": true},
+		{"key": "zz_sleepers_enabled", "label": "Sleeping zombies", "type": "bool", "default": true},
+		{"key": "zz_stamina_enabled", "label": "Stamina", "type": "bool", "default": true},
+		{"key": "zz_class_select", "label": "Choose a class", "type": "bool", "default": false},
+		{"key": "zz_friendly_fire", "label": "Friendly fire damage", "type": "float", "default": 0.1, "min": 0, "max": 1, "step": 0.05}
+	]
 }

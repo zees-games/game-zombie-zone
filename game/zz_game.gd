@@ -121,7 +121,6 @@ func _ready() -> void:
 		lap = _lap(&"catalogue", lap)
 		# Laid out now, not on the first round: a warmup on an empty world is indistinguishable
 		# from a map that failed to load.
-		next_map_id = ZzSoloHost.start_map()
 		_lay_out_map()
 		lap = _lap(&"lay_out_map", lap)
 
@@ -1230,6 +1229,10 @@ func start() -> void:
 			and not catalogue.playable(config.map_ids).has(StringName(str(map_doc.get("id", "")))):
 		map_doc = {}
 
+	# Nor the one laid out before the start menu's choice arrived with them.
+	if _start_map_ready():
+		map_doc = {}
+
 	# Built again here: on a server nothing was listening when the world opened (the module
 	# builds the bridge after), and a map built before it is a map no client is ever sent.
 	if not map_doc.is_empty():
@@ -1470,12 +1473,24 @@ func _rotation_next() -> StringName:
 	return StringName(str(doc.get("id", map.id())))
 
 
+## True while the start menu's choice waits to be laid out and can be.
+func _start_map_ready() -> bool:
+	return start_map_id != &"" and catalogue != null and catalogue.maps.has(start_map_id)
+
+
 ## The next map, built.
 func _lay_out_map() -> void:
 	if catalogue == null:
 		return
 
 	var doc: Dictionary = {}
+
+	# What the start menu asked for, as soon as this session has it; a vote since then outranks it.
+	if next_map_id == &"" and _start_map_ready():
+		next_map_id = start_map_id
+
+	if next_map_id != &"":
+		start_map_id = &""
 
 	if next_map_id != &"" and catalogue.maps.has(next_map_id):
 		doc = catalogue.doc(next_map_id)

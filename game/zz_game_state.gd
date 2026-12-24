@@ -379,6 +379,9 @@ var rolling_zombies := GSPropRolling.new()
 ## player id -> side. Everybody is a survivor today.
 var sides: Dictionary = {}
 
+## The map the start menu asked for, kept until it can be laid out (its pack may still be arriving).
+var start_map_id: StringName = asked_start_map()
+
 ## The map to play next, chosen by a vote or an admin. Empty: the rotation decides.
 var next_map_id: StringName = &""
 
@@ -533,3 +536,10 @@ static func _make_fall_rules() -> GSFallDamageRules:
 	var rules := GSFallDamageRules.new()
 	rules.enabled = true
 	return rules
+
+
+## The map this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
+## a GameSpice Game without the reader asks for none.
+static func asked_start_map() -> StringName:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	return load(path).start_map() if ResourceLoader.exists(path) else ZzSoloHost.start_map()
