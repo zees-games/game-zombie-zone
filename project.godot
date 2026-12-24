@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Zombie Zone"
+config/project_settings_override="user://window.cfg"
 config/description="A co-operative zombie survival shooter: get from one safe room to the next, or hold out, against a horde directed to find you and eight special infected that punish whoever strays."
 run/main_scene="res://game/zz.tscn"
 run/main_scene.template="res://addons/gs_menu/launch/gs_native_start.tscn"
@@ -45,6 +46,7 @@ texture={
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.051, 0.0588, 0.0784, 1)
 textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
