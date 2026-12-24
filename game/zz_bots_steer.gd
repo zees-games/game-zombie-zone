@@ -64,7 +64,8 @@ func _clear_of_humans(player: ZzPlayer, post: Vector3) -> Vector3:
 
 ## Where the nearest sitting sleeper within [param reach] is, or INF.
 func _sleeper_near(player: ZzPlayer, reach: float) -> Vector3:
-	if game.horde == null:
+	# Every walking stand-in asks each tick, and most maps have no sleeper: no list is built for nothing.
+	if game.horde == null or game.horde.spawner.count_of(ZzNpcs.SLEEPER) == 0:
 		return Vector3.INF
 
 	for npc in game.horde.zombies_near(player.feet(), reach):
@@ -156,15 +157,14 @@ func _walk_to(player: ZzPlayer, command: GSFpsCommand, goal: Vector3, memory: Di
 		memory["path_at"] = game.now()
 		memory["goal"] = goal
 
-	var next := goal
-
-	while not path.is_empty():
-		if Vector2(path[0].x - here.x, path[0].z - here.z).length() < 0.9:
-			path.remove_at(0)
-			memory["path"] = path
-			continue
-		next = path[0]
-		break
+	# The points already reached go in one slice: taken off one at a time, each moved the whole route.
+	var passed := 0
+	while passed < path.size() and Vector2(path[passed].x - here.x, path[passed].z - here.z).length() < 0.9:
+		passed += 1
+	if passed > 0:
+		path = path.slice(passed)
+		memory["path"] = path
+	var next := goal if path.is_empty() else path[0]
 
 	if not _aiming:
 		# Not aiming at anything: look where it is going, turning there as a person would
