@@ -18,6 +18,9 @@ params:
   fraction:
     - 0.1
     - 0.25
+  capacity:
+    - 0
+    - 0
 outcomes:
   - id: "back-from-the-dead"
     title: "Back From The Dead Box!"

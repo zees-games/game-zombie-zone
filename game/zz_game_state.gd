@@ -254,6 +254,8 @@ var stats_file: String = ""
 
 ## Server only. A client is told about zombies, pins, hazards and loot by the bridge.
 var horde: ZzHorde = null
+## The server's player slots, for rules that take a share of them; 0 offline.
+var server_slots: int = 0
 var pins: ZzPins = null
 var hazards: ZzHazards = null
 var sky: ZzSkySystems = null

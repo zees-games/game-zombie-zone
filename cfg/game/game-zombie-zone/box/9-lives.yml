@@ -21,6 +21,9 @@ params:
   distance:
     - 3
     - 8
+  delay:
+    - 2
+    - 2
 outcomes:
   - id: "9-lives"
     title: "9 Lives Box!"

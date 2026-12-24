@@ -15,6 +15,7 @@ const LOADOUT_TOP := 24.0 + GSLoadoutBar.SLOT_H + GSLoadoutBar.WEIGHT_H + 8.0
 const CORNER_TOP := LOADOUT_TOP + 106.0 + 12.0
 
 const ZzHudSenses := preload("zz_hud_senses.gd")
+const ZzHudBoxFx := preload("zz_hud_box_fx.gd")
 const ZzShopIcons := preload("zz_shop_icons.gd")
 
 var _icons: ZzShopIcons = null
@@ -339,6 +340,7 @@ func _process(delta: float) -> void:
 	_draw_overlays(delta)
 	_draw_hurt(delta)
 	_hold_hidden_elements()
+	ZzHudBoxFx.apply(self)
 
 ## The top's text is rebuilt when what it is made of changes (a tenth of a second at the
 ## finest), not every frame; the strip is fed the cached clock each frame as before.

@@ -46,6 +46,11 @@ const CRAWL_BOOST := &"zz_crawl_boost"
 const MOVE_BOOST_SCALE := 1.3
 const CRAWL_BOOST_SCALE := 1.8
 
+## I'm The Upgrade: faster by one of fixed steps (a definition is registered once on every end).
+const UPGRADE_IDS: Array[StringName] = [&"zz_upgrade_0", &"zz_upgrade_1", &"zz_upgrade_2",
+		&"zz_upgrade_3", &"zz_upgrade_4", &"zz_upgrade_5"]
+const UPGRADE_LEVELS: Array[float] = [1.1, 1.2, 1.35, 1.5, 1.75, 2.0]
+
 ## Feet in water below the waist: slower. The scale is `zz_water_wade_scale`, so it is registered
 ## again whenever that changes ([method set_wade_scale]), on every end, or a replay reads the old.
 const WADING := &"zz_wading"
@@ -159,6 +164,24 @@ func _register_extensions() -> void:
 		var _g := motor.register_modifier(goo)
 
 	_register_launch()
+
+	for i in UPGRADE_LEVELS.size():
+		var upgrade := GSFpsModifier.make(UPGRADE_IDS[i])
+		upgrade.max_speed_scale = UPGRADE_LEVELS[i]
+		var _u := motor.register_modifier(upgrade)
+
+
+## The upgrade step nearest [param factor]; "" for none (1.05 or less).
+static func upgrade_id(factor: float) -> StringName:
+	if factor <= 1.05:
+		return &""
+
+	var best := 0
+	for i in UPGRADE_LEVELS.size():
+		if absf(UPGRADE_LEVELS[i] - factor) < absf(UPGRADE_LEVELS[best] - factor):
+			best = i
+
+	return UPGRADE_IDS[best]
 
 
 func _register_launch() -> void:

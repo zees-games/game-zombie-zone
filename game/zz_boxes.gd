@@ -11,6 +11,7 @@ const ZzBoxSupportFamily := preload("zz_box_family_support.gd")
 const ZzLoot := preload("zz_loot.gd")
 const ZzNpcs := preload("zz_npcs.gd")
 const ZzPaths := preload("zz_paths.gd")
+const ZzBoxTurret := preload("zz_box_turret.gd")
 
 ## The boxes: something a zombie drops, a survivor opens, and nobody knows what is inside.
 ##
@@ -704,7 +705,7 @@ func _do_turret(a: Dictionary, ctx: Dictionary) -> void:
 	if game.turrets == null or opener == null:
 		return
 
-	var res: GSResult = game.turrets.deploy(opener, a)
+	var res: GSResult = game.turrets.deploy(opener, ZzBoxTurret.drawn(self, a, ctx))
 
 	if not res.ok and not ctx.get("bonus", false):
 		# Not spent: the box goes back in the hands it came from, and the player is told why.

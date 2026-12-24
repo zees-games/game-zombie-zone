@@ -21,6 +21,12 @@ params:
   boost:
     - 20
     - 50
+  radius:
+    - 6
+    - 6
+  tier:
+    - 50
+    - 50
 outcomes:
   - id: "help"
     title: "Help Box!"

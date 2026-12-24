@@ -5,11 +5,11 @@ impact: "game"
 radius: 0
 stacks: false
 max_stacks: 1
-survives_round: true
+survives_round: false
 duration:
-  mode: "seconds"
-  min: 30
-  max: 60
+  mode: "round"
+  min: 0
+  max: 0
 drop:
   common: 1
   special: 2
@@ -21,7 +21,7 @@ outcomes:
   - id: "lifeline"
     title: "Lifeline!"
     weight: 1
-    message: "{name} opened it: anybody who goes down crawls much faster for a while."
+    message: "{name} opened it: anybody who goes down crawls much faster for the rest of the round."
     actions:
       - do: "effect"
-        name: "crawl_speed"
+        name: "lifeline"

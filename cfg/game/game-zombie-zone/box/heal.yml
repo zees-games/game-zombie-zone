@@ -21,6 +21,9 @@ params:
   pulse_delay:
     - 0.5
     - 1.5
+  radius:
+    - 3
+    - 3
 outcomes:
   - id: "heal"
     title: "Heal Box!"

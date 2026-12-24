@@ -639,14 +639,14 @@ func _register_boxes(world: ZzGame) -> void:
 
 	for id: StringName in world.boxes.order:
 		var box: Dictionary = world.boxes.types[id]  # perf-lint: allow untyped_array a parsed box, registered once
-		var keys: Array[String] = ["weight"]
+		var keys: Array[String] = ["weight", "shot_push", "blast_force"]
 
 		if str((box["duration"] as Dictionary).get("mode", "")) == "seconds":
 			keys.append("duration")
 
 		for key: String in box["params"]:
 			var raw: Variant = box["params"][key]
-			if key != "weight" and (raw is float or raw is int or (raw is Array and not raw.is_empty() and (raw[0] is float or raw[0] is int))):
+			if not keys.has(key) and (raw is float or raw is int or (raw is Array and not raw.is_empty() and (raw[0] is float or raw[0] is int))):
 				keys.append(key)
 
 		for key in keys:

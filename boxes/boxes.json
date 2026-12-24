@@ -656,6 +656,14 @@
     "boost": [
      20,
      50
+    ],
+    "radius": [
+     6,
+     6
+    ],
+    "tier": [
+     50,
+     50
     ]
    },
    "duration": {
@@ -697,6 +705,10 @@
     "fraction": [
      0.1,
      0.25
+    ],
+    "capacity": [
+     0,
+     0
     ]
    },
    "duration": {
@@ -742,6 +754,10 @@
     "pulse_delay": [
      0.5,
      1.5
+    ],
+    "radius": [
+     3,
+     3
     ]
    },
    "duration": {
@@ -1176,6 +1192,10 @@
     "distance": [
      3,
      8
+    ],
+    "delay": [
+     2,
+     2
     ]
    },
    "duration": {
@@ -1549,7 +1569,29 @@
       }
      ]
     }
-   ]
+   ],
+   "params": {
+    "seconds": [
+     45,
+     45
+    ],
+    "ammo": [
+     240,
+     240
+    ],
+    "damage": [
+     14,
+     14
+    ],
+    "reach": [
+     20,
+     20
+    ],
+    "interval": [
+     0.14,
+     0.14
+    ]
+   }
   },
   {
    "id": "lifeline",
@@ -1560,14 +1602,14 @@
    "radius": 0.0,
    "stacks": false,
    "max_stacks": 1,
-   "survives_round": true,
+   "survives_round": false,
    "params": {
     "modifier": "crawl"
    },
    "duration": {
-    "mode": "seconds",
-    "min": 30,
-    "max": 60
+    "mode": "round",
+    "min": 0,
+    "max": 0
    },
    "drop": {
     "common": 1,
@@ -1580,11 +1622,11 @@
      "id": "lifeline",
      "title": "Lifeline!",
      "weight": 1,
-     "message": "{name} opened it: anybody who goes down crawls much faster for a while.",
+     "message": "{name} opened it: anybody who goes down crawls much faster for the rest of the round.",
      "actions": [
       {
        "do": "effect",
-       "name": "crawl_speed"
+       "name": "lifeline"
       }
      ]
     }
