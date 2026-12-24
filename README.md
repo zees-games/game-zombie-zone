@@ -317,7 +317,7 @@ Maps are JSON documents. The format, and how to add one, is in [zombie-zone-maps
 | `headless_weapons`, `headless_weapon_drop`, `headless_weapon_knife`, `headless_arsenal`, `headless_grenades` | Guns, dropping them, the knife, the arsenal and grenades |
 | `headless_nav`, `headless_start`, `headless_buildonce`, `headless_prefetch`, `headless_packs` | The navigation graph, the start of a map, one-time builds, prefetching and content packs |
 | `headless_propforce`, `headless_propcarry`, `headless_carry`, `headless_collide`, `headless_hazards`, `headless_box_effects` | Props, carrying things, collisions, map hazards and the boxes |
-| `headless_classes`, `headless_mutant`, `headless_mechanics`, `headless_look`, `headless_gait`, `headless_slide`, `headless_sprint`, `headless_ambience`, `headless_workshop` | Zombie kinds, the Mutant, movement, looking, ambience and the workshop |
+| `headless_classes`, `headless_mutant`, `headless_special_shapes`, `headless_mechanics`, `headless_look`, `headless_gait`, `headless_slide`, `headless_sprint`, `headless_ambience`, `headless_workshop` | Zombie kinds, the Mutant, movement, looking, ambience and the workshop |
 
 `xvfb-run -a godot --path . res://tools/audio_probe.tscn` checks that the game actually makes a noise, which a headless run cannot.
 

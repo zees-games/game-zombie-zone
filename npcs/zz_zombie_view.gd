@@ -312,6 +312,8 @@ static func gait_for(speed: float, prior: StringName, gait: Dictionary = {}) -> 
 const ZzMeshCut := preload("zz_mesh_cut.gd")
 const ZzClipTurns := preload("zz_clip_turns.gd")
 const KNEEL_RATE := 4.0
+## Seconds presented: what the looping poses swing on, so a pose is the same on every box.
+var _shown := 0.0
 
 ## One frame: the clip for [param anim], the pose over it, and the flags drawn.
 func present(delta: float, anim: int, flags: int) -> void:
@@ -319,6 +321,7 @@ func present(delta: float, anim: int, flags: int) -> void:
 		return
 
 	_frame += 1
+	_shown += delta
 	var at := global_position
 	_track_motion(at, delta)
 
@@ -659,7 +662,7 @@ func _pose(anim: int) -> void:
 		_pose_reach()
 
 	if head >= 0 and anim != ZzZombieBody.Anim.DEAD:
-		var loll := 0.18 * sin(float(Time.get_ticks_msec()) * 0.0013 + float(variant))
+		var loll := 0.18 * sin(_shown * 1.3 + float(variant))
 		_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.FORWARD, loll) * _skeleton.get_bone_pose_rotation(head))
 
 	_open_jaw(anim)
@@ -784,7 +787,7 @@ func _pose_held() -> void:
 ## A special holding a survivor: the rider grips the head with its legs wrapped and rocks, the ram
 ## slams both fists down, the strangler squeezes, every other (the leaper's pounce) claws.
 func _pose_hold() -> void:
-	var t := float(Time.get_ticks_msec()) * 0.001 + float(variant)
+	var t := _shown + float(variant)
 
 	if kind == &"rider":
 		_pitch(&"Torso", 0.25 + 0.12 * sin(t * 5.0))
@@ -818,7 +821,7 @@ func _pose_hold() -> void:
 
 ## The strangler's tongue out: hands over hands hauling the line in.
 func _pose_reel() -> void:
-	var t := float(Time.get_ticks_msec()) * 0.001 + float(variant)
+	var t := _shown + float(variant)
 	_pitch(&"Torso", -0.12)
 
 	for i in 2:
@@ -838,7 +841,7 @@ func _pose_leap() -> void:
 
 ## A crawler holding an ankle: the near arm hooked out and pulling, the other clawing.
 func _pose_reach() -> void:
-	var t := float(Time.get_ticks_msec()) * 0.001 + float(variant)
+	var t := _shown + float(variant)
 	_pitch(&"Torso", 0.25)
 	_pitch(&"UpperArm.L", 1.6 + 0.4 * sin(t * 4.0))
 	_pitch(&"UpperArm.R", 1.0 + 0.5 * sin(t * 4.0 + PI))

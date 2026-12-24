@@ -169,7 +169,8 @@ const UAL_FOR := {&"idle": &"ual_zombie_idle", &"walk": &"ual_zombie_walk", &"ru
 const STAND_FOR := {&"attack": &"attack_stand", &"attack_idle": &"attack_idle_stand"}
 ## Real clips whose own legs are a half squat (Zombie_Idle: knees at 118 degrees at the source), so a zombie that stopped
 ## stayed crouched for as long as it stood: they keep their upper body and stand on the rest legs, as the swings do.
-const STAND_UPRIGHT: Array[StringName] = [&"ual_zombie_idle"]
+## `ual_idle` is what the long-handed mutants stand on, and its knees are bent too.
+const STAND_UPRIGHT: Array[StringName] = [&"ual_zombie_idle", &"ual_idle"]
 const LOWER_BODY: Array[String] = ["UpperLeg", "LowerLeg", "Foot", "Toes", "Body"]
 ## Under this ground speed (m/s for a 1.75 m body, more for a taller one) a run is the jog; the clips' own ground speeds, for the playback rate.
 const JOG_BELOW := 4.2
