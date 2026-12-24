@@ -167,14 +167,16 @@
 # crate_sync_hz: 10.0
 # Most crate bodies in the world; loot laid beyond it lies static, as with `zz_physics_crates 0`. [1..]
 # crate_max_bodies: 128
+# A shot's push over gs-props' own, and a thrown bomb's floor friction (0: it never slows): drawn min to max. [0.0..]
+# crate_shot_push_min: 2.0
+#  [0.0..]
+# crate_shot_push_max: 3.0
+#  [0.0..]
+# crate_bomb_friction_min: 0.1
+#  [0.0..]
+# crate_bomb_friction_max: 0.2
 # A crate this far below where it last rested has fallen out of the map (a drop over a pit) and is recovered ... [0.0..]
 # crate_fall_limit: 15.0
-# How much harder than a barrel's push a shot sends a crate, drawn between the two each shot. [0.0..]
-# crate_shot_push_min: 2.0
-# crate_shot_push_max: 3.0
-# A thrown bomb's floor friction, drawn between the two each bomb. [0.0..]
-# crate_bomb_friction_min: 0.1
-# crate_bomb_friction_max: 0.2
 # What becomes of a lost crate: back to where it last rested (never rested: gone), or just gone.
 # crate_lost: 0
 # Seconds primary fire is held to open a carried box (server file key `box_deploy_seconds`, cvar `zz_box_depl... [0.5..]
