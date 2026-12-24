@@ -79,10 +79,10 @@ var _arms_downed: bool = false
 
 func _present_view_arms(delta: float, yaw: float) -> void:
 	if view_arms == null or not is_instance_valid(view_arms):
+		# Under the camera, so the arms stay with the eye wherever it is moved after this: the gun they grip is under it too.
 		_arms_yaw = Node3D.new()
 		_arms_yaw.name = "ViewArmsYaw"
-		_arms_yaw.top_level = true
-		add_child(_arms_yaw)
+		camera.add_child(_arms_yaw)
 		view_arms = GSPlayerViewArms.new()
 		view_arms.hide_until_fitted = true
 		view_arms.name = "ViewArms"
@@ -90,7 +90,6 @@ func _present_view_arms(delta: float, yaw: float) -> void:
 		_arms_yaw.add_child(view_arms)
 		view_arms.build(player.view_look(game.side_colour(ZzGame.SURVIVORS)), ZzPlayer.BODY_HEIGHT)
 
-	_arms_yaw.global_position = camera.global_position
 	# Holding a weapon the arms follow the look's pitch too: the gun they grip is under the camera.
 	_arms_yaw.global_rotation = Vector3(camera.global_rotation.x if _held_on else 0.0, yaw, 0.0)
 	# The empty crawling hands only while crawling with the gun put away. Still down (propped) or crawling with the weapon out, the

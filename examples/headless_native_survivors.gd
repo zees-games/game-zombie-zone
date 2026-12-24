@@ -172,7 +172,7 @@ func _test_fallback(game: ZzGame, native: bool) -> void:
 	var mod := GDScript.new()
 	mod.source_code = "extends \"res://game/zz_bots.gd\"\nfunc _team() -> Array[ZzPlayer]:\n\treturn []\n"
 	_check(mod.reload() == OK, "a bots script with its own _team compiles")
-	var own: Object = mod.new()
+	var own: Object = mod.new(game)
 	_check(not lane.take_roster(own, team, feet), "its searches stay script")
 	if own is Node:
 		(own as Node).free()

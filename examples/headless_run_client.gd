@@ -203,6 +203,10 @@ func _check_client_endings(client: ZzClient, rules: ZzEndCameraRules, spot: Vect
 	_check(client.player.is_down() and not client._arms_downed and arms.shown == client._held_on,
 		"propped up the crawling arms stay hidden (the weapon's hands are drawn)", str(client.player.is_down()))
 	_check(arms.get_parent().global_position.distance_to(client.camera.global_position) < 0.01, "at the eye")
+	# The body moves the eye on physics ticks, after the arms were placed: they go with it, not a frame behind.
+	client.camera.global_position += Vector3(0.0, 0.0, -0.5)
+	_check(arms.get_parent().global_position.distance_to(client.camera.global_position) < 0.01, "and stay there when the eye moves")
+	client.camera.global_position -= Vector3(0.0, 0.0, -0.5)
 	rules.enabled = 0.0
 	client.game.map_ending.emit(true, 1.0, 0.4, spot)
 	for _i in 5:
