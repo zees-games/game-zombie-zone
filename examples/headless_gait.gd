@@ -11,7 +11,7 @@ const GaitSoles := preload("../tools/gait_soles.gd")
 ## zombie at a walking or slow chasing pace shambles and only one at running pace runs.
 
 const SECTIONS := 8
-const CHECKS := 92
+const CHECKS := 103
 ## The least a standing zombie's knees are open (degrees, 180 is straight) and its hips are high (of the rest pose's).
 const STAND_KNEE_MIN := 160.0
 const STAND_HIP_MIN := 0.95
@@ -23,6 +23,8 @@ const SLIDE_MAX := 0.5
 const SLIDE_P90_MAX := 1.0
 ## The most ground one gait cycle (two steps) of theirs covers, in body heights: past it the legs are thrown into splits.
 const CYCLE_HEIGHTS_MAX := 2.0
+## ... and the leaper's and the rider's at a sprint, whose small bodies made the common limit's strides look like bounds.
+const RUN_CYCLE_HEIGHTS_MAX := 1.6
 const SUNK_MAX := -0.04
 ## The most a head goes up and down over the steps (m).
 const BOB_MAX := 0.15
@@ -365,6 +367,18 @@ func _test_footing() -> void:
 		if c[0] == &"leaper" and c[1] < 7.0:
 			_check(got.y < SLIDE_MAX, "%s: a standing foot does not skate" % what, "%.2f m/s" % got.y)
 			_check(got.x > SUNK_MAX, "%s: no shoe sinks into the floor" % what, "%.3f m" % got.x)
+
+	# The leaper's slow crawl, under its `shamble_below`: its feet step over the floor instead of being towed along it.
+	for speed: float in [0.8, 1.2, 1.5]:
+		var got := _footing(&"leaper", speed, 0.0)
+		var what := "leaper crawling at %.1f m/s" % speed
+		_check(got.y < SLIDE_MAX, "%s: its toes do not drag" % what, "%.2f m/s" % got.y)
+		_check(_slide_p90 < SLIDE_P90_MAX, "%s: nor in their worst tenth" % what, "%.2f m/s" % _slide_p90)
+		_check(got.x > SUNK_MAX, "%s: no shoe sinks into the floor" % what, "%.3f m" % got.x)
+
+	for c: Array in [[&"rider", 7.0], [&"leaper", 7.4]]:
+		var _got := _footing(c[0], c[1], 0.0)
+		_check(_cycle_heights < RUN_CYCLE_HEIGHTS_MAX, "%s at %.1f m/s: its stride is not a bound" % [c[0], c[1]], "%.2f heights" % _cycle_heights)
 
 	_sections_finished += 1
 

@@ -314,14 +314,16 @@ const HIPS_AHEAD_SHARE := 0.8
 
 
 ## How far a run's clip carries the hips ahead of the spot its feet stand on at rest (behind it is negative): its steps
-## are centred under the hips, or every stride is asked past the leg's reach at one end.
+## are centred under the hips, or every stride is asked past the leg's reach at one end. A crawl's are centred where its
+## clip has the feet, well behind where the body stands.
 func _hips_ahead(legs: Array) -> float:
-	if not _running:
+	if not _running and not _crawling:
 		return 0.0
 	var ahead := 0.0
 	for leg: Array in legs:
-		ahead += GSHumanoidIk.global_pose(_skeleton, leg[0]).origin.z - (leg[3] as Vector3).z
-	return HIPS_AHEAD_SHARE * ahead / legs.size()
+		var at := GSHumanoidIk.global_pose(_skeleton, leg[1]) * (leg[2] as Vector3) if _crawling else GSHumanoidIk.global_pose(_skeleton, leg[0]).origin
+		ahead += at.z - (leg[3] as Vector3).z
+	return (1.0 if _crawling else HIPS_AHEAD_SHARE) * ahead / legs.size()
 
 
 ## The foot bone hangs from Root, not from the shin, so it is carried to the ankle its leg reached, by [param weight]: left on the
@@ -417,9 +419,9 @@ func _pace() -> float:
 ## cycle is what the leg covers in a stance over the share of the cycle that stance is.
 func _cycle_metres() -> float:
 	if not _running or _leg_chains().is_empty():
-		return 2.0 * step_length(_speed, float(_look.get("height", 1.75)))
+		return 2.0 * step_length(_speed, float(_look.get("height", 1.75))) * (CRAWL_STEP if _crawling else 1.0)
 	var pace := _pace()
-	var stance := float(_legs[0][4]) * _skeleton.global_basis.get_scale().y * clampf(remap(pace, 1.0, 6.0, 0.6, 1.05), 0.5, 1.1)
+	var stance := float(_legs[0][4]) * _skeleton.global_basis.get_scale().y * clampf(remap(pace, 1.0, 6.0, 0.6, 1.05), 0.5, 1.1) * float(_look.get("run_stride", 1.0))
 	return stance / _run_duty()
 
 
@@ -427,14 +429,19 @@ func _cycle_metres() -> float:
 ## half on the clip, half on the floor, skates through the blend) and let go over a third of a second.
 func _carry_legs(shambling: bool, delta: float) -> void:
 	_running = RUN_CLIPS.has(_want_clip) and _speed > 0.2 and _legs_gone == 0 and not _leg_chains().is_empty()
-	_legs_held = 1.0 if shambling or _running else move_toward(_legs_held, 0.0, delta * 3.0)
+	# A body on all fours with both legs: its crawl clip slides its toes along with it, so its feet are planted too.
+	_crawling = _want_clip == &"crawl" and _speed > 0.2 and _legs_gone == 0 and not _leg_chains().is_empty()
+	_legs_held = 1.0 if shambling or _running or _crawling else move_toward(_legs_held, 0.0, delta * 3.0)
 	if _want_clip == &"jump_idle":
 		_legs_held = 0.0
 	_gait_delta = delta
-	_drop_kept = move_toward(_drop_kept, 0.0, delta * DROP_EASE) if _running or shambling else 0.0
+	_drop_kept = move_toward(_drop_kept, 0.0, delta * DROP_EASE) if _running or shambling or _crawling else 0.0
 	_lean = move_toward(_lean, float(_look.get("run_lean", 0.0)) if _running else 0.0, delta * 3.0)
 
 
+var _crawling := false
+## A crawl's step of an upright one's: its hips are low and behind, and a longer stance drags the toe at both ends.
+const CRAWL_STEP := 0.5
 ## How low a look with a `run_lean` runs: the chest pitched over its knees, the face up at what it chases.
 var _lean := 0.0
 ## The hips' drop at a full lean, of the leg's length.
