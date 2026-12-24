@@ -8,8 +8,8 @@ const ZzBoxTurret := preload("../game/zz_box_turret.gd")
 
 ## The revamped boxes, each opened in a quiet world with its numbers pinned (min == max). Counts sections AND checks.
 
-const SECTIONS := 6
-const CHECKS := 21
+const SECTIONS := 9
+const CHECKS := 29
 
 const SPOT := Vector3(0.0, 0.05, 14.0)
 const AWAY := Vector3(0.0, 0.0, -8.0)
@@ -28,7 +28,10 @@ func _run() -> void:
 	await _test_round_boxes()
 	await _test_thrown_loot()
 	await _test_bombs()
+	await _test_crate_physics()
+	await _test_refill()
 	await _test_areas_and_wire()
+	await _test_time_bomb_ticks()
 	await _test_bot_stands_in_shocks()
 
 	for world in _worlds.duplicate():
@@ -62,6 +65,13 @@ func _pair_world(bots: bool = false) -> ZzGame:
 
 func _pin(game: ZzGame, id: StringName, key: String, value: float) -> void:
 	(game.boxes.types[id]["params"] as Dictionary)[key] = [value, value]
+
+
+## Crates are engine bodies: they move on physics frames, of which [method _sim] runs one in eight ticks.
+func _fall(game: ZzGame, seconds: float) -> void:
+	for i in int(seconds * float(Engine.physics_ticks_per_second)):
+		await get_tree().physics_frame
+		game.simulate(TICK)
 
 
 ## Opened as a bonus, so the chaos rolls leave it alone.
@@ -148,7 +158,7 @@ func _test_bombs() -> void:
 	var me := game.survivors()[0]
 	var high := SPOT + Vector3(6.0, 4.0, 0.0)
 	var crate: int = game.crates.launch(high, Vector3.ZERO, ZzLoot.BOX, &"heal")
-	await _sim(game, 2.0)
+	await _fall(game, 2.0)
 	var rested: Vector3 = game.loot.position_of(crate)
 	_check(rested.y < high.y - 2.0 and rested.y > -1.0, "a launched crate comes down on the floor and stays in the map", str(rested))
 	var _bomb: int = game.crates.bomb(me.feet() + Vector3(0.0, 0.5, 0.0), Vector3.ZERO, 1.0, 4.0, 40.0)
@@ -157,6 +167,40 @@ func _test_bombs() -> void:
 	_check(game.loot.count_of(ZzLoot.BOMB) == 1 and is_equal_approx(me.health.health, health), "a bomb is harmless until its fuse runs out")
 	await _sim(game, 1.0)
 	_check(game.loot.count_of(ZzLoot.BOMB) == 0 and me.health.health < health, "then it goes off and hurts", str(me.health.health))
+	_finished()
+
+
+func _test_crate_physics() -> void:
+	_section("a shot slides a crate along the floor; a hard throw does not go through it")
+	var game := await _pair_world()
+	var crate: int = game.crates.launch(SPOT + Vector3(6.0, 1.0, 0.0), Vector3.ZERO, ZzLoot.BOX, &"heal")
+	await _fall(game, 2.0)
+	var from: Vector3 = game.loot.position_of(crate)
+	var aim := from + Vector3(0.0, 0.2, 0.0)
+	var origin := aim + Vector3(-2.0, 1.5, 0.0)
+	var hit: int = game.crates.shoot(origin, aim - origin, 10.0, 40.0)
+	await _fall(game, 1.5)
+	var to: Vector3 = game.loot.position_of(crate)
+	_check(hit >= 0 and to.x - from.x > 0.2, "a shot from above and behind pushes it on", "%s to %s" % [from, to])
+	_check(to.y > -0.1 and to.y < from.y + 0.5, "along the floor, not into it", str(to))
+	var thrown: int = game.crates.launch(SPOT + Vector3(9.0, 3.0, 0.0), Vector3(0.0, -30.0, 0.0), ZzLoot.BOX, &"heal")
+	await _fall(game, 2.0)
+	_check(game.loot.exists(thrown) and game.loot.position_of(thrown).y > -0.1, "thrown straight down, it stays on top",
+		str(game.loot.position_of(thrown)))
+	_finished()
+
+
+func _test_refill() -> void:
+	_section("refill fills every survivor's reserve")
+	var game := await _pair_world()
+	var buddy := game.survivors()[1]
+	var held: GSWeaponSlot = buddy.weapons.arsenal.current()
+	var pool: StringName = held.def.ammo_type
+	var ammo: GSWeaponAmmo = buddy.weapons.arsenal.ammo()
+	ammo.set_count(pool, 0)
+	_check(ammo.cap(pool) > 0 and ammo.count(pool) == 0, "an emptied reserve", "%s %d" % [pool, ammo.count(pool)])
+	_open(game, &"refill")
+	_check(ammo.count(pool) == ammo.cap(pool), "is full again, the other survivor's too", "%d of %d" % [ammo.count(pool), ammo.cap(pool)])
 	_finished()
 
 
@@ -171,6 +215,25 @@ func _test_areas_and_wire() -> void:
 	_check(told == [[ZzHazards.BOX_FIRE, 3.0]], "the area is announced with the rolled height", str(told))
 	var read := ZzEvents.read_hazard(GSNetReader.new(ZzEvents.write_hazard(4, ZzHazards.BOX_FIRE, SPOT, 6.0, 10.0, 3.0)))
 	_check(bool(read["ok"]) and read["id"] == 4 and read["kind"] == ZzHazards.BOX_FIRE and absf(float(read["height"]) - 3.0) < 0.1, "and the height survives the wire", str(read))
+	_finished()
+
+
+func _test_time_bomb_ticks() -> void:
+	_section("a time bomb ticks in one piece until the bang")
+	var game := await _pair_world()
+	game.boxes.types[&"time-bomb"]["duration"] = {"mode": "seconds", "min": 3.0, "max": 3.0}
+	_pin(game, &"time-bomb", "explosions", 1.0)
+	var told: Array = []
+	var ended: Array = []
+	game.hazards.area_added.connect(func(id: int, kind: StringName, _at: Vector3, _r: float, _s: float, _h: float) -> void:
+		if kind == ZzHazards.TICKING:
+			told.append(id))
+	game.hazards.area_ended.connect(func(id: int) -> void: ended.append(id))
+	_open(game, &"time-bomb")
+	await _sim(game, 2.5)
+	_check(told.size() == 1 and ended.is_empty(), "the fuse is one area, never renewed", "%s ended %s" % [told, ended])
+	await _sim(game, 1.0)
+	_check(told.size() == 1 and ended.has(told[0]), "and the bang takes it away", "%s ended %s" % [told, ended])
 	_finished()
 
 

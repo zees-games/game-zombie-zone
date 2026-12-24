@@ -71,6 +71,7 @@ const FAMILIES := [ZzBoxHazardFamily, ZzBoxBlastFamily, ZzBoxHordeFamily, ZzBoxS
 const POLARITIES: Array[String] = ["positive", "negative", "mixed"]
 const IMPACTS: Array[String] = ["self", "radius", "everyone", "game"]
 const MODES: Array[String] = ["instant", "seconds", "round"]
+const NO_OVERRIDES: Dictionary[String, float] = {}
 
 signal opened(player_id: StringName, type_id: StringName, outcome: String, message: String)
 signal effects_changed()
@@ -358,7 +359,12 @@ func span(id: StringName, key: String, low := 0.0, high := -1.0) -> Vector2:
 		low = float(raw)
 		high = low
 
-	var over: Dictionary[String, float] = game.config.box_params
+	# The box file is read without a game too (the export tool, the suite's draw check).
+	var over: Dictionary[String, float] = NO_OVERRIDES
+
+	if game != null:
+		over = game.config.box_params
+
 	var set_low := float(over.get("%s.%s.min" % [id, key], -1.0))  # perf-lint: allow all a box event, not per tick
 	var set_high := float(over.get("%s.%s.max" % [id, key], -1.0))  # perf-lint: allow all a box event, not per tick
 	low = set_low if set_low >= 0.0 else low
@@ -967,10 +973,11 @@ func _end(gone: Array) -> void:
 	effects_changed.emit()
 
 
-## What a survivor's shot does to a zombie of [param kind] once the active effects have had their say.
-func zombie_damage(kind: StringName, max_health: float, amount: float) -> float:
+## What the shot of the survivor [param by] does to a zombie of [param kind] once the game-wide
+## effects, and the ones they hold themselves, have had their say.
+func zombie_damage(kind: StringName, max_health: float, amount: float, by: StringName = &"") -> float:
 	for e in effects:
-		if e.has("handler"):
+		if e.has("handler") and (e["who"] == "" or e["who"] == by):
 			amount = (e["handler"] as Object).modify_zombie_damage(self, e, kind, max_health, amount)
 
 	return amount

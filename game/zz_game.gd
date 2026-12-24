@@ -760,7 +760,7 @@ func _adjust_damage(damage: GSDamage) -> void:
 
 		var npc := horde.npc_for_entity(damage.victim) if horde != null else null
 		if npc != null:
-			damage.amount = boxes.zombie_damage(npc.def.id, npc.def.max_health, damage.amount)
+			damage.amount = boxes.zombie_damage(npc.def.id, npc.def.max_health, damage.amount, attacker.player_id)
 
 
 ## Whether [param player_id] may be hurt, downed, pinned or hunted now: false while their client

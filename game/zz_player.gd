@@ -651,7 +651,7 @@ func reset_map() -> void:
 		for id in [ZzController.PINNED, ZzController.DOWN, ZzController.LIMP, ZzController.BUSY,
 				ZzController.HASTE, ZzController.LOW_GRAVITY, ZzController.HEAVY,
 				ZzController.MOVE_BOOST, ZzController.CRAWL_BOOST, ZzController.WADING, ZzController.GOO_SLOW, &"zz_goo_slow_1", &"zz_goo_slow_2", &"zz_goo_slow_3",
-				&"zz_upgrade_0", &"zz_upgrade_1", &"zz_upgrade_2", &"zz_upgrade_3", &"zz_upgrade_4", &"zz_upgrade_5"]:
+				&"zz_upgrade_0", &"zz_upgrade_1"]:
 			var _off := controller.remove_modifier(id)
 
 	fit_hitboxes()

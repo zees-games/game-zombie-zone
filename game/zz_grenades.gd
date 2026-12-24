@@ -159,7 +159,7 @@ func _victims(at: Vector3, reach: float) -> Array:
 		out.append({"id": player.entity_id, "position": player.feet(), "eye": player.eye_position(), "forward": player.aim_direction()})
 
 	if game.horde != null:
-		for npc in game.horde.spawner.npcs_near(at, reach):
+		for npc in game.horde.zombies_near(at, reach):
 			var entity: int = game.horde.entity_id_for(npc)
 
 			if entity == 0:

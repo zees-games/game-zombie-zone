@@ -7,7 +7,6 @@ extends "zz_box_effect.gd"
 const ZzController := preload("zz_controller.gd")
 const ZzHazards := preload("zz_hazards.gd")
 
-const TICK_EVERY := 1.0
 ## Smaller than a planted bomb's: a client tells the two apart by it ([ZzWorldView]).
 const TICK_REACH := 0.3
 const FIRE_GAP := 1.5
@@ -23,7 +22,7 @@ func on_start(boxes, fx: Dictionary, ctx: Dictionary) -> void:  # perf-lint: all
 	data["boom"] = float(fx["until"])
 	data["left"] = maxi(boxes.count(fx["box"], "explosions", 1, 4), 1)
 	data["flying"] = -1.0
-	data["tick"] = 0.0
+	data["area"] = 0
 	# The registry's clock would end it mid-flight; this file ends it, and the round still can.
 	fx["until"] = -1.0
 
@@ -50,10 +49,23 @@ func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow 
 		_explode(boxes, fx, player, now)
 		return
 
-	if now >= float(data["tick"]):
-		data["tick"] = now + TICK_EVERY
-		var _area: int = boxes.game.hazards.add(ZzHazards.TICKING, player.feet(), TICK_REACH,
-			minf(TICK_EVERY, float(data["boom"]) - now), 0.0, player.entity_id)
+	# One area a fuse, never renewed: its sound quickens to the bang and a new one would start it over.
+	var area: int = data["area"]
+
+	if area == 0:
+		data["area"] = boxes.game.hazards.add(ZzHazards.TICKING, player.feet(), TICK_REACH,
+			float(data["boom"]) - now, 0.0, player.entity_id)
+	elif boxes.game.hazards.areas.has(area):
+		boxes.game.hazards.areas[area]["at"] = player.feet()
+
+
+func on_end(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
+	_silence(boxes, fx)
+
+
+func _silence(boxes, fx: Dictionary) -> void:  # perf-lint: allow all boxes is untyped: it preloads this file
+	boxes.game.hazards.remove(int(fx["data"]["area"]))
+	fx["data"]["area"] = 0
 
 
 func _explode(boxes, fx: Dictionary, player, now: float) -> void:  # perf-lint: allow all boxes is untyped: it preloads this file
@@ -65,6 +77,7 @@ func _explode(boxes, fx: Dictionary, player, now: float) -> void:  # perf-lint: 
 	var amount: float = boxes.number(id, "damage", 60.0, 120.0)
 	var owner: int = player.entity_id
 	data["left"] = int(data["left"]) - 1
+	_silence(boxes, fx)
 	game.explode(at, radius, amount, owner, &"box", 0.0)
 
 	for other in game.survivors_within(at, radius, 3.0):
@@ -126,4 +139,3 @@ func _rearm(boxes, fx: Dictionary, now: float) -> void:  # perf-lint: allow all 
 		return
 
 	fx["data"]["boom"] = now + boxes.number(fx["box"], "delay", 1.0, 3.0)
-	fx["data"]["tick"] = 0.0

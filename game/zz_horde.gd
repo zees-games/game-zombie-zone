@@ -2145,7 +2145,9 @@ func limb_damage(npc: GSNpcInstance, damage: GSDamage) -> float:
 
 	var amount := damage.amount
 
-	if game.boxes != null and game.boxes.is_active(&"instakill"):
+	var by: Object = game.player_for_entity(damage.attacker)
+
+	if game.boxes != null and (game.boxes.is_active(&"instakill") or (by != null and game.boxes.is_active(&"instakill", by.player_id))):
 		amount = minf(amount, damage.base_amount) if damage.base_amount > 0.0 else amount
 
 	var health := npc.node.get_node_or_null(^"Health") as GSHealth

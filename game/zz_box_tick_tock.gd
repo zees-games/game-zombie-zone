@@ -10,10 +10,17 @@ const ZzBoxSfx := preload("zz_box_sfx.gd")
 
 const TICK_REACH := 0.6
 
+## Length of `bomb_ticking`, which quickens to its end (tools/build_box_sounds.py).
+const TICKING_SEC := 3.0
+
 
 ## What a client hangs on the hazard's node.
 static func show(node: Node3D) -> void:
-	var _tick := ZzBoxSfx.loop(node, "bomb_ticking")
+	var tick := ZzBoxSfx.loop(node, "bomb_ticking")
+	var life: float = node.get_meta(&"life", TICKING_SEC)
+
+	# Started partway into the loop so it wraps for the last time on the bang: the quickest ticks come just before it.
+	tick.play(fposmod(-life, TICKING_SEC))
 	var sparks := GSFxSparks.emitter(16)
 	sparks.position.y = 0.4
 	sparks.emitting = true

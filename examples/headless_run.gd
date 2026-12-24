@@ -29,7 +29,7 @@ const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 ## ([method ZzCatalogue.practice]), whose comment lists where everything is.
 
 const SECTIONS := 58
-const CHECKS := 479
+const CHECKS := 480
 
 ## The barrier's switch, and the end room.
 const SWITCH := Vector3(6.5, 1.0, 36.0)
@@ -606,7 +606,24 @@ func _test_zombie_loot() -> void:
 			game.boxes.maybe_drop(kind[0], STREET)
 		var got := told.size() - before
 		var want: float = float(kind[1]) * n
-		_check(absf(got - want) <= maxf(4.0, 5.0 * sqrt(want)), "%d %s kills drop about %.0f boxes" % [n, kind[0], want], "%d dropped" % got)
+		var spread := want
+
+		if kind[0] == ZzNpcs.BRUTE:
+			# A brute lays the best of `box_brute_bias` draws from the count range, not one box.
+			var low := game.config.box_brute_count_min
+			var high := game.config.box_brute_count_max
+			var mean := 0.0
+			var square := 0.0
+
+			for j in range(1, high - low + 1):
+				var at_least := 1.0 - pow(float(j) / float(high - low + 1), game.config.box_brute_bias)
+				mean += at_least
+				square += (2 * j - 1) * at_least
+
+			want *= low + mean
+			spread = n * maxf(square - mean * mean, 1.0)
+
+		_check(absf(got - want) <= maxf(4.0, 5.0 * sqrt(spread)), "%d %s kills drop about %.0f boxes" % [n, kind[0], want], "%d dropped" % got)
 	var shipped := ZzConfig.new()
 	_check(shipped.boxes_enabled and shipped.box_drop_common > 0.0, "the shipped config has drops on",
 		"%.1f%% common" % (shipped.box_drop_common * 100.0))
@@ -2102,6 +2119,9 @@ func _test_box_framework() -> void:
 	game.config.box_instakill_min = 2.0
 	game.config.box_instakill_max = 2.0
 	var ctx := {"opener": me, "at": STREET, "box": &"instant-kill"}
+	# The box draws who it lands on: pin the whole team's, then one opener's own below.
+	var lands: Dictionary = game.boxes.types[&"instant-kill"]["params"]
+	lands["impacts"] = ["game"]
 	game.boxes.run([{"do": "effect", "name": "instakill"}], ctx)
 	game.boxes.run([{"do": "effect", "name": "instakill"}], ctx)
 	var rows := game.boxes.effects_summary()
@@ -2129,6 +2149,12 @@ func _test_box_framework() -> void:
 	await _sim(game, 2.4)
 	_check(not game.boxes.is_active(&"instakill") and is_equal_approx(game.boxes.zombie_damage(ZzNpcs.COMMON, 50.0, 1.0), 1.0),
 		"and it wears off when the time is up")
+	lands["impacts"] = ["self"]
+	game.boxes.run([{"do": "effect", "name": "instakill"}], ctx)
+	_check(game.boxes.zombie_damage(ZzNpcs.COMMON, 50.0, 1.0, me.player_id) > 50.0
+		and is_equal_approx(game.boxes.zombie_damage(ZzNpcs.COMMON, 50.0, 1.0, &"somebody-else"), 1.0),
+		"an opener's own Instakill boosts only their shots")
+	await _sim(game, 2.4)
 
 	game.boxes.types[&"t_stack"] = {"id": &"t_stack", "title": "Test", "impact": "game", "polarity": "negative", "radius": 0.0,
 		"stacks": true, "max_stacks": 3, "survives_round": false, "params": {}, "duration": {"mode": "seconds", "min": 30.0, "max": 30.0}}

@@ -346,8 +346,8 @@ const ZzConfigText := preload("zz_config_text.gd")
 @export_range(0.2, 6.0, 0.1, "or_greater") var box_deploy_radius: float = 1.2
 
 ## Whether a box on the ground and in the slot says what type it is. Off (the default): every
-## box looks the same and what is in it is a surprise until it is opened; the server never sends
-## the type, only the outcome once it is opened. On: the type is shown on the ground and in the hands.
+## box looks the same and what is in it is a surprise until it is opened; the server does not send
+## the type before then. On: the type is shown on the ground and in the hands.
 @export var box_labels: bool = false
 
 ## Instakill, the first named box: the duration it lasts (seconds, uniform between; a negative
