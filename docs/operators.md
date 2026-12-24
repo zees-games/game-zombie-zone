@@ -232,7 +232,7 @@ Ammo piles and boxes lying on the ground are rigid bodies on the server (gs-prop
 | `zz_crate_mass` | 8 | Kilograms; heavier crates are harder to push. |
 | `zz_crate_push` | 1 | Multiplier on the shove from a walking survivor or zombie. 0 stops pushing. |
 | `zz_crate_zombie_push` | on | Whether zombies shove crates at all (on or off). |
-| `zz_crate_blast` | 1 | Multiplier on the speed an explosion gives a crate. 0 leaves them unmoved. |
+| `zz_crate_blast_min` / `_max` | 0.8 / 1.2 | Multiplier on the speed an explosion gives a crate, drawn per blast. Both 0 leaves them unmoved. |
 | `zz_crate_max_active` | 48 | Most crates simulating at once; the longest untouched are put to sleep first. |
 | `zz_crate_shot_push_min`, `zz_crate_shot_push_max` | 2, 3 | How much harder than gs-props' own push a shot sends a crate along its surface; drawn for each shot. |
 | `zz_crate_bomb_friction_min`, `zz_crate_bomb_friction_max` | 0.1, 0.2 | A thrown bomb's floor friction; drawn for each bomb. |

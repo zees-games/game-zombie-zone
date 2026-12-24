@@ -12,6 +12,8 @@ func _build_services(box_profiles: GSProfileSet) -> void:
 		exploded.emit(at, radius, kind))
 	loot = ZzLoot.new(self)
 	crates = ZzCrates.new(self)
+	if map != null:
+		var _ml := map.logic_event.connect(_on_map_blast)
 	var _cm := crates.moved_many.connect(func(batch: Array) -> void: loot.moved_many.emit(batch))
 	spawners = ZzSpawners.new(self)
 	spawners.load_config()
@@ -24,6 +26,18 @@ func _build_services(box_profiles: GSProfileSet) -> void:
 	var _loaded_boxes := boxes.load_file(config.box_file)
 	var _box_profiles := boxes.overlay_profiles(box_profiles)
 	bots = ZzBots.new(self)
+
+
+## A map's own blast (env_explosion: its exploding barrels and the like) throws crates and toys too.
+func _on_map_blast(kind: String, data: Dictionary) -> void:  # perf-lint: allow untyped_array the map logic signal's own shape
+	if kind != "explosion":
+		return
+	var at: Vector3 = data["origin"]
+	# Source's radius (2.5 units a point of magnitude) in metres.
+	var radius := maxf(float(data["keys"].get("imagnitude", 100.0)) * 0.0635, 2.0)
+	var _flung := crates.blast(at, radius, TOY_BLAST_SPEED)
+	if map.toys != null:
+		var _thrown: Variant = map.toys.blast(at, radius, TOY_BLAST_SPEED)
 
 
 ## Told when a downloaded map pack joins the catalogue; [ZzGame] overrides it.

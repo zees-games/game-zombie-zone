@@ -317,12 +317,12 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## How hard a walk pushes a crate, against the walker's speed (0: nothing pushes one), and whether zombies push too.
 @export_range(0.0, 4.0, 0.05, "or_greater") var crate_push: float = 1.0
 @export var crate_zombie_push: bool = true
-## How hard a blast throws a crate, against a barrel's blast speed (0: blasts leave crates alone).
-@export_range(0.0, 8.0, 0.05, "or_greater") var crate_blast: float = 1.0
+## How hard a blast throws a crate, against a barrel's blast speed, drawn per blast (0 and 0: blasts leave crates alone).
+@export_range(0.0, 8.0, 0.05, "or_greater") var crate_blast_min: float = 0.8
+@export_range(0.0, 8.0, 0.05, "or_greater") var crate_blast_max: float = 1.2
 ## The most crates simulating at once; the longest untouched sleep first. A crate at rest for `crate_sleep_seconds` sleeps (0: the engine's own timer).
 @export_range(1, 256, 1, "or_greater") var crate_max_active: int = 48
 @export_range(0.0, 30.0, 0.1, "or_greater") var crate_sleep_seconds: float = 2.0
-
 ## Times a second the moved crates' places go to clients.
 @export_range(1.0, 30.0, 1.0, "or_greater") var crate_sync_hz: float = 10.0
 

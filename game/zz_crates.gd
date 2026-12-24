@@ -144,6 +144,8 @@ func _add_body(id: int, kind: StringName, at: Vector3) -> GSPropBody:
 		def["size"] = Vector3(0.73, 0.44, 0.3) if kind == &"ammo" else Vector3(0.55, 0.45, 0.55)
 	var toy := _box.add_toy(TOY, at, 0.0, def)
 	if toy != null:
+		# A shot or a blast crosses a thin floor or wall between two steps without this.
+		toy.body.continuous_cd = true
 		_toys[id] = toy
 		_sent[id] = true
 	return toy
@@ -175,8 +177,6 @@ func launch(at: Vector3, velocity: Vector3, kind: StringName = ZzLoot.BOX, item:
 	if moving:
 		var toy := _add_body(id, kind, where)
 		if toy != null and toy.body != null:
-			# A thrown body crosses a thin floor or wall between two steps without this.
-			toy.body.continuous_cd = true
 			if kind == ZzLoot.BOMB:
 				var slick := PhysicsMaterial.new()
 				slick.friction = _between(game.config.crate_bomb_friction_min, game.config.crate_bomb_friction_max)
@@ -218,13 +218,16 @@ func _tick_bombs() -> void:
 		game.explode(at, live.radius, live.damage, live.owner, &"box", 1.0)
 
 
-## A crate fell out of the map. One that never rested has no place to go back to, so it is
-## removed with its loot entry; the others are put back by the box and their entry follows.
+## A crate fell out of the map. The box puts it back where it last rested, or where it was made if it
+## never has; one made over nothing (thrown over a pit) is removed with its loot entry.
 func _on_lost(toy: GSPropBody) -> void:
 	var id := id_of(toy)
 	if id < 0:
 		return
-	var back := _box.lost_mode == GSPropBodyBox.LostMode.LAST_REST and _box.has_rested(toy)
+	var back := _box.lost_mode == GSPropBodyBox.LostMode.LAST_REST
+	if back and not _box.has_rested(toy):
+		var from := toy.rest.origin
+		back = game.ray_hit(from + Vector3(0.0, 0.5, 0.0), from + Vector3(0.0, -4.0, 0.0)) != Vector3.INF
 	GSLog.debug(CHANNEL, "a crate fell out of the map", {"id": id, "recovered": back})
 	if not back:
 		game.loot.remove(id)
@@ -361,7 +364,7 @@ func shoot(origin: Vector3, direction: Vector3, reach: float, damage: float) -> 
 func blast(at: Vector3, radius: float, speed: float) -> int:
 	if _toys.is_empty() or not _ready() or not _box.rules.enabled:
 		return 0
-	return _box.blast(at, radius, speed * game.config.crate_blast)
+	return _box.blast(at, radius, speed * _between(game.config.crate_blast_min, game.config.crate_blast_max))
 
 
 func describe() -> Dictionary:

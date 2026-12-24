@@ -157,7 +157,8 @@
 # crate_push: 1.0
 # crate_zombie_push: true
 # How hard a blast throws a crate, against a barrel's blast speed (0: blasts leave crates alone). [0.0..]
-# crate_blast: 1.0
+# crate_blast_min: 0.8
+# crate_blast_max: 1.2
 # The most crates simulating at once; the longest untouched sleep first. A crate at rest for `crate_sleep_sec... [1..]
 # crate_max_active: 48
 #  [0.0..]
