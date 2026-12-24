@@ -1225,12 +1225,9 @@ func start() -> void:
 	# A map laid out before the module added the delivered maps is the practice street; if the
 	# server now has maps it would rather play, the first map is one of those (zombiezone_client
 	# found a server reading six maps and playing the built-in one).
-	if not map_doc.is_empty() and catalogue != null and next_map_id == &"" \
-			and not catalogue.playable(config.map_ids).has(StringName(str(map_doc.get("id", "")))):
-		map_doc = {}
-
 	# Nor the one laid out before the start menu's choice arrived with them.
-	if _start_map_ready():
+	if _start_map_ready() or not map_doc.is_empty() and catalogue != null and next_map_id == &"" \
+			and not catalogue.playable(config.map_ids).has(StringName(str(map_doc.get("id", "")))):
 		map_doc = {}
 
 	# Built again here: on a server nothing was listening when the world opened (the module
@@ -1473,11 +1470,6 @@ func _rotation_next() -> StringName:
 	return StringName(str(doc.get("id", map.id())))
 
 
-## True while the start menu's choice waits to be laid out and can be.
-func _start_map_ready() -> bool:
-	return start_map_id != &"" and catalogue != null and catalogue.maps.has(start_map_id)
-
-
 ## The next map, built.
 func _lay_out_map() -> void:
 	if catalogue == null:
@@ -1485,12 +1477,7 @@ func _lay_out_map() -> void:
 
 	var doc: Dictionary = {}
 
-	# What the start menu asked for, as soon as this session has it; a vote since then outranks it.
-	if next_map_id == &"" and _start_map_ready():
-		next_map_id = start_map_id
-
-	if next_map_id != &"":
-		start_map_id = &""
+	_take_start_map()
 
 	if next_map_id != &"" and catalogue.maps.has(next_map_id):
 		doc = catalogue.doc(next_map_id)

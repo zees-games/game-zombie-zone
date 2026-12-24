@@ -543,3 +543,16 @@ static func _make_fall_rules() -> GSFallDamageRules:
 static func asked_start_map() -> StringName:
 	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
 	return load(path).start_map() if ResourceLoader.exists(path) else ZzSoloHost.start_map()
+
+
+## True while the start menu's choice waits to be laid out and can be.
+func _start_map_ready() -> bool:
+	return start_map_id != &"" and catalogue != null and catalogue.maps.has(start_map_id)
+
+
+## What the start menu asked for becomes the next map as soon as this session has it; a vote since then outranks it.
+func _take_start_map() -> void:
+	if next_map_id == &"" and _start_map_ready():
+		next_map_id = start_map_id
+	if next_map_id != &"":
+		start_map_id = &""
