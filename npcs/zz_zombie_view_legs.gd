@@ -268,7 +268,7 @@ func _plant_feet() -> void:
 	# pace of a shamble is over a metre a step, further than a leg reaches, and playing the clip faster to shorten it popped the bones.
 	var speed := maxf(_velocity.length(), 0.05)
 	var stride := _cycle_metres()
-	_plant.duty = run_duty(_pace()) if _running else walk_duty(_pace())
+	_plant.duty = _run_duty() if _running else walk_duty(_pace())
 	# A planted foot's stance drifts duty * stride from where it landed; past `reach` it is re-planted (a visible skate).
 	_plant.reach = maxf(0.6, _plant.duty * stride * 1.15)
 	# A lifted foot clears the floor (LIFT, more on a taller body) before it moves forward, and lands from above it: a foot kept
@@ -402,6 +402,12 @@ static func run_duty(pace: float) -> float:
 	return clampf(remap(pace, 2.5, 6.5, 0.5, 0.28), 0.2, WALK_DUTY)
 
 
+## [method run_duty], no lower than the look's `run_duty`: a small or light body's pace reads far past a sprint, and its few
+## steps at a sprint's duty were strides twice its height that its planted feet could not keep.
+func _run_duty() -> float:
+	return maxf(run_duty(_pace()), float(_look.get("run_duty", 0.0)))
+
+
 ## The ground speed as a 1.75 m body would feel it.
 func _pace() -> float:
 	return _speed * 1.75 / float(_look.get("height", 1.75))
@@ -414,7 +420,7 @@ func _cycle_metres() -> float:
 		return 2.0 * step_length(_speed, float(_look.get("height", 1.75)))
 	var pace := _pace()
 	var stance := float(_legs[0][4]) * _skeleton.global_basis.get_scale().y * clampf(remap(pace, 1.0, 6.0, 0.6, 1.05), 0.5, 1.1)
-	return stance / run_duty(pace)
+	return stance / _run_duty()
 
 
 ## Whether the planted feet carry the legs this frame: all of a shamble and all of a run, taken at once when the body sets off (a foot

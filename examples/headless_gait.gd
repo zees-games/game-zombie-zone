@@ -11,11 +11,15 @@ const GaitSoles := preload("../tools/gait_soles.gd")
 ## zombie at a walking or slow chasing pace shambles and only one at running pace runs.
 
 const SECTIONS := 7
-const CHECKS := 74
+const CHECKS := 84
 const STEP := 1.0 / 30.0
 ## A sole lower than this (m) is standing; how fast it may then slide (m/s, median) and how deep it may sink (m).
 const SOLE_DOWN := 0.04
 const SLIDE_MAX := 0.5
+## The rider's and the leaper's standing foot also holds in its worst tenth of samples (m/s): their slide hid under the median.
+const SLIDE_P90_MAX := 1.0
+## The most ground one gait cycle (two steps) of theirs covers, in body heights: past it the legs are thrown into splits.
+const CYCLE_HEIGHTS_MAX := 2.0
 const SUNK_MAX := -0.04
 ## The most a head goes up and down over the steps (m).
 const BOB_MAX := 0.15
@@ -24,6 +28,9 @@ const THROW_MAX := 3.2
 
 var _sections_entered := 0
 var _sections_finished := 0
+## Of the last _footing: the slide's 90th percentile (m/s) and the gait cycle in body heights.
+var _slide_p90 := INF
+var _cycle_heights := INF
 
 
 func _ready() -> void:
@@ -314,6 +321,8 @@ func _footing(kind: StringName, speed: float, turn: float) -> Vector4:
 		ankles = legs
 
 	slides.sort()
+	_slide_p90 = slides[int(0.9 * float(slides.size() - 1))] if not slides.is_empty() else INF
+	_cycle_heights = view._cycle_metres() / float(view._look.get("height", 1.75))
 	view.queue_free()
 	return Vector4(sunk, slides[slides.size() / 2] if not slides.is_empty() else INF, top - bottom, thrown)
 
@@ -341,6 +350,17 @@ func _test_footing() -> void:
 		_footing_target(c[3], "sole", got.x > SUNK_MAX, "%s: no shoe sinks into the floor" % what, "%.3f m" % got.x)
 		_footing_target(c[3], "head", got.z < BOB_MAX, "%s: its head does not bounce" % what, "%.2f m" % got.z)
 		_footing_target(c[3], "thrown", got.w < THROW_MAX * float(c[1]), "%s: no foot is thrown" % what, "%.1f m/s" % got.w)
+
+	# The pack's two runners, at their stalking (or riding) pace and at the run.
+	for c: Array in [[&"rider", 3.4], [&"rider", 7.0], [&"leaper", 3.4], [&"leaper", 7.4]]:
+		var got := _footing(c[0], c[1], 0.0)
+		var what := "%s at %.1f m/s" % [c[0], c[1]]
+		_check(_slide_p90 < SLIDE_P90_MAX, "%s: nor in its worst tenth" % what, "%.2f m/s" % _slide_p90)
+		_check(_cycle_heights < CYCLE_HEIGHTS_MAX, "%s: its strides are not splits" % what, "%.2f heights" % _cycle_heights)
+
+		if c[0] == &"leaper" and c[1] < 7.0:
+			_check(got.y < SLIDE_MAX, "%s: a standing foot does not skate" % what, "%.2f m/s" % got.y)
+			_check(got.x > SUNK_MAX, "%s: no shoe sinks into the floor" % what, "%.3f m" % got.x)
 
 	_sections_finished += 1
 

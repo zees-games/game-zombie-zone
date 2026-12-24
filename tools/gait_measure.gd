@@ -16,6 +16,8 @@ const DOWN := 0.05
 
 ## Radians a second the walk turns by.
 var _turn := 0.0
+## Look keys tried on every body, from `--look=run_duty:0.3,run_stance:1.0`.
+var _override := {}
 
 
 func _ready() -> void:
@@ -30,15 +32,27 @@ func _run() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	var kinds: PackedStringArray = str(args.get("kinds", "common,brute,leaper,strangler,bloater,ram,spitter,rider,sleeper,screamer,riot,mutant")).split(",")
+	for pair in str(args.get("look", "")).split(",", false):
+		_override[pair.get_slice(":", 0)] = float(pair.get_slice(":", 1))
+
 	_turn = deg_to_rad(float(args.get("turn", "0")))
 	var speeds: PackedStringArray = str(args.get("speeds", "1.1,2.4,4.3,6.3")).split(",")
 
 	await _warm(kinds)
 
-	for kind in kinds:
-		for speed in speeds:
-			_measure(StringName(kind), float(speed), 1)
-		await get_tree().process_frame
+	var tries: PackedStringArray = str(args.get("tries", "")).split(";", false)
+
+	for t in maxi(tries.size(), 1):
+		if not tries.is_empty():
+			_override.clear()
+			for pair in tries[t].split(",", false):
+				_override[pair.get_slice(":", 0)] = float(pair.get_slice(":", 1))
+			print("gait look %s" % tries[t])
+
+		for kind in kinds:
+			for speed in speeds:
+				_measure(StringName(kind), float(speed), 1)
+			await get_tree().process_frame
 
 	get_tree().quit()
 
@@ -64,6 +78,12 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 	var view: Node3D = ZzWorldView.view_for(kind)
 	add_child(view)
 	view.call(&"build", kind, variant)
+
+	if view is ZzZombieView:
+		var look := (view as ZzZombieView)._look.duplicate()
+		look.merge(_override, true)
+		(view as ZzZombieView)._look = look
+
 	var skeleton: Skeleton3D = view.get(&"_skeleton")
 
 	if skeleton == null:
@@ -90,6 +110,7 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 	var lowest := INF
 	var jump := 0.0
 	var ankles := PackedVector3Array()
+	var split := 0.0
 
 	for i in 210:
 		view.rotation.y += _turn * STEP
@@ -112,6 +133,9 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 			frames += 1
 
 			jump = maxf(jump, _fastest(ankles, legs))
+
+			if legs.size() == 2:
+				split = maxf(split, absf((legs[0] - legs[1]).dot(-view.global_basis.z)))
 
 			if head >= 0:
 				var top := (skeleton.global_transform * skeleton.get_bone_global_pose(head)).origin.y
@@ -139,6 +163,11 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 	print("gait %-10s %4.1f m/s clip %-18s slide med %5.2f p90 %5.2f m/s (n %3d) sole %6.2f m air %3.0f%% own %5.2f bob %.2f m jump %5.1f m/s rate %.2f" % [
 		kind, speed, clip, _at(slides, 0.5), _at(slides, 0.9), slides.size(), sunk,
 		100.0 * float(airborne) / maxf(float(frames), 1.0), _at(own, 0.5), high - lowest, jump, float(view.get(&"_rate")) if view.get(&"_rate") != null else -1.0])
+	if view is ZzZombieView and not (view as ZzZombieView)._leg_chains().is_empty():
+		var body := view as ZzZombieView
+		var leg := float(body._legs[0][4]) * skeleton.global_basis.get_scale().y
+		print("gait %-10s %4.1f m/s leg %.2f m split %.2f m (%.2f legs) cycle %.2f m" % [kind, speed, leg, split, split / leg, body._cycle_metres()])
+
 	view.free()
 
 
