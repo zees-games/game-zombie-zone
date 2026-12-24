@@ -1,25 +1,34 @@
 title: "Hard Box"
-colour: "#c0392b"
+colour: "#9b4fe0"
 polarity: "negative"
 impact: "game"
 radius: 0
 stacks: true
-max_stacks: 8
-survives_round: true
+max_stacks: 10
 duration:
-  mode: "seconds"
-  min: 120
-  max: 240
+  mode: "round"
+  min: 0
+  max: 0
 drop:
   common: 1
-  special: 2
-  brute: 2
-  map: 1
+  special: 1.5
+  brute: 1
+  map: 0.5
+params:
+  spawn_rate:
+    - 1.05
+    - 1.3
+  special_rate:
+    - 1.05
+    - 1.4
+  max_stacks:
+    - 10
+    - 10
 outcomes:
   - id: "hard"
-    title: "Harder!"
+    title: "Hard Box!"
     weight: 1
-    message: "{name} opened it: the infected get faster, and again for every one opened."
+    message: "{name} made everything harder."
     actions:
       - do: "effect"
         name: "hard"

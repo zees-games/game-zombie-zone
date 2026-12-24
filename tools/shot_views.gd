@@ -292,7 +292,7 @@ func _view_crawl(game: ZzGame, local, stand: Vector3) -> void:
 	# Down and crawling: the forward key held, a Swift and a Lifeline box running so the
 	# effects strip is in the frame, and the status line saying you may crawl. The third
 	# person one is the figure's crawl clip, at the server's crawl pace.
-	var ctx := {"opener": local, "at": stand, "box": &"swift"}
+	var ctx := {"opener": local, "at": stand, "box": &"lifeline"}
 	game.boxes.run([{"do": "effect", "name": "move_speed"}], ctx)
 	game.boxes.run([{"do": "effect", "name": "crawl_speed"}], {"opener": local, "at": stand, "box": &"lifeline"})
 	if _view == "crawl_seq":
@@ -361,7 +361,7 @@ func _view_deploy(game: ZzGame, local, stand: Vector3) -> void:
 	# Carrying a box: --seconds is how long primary fire has been held, of a 4 s deploy
 	# (0 shows it held, 4.6 shows it deployed). deploy_third is the figure's view of it.
 	game.config.box_deploy_seconds = 4.0
-	var _c := game.boxes.carry(local, &"mystery")
+	var _c := game.boxes.carry(local, &"turret")
 	if _view == "deploy_third":
 		_client.call("toggle_view")
 	await _seconds_of(0.5)

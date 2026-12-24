@@ -1,0 +1,43 @@
+title: "Time Bomb Box"
+colour: "#e2482b"
+polarity: "negative"
+impact: "self"
+radius: 6
+stacks: true
+max_stacks: 99
+duration:
+  mode: "seconds"
+  min: 8
+  max: 20
+drop:
+  common: 1
+  special: 1.5
+  brute: 1.5
+  map: 1
+params:
+  explosions:
+    - 1
+    - 4
+  delay:
+    - 1
+    - 3
+  damage:
+    - 60
+    - 120
+  blast_radius:
+    - 4
+    - 7
+  launch_speed:
+    - 8
+    - 16
+  fire_seconds:
+    - 5
+    - 10
+outcomes:
+  - id: "time-bomb"
+    title: "Time Bomb Box!"
+    weight: 1
+    message: "{name} is a time bomb. Keep clear."
+    actions:
+      - do: "effect"
+        name: "time-bomb"

@@ -237,8 +237,8 @@ func _serve_item_events() -> void:
 
 	if game.boxes != null:
 		game.boxes.opened.connect(func(id: StringName, type_id: StringName, title: String, message: String) -> void:
-			# The outcome's title and message are the reveal; the TYPE is not, with box_labels off.
-			_broadcast(ZzEvents.Kind.BOX, ZzEvents.write_box(session_of(id), game.boxes.shown_item(type_id), title, message)))
+			# Open, the type is public: clients colour and name it. Hidden only until then.
+			_broadcast(ZzEvents.Kind.BOX, ZzEvents.write_box(session_of(id), type_id, title, message)))
 		game.boxes.effects_changed.connect(func() -> void:
 			_broadcast(ZzEvents.Kind.EFFECTS, ZzEvents.write_effects(game.boxes.effects_summary())))
 

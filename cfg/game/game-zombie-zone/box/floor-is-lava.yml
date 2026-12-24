@@ -1,0 +1,32 @@
+title: "Floor Is Lava Box"
+colour: "#ff8a1f"
+polarity: "negative"
+impact: "game"
+radius: 5
+stacks: true
+max_stacks: 99
+duration:
+  mode: "seconds"
+  min: 10
+  max: 30
+drop:
+  common: 1
+  special: 2
+  brute: 1.5
+  map: 1
+params:
+  area: true
+  dps:
+    - 5
+    - 12
+  slow:
+    - 0.4
+    - 0.7
+outcomes:
+  - id: "floor-is-lava"
+    title: "Floor Is Lava Box!"
+    weight: 1
+    message: "{name} opened it: the floor is lava."
+    actions:
+      - do: "effect"
+        name: "floor-is-lava"

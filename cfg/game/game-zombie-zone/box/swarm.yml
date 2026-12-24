@@ -1,0 +1,28 @@
+title: "Swarm Box"
+colour: "#9b4fe0"
+polarity: "negative"
+impact: "game"
+radius: 0
+stacks: false
+max_stacks: 1
+duration:
+  mode: "seconds"
+  min: 30
+  max: 180
+drop:
+  common: 1
+  special: 1.5
+  brute: 1
+  map: 0.5
+params:
+  spawn_rate:
+    - 1.5
+    - 3
+outcomes:
+  - id: "swarm"
+    title: "Swarm Box!"
+    weight: 1
+    message: "{name} opened it: they are swarming."
+    actions:
+      - do: "effect"
+        name: "swarm"

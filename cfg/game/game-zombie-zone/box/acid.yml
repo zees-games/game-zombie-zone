@@ -1,0 +1,29 @@
+title: "Acid Box"
+colour: "#e2482b"
+polarity: "negative"
+impact: "game"
+radius: 6
+stacks: true
+max_stacks: 99
+duration:
+  mode: "seconds"
+  min: 10
+  max: 20
+drop:
+  common: 1
+  special: 2
+  brute: 2
+  map: 1
+params:
+  area: true
+  dps:
+    - 15
+    - 25
+outcomes:
+  - id: "acid"
+    title: "Acid Box!"
+    weight: 1
+    message: "{name} burst a box of acid over the floor."
+    actions:
+      - do: "effect"
+        name: "acid"

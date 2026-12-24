@@ -1,0 +1,29 @@
+title: "Tick Tock Box"
+colour: "#e2482b"
+polarity: "negative"
+impact: "game"
+radius: 6
+stacks: true
+max_stacks: 99
+duration:
+  mode: "seconds"
+  min: 0.5
+  max: 3
+drop:
+  common: 1.5
+  special: 2
+  brute: 2
+  map: 1.5
+params:
+  area: true
+  damage:
+    - 80
+    - 160
+outcomes:
+  - id: "tick-tock"
+    title: "Tick Tock Box!"
+    weight: 1
+    message: "{name} opened something that ticks."
+    actions:
+      - do: "effect"
+        name: "tick-tock"

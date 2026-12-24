@@ -1,0 +1,31 @@
+title: "Ambush Box"
+colour: "#9b4fe0"
+polarity: "negative"
+impact: "game"
+radius: 0
+stacks: false
+max_stacks: 1
+duration:
+  mode: "instant"
+  min: 0
+  max: 0
+drop:
+  common: 1.5
+  special: 2
+  brute: 1
+  map: 1
+params:
+  mutants:
+    - 2
+    - 4
+  distance:
+    - 4
+    - 10
+outcomes:
+  - id: "ambush"
+    title: "Ambush Box!"
+    weight: 1
+    message: "{name} walked into an ambush."
+    actions:
+      - do: "effect"
+        name: "ambush"

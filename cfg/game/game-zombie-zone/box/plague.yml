@@ -1,0 +1,31 @@
+title: "Plague Box"
+colour: "#9b4fe0"
+polarity: "negative"
+impact: "self"
+radius: 0
+stacks: false
+max_stacks: 1
+duration:
+  mode: "seconds"
+  min: 30
+  max: 60
+drop:
+  common: 0.7
+  special: 1
+  brute: 1
+  map: 0.5
+params:
+  radius:
+    - 2
+    - 5
+  dps:
+    - 1
+    - 4
+outcomes:
+  - id: "plague"
+    title: "Plague Box!"
+    weight: 1
+    message: "{name} has the plague. Keep your distance."
+    actions:
+      - do: "effect"
+        name: "plague"

@@ -1,0 +1,31 @@
+title: "I'm The Upgrade Box"
+colour: "#9b4fe0"
+polarity: "positive"
+impact: "self"
+radius: 0
+stacks: false
+max_stacks: 1
+duration:
+  mode: "seconds"
+  min: 120
+  max: 300
+drop:
+  common: 0.7
+  special: 1.5
+  brute: 2
+  map: 1
+params:
+  move_speed:
+    - 1.2
+    - 1.2
+  revive_speed:
+    - 2
+    - 2
+outcomes:
+  - id: "im-the-upgrade"
+    title: "I'm The Upgrade Box!"
+    weight: 1
+    message: "{name} is the upgrade now."
+    actions:
+      - do: "effect"
+        name: "im-the-upgrade"

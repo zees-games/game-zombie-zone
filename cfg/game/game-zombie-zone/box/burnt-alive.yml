@@ -1,0 +1,31 @@
+title: "Burnt Alive Box"
+colour: "#ff8a1f"
+polarity: "negative"
+impact: "self"
+radius: 7
+stacks: false
+max_stacks: 1
+duration:
+  mode: "seconds"
+  min: 10
+  max: 20
+drop:
+  common: 1
+  special: 1
+  brute: 1
+  map: 0.5
+params:
+  dps:
+    - 3
+    - 6
+  slow:
+    - 0.6
+    - 0.8
+outcomes:
+  - id: "burnt-alive"
+    title: "Burnt Alive Box!"
+    weight: 1
+    message: "{name} is on fire. Find water."
+    actions:
+      - do: "effect"
+        name: "burnt-alive"

@@ -1,0 +1,24 @@
+title: "Real Life Box"
+colour: "#9b4fe0"
+polarity: "negative"
+impact: "game"
+radius: 0
+stacks: false
+max_stacks: 1
+duration:
+  mode: "seconds"
+  min: 180
+  max: 300
+drop:
+  common: 0.5
+  special: 1
+  brute: 1
+  map: 0.5
+outcomes:
+  - id: "real-life"
+    title: "Real Life Box!"
+    weight: 1
+    message: "{name} opened it: no HUD, no markers. This is real life."
+    actions:
+      - do: "effect"
+        name: "real-life"

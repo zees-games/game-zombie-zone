@@ -148,7 +148,7 @@ static func _practice_layout() -> Dictionary:
 			{"kind": "weapon", "id": "zz_m4", "at": [3.0, 0.82, -12.5]},
 			{"kind": "ammo", "at": [3.6, 0.82, -12.5]},
 			{"kind": "pills", "at": [-3.6, 0.82, -12.5]},
-			{"kind": "box", "id": "mystery", "at": [-6.8, 0.0, 20.0]},
+			{"kind": "box", "id": "turret", "at": [-6.8, 0.0, 20.0]},
 			{"kind": "ammo", "at": [7.0, 0.0, 34.0]},
 			{"kind": "throwable", "id": "zz_frag", "at": [6.8, 0.0, 33.0]},
 			{"kind": "medkit", "at": [0.6, 0.82, 88.5]},

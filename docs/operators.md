@@ -193,7 +193,7 @@ Commons chase slowly by default. A common's chase speed starts at `zz_common_spe
 | `zz_common_speed_max` | 6.3 | the cap in m/s (0.5 to 15) |
 | `zz_angry_runner_fraction` | 0.3 | share of commons that run while an Angry Box lasts (0 to 1) |
 
-The two boxes are types in `boxes/boxes.json` (`hard`, `angry`; effects of the same names), so an owner can drop them, change their drop weights or duration, or add more stacks by editing that file.
+The Hard and Angry boxes are defined in `boxes/boxes.json` but their effects are not rebuilt yet in the new box set, so they are not dropped; these cvars take effect when they are.
 
 ## Mutants fade as Hard Box stacks rise
 

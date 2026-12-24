@@ -1,0 +1,31 @@
+title: "9 Lives Box"
+colour: "#9b4fe0"
+polarity: "positive"
+impact: "self"
+radius: 0
+stacks: true
+max_stacks: 99
+duration:
+  mode: "round"
+  min: 0
+  max: 0
+drop:
+  common: 0.4
+  special: 1
+  brute: 2
+  map: 0.5
+params:
+  max_stacks:
+    - 0
+    - 0
+  distance:
+    - 3
+    - 8
+outcomes:
+  - id: "9-lives"
+    title: "9 Lives Box!"
+    weight: 1
+    message: "{name} has another life."
+    actions:
+      - do: "effect"
+        name: "9-lives"

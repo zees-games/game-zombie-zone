@@ -239,6 +239,10 @@ func box_banner(title: String, message: String, colour: Color) -> void:
 	_banner_line.text = message
 	_banner_for = 4.0
 
+## Who opened which box, bottom right (the full HUD draws it).
+func box_notice(_title: String, _who: String, _colour: Color) -> void:
+	pass
+
 ## Kept for the client's call; nothing is drawn. The "press E to ..." line was a box that said what a key does,
 ## and the owner had the HUD stop explaining itself.
 func set_prompt(_text: String) -> void:

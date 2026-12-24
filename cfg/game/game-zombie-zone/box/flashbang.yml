@@ -1,0 +1,32 @@
+title: "Flashbang Box"
+colour: "#9b4fe0"
+polarity: "negative"
+impact: "radius"
+radius: 10
+stacks: false
+max_stacks: 1
+duration:
+  mode: "seconds"
+  min: 3
+  max: 6
+drop:
+  common: 1.2
+  special: 1.5
+  brute: 1
+  map: 1
+params:
+  impacts:
+    - "self"
+    - "radius"
+    - "game"
+  stun:
+    - 2
+    - 4
+outcomes:
+  - id: "flashbang"
+    title: "Flashbang Box!"
+    weight: 1
+    message: "{name} opened a flashbang."
+    actions:
+      - do: "effect"
+        name: "flashbang"

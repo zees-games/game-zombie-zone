@@ -1,0 +1,41 @@
+title: "Meteor Strike Box"
+colour: "#e2482b"
+polarity: "negative"
+impact: "game"
+radius: 14
+stacks: true
+max_stacks: 99
+duration:
+  mode: "seconds"
+  min: 45
+  max: 60
+drop:
+  common: 0.6
+  special: 1.5
+  brute: 2
+  map: 1
+params:
+  area: true
+  interval:
+    - 0.6
+    - 2
+  size:
+    - 0.3
+    - 1.8
+  damage:
+    - 20
+    - 90
+  burn_dps:
+    - 4
+    - 9
+  fire_seconds:
+    - 5
+    - 12
+outcomes:
+  - id: "meteor-strike"
+    title: "Meteor Strike Box!"
+    weight: 1
+    message: "{name} opened it: the sky is coming down."
+    actions:
+      - do: "effect"
+        name: "meteor-strike"

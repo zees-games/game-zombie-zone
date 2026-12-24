@@ -11,10 +11,10 @@ duration:
   min: 30
   max: 60
 drop:
-  common: 2
-  special: 3
+  common: 1
+  special: 2
   brute: 2
-  map: 2
+  map: 1
 params:
   modifier: "crawl"
 outcomes:

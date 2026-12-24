@@ -12,9 +12,9 @@ duration:
   max: 240
 drop:
   common: 1
-  special: 2
-  brute: 2
-  map: 1
+  special: 1.5
+  brute: 1.5
+  map: 0.5
 outcomes:
   - id: "depression"
     title: "Great Depression!"

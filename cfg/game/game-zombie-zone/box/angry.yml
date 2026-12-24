@@ -1,25 +1,34 @@
 title: "Angry Box"
-colour: "#e67e22"
+colour: "#9b4fe0"
 polarity: "negative"
 impact: "game"
 radius: 0
 stacks: false
 max_stacks: 1
-survives_round: true
 duration:
   mode: "seconds"
   min: 60
-  max: 120
+  max: 180
 drop:
   common: 1
-  special: 2
-  brute: 2
-  map: 1
+  special: 1.5
+  brute: 1
+  map: 0.5
+params:
+  special_rate:
+    - 1.3
+    - 2
+  special_health:
+    - 1.2
+    - 1.6
+  sprinters:
+    - 0.15
+    - 0.4
 outcomes:
   - id: "angry"
-    title: "Angry!"
+    title: "Angry Box!"
     weight: 1
-    message: "{name} opened it: some of the infected run at you."
+    message: "{name} made them angry."
     actions:
       - do: "effect"
         name: "angry"

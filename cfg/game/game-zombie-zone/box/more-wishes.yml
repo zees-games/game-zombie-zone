@@ -1,0 +1,31 @@
+title: "More Wishes Box"
+colour: "#9b4fe0"
+polarity: "mixed"
+impact: "game"
+radius: 0
+stacks: false
+max_stacks: 1
+duration:
+  mode: "instant"
+  min: 0
+  max: 0
+drop:
+  common: 0.7
+  special: 1
+  brute: 1
+  map: 1
+params:
+  boxes:
+    - 1
+    - 5
+  speed:
+    - 3
+    - 8
+outcomes:
+  - id: "more-wishes"
+    title: "More Wishes Box!"
+    weight: 1
+    message: "{name} wished for more boxes."
+    actions:
+      - do: "effect"
+        name: "more-wishes"

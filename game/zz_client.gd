@@ -1029,15 +1029,16 @@ func _on_box(session_id: int, type_id: StringName, title: String, message: Strin
 	if link != null and game.boxes != null:
 		var _reward := game.boxes.sounds.fire(type_id, &"reward", who.global_position if who != null else Vector3.ZERO)
 
-	var box_title := str(type_id).capitalize()
+	var colour: Color = _box_colours.get(type_id, Color(0.8, 0.6, 0.25))
 
 	if hud != null:
-		hud.box_banner(title, message, _box_colours.get(type_id, Color(0.8, 0.6, 0.25)))
+		hud.box_banner(title, message, colour)
+		hud.box_notice(game.boxes.title_of(type_id) if game.boxes != null else "Box", _name_of(session_id), colour)
 
-	if chat != null:
+	# Connected, the server says the chat line; offline nobody else does.
+	if chat != null and link == null:
 		chat.say_locally("%s opened a box: %s%s" % [_name_of(session_id), title,
-			" — %s" % message if message != "" else ""], _box_colours.get(type_id, Color(0.9, 0.8, 0.5)))
-	var _unused := box_title
+			" — %s" % message if message != "" else ""], colour)
 
 
 func _on_bile(session_id: int, _seconds: float) -> void:

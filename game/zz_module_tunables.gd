@@ -403,6 +403,7 @@ func _add_tunables_specials(world: ZzGame) -> void:
 func _add_tunables_specials_2(world: ZzGame) -> void:
 	var config := world.config
 
+	_add_box_tunables(world)
 	_tunable("zz_box_carry", float(config.box_carry), "How many boxes a survivor carries (0: E opens them on the ground)",
 		func(value: float) -> void: config.box_carry = int(value))
 	_tunable("zz_box_deploy_seconds", config.box_deploy_seconds, "Seconds primary fire is held to open a carried box (0.5 to 15, default 1; the config file key is box_deploy_seconds)",
@@ -621,6 +622,41 @@ func _cap_refusal(cvar_name: String, value: float, range_of: Array) -> String:
 ## One cvar, its default taken from the configuration rather than written twice: a literal default
 ## would be a second copy of what `defaults < JSON < environment < argv` decided, so `ZZ_ROUND_SECONDS=240`
 ## would report 300 and reset itself when written back.
+## The box rules, and `zz_box_<id>_<number>_min`/`_max` for every number of every box.
+func _add_box_tunables(world: ZzGame) -> void:
+	var config := world.config
+
+	for name: String in ["box_drop_common_max", "box_drop_special_max", "box_drop_brute_max", "box_special_multi",
+			"box_special_multi_max", "box_special_count_min", "box_special_count_max", "box_brute_count_min",
+			"box_brute_count_max", "box_brute_bias", "box_scatter_min", "box_scatter_max", "box_chaos_wild",
+			"box_chaos_wild_max", "box_chaos_extreme", "box_chaos_extreme_max", "box_chaos_double", "box_chaos_double_max"]:
+		var whole := config.get(name) is int
+		_tunable("zz_" + name, float(config.get(name)), "Boxes: %s (see ZzConfig.%s)" % [name.trim_prefix("box_").replace("_", " "), name],
+			func(value: float) -> void: config.set(name, int(value) if whole else value))
+
+	if world.boxes == null:
+		return
+
+	for id: StringName in world.boxes.order:
+		var box: Dictionary = world.boxes.types[id]
+		var keys: Array[String] = ["weight"]
+
+		if str((box["duration"] as Dictionary).get("mode", "")) == "seconds":
+			keys.append("duration")
+
+		for key: String in box["params"]:
+			var raw: Variant = box["params"][key]
+			if key != "weight" and (raw is float or raw is int or (raw is Array and not raw.is_empty() and (raw[0] is float or raw[0] is int))):
+				keys.append(key)
+
+		for key in keys:
+			for end: String in ["min", "max"]:
+				var slot := "%s.%s.%s" % [id, key, end]
+				_tunable("zz_box_%s_%s_%s" % [String(id).replace("-", "_"), key, end], float(config.box_params.get(slot, -1.0)),
+					"%s: %s, %s (-1: the box file's)" % [box["title"], key.replace("_", " "), end],
+					func(value: float) -> void: config.box_params[slot] = value)
+
+
 func _tunable(
 	cvar_name: String, current: float, description: String, apply: Callable, range_of: Array = []
 ) -> void:

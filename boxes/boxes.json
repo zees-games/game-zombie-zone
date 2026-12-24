@@ -1,493 +1,646 @@
 {
  "format": 1,
- "comment": "The random boxes. A box type has an id, a title, a colour, how likely each kind of zombie is to drop it ('drop': common, special, brute, and 'map' for one a map leaves lying about), and its outcomes. An outcome has a weight, a title shown to everybody, a message ({name} is whoever opened it), and a list of actions. Every action's 'do' and its parameters are documented in game/zz_boxes.gd (the _do_ methods); an action this game does not know refuses the whole file at load, naming it. 'who' picks whom a survivor action touches: opener (default), team, others, near (radius), random, nearest (count), downed, dead. Effects from 'pace', 'damage_boost' and the like stack: two that each double something make it four times. SCHEMA (all optional, read by ZzBoxes._read_schema): 'polarity' positive|negative|mixed; 'impact' self|radius|everyone|game (who an 'effect' action lands on); 'radius' metres for impact radius; 'stacks' true|false and 'max_stacks' (a repeat of a non-stacking effect only lengthens it; a stacking one counts up to the cap, then lengthens); 'duration' {mode: instant|seconds|round, min, max} drawn uniformly each time the box is opened (seconds), or until the round ends (round); 'survives_round' true lets a game-impacting effect outlast the round's end; 'params' is the handler's own. A named box is one outcome {\"do\": \"effect\", \"name\": <handler in ZzBoxes.HANDLERS>}. The eight random boxes keep their own per-action 'seconds'; their schema is descriptive. SPEED BOXES (move_speed, crawl_speed; handler game/zz_box_speed.gd): impact 'game' puts a controller modifier on every living survivor for the box's duration, 'seconds' (survives_round true: it outlasts a survival wave) or 'round' (ends with the round whatever survives_round says). A modifier is held once, so they do not stack (stacks false): a second box only lengthens the first. Move speed multiplies the run by 1.3 and crawl speed the crawl by 1.8 (constants in zz_controller.gd, because a definition is registered on every end); both multiply with Adrenaline's haste. A crawl box is never dropped while zz_down_crawl_speed is 0. params.modifier picks move or crawl.",
+ "comment": "The random boxes (schema and rules: game/zz_boxes.gd and docs/design.md). 'impact' is who an effect lands on (self, radius, everyone, game); params.impacts draws it per opening. Every number in params is [min, max] (equal: exactly that) and a cvar zz_box_<id>_<key>_min/_max; 'duration' likewise. params.area: each opening is its own thing where it was opened. A box whose effect name is its own id is built once a zz_box_family_*.gd lists a handler for it, and never drops before.",
  "boxes": [
   {
-   "id": "explosive",
-   "title": "Explosive Box",
+   "id": "acid",
+   "title": "Acid Box",
    "colour": "#e2482b",
    "polarity": "negative",
-   "impact": "radius",
-   "radius": 6.0,
+   "impact": "game",
+   "radius": 6,
    "stacks": true,
    "max_stacks": 99,
+   "params": {
+    "area": true,
+    "dps": [
+     15,
+     25
+    ]
+   },
    "duration": {
-    "mode": "instant",
-    "min": 0,
-    "max": 0
+    "mode": "seconds",
+    "min": 10,
+    "max": 20
    },
    "drop": {
-    "common": 4,
-    "special": 5,
+    "common": 1,
+    "special": 2,
     "brute": 2,
-    "map": 3
+    "map": 1
    },
    "outcomes": [
     {
-     "id": "airstrike_nearest",
-     "title": "Airstrike!",
-     "weight": 5,
-     "message": "{name} called in an airstrike. On the people standing next to them.",
+     "id": "acid",
+     "title": "Acid Box!",
+     "weight": 1,
+     "message": "{name} burst a box of acid over the floor.",
      "actions": [
       {
-       "do": "airstrike",
-       "target": "nearest",
-       "count": 3,
-       "damage": 70,
-       "delay": 1.6
-      }
-     ]
-    },
-    {
-     "id": "airstrike_zombies",
-     "title": "Carpet bombing",
-     "weight": 5,
-     "message": "Shells rain on the horde.",
-     "actions": [
-      {
-       "do": "airstrike",
-       "target": "zombies",
-       "count": 6,
-       "damage": 200,
-       "delay": 1.0
-      }
-     ]
-    },
-    {
-     "id": "airstrike_team",
-     "title": "Danger close",
-     "weight": 2,
-     "message": "Incoming on everybody. Move!",
-     "actions": [
-      {
-       "do": "airstrike",
-       "target": "team",
-       "count": 4,
-       "damage": 50,
-       "delay": 2.0
-      }
-     ]
-    },
-    {
-     "id": "blast_here",
-     "title": "Booby-trapped",
-     "weight": 4,
-     "message": "It was rigged. {name} is having a bad day.",
-     "actions": [
-      {
-       "do": "explode",
-       "radius": 5.0,
-       "damage": 120,
-       "survivor_scale": 0.35
-      }
-     ]
-    },
-    {
-     "id": "clear_room",
-     "title": "Shockwave",
-     "weight": 5,
-     "message": "Everything nearby is flattened.",
-     "actions": [
-      {
-       "do": "kill_zombies",
-       "radius": 18,
-       "kinds": "commons"
-      },
-      {
-       "do": "explode",
-       "radius": 8.0,
-       "damage": 300,
-       "survivor_scale": 0.0
-      }
-     ]
-    },
-    {
-     "id": "pipes",
-     "title": "Party favours",
-     "weight": 5,
-     "message": "Three charges, beeping. The crowd loves them.",
-     "actions": [
-      {
-       "do": "lure",
-       "seconds": 6,
-       "damage": 400
-      },
-      {
-       "do": "lure",
-       "seconds": 6,
-       "damage": 400
-      },
-      {
-       "do": "lure",
-       "seconds": 6,
-       "damage": 400
-      }
-     ]
-    },
-    {
-     "id": "grenades",
-     "title": "Grenade crate",
-     "weight": 5,
-     "message": "Grenades for everyone.",
-     "actions": [
-      {
-       "do": "give_weapon",
-       "who": "team",
-       "tier": "thrown"
-      }
-     ]
-    },
-    {
-     "id": "launcher",
-     "title": "Bring the big gun",
-     "weight": 3,
-     "message": "{name} found a launcher.",
-     "actions": [
-      {
-       "do": "give_weapon",
-       "id": "zz_m79"
-      }
-     ]
-    },
-    {
-     "id": "chain",
-     "title": "Chain reaction",
-     "weight": 2,
-     "message": "Explosions everywhere at once.",
-     "actions": [
-      {
-       "do": "explode",
-       "at": "random_near",
-       "radius": 5,
-       "damage": 150,
-       "survivor_scale": 0.2
-      },
-      {
-       "do": "explode",
-       "at": "random_near",
-       "radius": 5,
-       "damage": 150,
-       "survivor_scale": 0.2
-      },
-      {
-       "do": "explode",
-       "at": "random_near",
-       "radius": 5,
-       "damage": 150,
-       "survivor_scale": 0.2
-      }
-     ]
-    },
-    {
-     "id": "dud",
-     "title": "Dud",
-     "weight": 3,
-     "message": "It was empty. Just a smell of powder.",
-     "actions": [
-      {
-       "do": "message",
-       "text": "{name}'s box was a dud."
+       "do": "effect",
+       "name": "acid"
       }
      ]
     }
    ]
   },
   {
-   "id": "incendiary",
-   "title": "Incendiary Box",
+   "id": "bombs-below",
+   "title": "Bombs Below Box",
+   "colour": "#e2482b",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 6,
+   "stacks": true,
+   "max_stacks": 99,
+   "params": {
+    "area": true,
+    "blast_interval": [
+     0.6,
+     1.5
+    ],
+    "bombs": [
+     6,
+     14
+    ],
+    "damage": [
+     40,
+     90
+    ],
+    "blast_radius": [
+     2.5,
+     4
+    ],
+    "speed": [
+     4,
+     9
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 8,
+    "max": 15
+   },
+   "drop": {
+    "common": 1,
+    "special": 2,
+    "brute": 2,
+    "map": 1
+   },
+   "outcomes": [
+    {
+     "id": "bombs-below",
+     "title": "Bombs Below Box!",
+     "weight": 1,
+     "message": "{name} opened it: bombs are sliding across the floor.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "bombs-below"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meteor-strike",
+   "title": "Meteor Strike Box",
+   "colour": "#e2482b",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 14,
+   "stacks": true,
+   "max_stacks": 99,
+   "params": {
+    "area": true,
+    "interval": [
+     0.6,
+     2
+    ],
+    "size": [
+     0.3,
+     1.8
+    ],
+    "damage": [
+     20,
+     90
+    ],
+    "burn_dps": [
+     4,
+     9
+    ],
+    "fire_seconds": [
+     5,
+     12
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 45,
+    "max": 60
+   },
+   "drop": {
+    "common": 0.6,
+    "special": 1.5,
+    "brute": 2,
+    "map": 1
+   },
+   "outcomes": [
+    {
+     "id": "meteor-strike",
+     "title": "Meteor Strike Box!",
+     "weight": 1,
+     "message": "{name} opened it: the sky is coming down.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "meteor-strike"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "time-bomb",
+   "title": "Time Bomb Box",
+   "colour": "#e2482b",
+   "polarity": "negative",
+   "impact": "self",
+   "radius": 6,
+   "stacks": true,
+   "max_stacks": 99,
+   "params": {
+    "explosions": [
+     1,
+     4
+    ],
+    "delay": [
+     1,
+     3
+    ],
+    "damage": [
+     60,
+     120
+    ],
+    "blast_radius": [
+     4,
+     7
+    ],
+    "launch_speed": [
+     8,
+     16
+    ],
+    "fire_seconds": [
+     5,
+     10
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 8,
+    "max": 20
+   },
+   "drop": {
+    "common": 1,
+    "special": 1.5,
+    "brute": 1.5,
+    "map": 1
+   },
+   "outcomes": [
+    {
+     "id": "time-bomb",
+     "title": "Time Bomb Box!",
+     "weight": 1,
+     "message": "{name} is a time bomb. Keep clear.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "time-bomb"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tick-tock",
+   "title": "Tick Tock Box",
+   "colour": "#e2482b",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 6,
+   "stacks": true,
+   "max_stacks": 99,
+   "params": {
+    "area": true,
+    "damage": [
+     80,
+     160
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 0.5,
+    "max": 3
+   },
+   "drop": {
+    "common": 1.5,
+    "special": 2,
+    "brute": 2,
+    "map": 1.5
+   },
+   "outcomes": [
+    {
+     "id": "tick-tock",
+     "title": "Tick Tock Box!",
+     "weight": 1,
+     "message": "{name} opened something that ticks.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "tick-tock"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "danger-close",
+   "title": "Danger Close Box",
+   "colour": "#e2482b",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 18,
+   "stacks": true,
+   "max_stacks": 99,
+   "params": {
+    "area": true,
+    "interval": [
+     0.3,
+     1.2
+    ],
+    "damage": [
+     30,
+     90
+    ],
+    "blast_radius": [
+     2,
+     5
+    ],
+    "spread": [
+     4,
+     18
+    ],
+    "planes": [
+     1,
+     3
+    ],
+    "speed": [
+     40,
+     70
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 20,
+    "max": 40
+   },
+   "drop": {
+    "common": 0.5,
+    "special": 1,
+    "brute": 1.5,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "danger-close",
+     "title": "Danger Close Box!",
+     "weight": 1,
+     "message": "{name} called in an airstrike. Danger close.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "danger-close"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "floor-is-lava",
+   "title": "Floor Is Lava Box",
    "colour": "#ff8a1f",
    "polarity": "negative",
-   "impact": "radius",
-   "radius": 5.0,
+   "impact": "game",
+   "radius": 5,
    "stacks": true,
    "max_stacks": 99,
+   "params": {
+    "area": true,
+    "dps": [
+     5,
+     12
+    ],
+    "slow": [
+     0.4,
+     0.7
+    ]
+   },
    "duration": {
-    "mode": "instant",
-    "min": 0,
-    "max": 0
+    "mode": "seconds",
+    "min": 10,
+    "max": 30
    },
    "drop": {
-    "common": 4,
-    "special": 4,
-    "brute": 2,
-    "map": 3
+    "common": 1,
+    "special": 2,
+    "brute": 1.5,
+    "map": 1
    },
    "outcomes": [
     {
-     "id": "ring",
-     "title": "Ring of fire",
-     "weight": 5,
-     "message": "Fire all round {name}.",
+     "id": "floor-is-lava",
+     "title": "Floor Is Lava Box!",
+     "weight": 1,
+     "message": "{name} opened it: the floor is lava.",
      "actions": [
       {
-       "do": "fire",
-       "radius": 6.0,
-       "seconds": 12,
-       "damage": 6
-      }
-     ]
-    },
-    {
-     "id": "ignite_all",
-     "title": "Torch the street",
-     "weight": 5,
-     "message": "Every zombie nearby goes up in flames.",
-     "actions": [
-      {
-       "do": "ignite_zombies",
-       "radius": 30,
-       "seconds": 8
-      }
-     ]
-    },
-    {
-     "id": "self_burn",
-     "title": "Well, that was hot",
-     "weight": 3,
-     "message": "{name} is on fire.",
-     "actions": [
-      {
-       "do": "burn",
-       "seconds": 3,
-       "dps": 6
-      }
-     ]
-    },
-    {
-     "id": "molotov_rain",
-     "title": "Molotov rain",
-     "weight": 4,
-     "message": "Bottles from the sky.",
-     "actions": [
-      {
-       "do": "molotov_rain",
-       "count": 8,
-       "radius": 16,
-       "damage": 8
-      }
-     ]
-    },
-    {
-     "id": "napalm",
-     "title": "Napalm",
-     "weight": 2,
-     "message": "Fire everywhere. Everywhere.",
-     "actions": [
-      {
-       "do": "molotov_rain",
-       "count": 16,
-       "radius": 26,
-       "damage": 10
-      },
-      {
-       "do": "ignite_zombies",
-       "radius": 40,
-       "seconds": 10
-      }
-     ]
-    },
-    {
-     "id": "flamer",
-     "title": "Burning rounds",
-     "weight": 4,
-     "message": "{name}'s gun hits twice as hard for a minute.",
-     "actions": [
-      {
-       "do": "damage_boost",
-       "scale": 2.0,
-       "seconds": 60
-      }
-     ]
-    },
-    {
-     "id": "team_rounds",
-     "title": "Incendiary ammo for all",
-     "weight": 3,
-     "message": "Everybody's shots hit harder for half a minute.",
-     "actions": [
-      {
-       "do": "damage_boost",
-       "who": "team",
-       "scale": 1.5,
-       "seconds": 30
-      }
-     ]
-    },
-    {
-     "id": "brute_bait",
-     "title": "Smoke signal",
-     "weight": 2,
-     "message": "Something big saw the smoke.",
-     "actions": [
-      {
-       "do": "brute"
-      }
-     ]
-    },
-    {
-     "id": "fizz",
-     "title": "Fizzle",
-     "weight": 3,
-     "message": "It sparked and went out.",
-     "actions": [
-      {
-       "do": "message",
-       "text": "{name}'s box fizzled."
+       "do": "effect",
+       "name": "floor-is-lava"
       }
      ]
     }
    ]
   },
   {
-   "id": "medical",
-   "title": "Med Box",
+   "id": "fire",
+   "title": "Fire Box",
+   "colour": "#ff8a1f",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 7,
+   "stacks": true,
+   "max_stacks": 99,
+   "params": {
+    "area": true,
+    "dps": [
+     8,
+     18
+    ],
+    "flame_height": [
+     2.2,
+     3.5
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 3,
+    "max": 20
+   },
+   "drop": {
+    "common": 1.5,
+    "special": 2,
+    "brute": 1.5,
+    "map": 1
+   },
+   "outcomes": [
+    {
+     "id": "fire",
+     "title": "Fire Box!",
+     "weight": 1,
+     "message": "{name} opened a box full of fire.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "fire"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "burnt-alive",
+   "title": "Burnt Alive Box",
+   "colour": "#ff8a1f",
+   "polarity": "negative",
+   "impact": "self",
+   "radius": 7,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "dps": [
+     3,
+     6
+    ],
+    "slow": [
+     0.6,
+     0.8
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 10,
+    "max": 20
+   },
+   "drop": {
+    "common": 1,
+    "special": 1,
+    "brute": 1,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "burnt-alive",
+     "title": "Burnt Alive Box!",
+     "weight": 1,
+     "message": "{name} is on fire. Find water.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "burnt-alive"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "med-supplies",
+   "title": "Med Supplies Box",
    "colour": "#3fd06a",
    "polarity": "positive",
    "impact": "self",
-   "radius": 0.0,
-   "stacks": true,
-   "max_stacks": 99,
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "medkits": [
+     1,
+     3
+    ],
+    "pills": [
+     1,
+     4
+    ],
+    "defibs": [
+     0,
+     2
+    ],
+    "force": [
+     4,
+     9
+    ]
+   },
    "duration": {
     "mode": "instant",
     "min": 0,
     "max": 0
    },
    "drop": {
-    "common": 5,
-    "special": 4,
+    "common": 1,
+    "special": 2,
     "brute": 3,
-    "map": 5
+    "map": 1.5
    },
    "outcomes": [
     {
-     "id": "full_heal",
-     "title": "Field surgery",
-     "weight": 5,
-     "message": "{name} is patched up.",
+     "id": "med-supplies",
+     "title": "Med Supplies Box!",
+     "weight": 1,
+     "message": "{name} found the medical supplies.",
      "actions": [
       {
-       "do": "heal",
-       "fraction": 1.0
+       "do": "effect",
+       "name": "med-supplies"
       }
      ]
-    },
+    }
+   ]
+  },
+  {
+   "id": "help",
+   "title": "Help Box",
+   "colour": "#3fd06a",
+   "polarity": "positive",
+   "impact": "self",
+   "radius": 6,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "impacts": [
+     "self",
+     "radius"
+    ],
+    "boost": [
+     20,
+     50
+    ]
+   },
+   "duration": {
+    "mode": "instant",
+    "min": 0,
+    "max": 0
+   },
+   "drop": {
+    "common": 0.7,
+    "special": 1.5,
+    "brute": 2,
+    "map": 1
+   },
+   "outcomes": [
     {
-     "id": "team_heal",
-     "title": "First aid for all",
-     "weight": 4,
-     "message": "Everybody gets some health back.",
+     "id": "help",
+     "title": "Help Box!",
+     "weight": 1,
+     "message": "{name} opened it: help for those close by.",
      "actions": [
       {
-       "do": "heal",
-       "who": "team",
-       "fraction": 0.5
+       "do": "effect",
+       "name": "help"
       }
      ]
-    },
+    }
+   ]
+  },
+  {
+   "id": "back-from-the-dead",
+   "title": "Back From The Dead Box",
+   "colour": "#3fd06a",
+   "polarity": "positive",
+   "impact": "self",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "fraction": [
+     0.1,
+     0.25
+    ]
+   },
+   "duration": {
+    "mode": "instant",
+    "min": 0,
+    "max": 0
+   },
+   "drop": {
+    "common": 0.3,
+    "special": 1,
+    "brute": 2,
+    "map": 0.5
+   },
+   "outcomes": [
     {
-     "id": "revive_all",
-     "title": "Get up!",
-     "weight": 4,
-     "message": "Everybody who was down is back on their feet.",
+     "id": "back-from-the-dead",
+     "title": "Back From The Dead Box!",
+     "weight": 1,
+     "message": "{name} brought the dead back.",
      "actions": [
       {
-       "do": "revive"
-      },
-      {
-       "do": "temp_health",
-       "who": "team",
-       "amount": 20
+       "do": "effect",
+       "name": "back-from-the-dead"
       }
      ]
-    },
+    }
+   ]
+  },
+  {
+   "id": "heal",
+   "title": "Heal Box",
+   "colour": "#3fd06a",
+   "polarity": "positive",
+   "impact": "radius",
+   "radius": 3,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "pulses": [
+     2,
+     3
+    ],
+    "pulse_delay": [
+     0.5,
+     1.5
+    ]
+   },
+   "duration": {
+    "mode": "instant",
+    "min": 0,
+    "max": 0
+   },
+   "drop": {
+    "common": 1,
+    "special": 2,
+    "brute": 2,
+    "map": 1.5
+   },
+   "outcomes": [
     {
-     "id": "rescue",
-     "title": "Back from the dead",
-     "weight": 2,
-     "message": "The dead come back.",
+     "id": "heal",
+     "title": "Heal Box!",
+     "weight": 1,
+     "message": "{name} opened a box of healing.",
      "actions": [
       {
-       "do": "rescue"
-      }
-     ]
-    },
-    {
-     "id": "medkits",
-     "title": "Medkits",
-     "weight": 4,
-     "message": "A medkit for everyone.",
-     "actions": [
-      {
-       "do": "give_item",
-       "who": "team",
-       "item": "medkit"
-      }
-     ]
-    },
-    {
-     "id": "pills",
-     "title": "Pills",
-     "weight": 5,
-     "message": "Pills for everyone.",
-     "actions": [
-      {
-       "do": "give_item",
-       "who": "team",
-       "item": "pills"
-      }
-     ]
-    },
-    {
-     "id": "aura",
-     "title": "Healing aura",
-     "weight": 4,
-     "message": "Stand close: the air itself heals.",
-     "actions": [
-      {
-       "do": "heal_zone",
-       "radius": 6,
-       "seconds": 20,
-       "rate": 4
-      }
-     ]
-    },
-    {
-     "id": "adrenaline",
-     "title": "Adrenaline",
-     "weight": 4,
-     "message": "{name} is fast and borrowed-healthy.",
-     "actions": [
-      {
-       "do": "haste"
-      },
-      {
-       "do": "temp_health",
-       "amount": 40
-      }
-     ]
-    },
-    {
-     "id": "poison",
-     "title": "Poisoned",
-     "weight": 2,
-     "message": "It was not medicine.",
-     "actions": [
-      {
-       "do": "hurt",
-       "who": "team",
-       "amount": 15
-      }
-     ]
-    },
-    {
-     "id": "placebo",
-     "title": "Placebo",
-     "weight": 2,
-     "message": "{name} feels better. Nothing actually happened.",
-     "actions": [
-      {
-       "do": "temp_health",
-       "amount": 5
+       "do": "effect",
+       "name": "heal"
       }
      ]
     }
@@ -499,665 +652,363 @@
    "colour": "#9b4fe0",
    "polarity": "negative",
    "impact": "game",
-   "radius": 0.0,
+   "radius": 0,
    "stacks": true,
    "max_stacks": 99,
+   "params": {
+    "size": [
+     15,
+     35
+    ],
+    "runners": [
+     0.2,
+     0.5
+    ]
+   },
    "duration": {
     "mode": "instant",
     "min": 0,
     "max": 0
    },
    "drop": {
-    "common": 3,
-    "special": 3,
+    "common": 1.5,
+    "special": 2,
+    "brute": 1.5,
+    "map": 1
+   },
+   "outcomes": [
+    {
+     "id": "horde",
+     "title": "Horde Box!",
+     "weight": 1,
+     "message": "{name} rang the dinner bell. The horde is coming.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "horde"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "angry",
+   "title": "Angry Box",
+   "colour": "#9b4fe0",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "special_rate": [
+     1.3,
+     2
+    ],
+    "special_health": [
+     1.2,
+     1.6
+    ],
+    "sprinters": [
+     0.15,
+     0.4
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 60,
+    "max": 180
+   },
+   "drop": {
+    "common": 1,
+    "special": 1.5,
+    "brute": 1,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "angry",
+     "title": "Angry Box!",
+     "weight": 1,
+     "message": "{name} made them angry.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "angry"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hard",
+   "title": "Hard Box",
+   "colour": "#9b4fe0",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 0,
+   "stacks": true,
+   "max_stacks": 10,
+   "params": {
+    "spawn_rate": [
+     1.05,
+     1.3
+    ],
+    "special_rate": [
+     1.05,
+     1.4
+    ],
+    "max_stacks": [
+     10,
+     10
+    ]
+   },
+   "duration": {
+    "mode": "round",
+    "min": 0,
+    "max": 0
+   },
+   "drop": {
+    "common": 1,
+    "special": 1.5,
+    "brute": 1,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "hard",
+     "title": "Hard Box!",
+     "weight": 1,
+     "message": "{name} made everything harder.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "hard"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "real-life",
+   "title": "Real Life Box",
+   "colour": "#9b4fe0",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "duration": {
+    "mode": "seconds",
+    "min": 180,
+    "max": 300
+   },
+   "drop": {
+    "common": 0.5,
+    "special": 1,
+    "brute": 1,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "real-life",
+     "title": "Real Life Box!",
+     "weight": 1,
+     "message": "{name} opened it: no HUD, no markers. This is real life.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "real-life"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ambush",
+   "title": "Ambush Box",
+   "colour": "#9b4fe0",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "mutants": [
+     2,
+     4
+    ],
+    "distance": [
+     4,
+     10
+    ]
+   },
+   "duration": {
+    "mode": "instant",
+    "min": 0,
+    "max": 0
+   },
+   "drop": {
+    "common": 1.5,
+    "special": 2,
     "brute": 1,
     "map": 1
    },
    "outcomes": [
     {
-     "id": "mob_now",
-     "title": "Here they come",
-     "weight": 5,
-     "message": "A horde is on its way.",
+     "id": "ambush",
+     "title": "Ambush Box!",
+     "weight": 1,
+     "message": "{name} walked into an ambush.",
      "actions": [
       {
-       "do": "mob",
-       "scale": 1.5
-      }
-     ]
-    },
-    {
-     "id": "double_mob",
-     "title": "Here they ALL come",
-     "weight": 2,
-     "message": "Two hordes.",
-     "actions": [
-      {
-       "do": "mob",
-       "scale": 1.5
-      },
-      {
-       "do": "mob",
-       "scale": 1.5
-      }
-     ]
-    },
-    {
-     "id": "frenzy",
-     "title": "Horde frenzy",
-     "weight": 5,
-     "message": "Hordes come twice as often for two minutes.",
-     "actions": [
-      {
-       "do": "pace",
-       "what": "mob_rate",
-       "scale": 2.0,
-       "seconds": 120
-      }
-     ]
-    },
-    {
-     "id": "bigger",
-     "title": "Bigger hordes",
-     "weight": 4,
-     "message": "Every horde is half again as big for three minutes.",
-     "actions": [
-      {
-       "do": "pace",
-       "what": "mob_size",
-       "scale": 1.5,
-       "seconds": 180
-      }
-     ]
-    },
-    {
-     "id": "fast",
-     "title": "Fast zombies",
-     "weight": 3,
-     "message": "The zombies are faster for a minute.",
-     "actions": [
-      {
-       "do": "pace",
-       "what": "zombie_speed",
-       "scale": 1.3,
-       "seconds": 60
-      }
-     ]
-    },
-    {
-     "id": "bile_opener",
-     "title": "Covered in it",
-     "weight": 4,
-     "message": "{name} is covered in bile. Everything is coming for them.",
-     "actions": [
-      {
-       "do": "bile",
-       "seconds": 15
-      }
-     ]
-    },
-    {
-     "id": "panic",
-     "title": "Alarm",
-     "weight": 3,
-     "message": "An alarm. Hold on for thirty seconds.",
-     "actions": [
-      {
-       "do": "panic",
-       "seconds": 30
-      }
-     ]
-    },
-    {
-     "id": "calm",
-     "title": "Eye of the storm",
-     "weight": 3,
-     "message": "The zombies freeze for ten seconds.",
-     "actions": [
-      {
-       "do": "freeze_zombies",
-       "seconds": 10
-      }
-     ]
-    },
-    {
-     "id": "slow",
-     "title": "Molasses",
-     "weight": 3,
-     "message": "The zombies are slow for a minute.",
-     "actions": [
-      {
-       "do": "pace",
-       "what": "zombie_speed",
-       "scale": 0.6,
-       "seconds": 60
-      }
-     ]
-    },
-    {
-     "id": "cleanse",
-     "title": "Calm",
-     "weight": 2,
-     "message": "Every effect on the horde is gone.",
-     "actions": [
-      {
-       "do": "clear_effects"
+       "do": "effect",
+       "name": "ambush"
       }
      ]
     }
    ]
   },
   {
-   "id": "special",
-   "title": "Special Box",
-   "colour": "#b0202a",
+   "id": "swarm",
+   "title": "Swarm Box",
+   "colour": "#9b4fe0",
    "polarity": "negative",
    "impact": "game",
-   "radius": 0.0,
-   "stacks": true,
-   "max_stacks": 99,
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "spawn_rate": [
+     1.5,
+     3
+    ]
+   },
    "duration": {
-    "mode": "instant",
-    "min": 0,
-    "max": 0
+    "mode": "seconds",
+    "min": 30,
+    "max": 180
    },
    "drop": {
-    "common": 2,
-    "special": 4,
+    "common": 1,
+    "special": 1.5,
+    "brute": 1,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "swarm",
+     "title": "Swarm Box!",
+     "weight": 1,
+     "message": "{name} opened it: they are swarming.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "swarm"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "im-the-upgrade",
+   "title": "I'm The Upgrade Box",
+   "colour": "#9b4fe0",
+   "polarity": "positive",
+   "impact": "self",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "move_speed": [
+     1.2,
+     1.2
+    ],
+    "revive_speed": [
+     2,
+     2
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 120,
+    "max": 300
+   },
+   "drop": {
+    "common": 0.7,
+    "special": 1.5,
     "brute": 2,
     "map": 1
    },
    "outcomes": [
     {
-     "id": "three",
-     "title": "Ambush",
-     "weight": 5,
-     "message": "Three specials, right now.",
+     "id": "im-the-upgrade",
+     "title": "I'm The Upgrade Box!",
+     "weight": 1,
+     "message": "{name} is the upgrade now.",
      "actions": [
       {
-       "do": "special",
-       "count": 3
-      }
-     ]
-    },
-    {
-     "id": "harder",
-     "title": "Hardened specials",
-     "weight": 4,
-     "message": "Specials take half again as much for three minutes.",
-     "actions": [
-      {
-       "do": "pace",
-       "what": "special_health",
-       "scale": 1.5,
-       "seconds": 180
-      }
-     ]
-    },
-    {
-     "id": "swarm",
-     "title": "Specials swarm",
-     "weight": 4,
-     "message": "Specials come twice as often for two minutes.",
-     "actions": [
-      {
-       "do": "pace",
-       "what": "special_rate",
-       "scale": 2.0,
-       "seconds": 120
-      }
-     ]
-    },
-    {
-     "id": "brute",
-     "title": "BRUTE",
-     "weight": 2,
-     "message": "Something huge is coming.",
-     "actions": [
-      {
-       "do": "brute"
-      }
-     ]
-    },
-    {
-     "id": "leapers",
-     "title": "Leapers",
-     "weight": 3,
-     "message": "Two leapers.",
-     "actions": [
-      {
-       "do": "special",
-       "kind": "leaper",
-       "count": 2
-      }
-     ]
-    },
-    {
-     "id": "riders",
-     "title": "Riders",
-     "weight": 3,
-     "message": "Two riders.",
-     "actions": [
-      {
-       "do": "special",
-       "kind": "rider",
-       "count": 2
-      }
-     ]
-    },
-    {
-     "id": "strangler_pair",
-     "title": "Tongues",
-     "weight": 3,
-     "message": "Two stranglers.",
-     "actions": [
-      {
-       "do": "special",
-       "kind": "strangler",
-       "count": 2
-      }
-     ]
-    },
-    {
-     "id": "cull",
-     "title": "Cull",
-     "weight": 3,
-     "message": "Every special nearby drops dead.",
-     "actions": [
-      {
-       "do": "kill_zombies",
-       "radius": 60,
-       "kinds": "specials"
-      }
-     ]
-    },
-    {
-     "id": "trophy",
-     "title": "Hunter's trophy",
-     "weight": 3,
-     "message": "{name} gets a sniper rifle.",
-     "actions": [
-      {
-       "do": "give_weapon",
-       "id": "zz_sniper"
+       "do": "effect",
+       "name": "im-the-upgrade"
       }
      ]
     }
    ]
   },
   {
-   "id": "arsenal",
-   "title": "Arsenal Box",
-   "colour": "#3b8ff0",
+   "id": "instant-kill",
+   "title": "Instant Kill Box",
+   "colour": "#9b4fe0",
    "polarity": "positive",
-   "impact": "self",
-   "radius": 0.0,
-   "stacks": true,
-   "max_stacks": 99,
+   "impact": "game",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "impacts": [
+     "self",
+     "game"
+    ],
+    "special_scale": [
+     4,
+     4
+    ]
+   },
    "duration": {
-    "mode": "instant",
-    "min": 0,
-    "max": 0
+    "mode": "seconds",
+    "min": 10,
+    "max": 30
    },
    "drop": {
-    "common": 5,
-    "special": 5,
+    "common": 1,
+    "special": 2.5,
     "brute": 3,
-    "map": 5
+    "map": 1
    },
    "outcomes": [
     {
-     "id": "primary",
-     "title": "Upgrade",
-     "weight": 6,
-     "message": "{name} found a better gun.",
+     "id": "instant-kill",
+     "title": "Instant Kill!",
+     "weight": 1,
+     "message": "{name} opened it: every zombie falls in one hit and the specials take far more.",
      "actions": [
       {
-       "do": "give_weapon",
-       "tier": "primary"
-      }
-     ]
-    },
-    {
-     "id": "heavy",
-     "title": "Heavy weapon",
-     "weight": 3,
-     "message": "{name} found something heavy.",
-     "actions": [
-      {
-       "do": "give_weapon",
-       "tier": "heavy"
-      }
-     ]
-    },
-    {
-     "id": "minigun",
-     "title": "Machine gun",
-     "weight": 2,
-     "message": "{name} has a machine gun. Stand behind them.",
-     "actions": [
-      {
-       "do": "give_weapon",
-       "id": "zz_lmg"
-      }
-     ]
-    },
-    {
-     "id": "ammo_all",
-     "title": "Ammo drop",
-     "weight": 5,
-     "message": "Ammunition for everyone.",
-     "actions": [
-      {
-       "do": "give_ammo",
-       "who": "team"
-      }
-     ]
-    },
-    {
-     "id": "melee",
-     "title": "Something sharp",
-     "weight": 3,
-     "message": "{name} found a melee weapon.",
-     "actions": [
-      {
-       "do": "give_weapon",
-       "tier": "melee"
-      }
-     ]
-    },
-    {
-     "id": "boost",
-     "title": "Hollow points",
-     "weight": 4,
-     "message": "{name}'s shots hit twice as hard for a minute.",
-     "actions": [
-      {
-       "do": "damage_boost",
-       "scale": 2.0,
-       "seconds": 60
-      }
-     ]
-    },
-    {
-     "id": "team_boost",
-     "title": "Hollow points for all",
-     "weight": 3,
-     "message": "Everybody hits harder for thirty seconds.",
-     "actions": [
-      {
-       "do": "damage_boost",
-       "who": "team",
-       "scale": 1.5,
-       "seconds": 30
-      }
-     ]
-    },
-    {
-     "id": "shuffle",
-     "title": "Weapon roulette",
-     "weight": 3,
-     "message": "Everybody's guns are swapped for something random.",
-     "actions": [
-      {
-       "do": "shuffle_weapons"
-      }
-     ]
-    },
-    {
-     "id": "throwables",
-     "title": "Throw things",
-     "weight": 4,
-     "message": "Something to throw for everyone.",
-     "actions": [
-      {
-       "do": "give_weapon",
-       "who": "team",
-       "tier": "thrown"
-      }
-     ]
-    },
-    {
-     "id": "empty",
-     "title": "Empty crate",
-     "weight": 2,
-     "message": "Just packing peanuts.",
-     "actions": [
-      {
-       "do": "message",
-       "text": "{name}'s arsenal box was empty."
+       "do": "effect",
+       "name": "instakill"
       }
      ]
     }
    ]
   },
   {
-   "id": "mystery",
-   "title": "Mystery Box",
-   "colour": "#f2c94c",
-   "polarity": "mixed",
-   "impact": "self",
-   "radius": 0.0,
-   "stacks": true,
-   "max_stacks": 99,
-   "duration": {
-    "mode": "instant",
-    "min": 0,
-    "max": 0
-   },
-   "drop": {
-    "common": 4,
-    "special": 4,
-    "brute": 4,
-    "map": 3
-   },
-   "outcomes": [
-    {
-     "id": "moon",
-     "title": "Low gravity",
-     "weight": 4,
-     "message": "Everybody floats for half a minute.",
-     "actions": [
-      {
-       "do": "low_gravity",
-       "who": "team"
-      }
-     ]
-    },
-    {
-     "id": "speed",
-     "title": "Speed",
-     "weight": 4,
-     "message": "Everybody is fast for twenty seconds.",
-     "actions": [
-      {
-       "do": "haste",
-       "who": "team"
-      }
-     ]
-    },
-    {
-     "id": "heavy",
-     "title": "Lead boots",
-     "weight": 3,
-     "message": "Everybody is slow for fifteen seconds.",
-     "actions": [
-      {
-       "do": "heavy",
-       "who": "team"
-      }
-     ]
-    },
-    {
-     "id": "ahead",
-     "title": "Shortcut",
-     "weight": 3,
-     "message": "{name} was thrown ahead.",
-     "actions": [
-      {
-       "do": "teleport",
-       "to": "ahead"
-      }
-     ]
-    },
-    {
-     "id": "lost",
-     "title": "Lost",
-     "weight": 2,
-     "message": "{name} is somewhere else entirely.",
-     "actions": [
-      {
-       "do": "teleport",
-       "to": "random"
-      }
-     ]
-    },
-    {
-     "id": "swap",
-     "title": "Switcheroo",
-     "weight": 3,
-     "message": "{name} traded places with somebody.",
-     "actions": [
-      {
-       "do": "swap"
-      }
-     ]
-    },
-    {
-     "id": "god",
-     "title": "Untouchable",
-     "weight": 3,
-     "message": "Nothing can hurt {name} for ten seconds.",
-     "actions": [
-      {
-       "do": "invulnerable",
-       "seconds": 10
-      }
-     ]
-    },
-    {
-     "id": "flash",
-     "title": "Flashbang",
-     "weight": 3,
-     "message": "{name} can't see.",
-     "actions": [
-      {
-       "do": "blind",
-       "seconds": 3
-      }
-     ]
-    },
-    {
-     "id": "knock",
-     "title": "Spring-loaded",
-     "weight": 3,
-     "message": "{name} went flying.",
-     "actions": [
-      {
-       "do": "knock"
-      }
-     ]
-    },
-    {
-     "id": "more",
-     "title": "More boxes",
-     "weight": 3,
-     "message": "Three more boxes fell out.",
-     "actions": [
-      {
-       "do": "drop_boxes",
-       "count": 3
-      }
-     ]
-    },
-    {
-     "id": "gamble",
-     "title": "Double or nothing",
-     "weight": 3,
-     "message": "Two random things happen.",
-     "actions": [
-      {
-       "do": "random",
-       "pick": 2,
-       "choices": [
-        [
-         {
-          "do": "give_weapon",
-          "tier": "heavy"
-         }
-        ],
-        [
-         {
-          "do": "mob",
-          "scale": 1.0
-         }
-        ],
-        [
-         {
-          "do": "heal",
-          "who": "team",
-          "fraction": 0.5
-         }
-        ],
-        [
-         {
-          "do": "special",
-          "count": 2
-         }
-        ],
-        [
-         {
-          "do": "airstrike",
-          "target": "zombies",
-          "count": 5,
-          "damage": 200
-         }
-        ],
-        [
-         {
-          "do": "bile",
-          "seconds": 10
-         }
-        ],
-        [
-         {
-          "do": "give_item",
-          "who": "team",
-          "item": "pills"
-         }
-        ],
-        [
-         {
-          "do": "brute"
-         }
-        ]
-       ]
-      }
-     ]
-    },
-    {
-     "id": "nothing",
-     "title": "Nothing",
-     "weight": 3,
-     "message": "Absolutely nothing happened. Suspicious.",
-     "actions": [
-      {
-       "do": "message",
-       "text": "{name}'s box did nothing. For now."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "cursed",
-   "title": "Cursed Box",
-   "colour": "#2a2a32",
-   "polarity": "negative",
-   "impact": "self",
-   "radius": 0.0,
-   "stacks": true,
-   "max_stacks": 99,
+   "id": "refill",
+   "title": "Refill Box",
+   "colour": "#9b4fe0",
+   "polarity": "positive",
+   "impact": "game",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
    "duration": {
     "mode": "instant",
     "min": 0,
@@ -1166,154 +1017,340 @@
    "drop": {
     "common": 1,
     "special": 2,
-    "brute": 4,
-    "map": 1
+    "brute": 2,
+    "map": 1.5
    },
    "outcomes": [
     {
-     "id": "doom",
-     "title": "Doom",
-     "weight": 3,
-     "message": "Bile, a horde, and a brute. Good luck.",
+     "id": "refill",
+     "title": "Refill Box!",
+     "weight": 1,
+     "message": "{name} refilled everyone's ammunition.",
      "actions": [
       {
-       "do": "bile",
-       "seconds": 15
-      },
-      {
-       "do": "mob",
-       "scale": 1.5
-      },
-      {
-       "do": "brute"
-      }
-     ]
-    },
-    {
-     "id": "drain",
-     "title": "Drained",
-     "weight": 3,
-     "message": "Everybody loses health.",
-     "actions": [
-      {
-       "do": "hurt",
-       "who": "team",
-       "amount": 25
-      }
-     ]
-    },
-    {
-     "id": "hunted",
-     "title": "Hunted",
-     "weight": 3,
-     "message": "{name} is covered in bile, and the specials are coming too.",
-     "actions": [
-      {
-       "do": "bile",
-       "seconds": 15
-      },
-      {
-       "do": "special",
-       "count": 2
-      }
-     ]
-    },
-    {
-     "id": "blessing",
-     "title": "Blessing in disguise",
-     "weight": 3,
-     "message": "Heal, ammo, and a heavy weapon.",
-     "actions": [
-      {
-       "do": "heal",
-       "who": "team",
-       "fraction": 1.0
-      },
-      {
-       "do": "give_ammo",
-       "who": "team"
-      },
-      {
-       "do": "give_weapon",
-       "tier": "heavy"
-      }
-     ]
-    },
-    {
-     "id": "nightmare",
-     "title": "Nightmare",
-     "weight": 2,
-     "message": "Everything is harder for three minutes.",
-     "actions": [
-      {
-       "do": "pace",
-       "what": "mob_rate",
-       "scale": 1.5,
-       "seconds": 180
-      },
-      {
-       "do": "pace",
-       "what": "special_health",
-       "scale": 1.5,
-       "seconds": 180
-      },
-      {
-       "do": "pace",
-       "what": "zombie_speed",
-       "scale": 1.15,
-       "seconds": 180
-      }
-     ]
-    },
-    {
-     "id": "sacrifice",
-     "title": "Sacrifice",
-     "weight": 2,
-     "message": "{name} goes down. Everybody else is healed.",
-     "actions": [
-      {
-       "do": "hurt",
-       "amount": 500
-      },
-      {
-       "do": "heal",
-       "who": "others",
-       "fraction": 1.0
+       "do": "effect",
+       "name": "refill"
       }
      ]
     }
    ]
   },
   {
-   "id": "instakill",
-   "title": "Instakill Box",
-   "colour": "#f2d21b",
+   "id": "9-lives",
+   "title": "9 Lives Box",
+   "colour": "#9b4fe0",
    "polarity": "positive",
-   "impact": "game",
-   "radius": 0.0,
+   "impact": "self",
+   "radius": 0,
+   "stacks": true,
+   "max_stacks": 99,
+   "params": {
+    "max_stacks": [
+     0,
+     0
+    ],
+    "distance": [
+     3,
+     8
+    ]
+   },
+   "duration": {
+    "mode": "round",
+    "min": 0,
+    "max": 0
+   },
+   "drop": {
+    "common": 0.4,
+    "special": 1,
+    "brute": 2,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "9-lives",
+     "title": "9 Lives Box!",
+     "weight": 1,
+     "message": "{name} has another life.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "9-lives"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hit-the-gym",
+   "title": "Hit The Gym Box",
+   "colour": "#9b4fe0",
+   "polarity": "positive",
+   "impact": "self",
+   "radius": 0,
    "stacks": false,
    "max_stacks": 1,
+   "params": {
+    "carry": [
+     1.5,
+     2
+    ]
+   },
+   "duration": {
+    "mode": "round",
+    "min": 0,
+    "max": 0
+   },
+   "drop": {
+    "common": 0.7,
+    "special": 1,
+    "brute": 1.5,
+    "map": 1
+   },
+   "outcomes": [
+    {
+     "id": "hit-the-gym",
+     "title": "Hit The Gym Box!",
+     "weight": 1,
+     "message": "{name} hit the gym.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "hit-the-gym"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "electric",
+   "title": "Electric Box",
+   "colour": "#9b4fe0",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 6,
+   "stacks": true,
+   "max_stacks": 99,
+   "params": {
+    "area": true,
+    "impacts": [
+     "game",
+     "radius"
+    ],
+    "damage": [
+     8,
+     20
+    ],
+    "interval": [
+     0.3,
+     0.8
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 10,
+    "max": 30
+   },
+   "drop": {
+    "common": 1,
+    "special": 1.5,
+    "brute": 1.5,
+    "map": 1
+   },
+   "outcomes": [
+    {
+     "id": "electric",
+     "title": "Electric Box!",
+     "weight": 1,
+     "message": "{name} let out something electric. Stand still.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "electric"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "plague",
+   "title": "Plague Box",
+   "colour": "#9b4fe0",
+   "polarity": "negative",
+   "impact": "self",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "radius": [
+     2,
+     5
+    ],
+    "dps": [
+     1,
+     4
+    ]
+   },
    "duration": {
     "mode": "seconds",
     "min": 30,
     "max": 60
    },
    "drop": {
-    "common": 1,
-    "special": 3,
-    "brute": 3,
+    "common": 0.7,
+    "special": 1,
+    "brute": 1,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "plague",
+     "title": "Plague Box!",
+     "weight": 1,
+     "message": "{name} has the plague. Keep your distance.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "plague"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "more-wishes",
+   "title": "More Wishes Box",
+   "colour": "#9b4fe0",
+   "polarity": "mixed",
+   "impact": "game",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "boxes": [
+     1,
+     5
+    ],
+    "speed": [
+     3,
+     8
+    ]
+   },
+   "duration": {
+    "mode": "instant",
+    "min": 0,
+    "max": 0
+   },
+   "drop": {
+    "common": 0.7,
+    "special": 1,
+    "brute": 1,
     "map": 1
    },
    "outcomes": [
     {
-     "id": "instakill",
-     "title": "Instakill!",
+     "id": "more-wishes",
+     "title": "More Wishes Box!",
      "weight": 1,
-     "message": "{name} opened it: every zombie falls in one hit and the specials take far more.",
+     "message": "{name} wished for more boxes.",
      "actions": [
       {
        "do": "effect",
-       "name": "instakill"
+       "name": "more-wishes"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "careful-what-you-wish-for",
+   "title": "Careful What You Wish For Box",
+   "colour": "#9b4fe0",
+   "polarity": "mixed",
+   "impact": "game",
+   "radius": 8,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "common": [
+     1.5,
+     3
+    ],
+    "special": [
+     1.2,
+     2
+    ],
+    "brute": [
+     1,
+     1.5
+    ]
+   },
+   "duration": {
+    "mode": "round",
+    "min": 0,
+    "max": 0
+   },
+   "drop": {
+    "common": 0.5,
+    "special": 1,
+    "brute": 1.5,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "careful-what-you-wish-for",
+     "title": "Careful What You Wish For Box!",
+     "weight": 1,
+     "message": "{name} made a wish: more boxes from everything.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "careful-what-you-wish-for"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flashbang",
+   "title": "Flashbang Box",
+   "colour": "#9b4fe0",
+   "polarity": "negative",
+   "impact": "radius",
+   "radius": 10,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "impacts": [
+     "self",
+     "radius",
+     "game"
+    ],
+    "stun": [
+     2,
+     4
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 3,
+    "max": 6
+   },
+   "drop": {
+    "common": 1.2,
+    "special": 1.5,
+    "brute": 1,
+    "map": 1
+   },
+   "outcomes": [
+    {
+     "id": "flashbang",
+     "title": "Flashbang Box!",
+     "weight": 1,
+     "message": "{name} opened a flashbang.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "flashbang"
       }
      ]
     }
@@ -1334,10 +1371,10 @@
     "max": 0
    },
    "drop": {
-    "common": 1,
-    "special": 4,
-    "brute": 4,
-    "map": 2
+    "common": 0.76,
+    "special": 3.88,
+    "brute": 5.06,
+    "map": 1.72
    },
    "outcomes": [
     {
@@ -1353,156 +1390,6 @@
        "damage": 14,
        "reach": 20,
        "interval": 0.14
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "hard",
-   "title": "Hard Box",
-   "colour": "#c0392b",
-   "polarity": "negative",
-   "impact": "game",
-   "radius": 0.0,
-   "stacks": true,
-   "max_stacks": 8,
-   "survives_round": true,
-   "duration": {
-    "mode": "seconds",
-    "min": 120,
-    "max": 240
-   },
-   "drop": {
-    "common": 1,
-    "special": 2,
-    "brute": 2,
-    "map": 1
-   },
-   "outcomes": [
-    {
-     "id": "hard",
-     "title": "Harder!",
-     "weight": 1,
-     "message": "{name} opened it: the infected get faster, and again for every one opened.",
-     "actions": [
-      {
-       "do": "effect",
-       "name": "hard"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "angry",
-   "title": "Angry Box",
-   "colour": "#e67e22",
-   "polarity": "negative",
-   "impact": "game",
-   "radius": 0.0,
-   "stacks": false,
-   "max_stacks": 1,
-   "survives_round": true,
-   "duration": {
-    "mode": "seconds",
-    "min": 60,
-    "max": 120
-   },
-   "drop": {
-    "common": 1,
-    "special": 2,
-    "brute": 2,
-    "map": 1
-   },
-   "outcomes": [
-    {
-     "id": "angry",
-     "title": "Angry!",
-     "weight": 1,
-     "message": "{name} opened it: some of the infected run at you.",
-     "actions": [
-      {
-       "do": "effect",
-       "name": "angry"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "swift",
-   "title": "Swift Box",
-   "colour": "#3fd0e0",
-   "polarity": "positive",
-   "impact": "game",
-   "radius": 0.0,
-   "stacks": false,
-   "max_stacks": 1,
-   "survives_round": true,
-   "params": {
-    "modifier": "move"
-   },
-   "duration": {
-    "mode": "seconds",
-    "min": 30,
-    "max": 60
-   },
-   "drop": {
-    "common": 2,
-    "special": 3,
-    "brute": 2,
-    "map": 2
-   },
-   "outcomes": [
-    {
-     "id": "swift",
-     "title": "Swift!",
-     "weight": 1,
-     "message": "{name} opened it: everybody runs faster for a while.",
-     "actions": [
-      {
-       "do": "effect",
-       "name": "move_speed"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "marathon",
-   "title": "Marathon Box",
-   "colour": "#2aa6b8",
-   "polarity": "positive",
-   "impact": "game",
-   "radius": 0.0,
-   "stacks": false,
-   "max_stacks": 1,
-   "survives_round": false,
-   "params": {
-    "modifier": "move"
-   },
-   "duration": {
-    "mode": "round",
-    "min": 0,
-    "max": 0
-   },
-   "drop": {
-    "common": 1,
-    "special": 2,
-    "brute": 3,
-    "map": 1
-   },
-   "outcomes": [
-    {
-     "id": "marathon",
-     "title": "Marathon!",
-     "weight": 1,
-     "message": "{name} opened it: everybody runs faster until the round is over.",
-     "actions": [
-      {
-       "do": "effect",
-       "name": "move_speed"
       }
      ]
     }
@@ -1527,10 +1414,10 @@
     "max": 60
    },
    "drop": {
-    "common": 2,
-    "special": 3,
+    "common": 1,
+    "special": 2,
     "brute": 2,
-    "map": 2
+    "map": 1
    },
    "outcomes": [
     {
@@ -1538,45 +1425,6 @@
      "title": "Lifeline!",
      "weight": 1,
      "message": "{name} opened it: anybody who goes down crawls much faster for a while.",
-     "actions": [
-      {
-       "do": "effect",
-       "name": "crawl_speed"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "long_crawl",
-   "title": "Long Crawl Box",
-   "colour": "#b85aa8",
-   "polarity": "positive",
-   "impact": "game",
-   "radius": 0.0,
-   "stacks": false,
-   "max_stacks": 1,
-   "survives_round": false,
-   "params": {
-    "modifier": "crawl"
-   },
-   "duration": {
-    "mode": "round",
-    "min": 0,
-    "max": 0
-   },
-   "drop": {
-    "common": 1,
-    "special": 2,
-    "brute": 3,
-    "map": 1
-   },
-   "outcomes": [
-    {
-     "id": "long_crawl",
-     "title": "Long crawl!",
-     "weight": 1,
-     "message": "{name} opened it: the downed crawl much faster until the round is over.",
      "actions": [
       {
        "do": "effect",
@@ -1603,9 +1451,9 @@
    },
    "drop": {
     "common": 1,
-    "special": 2,
-    "brute": 2,
-    "map": 1
+    "special": 1.5,
+    "brute": 1.5,
+    "map": 0.5
    },
    "outcomes": [
     {

@@ -194,8 +194,7 @@ game:
       armour: 200
       armour_amount: 50
     boxes:                   # box types (boxes/boxes.json ids) sold as carried boxes; a type that does not exist is not listed
-      medical: 250
-      arsenal: 400
+      med-supplies: 250      # listed once that box is built
       turret: 500
     prices:
       sidearm: 50

@@ -1,0 +1,37 @@
+title: "Med Supplies Box"
+colour: "#3fd06a"
+polarity: "positive"
+impact: "self"
+radius: 0
+stacks: false
+max_stacks: 1
+duration:
+  mode: "instant"
+  min: 0
+  max: 0
+drop:
+  common: 1
+  special: 2
+  brute: 3
+  map: 1.5
+params:
+  medkits:
+    - 1
+    - 3
+  pills:
+    - 1
+    - 4
+  defibs:
+    - 0
+    - 2
+  force:
+    - 4
+    - 9
+outcomes:
+  - id: "med-supplies"
+    title: "Med Supplies Box!"
+    weight: 1
+    message: "{name} found the medical supplies."
+    actions:
+      - do: "effect"
+        name: "med-supplies"

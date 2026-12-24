@@ -10,10 +10,10 @@ duration:
   min: 0
   max: 0
 drop:
-  common: 1
-  special: 4
-  brute: 4
-  map: 2
+  common: 0.76
+  special: 3.88
+  brute: 5.06
+  map: 1.72
 outcomes:
   - id: "sentry"
     title: "Sentry turret"

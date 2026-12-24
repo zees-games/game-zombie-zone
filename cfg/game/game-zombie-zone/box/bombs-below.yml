@@ -1,0 +1,41 @@
+title: "Bombs Below Box"
+colour: "#e2482b"
+polarity: "negative"
+impact: "game"
+radius: 6
+stacks: true
+max_stacks: 99
+duration:
+  mode: "seconds"
+  min: 8
+  max: 15
+drop:
+  common: 1
+  special: 2
+  brute: 2
+  map: 1
+params:
+  area: true
+  blast_interval:
+    - 0.6
+    - 1.5
+  bombs:
+    - 6
+    - 14
+  damage:
+    - 40
+    - 90
+  blast_radius:
+    - 2.5
+    - 4
+  speed:
+    - 4
+    - 9
+outcomes:
+  - id: "bombs-below"
+    title: "Bombs Below Box!"
+    weight: 1
+    message: "{name} opened it: bombs are sliding across the floor."
+    actions:
+      - do: "effect"
+        name: "bombs-below"

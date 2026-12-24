@@ -91,7 +91,7 @@ func items() -> Array:
 
 	if game.boxes != null:
 		for type_id: Variant in boxes:
-			if game.boxes.types.has(StringName(str(type_id))):
+			if game.boxes.built(StringName(str(type_id))):
 				var title := str((game.boxes.types[StringName(str(type_id))] as Variant).get("title", type_id)) if game.boxes.types[StringName(str(type_id))] is Dictionary else str(type_id).capitalize()
 				out.append({"id": "box:%s" % type_id, "name": "%s box" % title, "cat": "entities", "price": _price(boxes[type_id]), "desc": "A box you carry and deploy where you stand."})
 

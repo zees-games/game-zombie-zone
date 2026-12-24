@@ -1,0 +1,24 @@
+title: "Refill Box"
+colour: "#9b4fe0"
+polarity: "positive"
+impact: "game"
+radius: 0
+stacks: false
+max_stacks: 1
+duration:
+  mode: "instant"
+  min: 0
+  max: 0
+drop:
+  common: 1
+  special: 2
+  brute: 2
+  map: 1.5
+outcomes:
+  - id: "refill"
+    title: "Refill Box!"
+    weight: 1
+    message: "{name} refilled everyone's ammunition."
+    actions:
+      - do: "effect"
+        name: "refill"

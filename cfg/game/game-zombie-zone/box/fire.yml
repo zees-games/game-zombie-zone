@@ -1,0 +1,32 @@
+title: "Fire Box"
+colour: "#ff8a1f"
+polarity: "negative"
+impact: "game"
+radius: 7
+stacks: true
+max_stacks: 99
+duration:
+  mode: "seconds"
+  min: 3
+  max: 20
+drop:
+  common: 1.5
+  special: 2
+  brute: 1.5
+  map: 1
+params:
+  area: true
+  dps:
+    - 8
+    - 18
+  flame_height:
+    - 2.2
+    - 3.5
+outcomes:
+  - id: "fire"
+    title: "Fire Box!"
+    weight: 1
+    message: "{name} opened a box full of fire."
+    actions:
+      - do: "effect"
+        name: "fire"

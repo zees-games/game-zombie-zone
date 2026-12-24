@@ -142,18 +142,9 @@ Anybody pinned needs a friend: shoot what holds them or shove it off. Every spec
 
 **Drops.** Every zombie can leave ammunition and health (pills, and now and then a medkit) where it falls: about one common in six leaves one small pile, a mutant (any special, the sleeper, the brute) leaves more, each type with its own odds and its own lean towards ammo or health, and the brute always leaves several. A drop lies 90 seconds. All of it is `cfg/addon/zombie_zone/drops.yml` (the keys are listed there; a server keeps its changes in `cfg/server/addons/zombie_zone/90-drops.yml`, or sets `ZOMBIE_ZONE_DROPS_MULTIPLIER=2`): `enabled`, `multiplier` (times every chance), `despawn_seconds`, `max_lying`, `ammo_fraction`, the global `categories` (`ammo`, `health`) and `items` (`ammo`, `pills`, `medkit`) weights, then `classes.common` / `classes.mutant` and `types.<zombie id>` (a pack's monster too) each with `chance`, `min`, `max`, `ammo_fraction`, `categories` and `items`. A type's setting beats its class's, which beats the top level. The defaults are in `game/zz_drops.gd`. Boxes are separate (`zz_box_drops`).
 
-**Boxes.** Zombies sometimes drop a box, and specials drop them more often. There are eight kinds and seventy-six things they can do: an airstrike on whoever is closest, a ring of fire, healing for the team, a bigger horde, a swarm of specials, a minigun, low gravity, swapping places with a friend, or a curse. Many of them last a while and stack with the same effect from another box, and the HUD lists what is running. A box you pick up (E) comes straight into your hands in place of the gun: hold primary fire to set it down and open it (about a second, `box_deploy_seconds`; stay put, and let go, walk off or ask for another weapon to cancel), and your team sees the crate lifted, set down and its lid come up. X puts it away (the gun comes back) and takes it out again. Both keys are rebindable on the Controls page (Primary fire, Take out or put away a carried box). The box file is `boxes/boxes.json` and a server owner can change or add to it.
+**Boxes.** Zombies sometimes drop a box; specials often drop several and a brute usually drops a pile. A box does not say what it is until it is opened; then the chat and a notice bottom right name who opened which. A box you pick up (E) comes straight into your hands in place of the gun: hold primary fire to set it down and open it (about a second, `box_deploy_seconds`; stay put, and let go, walk off or ask for another weapon to cancel). X puts it away and takes it out again. Both keys are rebindable on the Controls page. A few boxes now and then come out wild, extreme or doubled.
 
-| Box | What to expect |
-| --- | --- |
-| Explosive | Airstrikes, booby traps, grenades, a big gun |
-| Incendiary | Fire on the zombies, or on you |
-| Med | Healing, medkits, getting people up, or poison |
-| Horde | More, bigger and faster mobs, or a calm |
-| Special | Specials, harder specials, a brute, or a cull |
-| Arsenal | Better weapons, ammo, hollow points |
-| Mystery | Anything: gravity, speed, teleports, invulnerability |
-| Cursed | Mostly bad, sometimes not |
+The box set is being rebuilt: 32 types are defined in `boxes/boxes.json`, and today Instant Kill, Turret, Lifeline and Depression are built. A type with no outcome built yet is never dropped or sold. A server owner tunes every number with `zz_box_*` cvars or the `box` profiles.
 
 **Friendly fire is on**, at a tenth of the damage on normal and much more on expert. Stand-ins fill the team when there are not enough people (four, or the team the map is built for), and they shoot, revive, heal, mend and pick things up, and they do not shoot through you.
 

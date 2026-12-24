@@ -1,5 +1,5 @@
-title: "Instakill Box"
-colour: "#f2d21b"
+title: "Instant Kill Box"
+colour: "#9b4fe0"
 polarity: "positive"
 impact: "game"
 radius: 0
@@ -7,16 +7,23 @@ stacks: false
 max_stacks: 1
 duration:
   mode: "seconds"
-  min: 30
-  max: 60
+  min: 10
+  max: 30
 drop:
   common: 1
-  special: 3
+  special: 2.5
   brute: 3
   map: 1
+params:
+  impacts:
+    - "self"
+    - "game"
+  special_scale:
+    - 4
+    - 4
 outcomes:
-  - id: "instakill"
-    title: "Instakill!"
+  - id: "instant-kill"
+    title: "Instant Kill!"
     weight: 1
     message: "{name} opened it: every zombie falls in one hit and the specials take far more."
     actions:

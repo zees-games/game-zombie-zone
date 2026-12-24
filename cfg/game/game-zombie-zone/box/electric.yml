@@ -1,0 +1,35 @@
+title: "Electric Box"
+colour: "#9b4fe0"
+polarity: "negative"
+impact: "game"
+radius: 6
+stacks: true
+max_stacks: 99
+duration:
+  mode: "seconds"
+  min: 10
+  max: 30
+drop:
+  common: 1
+  special: 1.5
+  brute: 1.5
+  map: 1
+params:
+  area: true
+  impacts:
+    - "game"
+    - "radius"
+  damage:
+    - 8
+    - 20
+  interval:
+    - 0.3
+    - 0.8
+outcomes:
+  - id: "electric"
+    title: "Electric Box!"
+    weight: 1
+    message: "{name} let out something electric. Stand still."
+    actions:
+      - do: "effect"
+        name: "electric"

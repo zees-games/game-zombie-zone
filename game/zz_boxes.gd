@@ -4,13 +4,13 @@ const ZzBoxEffect := preload("zz_box_effect.gd")
 const ZzBoxProfiles := preload("zz_box_profiles.gd")
 const ZzBoxInstakill := preload("zz_box_instakill.gd")
 const ZzBoxSpeed := preload("zz_box_speed.gd")
-const ZzBoxZombies := preload("zz_box_zombies.gd")
-const ZzController := preload("zz_controller.gd")
-const ZzHazards := preload("zz_hazards.gd")
+const ZzBoxHazardFamily := preload("zz_box_family_hazard.gd")
+const ZzBoxBlastFamily := preload("zz_box_family_blast.gd")
+const ZzBoxHordeFamily := preload("zz_box_family_horde.gd")
+const ZzBoxSupportFamily := preload("zz_box_family_support.gd")
 const ZzLoot := preload("zz_loot.gd")
 const ZzNpcs := preload("zz_npcs.gd")
 const ZzPaths := preload("zz_paths.gd")
-const ZzWeapons := preload("zz_weapons.gd")
 
 ## The boxes: something a zombie drops, a survivor opens, and nobody knows what is inside.
 ##
@@ -19,19 +19,19 @@ const ZzWeapons := preload("zz_weapons.gd")
 ## a list of ACTIONS, and an action is a verb this file knows with its own parameters:
 ##
 ## [codeblock]
-## {"id": "explosive", "title": "Explosive Box", "colour": "#e04a2a",
-##  "drop": {"common": 3, "special": 5, "brute": 2, "map": 2},
-##  "outcomes": [
-##    {"id": "airstrike", "title": "Airstrike!", "weight": 4,
-##     "message": "{name} called it in on the people next to them.",
-##     "actions": [{"do": "airstrike", "target": "nearest", "count": 3, "damage": 60}]},
-##    ...]}
+## {"id": "acid", "title": "Acid Box", "colour": "#e2482b", "impact": "game",
+##  "drop": {"common": 1, "special": 2, "brute": 2, "map": 1}, "radius": [6, 6],
+##  "duration": {"mode": "seconds", "min": 10, "max": 20}, "params": {"area": true, "dps": [8, 16]},
+##  "outcomes": [{"id": "acid", "title": "Acid!", "weight": 1, "message": "{name} ...",
+##                "actions": [{"do": "effect", "name": "acid"}]}]}
 ## [/codeblock]
 ##
-## The verbs are listed in [constant ACTIONS] and documented at each `_do_` method; `who` picks
-## whom a survivor-side action touches (`opener`, `team`, `others`, `near`, `random`, `nearest`,
-## `downed`, `dead`). An unknown verb is refused when the file is read, never skipped at the moment
-## a box is opened.
+## [b]Built or not.[/b] A box's effect name is its own id until its handler is listed in a family file
+## (`zz_box_family_*.gd`); a box with no handler is never dropped.
+##
+## [b]Numbers.[/b] Every number a box uses is a min/max pair in `params` (the profile's too) and a
+## server cvar `zz_box_<id>_<key>_min`/`_max` (-1: the file's). Handlers read them through [method number]
+## and [method count]; min == max is exactly that value.
 ##
 ## [b]Stacks.[/b] Anything that changes the game for a while — the horde coming twice as often,
 ## the specials taking half again as much — is an EFFECT with a scale and an end, and effects of
@@ -57,28 +57,19 @@ const UNKNOWN := &"unknown"
 
 const FORMAT := 1
 
-## Every verb an outcome may use.
-const ACTIONS: Array[String] = [
-	"heal", "temp_health", "hurt", "revive", "rescue", "give_weapon", "give_ammo", "give_item",
-	"haste", "low_gravity", "heavy", "invulnerable", "damage_boost", "bile", "burn", "teleport",
-	"knock", "blind", "mob", "special", "brute", "kill_zombies", "freeze_zombies", "ignite_zombies",
-	"lure", "pace", "panic", "explode", "airstrike", "fire", "acid", "heal_zone", "molotov_rain",
-	"drop_boxes", "message", "random", "swap", "shuffle_weapons", "clear_effects", "effect", "turret",
-]
+## Every verb an outcome may use. A box that does something of its own is an `effect`.
+const ACTIONS: Array[String] = ["effect", "turret", "drop_boxes", "message", "random"]
 
-## The named boxes' handlers: effect name -> script (see zz_box_effect.gd). A later box is one line
-## here, one small file, and a type in boxes.json.
-const HANDLERS := {"instakill": ZzBoxInstakill, "hard": ZzBoxEffect, "angry": ZzBoxEffect, "depression": ZzBoxEffect, "move_speed": ZzBoxSpeed, "crawl_speed": ZzBoxSpeed}
+## The built-in handlers: effect name -> script (see zz_box_effect.gd). A new box's handler goes in
+## its family file, not here.
+const HANDLERS := {"instakill": ZzBoxInstakill, "depression": ZzBoxEffect, "move_speed": ZzBoxSpeed, "crawl_speed": ZzBoxSpeed}
+
+## The family files, each with its own `HANDLERS` of the same shape.
+const FAMILIES := [ZzBoxHazardFamily, ZzBoxBlastFamily, ZzBoxHordeFamily, ZzBoxSupportFamily]
 
 const POLARITIES: Array[String] = ["positive", "negative", "mixed"]
 const IMPACTS: Array[String] = ["self", "radius", "everyone", "game"]
 const MODES: Array[String] = ["instant", "seconds", "round"]
-
-## What `pace` may change, and its title on the HUD.
-const PACE_TITLES := {
-	"mob_rate": "Horde frenzy", "mob_size": "Bigger hordes", "special_rate": "Specials swarm",
-	"special_health": "Hardened specials", "zombie_speed": "Fast zombies",
-}
 
 signal opened(player_id: StringName, type_id: StringName, outcome: String, message: String)
 signal effects_changed()
@@ -89,6 +80,12 @@ var game = null
 ## type id -> {id, title, colour, drop: {source: weight}, outcomes: [...]}
 var types: Dictionary = {}
 var order: Array[StringName] = []
+
+## effect name -> script: [constant HANDLERS] and every family's.
+var _scripts: Dictionary = HANDLERS.duplicate()
+
+## Set while an opening rolls every number at the top of its range (the "extreme" chaos).
+var _extreme := false
 
 ## Active effects: {what, scale, until, title, who}. `who` is empty for the whole game.
 var effects: Array[Dictionary] = []
@@ -109,6 +106,9 @@ var _open_at := Vector3.ZERO
 func _init(p_game: Object) -> void:
 	game = p_game
 	_rng.seed = 1771
+
+	for family: Script in FAMILIES:
+		_scripts.merge(family.get_script_constant_map().get("HANDLERS", {}), true)
 
 
 # Reading
@@ -287,15 +287,21 @@ func _read_schema(box: Dictionary, id: StringName) -> GSResult:
 	var low := maxf(float(spec.get("min", 0.0)), 0.0)
 	var high := maxf(float(spec.get("max", low)), low)
 
+	var params: Dictionary = (box.get("params", {}) as Dictionary).duplicate(true)
+	var reach: Variant = box.get("radius", 0.0)
+
+	if not params.has("radius") and (reach is Array or float(reach) > 0.0):
+		params["radius"] = reach
+
 	return GSResult.success({
 		"polarity": polarity,
 		"impact": impact,
-		"radius": maxf(float(box.get("radius", 0.0)), 0.0),
+		"radius": maxf(float((reach as Array)[0] if reach is Array else reach), 0.0),
 		"stacks": bool(box.get("stacks", true)),
-		"max_stacks": maxi(int(box.get("max_stacks", 99)), 1),
+		"max_stacks": maxi(int(box.get("max_stacks", 99)), 0),
 		"duration": {"mode": mode, "min": low, "max": high},
 		"survives_round": bool(box.get("survives_round", false)),
-		"params": box.get("params", {}),
+		"params": params,
 	})
 
 
@@ -309,10 +315,13 @@ func _check_actions(actions: Variant, where: String) -> GSResult:
 				"%s: '%s' is not something a box can do." % [where, str((a as Dictionary).get("do", "?")) if a is Dictionary else str(a)],
 				", ".join(ACTIONS))
 
-		if str((a as Dictionary)["do"]) == "effect" and not HANDLERS.has(str((a as Dictionary).get("name", ""))) \
-				and not _handlers.has(str((a as Dictionary).get("name", ""))):
-			return GSResult.fail(GSError.CODE_INVALID, "%s: no box effect is named '%s'." % [where, str((a as Dictionary).get("name", "?"))],
-				", ".join(HANDLERS.keys()))
+		var effect := str((a as Dictionary).get("name", ""))
+
+		# The box's own id is a box not built yet: it reads, and never drops.
+		if str((a as Dictionary)["do"]) == "effect" and effect != where.get_slice("/", 0) \
+				and not _scripts.has(effect) and not _handlers.has(effect):
+			return GSResult.fail(GSError.CODE_INVALID, "%s: no box effect is named '%s'." % [where, effect],
+				", ".join(_scripts.keys()))
 
 		if str((a as Dictionary)["do"]) == "random":
 			for choice: Variant in (a as Dictionary).get("choices", []):
@@ -332,27 +341,99 @@ func colour_of(type_id: StringName) -> Color:
 	return Color.html(text) if Color.html_is_valid(text) else Color(0.8, 0.6, 0.25)
 
 
+# Numbers
+
+## The range of the number [param key] of the box [param id] as (min, max): its `params` entry (a
+## number or [min, max]), else the fallbacks, under the cvars `zz_box_<id>_<key>_min`/`_max`.
+func span(id: StringName, key: String, low := 0.0, high := -1.0) -> Vector2:
+	var raw: Variant = ((types.get(id, {}) as Dictionary).get("params", {}) as Dictionary).get(key)
+
+	if raw is Array and not (raw as Array).is_empty():
+		low = float(raw[0])
+		high = float(raw[raw.size() - 1])
+	elif raw is float or raw is int:
+		low = float(raw)
+		high = low
+
+	var over: Dictionary = game.config.box_params
+	var set_low := float(over.get("%s.%s.min" % [id, key], -1.0))
+	var set_high := float(over.get("%s.%s.max" % [id, key], -1.0))
+	low = set_low if set_low >= 0.0 else low
+	high = set_high if set_high >= 0.0 else high
+	return Vector2(low, maxf(low, high))
+
+
+## One draw of that number.
+func number(id: StringName, key: String, low := 0.0, high := -1.0) -> float:
+	return _draw(span(id, key, low, high))
+
+
+## One draw of that number as a whole count.
+func count(id: StringName, key: String, low := 0, high := -1) -> int:
+	var range_of := span(id, key, float(low), float(high))
+	var top := roundi(range_of.y)
+	return top if _extreme else _rng.randi_range(roundi(range_of.x), top)
+
+
+func _draw(range_of: Vector2) -> float:
+	if _extreme or range_of.x >= range_of.y:
+		return range_of.y
+
+	return _rng.randf_range(range_of.x, range_of.y)
+
+
+## A config pair: [param low] when [param high] is negative (or no higher), else a draw between.
+func _pair(low: float, high: float) -> float:
+	return _rng.randf_range(low, high) if high > low else low
+
+
 # Dropping
 
-## A zombie of [param kind] died at [param at]: maybe a box.
+## A zombie of [param kind] died at [param at]: maybe a box, and from a special or a brute maybe
+## several (a brute usually many, sometimes none).
 func maybe_drop(kind: StringName, at: Vector3) -> void:
 	if types.is_empty():
 		return
 
+	var config = game.config
 	var source := &"common"
-	var chance: float = game.config.box_drop_common
+	var chance := _pair(config.box_drop_common, config.box_drop_common_max)
 
 	if kind == ZzNpcs.BRUTE:
 		source = &"brute"
-		chance = game.config.box_drop_brute
+		chance = _pair(config.box_drop_brute, config.box_drop_brute_max)
 	elif ZzNpcs.is_special(kind):
 		source = &"special"
-		chance = game.config.box_drop_special
+		chance = _pair(config.box_drop_special, config.box_drop_special_max)
 
 	if _rng.randf() >= chance:
 		return
 
-	drop(random_type(source, _rng), at)
+	var many := 1
+
+	if source == &"brute":
+		# The best of `box_brute_bias` draws: more of them, more often many.
+		many = 0
+		for _i in maxi(config.box_brute_bias, 1):
+			many = maxi(many, _rng.randi_range(config.box_brute_count_min, maxi(config.box_brute_count_min, config.box_brute_count_max)))
+	elif source == &"special" and _rng.randf() < _pair(config.box_special_multi, config.box_special_multi_max):
+		many = _rng.randi_range(config.box_special_count_min, maxi(config.box_special_count_min, config.box_special_count_max))
+
+	for i in many:
+		var where := at
+
+		if i > 0:
+			var angle := float(i) * 2.4 + _rng.randf()
+			var to := at + Vector3(cos(angle), 0.0, sin(angle)) * _pair(config.box_scatter_min, config.box_scatter_max)
+
+			# Not through a wall.
+			if game.ray_hit(at + Vector3.UP, to + Vector3.UP) == Vector3.INF:
+				where = to
+
+		var type := random_type(source, _rng)
+
+		if type != &"":
+			drop(type, where)
 
 
 ## Puts a box of [param type_id] on the ground at [param at].
@@ -362,43 +443,58 @@ func drop(type_id: StringName, at: Vector3) -> int:
 
 	var loot = game.loot
 
-	while loot.count_of(ZzLoot.BOX) >= game.config.max_boxes:
+	while game.config.max_boxes > 0 and loot.count_of(ZzLoot.BOX) >= game.config.max_boxes:
 		loot.remove(loot.oldest(ZzLoot.BOX))
 
 	var ground: Vector3 = game.ray_hit(at + Vector3(0.0, 1.0, 0.0), at + Vector3(0.0, -4.0, 0.0))
 	var lifetime := float((types[type_id] as Dictionary).get("lifetime", 0.0))
 	var where: Vector3 = ground if ground != Vector3.INF else at
-	var _h := sounds.fire(type_id, &"spawn", where)
+	# The sound of the type a client may know: a hidden box sounds like every other.
+	var _h := sounds.fire(shown_item(type_id), &"spawn", where)
 	return loot.add(ZzLoot.BOX, type_id, where, lifetime if lifetime > 0.0 else game.config.box_lifetime)
 
 
-## A type drawn by its drop weight for [param source] (`common`, `special`, `brute`, `map`).
+## A type drawn by its drop weight for [param source] (`common`, `special`, `brute`, `map`), times its
+## `weight` number. Empty when nothing can drop.
 func random_type(source: StringName, rng: RandomNumberGenerator) -> StringName:
+	var weights: Array[float] = []
 	var total := 0.0
 
 	for id in order:
-		total += _drop_weight(id, source)
+		var weight := _drop_weight(id, source)
+
+		if weight > 0.0:
+			var times := span(id, "weight", 1.0)
+			weight *= rng.randf_range(times.x, times.y) if times.y > times.x else times.x
+
+		weights.append(weight)
+		total += weight
 
 	var roll := rng.randf() * total
 
-	for id in order:
-		roll -= _drop_weight(id, source)
+	for i in order.size():
+		roll -= weights[i]
 
-		if roll <= 0.0:
-			return id
+		if weights[i] > 0.0 and roll <= 0.0:
+			return order[i]
 
-	return order[0] if not order.is_empty() else &""
+	return &""
 
 
 ## How likely [param id] is to drop from [param source]: 0 when every outcome it has is a named
-## effect that says it would do nothing here (a crawl box where nobody can crawl).
+## effect that is not built, or says it would do nothing here (a crawl box where nobody can crawl).
 func _drop_weight(id: StringName, source: StringName) -> float:
 	var box: Dictionary = types[id]
 
-	if not _has_use(box) or not bool(box.get("enabled", true)):
+	if not bool(box.get("enabled", true)) or not _has_use(box):
 		return 0.0
 
 	return float((box["drop"] as Dictionary).get(String(source), 1.0))
+
+
+## Whether [param id] is a box with something behind it here: a known type whose effects have handlers.
+func built(id: StringName) -> bool:
+	return types.has(id) and _has_use(types[id])
 
 
 func _has_use(box: Dictionary) -> bool:
@@ -411,7 +507,7 @@ func _has_use(box: Dictionary) -> bool:
 
 			var handler := _handler(StringName(str(a.get("name", ""))))
 
-			if handler != null and not handler.available(self, box.get("params", {})):
+			if handler == null or not handler.available(self, box.get("params", {})):
 				useful = false
 
 		if useful:
@@ -465,19 +561,30 @@ func drop_carried(player) -> void:
 
 # Opening
 
-## [param player] opened a box of [param type_id] at [param at].
-func open(type_id: StringName, player, at: Vector3) -> void:
-	var box: Dictionary = types.get(type_id, {})
-
-	if box.is_empty():
+## [param player] opened a box of [param type_id] at [param at]. The chaos (all chances 0: off): it may
+## turn out to be another box ("wild"), roll every number at its top ("extreme"), or set a second off
+## with it ("double"). [param bonus] is that second one, which rolls none of them again.
+func open(type_id: StringName, player, at: Vector3, bonus := false) -> void:
+	if not types.has(type_id):
 		return
 
+	var config = game.config
+
+	if not bonus and _rng.randf() < _pair(config.box_chaos_wild, config.box_chaos_wild_max):
+		var other := _chaos_pick()
+		if other != &"" and not _places(type_id):
+			type_id = other
+
+	var box: Dictionary = types[type_id]
 	var outcome := _pick(box["outcomes"])
-	var ctx := {"opener": player, "at": at, "box": type_id}
+	var ctx := {"opener": player, "at": at, "box": type_id, "bonus": bonus}
+	ctx["extreme"] = not bonus and _rng.randf() < _pair(config.box_chaos_extreme, config.box_chaos_extreme_max)
 	var _h := sounds.fire(type_id, &"open", at)
 	_open_box = type_id
 	_open_at = at
+	_extreme = ctx["extreme"]
 	run(outcome["actions"], ctx)
+	_extreme = false
 	_open_box = &""
 
 	if ctx.get("refused", false):
@@ -495,6 +602,32 @@ func open(type_id: StringName, player, at: Vector3) -> void:
 	GSLog.info(CHANNEL, "a box was opened", {
 		"by": String(player.player_id), "box": String(type_id), "outcome": str(outcome["id"]),
 	})
+
+	if not bonus and _rng.randf() < _pair(config.box_chaos_double, config.box_chaos_double_max):
+		var second := _chaos_pick()
+		if second != &"":
+			open(second, player, at, true)
+
+
+## Whether the box has to be placed, and so can be refused and handed back: the chaos leaves those be.
+func _places(type_id: StringName) -> bool:
+	for outcome: Dictionary in types[type_id]["outcomes"]:
+		for a: Dictionary in outcome["actions"]:
+			if str(a.get("do", "")) == "turret":
+				return true
+
+	return false
+
+
+## A built box at random for the chaos, or empty.
+func _chaos_pick() -> StringName:
+	var found: Array[StringName] = []
+
+	for id in order:
+		if _drop_weight(id, &"map") > 0.0 and not _places(id):
+			found.append(id)
+
+	return found[_rng.randi_range(0, found.size() - 1)] if not found.is_empty() else &""
 
 
 func _pick(outcomes: Array) -> Dictionary:
@@ -558,202 +691,7 @@ func _who(a: Dictionary, ctx: Dictionary) -> Array:
 			return [opener] if opener != null and opener.is_alive() else []
 
 
-# The verbs: survivors
-
-## Real health: `amount` points, or `fraction` of what is missing.
-func _do_heal(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		if not p.is_up():
-			continue
-		var amount := float(a.get("amount", 0.0))
-		if a.has("fraction"):
-			amount = (p.health.max_health - p.real_health()) * float(a["fraction"])
-		var _landed: float = p.heal_real(amount)
-
-
-## Borrowed health, which drains.
-func _do_temp_health(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		var _landed: float = p.grant_temp(float(a.get("amount", 30.0)))
-
-
-## Damage, from nobody. Enough of it is a down.
-func _do_hurt(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		var hit := GSDamage.make(0, p.entity_id, float(a.get("amount", 20.0)), game.combat.damage_type(&"strike"))
-		hit.tick = game.current_tick()
-		hit.weapon_id = &"box"
-		hit.context = {"why": game.BY_BOX}
-		var _applied = game.combat.apply_damage(hit)
-
-
-## Everybody down stands up.
-func _do_revive(a: Dictionary, ctx: Dictionary) -> void:
-	var who := a.duplicate()
-	who["who"] = a.get("who", "downed")
-	for p in _who(who, ctx):
-		game.stand_up(p)
-
-
-## The dead come back, beside the furthest survivor.
-func _do_rescue(a: Dictionary, ctx: Dictionary) -> void:
-	var who := a.duplicate()
-	who["who"] = a.get("who", "dead")
-	for p in _who(who, ctx):
-		var _back: bool = game.rescue(p)
-
-
-## A weapon: `id`, or a random one of `tier` (`sidearm`, `primary`, `heavy`, `melee`, `thrown`, `any`).
-func _do_give_weapon(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		var id := ZzWeapons.resolve(StringName(str(a.get("id", ""))))
-		if id == &"" or not ZzWeapons.exists(id):
-			id = ZzWeapons.random_of(StringName(str(a.get("tier", "primary"))), _rng, &"box")
-		if game.arm(p, id):
-			game._draw(p, id)
-
-
-func _do_give_ammo(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		var _filled := ZzLoot.give_ammo(p)
-		game.ammo_given.emit(p.player_id)
-
-
-## `item`: `medkit` or `pills`.
-func _do_give_item(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		match str(a.get("item", "pills")):
-			"medkit":
-				var _m: bool = game.consumables.add_medkit(p, false)
-			_:
-				var _p: bool = game.consumables.add_pills(p, false)
-
-
-func _do_haste(a: Dictionary, ctx: Dictionary) -> void:
-	_modify(a, ctx, ZzController.HASTE)
-
-
-func _do_low_gravity(a: Dictionary, ctx: Dictionary) -> void:
-	_modify(a, ctx, ZzController.LOW_GRAVITY)
-
-
-func _do_heavy(a: Dictionary, ctx: Dictionary) -> void:
-	_modify(a, ctx, ZzController.HEAVY)
-
-
-func _modify(a: Dictionary, ctx: Dictionary, id: StringName) -> void:
-	for p in _who(a, ctx):
-		if p.is_up():
-			var _on: bool = p.controller.add_modifier(id)
-
-
-## Nothing hurts them for `seconds`.
-func _do_invulnerable(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		_add_effect("invulnerable", 1.0, float(a.get("seconds", 10.0)), "Invulnerable", p.player_id)
-		p.health.invulnerable = true
-
-
-## What their shots do to zombies, times `scale`, for `seconds`.
-func _do_damage_boost(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		_add_effect("damage", float(a.get("scale", 2.0)), float(a.get("seconds", 30.0)), "Damage", p.player_id)
-
-
-func _do_bile(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		game.bile_survivor(p.player_id, float(a.get("seconds", 12.0)), 0)
-
-
-## On fire for `seconds`: `dps` a second.
-func _do_burn(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		p.burning_until = maxf(p.burning_until, game.now() + float(a.get("seconds", 4.0)))
-		var _pool: int = game.hazards.add(ZzHazards.FIRE, p.feet(), 1.4, float(a.get("seconds", 4.0)), float(a.get("dps", 6.0)), 0)
-
-
-## `to`: `ahead` (the furthest survivor), `behind` (the start), `random` (anywhere on the graph).
-func _do_teleport(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		var to := Vector3.INF
-
-		match str(a.get("to", "random")):
-			"ahead":
-				var lead = game._furthest_survivor(p.player_id)
-				if lead != null:
-					to = lead.feet() + Vector3(0.5, 0.2, 0.5)
-			"behind":
-				var spot: Array = game.map.spawn("survivors", 0)
-				to = spot[0]
-			_:
-				if game.horde != null and game.horde.nav != null and game.horde.nav.point_count() > 0:
-					to = game.horde.nav.points[_rng.randi_range(0, game.horde.nav.point_count() - 1)] + Vector3(0.0, 0.3, 0.0)
-
-		if to != Vector3.INF and not p.is_pinned():
-			p.place_at(to, p.controller.state.yaw)
-
-
-func _do_knock(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		if p.is_up() and not p.is_pinned():
-			var dir := Vector3(_rng.randf_range(-1, 1), 0.0, _rng.randf_range(-1, 1))
-			var _k: bool = p.controller.add_modifier(ZzController.knock_toward(dir))
-
-
-## A flash: their screen white for `seconds` (the client's).
-func _do_blind(a: Dictionary, ctx: Dictionary) -> void:
-	for p in _who(a, ctx):
-		_add_effect("blind", 1.0, float(a.get("seconds", 4.0)), "Blinded", p.player_id)
-
-
-## Two survivors trade places.
-func _do_swap(_a: Dictionary, ctx: Dictionary) -> void:
-	var opener = ctx["opener"]
-	var others: Array = game.survivors().filter(func(p) -> bool: return p != opener and p.is_up() and not p.is_pinned())
-
-	if others.is_empty() or opener == null or opener.is_pinned():
-		return
-
-	var other = others[_rng.randi_range(0, others.size() - 1)]
-	var here: Vector3 = opener.feet()
-	opener.place_at(other.feet() + Vector3(0.0, 0.2, 0.0), opener.controller.state.yaw)
-	other.place_at(here + Vector3(0.0, 0.2, 0.0), other.controller.state.yaw)
-
-
-## Everybody's hands emptied and refilled with something random of the same tiers.
-func _do_shuffle_weapons(a: Dictionary, ctx: Dictionary) -> void:
-	var who := a.duplicate()
-	who["who"] = a.get("who", "team")
-
-	for p in _who(who, ctx):
-		for tier in [&"sidearm", &"primary"]:
-			var id := ZzWeapons.random_of(tier, _rng, &"box")
-			var _armed: bool = game.arm(p, id)
-
-
-# The verbs: zombies
-
-## A mob now: `size` commons, or `scale` times a normal mob.
-func _do_mob(a: Dictionary, ctx: Dictionary) -> void:
-	if game.horde == null:
-		return
-
-	var size := int(a.get("size", 0))
-
-	if size <= 0:
-		size = int(round(float(game.horde._mob_size()) * float(a.get("scale", 1.0))))
-
-	var target := &""
-	if str(a.get("at", "")) == "opener" and ctx["opener"] != null:
-		target = ctx["opener"].player_id
-
-	var _n: int = game.horde.spawn_mob(size, target)
-
-
-## `count` specials of `kind` (or any), near the opener.
-func _do_special(a: Dictionary, _ctx: Dictionary) -> void:
-	ZzBoxZombies.special(game, _rng, a)
-
+# The verbs
 
 ## Stands a sentry turret where the opener is looking (gs-combat's GSSentry; the rules are
 ## `zz_turrets.gd`). `seconds`, `ammo`, `damage`, `reach` and `interval` come from the outcome. When
@@ -766,73 +704,12 @@ func _do_turret(a: Dictionary, ctx: Dictionary) -> void:
 
 	var res: GSResult = game.turrets.deploy(opener, a)
 
-	if not res.ok:
+	if not res.ok and not ctx.get("bonus", false):
 		# Not spent: the box goes back in the hands it came from, and the player is told why.
 		opener.carried.push_front(ctx["box"])
 		ctx["refused"] = true
 		game.refused.emit(opener.player_id, str(res.error.message))
 		GSLog.debug(CHANNEL, "a turret was refused", {"why": res.error.detail})
-
-
-func _do_brute(_a: Dictionary, _ctx: Dictionary) -> void:
-	if game.horde != null:
-		var _b = game.horde.spawn_brute()
-
-
-## Every zombie of `kinds` (`commons`, `specials`, `all`) within `radius` of the box dies.
-func _do_kill_zombies(a: Dictionary, ctx: Dictionary) -> void:
-	if game.horde == null:
-		return
-
-	var kinds := str(a.get("kinds", "commons"))
-
-	for npc in game.horde.spawner.npcs_near(ctx["at"], float(a.get("radius", 20.0))):
-		if npc.def.id == ZzNpcs.BRUTE or npc.def.id == ZzNpcs.SLEEPER:
-			continue
-		if kinds == "commons" and npc.def.id != ZzNpcs.COMMON:
-			continue
-		if kinds == "specials" and npc.def.id == ZzNpcs.COMMON:
-			continue
-		var hit := GSDamage.make(ctx["opener"].entity_id if ctx["opener"] != null else 0,
-			game.horde.entity_id_for(npc), 100000.0, game.combat.damage_type(&"blast"))
-		hit.tick = game.current_tick()
-		hit.weapon_id = &"box"
-		var _applied = game.combat.apply_damage(hit)
-
-
-## Every zombie stands still for `seconds`.
-func _do_freeze_zombies(a: Dictionary, _ctx: Dictionary) -> void:
-	_add_effect("freeze", 0.0, float(a.get("seconds", 8.0)), "Zombies frozen", &"")
-
-
-## Every zombie within `radius` catches fire.
-func _do_ignite_zombies(a: Dictionary, ctx: Dictionary) -> void:
-	if game.horde == null:
-		return
-
-	for npc in game.horde.spawner.npcs_near(ctx["at"], float(a.get("radius", 25.0))):
-		game.hazards.ignite(npc, float(a.get("seconds", 6.0)))
-
-
-## A beeping charge where the box was: the crowd goes to it, then it goes off.
-func _do_lure(a: Dictionary, ctx: Dictionary) -> void:
-	var _p: int = game.hazards.launch(ZzHazards.PIPE, ctx["at"] + Vector3(0.0, 0.5, 0.0), Vector3(0.0, 1.0, 0.0), 0, float(a.get("damage", 300.0)))
-
-
-## The game's pace, changed for a while; stacks. `what`: `mob_rate`, `mob_size`, `special_rate`,
-## `special_health`, `zombie_speed`. `scale` multiplies it for `seconds`.
-func _do_pace(a: Dictionary, _ctx: Dictionary) -> void:
-	var what := str(a.get("what", "mob_rate"))
-
-	if not PACE_TITLES.has(what):
-		return
-
-	_add_effect(what, float(a.get("scale", 1.5)), float(a.get("seconds", 120.0)), PACE_TITLES[what], &"")
-
-
-func _do_panic(a: Dictionary, _ctx: Dictionary) -> void:
-	if game.horde != null:
-		game.horde.panic(float(a.get("seconds", 30.0)))
 
 
 ## A named effect (see zz_box_effect.gd) under the box's own schema: `name` is a key of
@@ -841,77 +718,12 @@ func _do_effect(a: Dictionary, ctx: Dictionary) -> void:
 	var _fx := activate(StringName(str(a.get("name", ""))), StringName(str(ctx.get("box", ""))), ctx)
 
 
-func _do_clear_effects(_a: Dictionary, _ctx: Dictionary) -> void:
-	effects = effects.filter(func(e: Dictionary) -> bool: return str(e["who"]) != "")
-	effects_changed.emit()
-
-
-# The verbs: the world
-
-## A blast at the box (or `at`: `random_near`), `radius`, `damage`; survivors take `survivor_scale`.
-func _do_explode(a: Dictionary, ctx: Dictionary) -> void:
-	var at: Vector3 = ctx["at"]
-
-	if str(a.get("at", "")) == "random_near":
-		at += Vector3(_rng.randf_range(-6, 6), 0.0, _rng.randf_range(-6, 6))
-
-	game.explode(at, float(a.get("radius", 6.0)), float(a.get("damage", 200.0)), 0, &"box", float(a.get("survivor_scale", 0.25)))
-
-
-## Shells out of the sky: `count` of them, on `target` (`nearest`: the survivors closest to the
-## opener, `zombies`: the thickest crowds, `team`, `random`, `opener`), `delay` seconds apart.
-func _do_airstrike(a: Dictionary, ctx: Dictionary) -> void:
-	var count := int(a.get("count", 3))
-	var damage := float(a.get("damage", 60.0))
-	var spots: Array[Vector3] = []
-
-	match str(a.get("target", "nearest")):
-		"zombies":
-			if game.horde != null:
-				var all: Array = game.horde.spawner.all_npcs()
-				for i in count:
-					if all.is_empty():
-						break
-					spots.append((all[_rng.randi_range(0, all.size() - 1)] as GSNpcInstance).position())
-		_:
-			var who := a.duplicate()
-			who["who"] = {"nearest": "nearest", "team": "team", "random": "random", "opener": "opener"}.get(str(a.get("target", "nearest")), "nearest")
-			who["count"] = count
-			for p in _who(who, ctx):
-				spots.append(p.feet())
-
-	var delay := float(a.get("delay", 1.2))
-
-	for i in spots.size():
-		var jitter := Vector3(_rng.randf_range(-1.5, 1.5), 0.0, _rng.randf_range(-1.5, 1.5))
-		var _s: int = game.hazards.strike(spots[i] + jitter, delay + float(i) * 0.35, damage, 0)
-
-
-## Fire round the box.
-func _do_fire(a: Dictionary, ctx: Dictionary) -> void:
-	var _f: int = game.hazards.add(ZzHazards.FIRE, ctx["at"], float(a.get("radius", 4.0)), float(a.get("seconds", 10.0)), float(a.get("damage", 8.0)), 0)
-
-
-func _do_acid(a: Dictionary, ctx: Dictionary) -> void:
-	var _f: int = game.hazards.add(ZzHazards.ACID, ctx["at"], float(a.get("radius", 3.0)), float(a.get("seconds", 7.0)), float(a.get("damage", 4.0)), 0)
-
-
-func _do_heal_zone(a: Dictionary, ctx: Dictionary) -> void:
-	var _h: int = game.hazards.add(ZzHazards.HEAL, ctx["at"], float(a.get("radius", 5.0)), float(a.get("seconds", 15.0)), float(a.get("rate", 4.0)), 0)
-
-
-## `count` bottles from the sky round the box, within `radius`.
-func _do_molotov_rain(a: Dictionary, ctx: Dictionary) -> void:
-	for i in int(a.get("count", 5)):
-		var angle := _rng.randf() * TAU
-		var far := _rng.randf_range(2.0, float(a.get("radius", 14.0)))
-		var at: Vector3 = ctx["at"] + Vector3(cos(angle) * far, 18.0, sin(angle) * far)
-		var _m: int = game.hazards.launch(ZzHazards.MOLOTOV, at, Vector3(0.0, -2.0, 0.0), 0, float(a.get("damage", 8.0)))
-
-
-## `count` more boxes round this one, of `type` (or random).
+## `count` more boxes (a number or [min, max]) round this one, of `type` (or random).
 func _do_drop_boxes(a: Dictionary, ctx: Dictionary) -> void:
-	for i in int(a.get("count", 2)):
+	var raw: Variant = a.get("count", 2)
+	var many := _rng.randi_range(int(raw[0]), int(raw[raw.size() - 1])) if raw is Array else int(raw)
+
+	for i in many:
 		var type := StringName(str(a.get("type", "")))
 		if not types.has(type):
 			type = random_type(&"map", _rng)
@@ -944,8 +756,8 @@ func register_handler(effect_name: StringName, script: Script) -> void:
 func _handler(effect_name: StringName) -> Object:
 	var key := String(effect_name)
 
-	if not _handlers.has(key) and HANDLERS.has(key):
-		_handlers[key] = (HANDLERS[key] as Script).new()
+	if not _handlers.has(key) and _scripts.has(key):
+		_handlers[key] = (_scripts[key] as Script).new()
 
 	return _handlers.get(key)
 
@@ -960,11 +772,22 @@ func roll_duration(box_id: StringName, effect_name: StringName = &"") -> float:
 	if handler != null:
 		spec = handler.duration(game.config, spec)
 
+	var range_of := Vector2(float(spec["min"]), maxf(float(spec["max"]), float(spec["min"])))
+	var over: Dictionary = game.config.box_params
+
+	if float(over.get("%s.duration.min" % box_id, -1.0)) >= 0.0:
+		range_of.x = float(over["%s.duration.min" % box_id])
+
+	if float(over.get("%s.duration.max" % box_id, -1.0)) >= 0.0:
+		range_of.y = float(over["%s.duration.max" % box_id])
+
+	range_of.y = maxf(range_of.x, range_of.y)
+
 	match str(spec["mode"]):
 		"round":
 			return -1.0
 		"seconds":
-			return _rng.randf_range(float(spec["min"]), maxf(float(spec["max"]), float(spec["min"])))
+			return _draw(range_of)
 
 	return 0.0
 
@@ -981,9 +804,19 @@ func activate(effect_name: StringName, box_id: StringName, ctx: Dictionary) -> D
 
 	var box: Dictionary = types.get(box_id, {})
 	var seconds := roll_duration(box_id, effect_name)
+	var reach := number(box_id, "radius", float(box.get("radius", 0.0)))
 	var holders: Array[StringName] = []
 
-	match str(box.get("impact", "game")):
+	# `params.impacts` draws who it lands on for this opening.
+	var impact := str(box.get("impact", "game"))
+	var impacts: Array = (box.get("params", {}) as Dictionary).get("impacts", [])
+
+	if not impacts.is_empty():
+		impact = str(impacts[_rng.randi_range(0, impacts.size() - 1)])
+
+	_open_at = ctx.get("at", _open_at)
+
+	match impact:
 		"self":
 			if ctx.get("opener") != null:
 				holders.append((ctx["opener"] as Object).get("player_id"))
@@ -991,7 +824,7 @@ func activate(effect_name: StringName, box_id: StringName, ctx: Dictionary) -> D
 			for p in _who({"who": "team"}, ctx):
 				holders.append(p.player_id)
 		"radius":
-			for p in _who({"who": "near", "radius": float(box.get("radius", 8.0))}, ctx):
+			for p in _who({"who": "near", "radius": reach if reach > 0.0 else 8.0}, ctx):
 				holders.append(p.player_id)
 		_:
 			holders.append(&"")
@@ -999,7 +832,7 @@ func activate(effect_name: StringName, box_id: StringName, ctx: Dictionary) -> D
 	var first := {}
 
 	for who in holders:
-		var fx := _start_one(handler, effect_name, box, box_id, seconds, who, ctx)
+		var fx := _start_one(handler, effect_name, box, box_id, seconds, who, ctx, impact, reach)
 
 		if first.is_empty():
 			first = fx
@@ -1011,16 +844,21 @@ func activate(effect_name: StringName, box_id: StringName, ctx: Dictionary) -> D
 	return first
 
 
-func _start_one(handler: Object, effect_name: StringName, box: Dictionary, box_id: StringName, seconds: float, who: StringName, ctx: Dictionary) -> Dictionary:
+func _start_one(handler: Object, effect_name: StringName, box: Dictionary, box_id: StringName, seconds: float, who: StringName, ctx: Dictionary, impact: String, reach: float) -> Dictionary:
 	var now: float = game.now()
 	var until := -1.0 if seconds < 0.0 else now + seconds
-	var found := _find(String(effect_name), who)
+	# `params.area`: every opening is its own thing at its own spot (a pool, a fire), never merged.
+	var found := {} if bool((box.get("params", {}) as Dictionary).get("area", false)) else _find(String(effect_name), who)
+	var cap := int(box.get("max_stacks", 1))
+
+	if (box.get("params", {}) as Dictionary).has("max_stacks"):
+		cap = count(box_id, "max_stacks", cap)
 
 	if not found.is_empty():
 		# A longer one replaces the clock; a shorter one never cuts the first short.
 		found["until"] = -1.0 if (until < 0.0 or float(found["until"]) < 0.0) else maxf(float(found["until"]), until)
 
-		if bool(box.get("stacks", false)) and int(found["stacks"]) < int(box.get("max_stacks", 1)):
+		if bool(box.get("stacks", false)) and (cap <= 0 or int(found["stacks"]) < cap):
 			found["stacks"] = int(found["stacks"]) + 1
 			handler.on_stack(self, found)
 
@@ -1028,9 +866,9 @@ func _start_one(handler: Object, effect_name: StringName, box: Dictionary, box_i
 
 	var fx := {
 		"id": _next_effect, "what": String(effect_name), "scale": 1.0, "until": until, "title": str(box.get("title", String(effect_name))),
-		"who": String(who), "box": String(box_id), "stacks": 1, "max_stacks": int(box.get("max_stacks", 1)),
-		"impact": str(box.get("impact", "game")), "polarity": str(box.get("polarity", "mixed")),
-		"radius": float(box.get("radius", 0.0)), "survives_round": bool(box.get("survives_round", false)),
+		"who": String(who), "box": String(box_id), "stacks": 1, "max_stacks": cap,
+		"impact": impact, "polarity": str(box.get("polarity", "mixed")),
+		"radius": reach, "survives_round": bool(box.get("survives_round", false)),
 		"params": box.get("params", {}), "data": {}, "handler": handler, "started": now, "at": _open_at,
 	}
 	_next_effect += 1
@@ -1053,7 +891,9 @@ func _find(what: String, who: StringName) -> Dictionary:
 	return {}
 
 
-func _add_effect(what: String, scale: float, seconds: float, title: String, who: StringName) -> void:
+## A timed modifier with no handler (`blind`, `invulnerable`, `damage`, `freeze`, `mob_rate`,
+## `mob_size`, `special_rate`, `special_health`, `zombie_speed`), on [param who] or the whole game.
+func add_timed(what: String, scale: float, seconds: float, title: String, who: StringName) -> void:
 	effects.append({"what": what, "scale": scale, "until": game.now() + seconds, "title": title, "who": String(who),
 		"impact": "game" if who == &"" else "self", "stacks": 1, "survives_round": false, "box_id": String(_open_box), "at": _open_at, "id": _next_effect})
 	_next_effect += 1
