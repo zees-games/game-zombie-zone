@@ -77,6 +77,7 @@ func _index_bones() -> void:
 	_limbs.clear()
 	_legs.clear()
 	_arm_joints.clear()
+	_forget_native_feet()
 	_plant.reset()
 	for bone in ["UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot", "Shoe"]:
 		for side in [".L", ".R"]:
@@ -635,21 +636,10 @@ func _pose(anim: int) -> void:
 	var head: int = _bones.get(&"Head", -1)
 
 	if (_shamble > 0.01 or _legs_held > 0.01) and anim != ZzZombieBody.Anim.DEAD:
-		if _shamble > 0.01:
-			_pose_shamble()
-		if _running:
-			_lean_run()
-		if anim == ZzZombieBody.Anim.WALK or anim == ZzZombieBody.Anim.RUN or anim == ZzZombieBody.Anim.SHAMBLE:
-			_tuck_arms()
-		_plant_feet()
+		_gait_over_clip(anim == ZzZombieBody.Anim.WALK or anim == ZzZombieBody.Anim.RUN or anim == ZzZombieBody.Anim.SHAMBLE)
+		_step_legs()
 	else:
-		_plant.reset()
-		_foot_yaw.clear()
-		if anim in STANDING_ANIMS and _clip != &"crawl":
-			_ground_feet()
-		else:
-			_hold.clear()
-			_rest_shoes()
+		_stand_legs(anim in STANDING_ANIMS and _clip != &"crawl")
 
 	if anim == ZzZombieBody.Anim.STRIKE_DOWN:
 		_pose_ground_strike()
@@ -682,25 +672,24 @@ func _pose(anim: int) -> void:
 			_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.RIGHT, -snap * whip) * _skeleton.get_bone_pose_rotation(head))
 		_flinch_limb(snap)
 
-	_floor_hands(anim)
+	_hands_to_floor(anim)
 
 	if _shield != null and anim != ZzZombieBody.Anim.DEAD:
 		_shield.hold()
 
 
-## A look's shamble numbers: [constant SHAMBLE] with the look's own `shamble` keys over it.
-static func shamble_numbers(look: Dictionary) -> Dictionary:
-	var out := SHAMBLE.duplicate()
-	out.merge(look.get("shamble", {}), true)
-	return out
-
-
-## [method shamble_numbers] of this body's look, worked out again only when the look changes.
-func _shamble_of() -> Dictionary:
-	if not is_same(_shamble_src, _look):
-		_shamble_src = _look
-		_shamble_n = shamble_numbers(_look)
-	return _shamble_n
+## The shamble, the run's lean and ([param tucked]) the arms at the ribs, over the clip's pose.
+# native-twin: GSSimZombieLegs.gait
+func _gait_over_clip(tucked: bool) -> void:
+	if _gait_native():
+		_native_gait(tucked)
+		return
+	if _shamble > 0.01:
+		_pose_shamble()
+	if _running:
+		_lean_run()
+	if tucked:
+		_tuck_arms()
 
 
 ## Pulls a limb bone's pose back toward its rest by [param keep] (1 leaves the clip's swing alone).
@@ -715,16 +704,11 @@ func _damp(bone: String, keep: float) -> void:
 ## The shamble over the walk clip: stooped, head hung and lolling, short uneven steps with one foot
 ## dragged, the torso and hips rolling with each step. Numbers are per look ([constant SHAMBLE]).
 var _ual := false
-## [method shamble_numbers] of the look [member _shamble_src], kept while the look is the same one.
-var _shamble_n: Dictionary = SHAMBLE
-var _shamble_src: Variant = null
 ## Metres a second each paced clip covers at rate 1 for a 1.75 m body.
 const NATURAL_PACE := {&"walk": 1.3, &"run": 5.0, &"run_arms": 5.0, &"crawl": 1.2}
 ## The clip's rate was set from the ground speed this frame (_pace_to_ground), so a planted foot stands still.
 var _paced := false
 var _prior_anim := -1
-## The stride [method present] matched to the ground speed: the share of the clip's leg swing kept.
-var _stride := 0.4
 
 
 func _pose_shamble() -> void:

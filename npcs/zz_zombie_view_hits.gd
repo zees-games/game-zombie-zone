@@ -1,4 +1,4 @@
-extends "zz_zombie_view_legs.gd"
+extends "zz_zombie_view_native.gd"
 
 ## A zombie hit: the flinch a shot starts, the hit and death clips it picks, the limb it throws and the blood a cut sprays. The layer under zz_zombie_view.gd.
 
@@ -188,7 +188,7 @@ func _pose_ground_strike() -> void:
 	if not before.is_empty():
 		_ease_pose(before, _kneel)
 
-	_seat_on_floor()
+	_seat_body()
 
 
 ## Every bone back to its rest rotation. A posed hold or strike is made of its own pitches, so the clip under it (a scratch

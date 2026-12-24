@@ -1,6 +1,6 @@
 extends "zz_zombie_view_feet.gd"
 
-## A zombie's legs: the leg chains, the pelvis, feet held to the floor and the shamble's planted steps. The layer under zz_zombie_view_hits.gd.
+## A zombie's legs: the leg chains, the pelvis, feet held to the floor and the shamble's planted steps. The layer under zz_zombie_view_native.gd.
 
 func _qualified(clip: StringName) -> StringName:
 	return StringName("zz/" + String(clip))
