@@ -2143,12 +2143,9 @@ func limb_damage(npc: GSNpcInstance, damage: GSDamage) -> float:
 	if not game.config.limb_follow_health:
 		return damage.amount
 
-	var amount := damage.amount
-
 	var by: Object = game.player_for_entity(damage.attacker)
-
-	if game.boxes != null and (game.boxes.is_active(&"instakill") or (by != null and game.boxes.is_active(&"instakill", by.player_id))):
-		amount = minf(amount, damage.base_amount) if damage.base_amount > 0.0 else amount
+	var capped: bool = damage.base_amount > 0.0 and game.boxes != null and (game.boxes.is_active(&"instakill") or (by != null and game.boxes.is_active(&"instakill", by.player_id)))
+	var amount := minf(damage.amount, damage.base_amount) if capped else damage.amount
 
 	var health := npc.node.get_node_or_null(^"Health") as GSHealth
 

@@ -349,6 +349,7 @@ func colour_of(type_id: StringName) -> Color:
 
 ## The range of the number [param key] of the box [param id] as (min, max): its `params` entry (a
 ## number or [min, max]), else the fallbacks, under the cvars `zz_box_<id>_<key>_min`/`_max`.
+# hot-script: a box event, two dictionary reads
 func span(id: StringName, key: String, low := 0.0, high := -1.0) -> Vector2:
 	var raw: Variant = ((types.get(id, {}) as Dictionary).get("params", {}) as Dictionary).get(key)  # perf-lint: allow all a box event, not per tick
 

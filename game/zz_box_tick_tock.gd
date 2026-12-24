@@ -15,6 +15,7 @@ const TICKING_SEC := 3.0
 
 
 ## What a client hangs on the hazard's node.
+# hot-script: once, when a client hangs the hazard node
 static func show(node: Node3D) -> void:
 	var tick := ZzBoxSfx.loop(node, "bomb_ticking")
 	var life: float = node.get_meta(&"life", TICKING_SEC)

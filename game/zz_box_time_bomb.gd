@@ -63,11 +63,13 @@ func on_end(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fi
 	_silence(boxes, fx)
 
 
+# hot-script: once, when a fuse ends
 func _silence(boxes, fx: Dictionary) -> void:  # perf-lint: allow all boxes is untyped: it preloads this file
 	boxes.game.hazards.remove(int(fx["data"]["area"]))
 	fx["data"]["area"] = 0
 
 
+# hot-script: one blast per fuse
 func _explode(boxes, fx: Dictionary, player, now: float) -> void:  # perf-lint: allow all boxes is untyped: it preloads this file
 	var game = boxes.game  # perf-lint: allow all a box event or fx scratch, untyped by the hook interface
 	var id: StringName = fx["box"]
