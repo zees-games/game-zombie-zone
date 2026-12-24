@@ -303,6 +303,7 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 			var flap := _box(Vector3(0.3 + 0.06 * tier, 0.08, 0.24 + 0.04 * tier), Color(0.2, 0.22, 0.14))
 			flap.position.y = 0.5 + 0.06 * tier
 			node.add_child(flap)
+		&"bomb": node.add_child(preload("zz_bomb_model.gd").build())
 		&"box":
 			var crate := _box(Vector3(0.55, 0.45, 0.55), box_colour)
 			crate.name = "Crate"
@@ -321,6 +322,7 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 
 static func _label(kind: StringName, item: StringName) -> String:
 	match kind:
+		&"bomb": return ""
 		&"weapon", &"throwable":
 			return "pick up %s" % ZzWeapons.title_of(item)
 		&"ammo":

@@ -290,7 +290,7 @@ func _prompt() -> String:
 
 		var off := (to - aim * along).length()
 
-		if off < best_off:
+		if off < best_off and String(node.get_meta(&"label", "pick up")) != "":
 			best_off = off
 			var cost := int(node.get_meta(&"price", 0))
 			best = _use_line(Vector2i(3 + maxi(cost, 0) * 4, id), "{k} — {a} ({n} points)" if cost > 0 else "{k} — {a}",

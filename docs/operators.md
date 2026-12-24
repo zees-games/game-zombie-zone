@@ -233,7 +233,9 @@ Ammo piles and boxes lying on the ground are rigid bodies on the server (gs-prop
 | `zz_crate_push` | 1 | Multiplier on the shove from a walking survivor or zombie. 0 stops pushing. |
 | `zz_crate_zombie_push` | on | Whether zombies shove crates at all (on or off). |
 | `zz_crate_blast` | 1 | Multiplier on the speed an explosion gives a crate. 0 leaves them unmoved. |
-| `zz_crate_max_active` | 16 | Most crates simulating at once; the longest untouched are put to sleep first. |
+| `zz_crate_max_active` | 48 | Most crates simulating at once; the longest untouched are put to sleep first. |
+| `zz_crate_shot_push_min`, `zz_crate_shot_push_max` | 2, 3 | How much harder than gs-props' own push a shot sends a crate along its surface; drawn for each shot. |
+| `zz_crate_bomb_friction_min`, `zz_crate_bomb_friction_max` | 0.1, 0.2 | A thrown bomb's floor friction; drawn for each bomb. |
 | `zz_crate_max_bodies` | 128 | Most crate bodies in the world; loot beyond it lies static. |
 | `zz_crate_fall_limit` | 15 | Metres below where it last rested at which a crate counts as fallen out of the map (a drop over a pit). 0 waits for the map's kill height. |
 | `zz_crate_lost` | rest | `rest` puts a lost crate back where it last rested (gone if it never rested), `remove` takes it away. Either way its loot entry is dropped or moved, so bots stop chasing it. |

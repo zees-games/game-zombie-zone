@@ -21,6 +21,8 @@ const MEDKIT := &"medkit"
 const PILLS := &"pills"
 const THROWABLE := &"throwable"
 const BOX := &"box"
+## A live bomb (ZzCrates.bomb): replicated and moved like loot, never picked up.
+const BOMB := &"bomb"
 const DEFIB := &"defib"
 ## The item is the tier ("1", "2"...); a bigger pack than the one worn raises the carry limit.
 const BACKPACK := &"backpack"
@@ -108,6 +110,13 @@ func add(kind: StringName, item: StringName, at: Vector3, lifetime: float = -1.0
 	return id
 
 
+## Ends entry [param id] in [param seconds], for one added with no lifetime (a thrown one keeps its place).
+func expire_after(id: int, seconds: float) -> void:
+	if entries.has(id):
+		entries[id]["until"] = game.now() + seconds
+		_next_end = minf(_next_end, game.now() + seconds)
+
+
 ## [param at], or the nearest spot on a ring round it that is at least [constant SPACING] from every entry, has floor under it and no wall between it and [param at].
 func _clear_spot(at: Vector3) -> Vector3:
 	for ring in 4:
@@ -188,6 +197,8 @@ func looked_at(eye: Vector3, aim: Vector3, reach: float) -> int:
 	var best_score := INF
 
 	for id: int in entries:
+		if (entries[id] as Dictionary)["kind"] == BOMB:
+			continue
 		var at: Vector3 = (entries[id] as Dictionary)["at"] + Vector3(0.0, 0.25, 0.0)
 		var to := at - eye
 		var along := to.dot(aim)

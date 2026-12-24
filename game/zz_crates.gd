@@ -1,18 +1,30 @@
 extends RefCounted
 
 const ZzConfig := preload("zz_config.gd")
+const ZzLoot := preload("zz_loot.gd")
 
 ## Ammo piles and boxes lying on the ground as real rigid bodies (gs-props' `crate` toy, in a
 ## [GSPropBodyBox] of their own so the map's toys keep their wire indexes): pushed by survivors and
 ## zombies, shot, thrown by a blast. The server simulates; a client is sent where the awake ones
 ## are, a few times a second ([signal moved_many]), and the loot entry's place follows the body,
 ## so use, buy and a stand-in's pick-up find a moved crate where it lies.
+##
+## Box outcomes that throw things use [method launch] (boxes, loot) and [method bomb].
 
 const CHANNEL := "zz.crates"
 const TOY := &"crate"
 
 ## Fastest a crate sinks or climbs while it counts as "moved" for the wire, metres.
 const MOVE_EPSILON := 0.01
+## A bomb's edge, metres.
+const BOMB_SIZE := 0.3
+
+
+class Bomb:
+	var at_time: float
+	var radius: float
+	var damage: float
+	var owner: int
 
 ## A batch of `[id, at, basis]` for the crates that moved since the last one.
 signal moved_many(batch: Array)
@@ -23,6 +35,11 @@ var _box: GSPropBodyBox = null
 var _toys: Dictionary = {}
 var _sent: Dictionary = {}
 var _since_sync: float = 0.0
+## Live bombs by loot id.
+var _bombs: Dictionary[int, Bomb] = {}
+## Set while [method launch] adds its own loot entry, so [method _on_added] leaves the body to it.
+var _launching: bool = false
+var _rng := RandomNumberGenerator.new()
 
 
 func _init(p_game: Object) -> void:
@@ -107,17 +124,98 @@ func _apply_rules() -> void:
 
 
 func _on_added(id: int, kind: StringName, _item: StringName, at: Vector3) -> void:
-	if not enabled() or not _kinds().has(String(kind)) or _toys.size() >= game.config.crate_max_bodies or not _ensure():
+	if _launching or not _kinds().has(String(kind)) or not _can_simulate():
 		return
+	var _toy := _add_body(id, kind, at)
+
+
+func _can_simulate() -> bool:
+	return enabled() and _toys.size() < game.config.crate_max_bodies and _ensure()
+
+
+func _add_body(id: int, kind: StringName, at: Vector3) -> GSPropBody:
 	_apply_rules()
-	var def: Dictionary = _box.catalogue.get_def(TOY).duplicate(true)
+	var def: Dictionary = _box.catalogue.get_def(TOY).duplicate(true)  # perf-lint: allow all once per body; gs-props defs are untyped
 	def["mass"] = maxf(game.config.crate_mass, 0.25)
 	# The size the client draws that kind at (ZzWorldView.add_loot).
-	def["size"] = Vector3(0.73, 0.44, 0.3) if kind == &"ammo" else Vector3(0.55, 0.45, 0.55)
+	if kind == ZzLoot.BOMB:
+		def["size"] = Vector3.ONE * BOMB_SIZE
+	else:
+		def["size"] = Vector3(0.73, 0.44, 0.3) if kind == &"ammo" else Vector3(0.55, 0.45, 0.55)
 	var toy := _box.add_toy(TOY, at, 0.0, def)
 	if toy != null:
 		_toys[id] = toy
 		_sent[id] = true
+	return toy
+
+
+## Puts a loot entry at [param at] and throws it at [param velocity]: a box (`ZzLoot.BOX`, [param item]
+## its type), any other loot kind (whether or not `crate_kinds` names it), or a bomb. It flies, slides,
+## settles and stays usable. [param lifetime] 0 or less: never expires. Server side; the loot id.
+## With physics off or `crate_max_bodies` reached it lies still on the floor under [param at].
+func launch(at: Vector3, velocity: Vector3, kind: StringName = ZzLoot.BOX, item: StringName = &"",
+		lifetime: float = -1.0) -> int:
+	if not game.authoritative:
+		return -1
+	var loot: ZzLoot = game.loot
+	if kind == ZzLoot.BOX:
+		while loot.count_of(ZzLoot.BOX) >= game.config.max_boxes:
+			loot.remove(loot.oldest(ZzLoot.BOX))
+	var moving := _can_simulate()
+	var where := at
+	if not moving:
+		var ground: Vector3 = game.ray_hit(at + Vector3(0.0, 0.5, 0.0), at + Vector3(0.0, -50.0, 0.0))
+		if ground != Vector3.INF:
+			where = ground
+	_launching = true
+	var id: int = loot.add(kind, item, where)
+	_launching = false
+	if lifetime > 0.0:
+		loot.expire_after(id, lifetime)
+	if moving:
+		var toy := _add_body(id, kind, where)
+		if toy != null and toy.body != null:
+			# A thrown body crosses a thin floor or wall between two steps without this.
+			toy.body.continuous_cd = true
+			if kind == ZzLoot.BOMB:
+				var slick := PhysicsMaterial.new()
+				slick.friction = _between(game.config.crate_bomb_friction_min, game.config.crate_bomb_friction_max)
+				toy.body.physics_material_override = slick
+			# Through the box, so the awake cap knows it was just touched.
+			var _hit := _box.hit(toy.body, toy.body.global_position, velocity, velocity.length() * toy.body.mass)
+	return id
+
+
+## A bomb thrown from [param at]: it slides along the floor and goes off [param fuse] seconds from now,
+## [param damage] at the centre of [param radius] to survivors and zombies. Server side; the loot id.
+func bomb(at: Vector3, velocity: Vector3, fuse: float, radius: float, damage: float, owner: int = 0) -> int:
+	var id := launch(at, velocity, ZzLoot.BOMB)
+	if id >= 0:
+		var live := Bomb.new()
+		live.at_time = game.now() + fuse
+		live.radius = radius
+		live.damage = damage
+		live.owner = owner
+		_bombs[id] = live
+	return id
+
+
+func _between(low: float, high: float) -> float:
+	return _rng.randf_range(low, maxf(low, high))
+
+
+func _tick_bombs() -> void:
+	var now: float = game.now()
+	for id: int in _bombs.keys():
+		# An earlier one's blast may have ended the round and cleared this one.
+		if not _bombs.has(id):
+			continue
+		var live: Bomb = _bombs[id]
+		if now < live.at_time:
+			continue
+		var at: Vector3 = game.loot.position_of(id)
+		game.loot.remove(id)
+		game.explode(at, live.radius, live.damage, live.owner, &"box", 1.0)
 
 
 ## A crate fell out of the map. One that never rested has no place to go back to, so it is
@@ -136,6 +234,7 @@ func _on_removed(id: int, _by: StringName) -> void:
 	var toy: Variant = _toys.get(id)
 	_toys.erase(id)
 	_sent.erase(id)
+	_bombs.erase(id)
 	# A map change frees the box and its toys before the loot is cleared.
 	if is_instance_valid(toy) and _ready():
 		_box.remove_toy(toy as GSPropBody)
@@ -144,6 +243,8 @@ func _on_removed(id: int, _by: StringName) -> void:
 ## One server tick: survivors and zombies push, the box steps, the loot follows the bodies, and the
 ## moved ones go out at `crate_sync_hz`.
 func tick(delta: float) -> void:
+	if not _bombs.is_empty():
+		_tick_bombs()
 	if _toys.is_empty() or not _ready():
 		return
 	_apply_rules()
@@ -172,6 +273,8 @@ func tick(delta: float) -> void:
 
 
 var _pending: Dictionary = {}
+var _ray := PhysicsRayQueryParameters3D.new()
+var _no_exclude: Array[RID] = []
 
 
 func _flush() -> void:
@@ -218,11 +321,40 @@ func _push_zombies() -> void:
 	_push_rows.push(_box)
 
 
-## A survivor's shot along [param direction] from [param origin]; the first crate on it is pushed.
+## A survivor's shot along [param direction] from [param origin]; the first crate on it is pushed
+## along whatever it rests or leans on. Its loot toy's index, or -1.
 func shoot(origin: Vector3, direction: Vector3, reach: float, damage: float) -> int:
-	if _toys.is_empty() or not _ready() or not _box.rules.enabled:
+	if _toys.is_empty() or damage <= 0.0 or not _ready() or not _box.rules.enabled:
 		return -1
-	return _box.shot_along(origin, direction, reach, damage, game.world_mask())
+	var space := _box.get_world_3d().direct_space_state  # perf-lint: allow singleton_lookup a ray needs it, only with crates about
+	var walls: int = game.world_mask()
+	_ray.from = origin
+	_ray.to = origin + direction.normalized() * reach
+	_ray.collision_mask = walls | _box.loose_layer | _box.solid_layer
+	_ray.exclude = _no_exclude
+	var found := space.intersect_ray(_ray)
+	if found.is_empty():
+		return -1
+	var toy := GSPropBodyBox.toy_of(found["collider"])
+	if toy == null or toy.body == null:
+		return -1
+	# Fired down into the floor, the push would only press it there: keep what runs along the surface.
+	var along := direction.normalized()
+	_ray.from = toy.body.global_position
+	_ray.to = _ray.from + Vector3.DOWN * (float(toy.def["size"].y) * 0.5 + 0.25)
+	_ray.collision_mask = walls
+	_ray.exclude = [toy.body.get_rid()]  # perf-lint: allow alloc once a shot that hit a crate
+	var ground := space.intersect_ray(_ray)
+	if not ground.is_empty():
+		var normal: Vector3 = ground["normal"]
+		if along.dot(normal) < 0.0:
+			along = along.slide(normal)
+		if along.length_squared() < 0.01:
+			along = normal
+	var speed := clampf(damage * GSPropBodyBox.SHOT_SPEED_PER_DAMAGE, GSPropBodyBox.SHOT_SPEED_MIN,
+		GSPropBodyBox.SHOT_SPEED_MAX) * _between(game.config.crate_shot_push_min, game.config.crate_shot_push_max)
+	var mass := clampf(toy.body.mass, 0.25, GSPropBodyBox.SHOT_MASS_CAP)
+	return _box.hit(found["collider"], found["position"], along, speed * mass)
 
 
 ## A blast at [param at]: every crate within [param radius] is thrown away from it.

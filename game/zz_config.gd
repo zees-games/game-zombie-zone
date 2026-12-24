@@ -310,22 +310,17 @@ const ZzConfigText := preload("zz_config_text.gd")
 
 ## Ammo piles and boxes on the ground are rigid bodies: pushed along by survivors and zombies, shot, thrown by blasts (cvar `zz_physics_crates`). 0 keeps them where the map or the drop put them.
 @export var physics_crates: bool = true
-
 ## Which loot kinds are crates, comma separated (ammo, box, medkit, pills, weapon, throwable, defib).
 @export var crate_kinds: String = "ammo,box"
-
 ## A crate's mass in kilograms, against a walking survivor's push (`crate_push` scales it) and a blast.
 @export_range(0.25, 200.0, 0.25, "or_greater") var crate_mass: float = 8.0
-
 ## How hard a walk pushes a crate, against the walker's speed (0: nothing pushes one), and whether zombies push too.
 @export_range(0.0, 4.0, 0.05, "or_greater") var crate_push: float = 1.0
 @export var crate_zombie_push: bool = true
-
 ## How hard a blast throws a crate, against a barrel's blast speed (0: blasts leave crates alone).
 @export_range(0.0, 8.0, 0.05, "or_greater") var crate_blast: float = 1.0
-
 ## The most crates simulating at once; the longest untouched sleep first. A crate at rest for `crate_sleep_seconds` sleeps (0: the engine's own timer).
-@export_range(1, 256, 1, "or_greater") var crate_max_active: int = 16
+@export_range(1, 256, 1, "or_greater") var crate_max_active: int = 48
 @export_range(0.0, 30.0, 0.1, "or_greater") var crate_sleep_seconds: float = 2.0
 
 ## Times a second the moved crates' places go to clients.
@@ -334,6 +329,11 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## Most crate bodies in the world; loot laid beyond it lies static, as with `zz_physics_crates 0`.
 @export_range(1, 2048, 1, "or_greater") var crate_max_bodies: int = 128
 
+## A shot's push over gs-props' own, and a thrown bomb's floor friction (0: it never slows): drawn min to max.
+@export_range(0.0, 10.0, 0.1, "or_greater") var crate_shot_push_min: float = 2.0
+@export_range(0.0, 10.0, 0.1, "or_greater") var crate_shot_push_max: float = 3.0
+@export_range(0.0, 1.0, 0.01, "or_greater") var crate_bomb_friction_min: float = 0.1
+@export_range(0.0, 1.0, 0.01, "or_greater") var crate_bomb_friction_max: float = 0.2
 ## A crate this far below where it last rested has fallen out of the map (a drop over a pit) and is recovered (0: only the map's kill height counts).
 @export_range(0.0, 200.0, 1.0, "or_greater") var crate_fall_limit: float = 15.0
 
