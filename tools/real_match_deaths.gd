@@ -15,7 +15,7 @@ const CASES: Array[Array] = [
 	["common_leg", ZzNpcs.COMMON, [&"legR"], [], 0.4], ["common_arm_before", ZzNpcs.COMMON, [], [&"armR"], 0.6],
 	["brute_arm", ZzNpcs.BRUTE, [&"armL"], [], 0.4], ["brute_head", ZzNpcs.BRUTE, [&"head"], [], 0.4],
 	["bloater", ZzNpcs.BLOATER, [], [], 0.4], ["leaper_running", ZzNpcs.LEAPER, [], [], 0.8], ["strangler_head", ZzNpcs.STRANGLER, [&"head"], [], 0.4],
-	["mutant", ZzNpcs.MUTANT, [], [], 0.6], ["mutant_gun", ZzNpcs.MUTANT, [], [&"gunL"], 0.6],
+	["mutant", ZzNpcs.MUTANT, [], [], 0.6], ["mutant_gun", ZzNpcs.MUTANT, [], [&"gunL"], 0.6], ["parasite_host", &"parasite_host", [], [], 0.6],
 ]
 const AHEAD := 5.0
 const FALL_STEPS := 300

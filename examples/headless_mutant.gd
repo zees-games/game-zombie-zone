@@ -12,7 +12,7 @@ const GaitMeasure := preload("../tools/gait_measure.gd")
 ## destruction, flight, and the angry dive and slam. Counts sections AND checks.
 
 const SECTIONS := 8
-const CHECKS := 38
+const CHECKS := 45
 ## How fast (m/s, median) a standing foot may slide under a walking mutant.
 const WALK_SLIDE_MAX := 0.5
 
@@ -206,10 +206,12 @@ func _test_view() -> void:
 	var flying := view._model.position
 	view.present(0.05, ZzZombieBody.Anim.IDLE, 0)
 	_check(view.get_class() != "" and flying.is_finite(), "flying then idle poses finitely")
-	for kind: StringName in [ZzNpcs.MUTANT, ZzNpcs.OIL_MONSTER]:
-		var theirs := ZzWorldView.view_for(kind)
-		_check(not ZzPackViews.dies_as_ragdoll(theirs), "%s dies by its own clip, never as a ragdoll" % kind)
-		theirs.free()
+	var blob := ZzWorldView.view_for(ZzNpcs.OIL_MONSTER)
+	root.add_child(blob)
+	blob.build(ZzNpcs.OIL_MONSTER, 1)
+	_check(not ZzPackViews.dies_as_ragdoll(blob), "the limbless oil monster melts by its own clip, never as a ragdoll")
+	blob.free()
+	await _check_pack_ragdolls(root)
 
 	var fallen := ZzWorldView.view_for(ZzNpcs.MUTANT)
 	root.add_child(fallen)
@@ -232,6 +234,52 @@ func _test_view() -> void:
 	_check(credits.contains("Zeldrix") and credits.contains("lealeelu"), "the pack credits both own-model kinds")
 	root.queue_free()
 	_finished()
+
+
+## The pack's limbed monsters drop as jointed bodies, one part for each limb, and are left as they were.
+func _check_pack_ragdolls(root: Node3D) -> void:
+	var floor_body := StaticBody3D.new()
+	var floor_shape := CollisionShape3D.new()
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(20.0, 1.0, 20.0)
+	floor_shape.shape = slab
+	floor_body.add_child(floor_shape)
+	floor_body.position = Vector3(0.0, -0.5, 0.0)
+	root.add_child(floor_body)
+	for kind: StringName in [ZzNpcs.MUTANT, &"parasite_host"]:
+		var view := ZzWorldView.view_for(kind)
+		root.add_child(view)
+		view.build(kind, 1)
+		var skeleton := view._model.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
+		var names := range(skeleton.get_bone_count()).map(skeleton.get_bone_name)
+		_check(ZzPackViews.dies_as_ragdoll(view), "%s can be dropped as a body" % kind)
+		var ragdolls := GSPlayerRagdolls.new()
+		ragdolls.rules = GSPlayerRagdollRules.new()
+		root.add_child(ragdolls)
+		var death := GSPlayerDeath.new()
+		death.reaction = GSPlayerDeathReactions.LIMP
+		death.direction = Vector3.FORWARD
+		death.damage = 40.0
+		var dropped := ZzPackViews.drop_ragdoll(ragdolls, view, death)
+		var body := ragdolls.get_child(ragdolls.get_child_count() - 1) as GSPlayerRagdoll if dropped else null
+		_check(body != null and body.part_count() >= 6 and body.joint_count() >= 5, "%s: its limbs are jointed parts" % kind,
+				str(body.describe()) if body != null else "no body")
+		_check(names == range(skeleton.get_bone_count()).map(skeleton.get_bone_name), "%s: its bone names are put back" % kind)
+		if body != null:
+			var deepest := 0.0
+			var top := 0.0
+			for step in 180:
+				await get_tree().physics_frame
+				deepest = minf(deepest, body.lowest_point())
+			for part: Node3D in body.part_nodes():
+				top = maxf(top, part.global_position.y)
+			_check(deepest > -0.2 and top < 1.0, "%s: it comes to rest on the floor, not through it" % kind,
+					"deepest %.3f m, top part %.3f m" % [deepest, top])
+		else:
+			_check(false, "%s: it comes to rest on the floor, not through it" % kind, "no body")
+		ragdolls.free()
+		view.free()
+	floor_body.free()
 
 
 func _team(count: int, configure: Callable = Callable(), bots: bool = false) -> ZzGame:

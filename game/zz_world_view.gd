@@ -230,7 +230,7 @@ func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
 		body.queue_free()
 
 ## Drops [param view] as a ragdoll the way [param death] says, or false when this machine is
-## at its cap, the server turned ragdolls off or the view dies its own way (the caller draws the animated fall).
+## at its cap, the server turned ragdolls off or the view has no limbs (the caller draws the animated fall).
 func _ragdoll(view: ZzZombieView, death: GSPlayerDeath) -> bool:
 	if ragdolls == null or not ragdolls.rules.enabled or ragdolls.standing_count() >= ragdolls.cap():
 		return false
@@ -239,8 +239,7 @@ func _ragdoll(view: ZzZombieView, death: GSPlayerDeath) -> bool:
 	if not view.is_inside_tree() or not view.visible:
 		return false
 	ragdolls.rules.collision_mask = ragdoll_mask
-	view.go_limp()
-	return ragdolls.spawn(view, death, view.drawn_velocity()) != null
+	return ZzPackViews.drop_ragdoll(ragdolls, view, death)
 
 ## The bodies of the living zombies drawn now, for the phone's crosshair test (a dead one is dropped at once).
 func live_bodies() -> Array:
