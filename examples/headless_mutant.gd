@@ -13,8 +13,8 @@ const ZzZombieHitboxes := preload("../game/zz_zombie_hitboxes.gd")
 ## The mutant: its catalogue entry, both gravity guns (zap, prop pull and throw), gun and jetpack
 ## destruction, flight, and the angry dive and slam. Counts sections AND checks.
 
-const SECTIONS := 13
-const CHECKS := 64
+const SECTIONS := 14
+const CHECKS := 69
 ## How fast (m/s, median) a standing foot may slide under a walking mutant.
 const WALK_SLIDE_MAX := 0.5
 
@@ -43,6 +43,7 @@ func _run() -> void:
 	await _test_dive()
 	await _test_view()
 	_test_walk()
+	_test_walking_floor()
 	_test_gear_seated()
 	_test_special_shapes()
 	await _test_look_shapes()
@@ -305,6 +306,150 @@ func _test_walk() -> void:
 	_finished()
 
 
+const HAND_PARTS: PackedStringArray = ["LowerArm", "Index", "Middle", "Pinky", "Thumb", "Ring"]
+const FOOT_PARTS: PackedStringArray = ["Foot", "Shoe"]
+## The deepest a walking special's hand or foot skin may go under the floor, in metres: a long finger's tip lies past the last
+## joint that is held up.
+const WALK_SUNK_MAX := 0.08
+## The deepest a crawler's hand or forearm may press into its head, in metres.
+const ARM_IN_HEAD_MAX := 0.03
+
+
+func _test_walking_floor() -> void:
+	_section("walking: every special's hands and feet stay on the floor, and the crawler's arms go round its head")
+	var native: bool = ZzZombieView.native_legs
+	for use_native: bool in [true, false]:
+		ZzZombieView.native_legs = use_native
+		var worst := 0.0
+		var who := &""
+		for kind: StringName in [&"common", &"leaper", &"strangler", &"bloater", &"ram", &"spitter", &"rider", &"brute", &"sleeper", &"screamer", &"crawler", &"riot"]:
+			var low := _walk_sunk(kind, 1.1)
+			if low < worst:
+				worst = low
+				who = kind
+		_check(worst > -WALK_SUNK_MAX, "no hand or foot walks under the floor, %s legs" % ("native" if use_native else "script"), "%.3f m, %s" % [worst, who])
+	ZzZombieView.native_legs = native
+
+	var view := ZzZombieView.new()
+	add_child(view)
+	view.build(&"crawler", 0)
+	var deepest := 0.0
+	# Not the ankle grab: its pose runs on the wall clock (_pose_reach), so one run sees one random moment of it.
+	for anim: int in [ZzZombieBody.Anim.IDLE, ZzZombieBody.Anim.WALK, ZzZombieBody.Anim.ATTACK]:
+		for i in 32:
+			if anim == ZzZombieBody.Anim.WALK:
+				view.global_position += -view.global_basis.z * 0.08
+			view.present(1.0 / 15.0, anim, 0)
+			GaitMeasure.advance_own(view)
+			if i >= 8 and i % 3 == 0:
+				deepest = maxf(deepest, _arm_in_head(view))
+	view.free()
+	_check(deepest < ARM_IN_HEAD_MAX, "crawler: its arms stay out of its head", "%.3f m inside" % deepest)
+	_finished()
+
+
+## The lowest skin of the hands and feet of [param kind] walking at [param speed], in metres over the floor.
+func _walk_sunk(kind: StringName, speed: float) -> float:
+	const STEP := 1.0 / 30.0
+	var view := ZzZombieView.new()
+	add_child(view)
+	view.build(kind, 1)
+	var sk := view._skeleton as Skeleton3D
+	var mesh := view._mesh as MeshInstance3D
+	var low := INF
+	for i in 100:
+		view.global_position += -view.global_basis.z * speed * STEP
+		view.present(STEP, ZzZombieBody.Anim.WALK, 0)
+		GaitMeasure.advance_own(view)
+		if i < 40 or i % 4 != 0:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var at := GSNpcGibs.skinned(sk, mesh, arrays)
+			var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var per := joints.size() / at.size()
+			var part := {}
+			for v in at.size():
+				var y := (sk.global_transform * at[v]).y
+				if y >= low:
+					continue
+				var best := v * per
+				for k in per:
+					best = v * per + k if weights[v * per + k] > weights[best] else best
+				var j := joints[best]
+				if not part.has(j):
+					var bone_name := _skin_bone(sk, mesh, j)
+					part[j] = _is_part(bone_name, HAND_PARTS) or _is_part(bone_name, FOOT_PARTS)
+				if part[j]:
+					low = y
+	view.free()
+	return low
+
+
+func _skin_bone(skeleton: Skeleton3D, mesh: MeshInstance3D, bind: int) -> String:
+	var bone := mesh.skin.get_bind_bone(bind)
+	return skeleton.get_bone_name(bone) if bone >= 0 else String(mesh.skin.get_bind_name(bind))
+
+
+func _is_part(bone_name: String, parts: PackedStringArray) -> bool:
+	for part in parts:
+		if bone_name.begins_with(part):
+			return true
+	return false
+
+
+## How deep, in metres, the arm's skin is inside the head's.
+func _arm_in_head(view: Node) -> float:
+	var sk := view._skeleton as Skeleton3D
+	var mesh := view._mesh as MeshInstance3D
+	var scale := sk.global_basis.get_scale().y
+	var head := PackedVector3Array()
+	var arms := PackedVector3Array()
+	for s in mesh.mesh.get_surface_count():
+		var arrays := mesh.mesh.surface_get_arrays(s)
+		var at := GSNpcGibs.skinned(sk, mesh, arrays)
+		var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var per := joints.size() / at.size()
+		var part := {}
+		for v in at.size():
+			for k in per:
+				if weights[v * per + k] < 0.6:
+					continue
+				var j := joints[v * per + k]
+				if not part.has(j):
+					var bone_name := _skin_bone(sk, mesh, j)
+					part[j] = 1 if bone_name == "Head" else (2 if _is_part(bone_name, HAND_PARTS) else 0)
+				if part[j] == 1:
+					head.append(at[v])
+				elif part[j] == 2:
+					arms.append(at[v])
+	var box := AABB(head[0], Vector3.ZERO)
+	for p in head:
+		box = box.expand(p)
+	var c := box.get_center()
+	var dirs := PackedVector3Array()
+	for p in head:
+		dirs.append((p - c).normalized())
+	var worst := 0.0
+	for a in arms:
+		var r := a.distance_to(c)
+		if r > box.size.length() * 0.5:
+			continue
+		var d := (a - c) / maxf(r, 0.0001)
+		var near := -1
+		var most := 0.93
+		for h in head.size():
+			var dot := d.dot(dirs[h])
+			if dot > most:
+				most = dot
+				near = h
+		if near >= 0:
+			worst = maxf(worst, (head[near].distance_to(c) - r) * scale)
+	return worst
+
+
 func _test_gear_seated() -> void:
 	_section("meshes: no small piece of a special's gear hangs in the air")
 	for kind: String in ["brute", "spitter", "strangler", "sleeper", "screamer"]:
@@ -328,6 +473,22 @@ func _test_special_shapes() -> void:
 
 	var strips := 0
 	var gown: Array = []
+	# Its bare feet are a pair: a shoe left on one of them made the left one longer and of other parts.
+	var feet: Array[AABB] = [AABB(), AABB()]
+	var points: Array[int] = [0, 0]
+	for piece: Array in _pieces("strangler"):
+		var box := _bounds(piece)
+		# The rope's end hangs between the feet, off the floor.
+		if box.end.y > 0.5 or box.position.y > 0.1:
+			continue
+		var side := 0 if box.get_center().x > 0.0 else 1
+		feet[side] = box if points[side] == 0 else feet[side].merge(box)
+		points[side] += piece.size()
+	var mirrored := AABB(Vector3(-feet[1].end.x, feet[1].position.y, feet[1].position.z), feet[1].size)
+	_check(points[0] > 0 and points[1] > 0 and absi(points[0] - points[1]) <= 8 \
+			and mirrored.position.distance_to(feet[0].position) < 0.01 and mirrored.end.distance_to(feet[0].end) < 0.01,
+			"strangler: its feet are a matching pair (%d and %d points, %s and %s)" % [points[0], points[1], feet[0], mirrored])
+
 	for piece: Array in _pieces("sleeper"):
 		var box := _bounds(piece)
 		if piece.size() >= 100 and box.position.y > 1.25 and box.size.x < 0.6:
@@ -427,15 +588,21 @@ func _test_look_shapes() -> void:
 	# is carried in: 0 is touching its face.
 	var deepest := INF
 	var poke := -INF
+	var face := -INF
 	if shield != null:
 		for anim: int in [ZzZombieBody.Anim.IDLE, ZzZombieBody.Anim.WALK, ZzZombieBody.Anim.ATTACK]:
 			for step in 24:
+				if anim == ZzZombieBody.Anim.WALK:
+					riot.global_position += -riot.global_basis.z * 0.11
 				riot.present(0.1, anim, 0)
 				await get_tree().process_frame
-				var past := _hand_past_shield(sk, riot.find_children("*", "MeshInstance3D", true, false)[0], shield)
+				var skin: MeshInstance3D = riot.find_children("*", "MeshInstance3D", true, false)[0]
+				var past := _past_shield(sk, skin, shield, "LowerArm.L")
+				face = maxf(face, _past_shield(sk, skin, shield, "Neck"))
 				poke = maxf(poke, past)
 				deepest = minf(deepest, past)
-	_check(poke < 0.02 and deepest > -0.12, "riot: the hand holds the shield from behind (%.3f to %.3f m past it)" % [deepest, poke])
+	_check(poke < 0.02 and deepest > -0.05, "riot: the hand holds the shield from behind (%.3f to %.3f m past it)" % [deepest, poke])
+	_check(face < 0.0, "riot: its head stays behind the shield or over it (%.3f m past it)" % face)
 
 	var darkest := 1.0
 	for kind: StringName in [&"ram"]:
@@ -678,14 +845,14 @@ func _touches(piece: Array, root: int, points: Array[Vector3], parent: Array[int
 
 
 ## The lowest point of a kind's skin, in metres over its feet, after [param anim] has played for a while.
-## The furthest any skin of the left hand stands in front of the shield's bowed panel, in metres.
-func _hand_past_shield(skeleton: Skeleton3D, mesh: MeshInstance3D, shield: Node3D) -> float:
+## The furthest any skin on the bones under `above` stands in front of the shield's bowed panel, in metres.
+func _past_shield(skeleton: Skeleton3D, mesh: MeshInstance3D, shield: Node3D, above: String) -> float:
 	var arrays := mesh.mesh.surface_get_arrays(0)
 	var at := GSNpcGibs.skinned(skeleton, mesh, arrays)
 	var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 	var per := joints.size() / at.size()
-	var lower := skeleton.find_bone("LowerArm.L")
+	var lower := skeleton.find_bone(above)
 	var hand := {}
 	for bone in skeleton.get_bone_count():
 		var up := skeleton.get_bone_parent(bone)

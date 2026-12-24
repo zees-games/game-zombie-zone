@@ -145,7 +145,7 @@ func _step_legs() -> void:
 		_native_feet.call(&"forget_turns")  # perf-lint: allow dynamic_call a native class reached by name
 	_read_pelvis()
 	_drop_kept = _native_feet.call(&"plant", _skeleton, _skeleton.global_transform, _velocity,  # perf-lint: allow dynamic_call a native class reached by name
-			_pelvis_base, _pelvis_middle, _stride_phase, _speed, _legs_held, _gait_delta, _running, _drop_kept, _lean, get_process_delta_time())
+			_pelvis_base, _pelvis_middle, _stride_phase, _speed, _legs_held, _gait_delta, _running, _drop_kept, _lean, _gait_delta)
 
 
 ## A body off its planted feet: [method _ground_feet] when [param standing], else the shoes at rest.
@@ -174,7 +174,7 @@ func _stand_legs(standing: bool) -> void:
 func _hands_to_floor(anim: int) -> void:
 	if not _feet_native():
 		_floor_hands(anim)
-	elif anim != ZzZombieBody.Anim.DEAD and (_clip == &"crawl" or float(_look.get("bones", {}).get(ARM_BONE, 1.0)) >= LONG_ARM):
+	elif anim != ZzZombieBody.Anim.DEAD and _hands_reach_floor():
 		_native_feet.call(&"floor_hands", _skeleton, global_transform.affine_inverse() * _skeleton.global_transform)  # perf-lint: allow dynamic_call a native class reached by name
 
 

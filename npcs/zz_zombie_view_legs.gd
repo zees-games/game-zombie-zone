@@ -153,10 +153,17 @@ const LONG_ARM := 1.2
 var _arm_joints := {}
 
 
+## True for a body whose hands can be under the floor: any crawl, and every special at all times. Their shambles hang and swing
+## the arms of low or long-armed bodies (the ram's and the sleeper's hands walked 0.23 and 0.28 m under it). The hold does
+## nothing to a hand that is clear, and a common's hands never get that low.
+func _hands_reach_floor() -> bool:
+	return kind != &"common" or _clip == &"crawl" or float(_look.get("bones", {}).get(ARM_BONE, 1.0)) >= LONG_ARM
+
+
 ## A crawling or long-armed body's arms held on the floor: the upper arm is swung up from the shoulder until the
 ## elbow clears it, then the forearm from the elbow until the hand does. The knees and hips stay where the clip has them.
 func _floor_hands(anim: int) -> void:
-	if anim == ZzZombieBody.Anim.DEAD or (_clip != &"crawl" and float(_look.get("bones", {}).get(ARM_BONE, 1.0)) < LONG_ARM):
+	if anim == ZzZombieBody.Anim.DEAD or not _hands_reach_floor():
 		return
 
 	var to_self := global_transform.affine_inverse() * _skeleton.global_transform
@@ -366,7 +373,7 @@ func _limit_leg_steps(legs: Array) -> void:
 	if kind == &"common" or _running:
 		return
 	var frame := Engine.get_process_frames()
-	var most := deg_to_rad(LEG_TURN_DEG_PER_S) * get_process_delta_time()
+	var most := deg_to_rad(LEG_TURN_DEG_PER_S) * _gait_delta
 	for leg: Array in legs:
 		for k in 2:
 			var bone: int = leg[k]

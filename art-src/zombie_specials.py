@@ -412,6 +412,7 @@ def bloater(b):
 
 
 def strangler(b):
+	match_feet(b.body)
 	CLOAK = b.mat("Cloak", (0.1, 0.1, 0.12, 1), 0.95, blood=0.5, bump=0.9, bump_scale=45)
 	ROPE = b.mat("Rope", (0.5, 0.38, 0.2, 1), 0.9, blood=0.3, bump=1.0, bump_scale=120)
 	CLAW = b.mat("Claw", (0.82, 0.78, 0.66, 1), 0.5, blood=0.6, bump=0.4, bump_scale=60)
@@ -480,9 +481,9 @@ def remap(verts, fn):
 		v.co = fn(v.co)
 
 
-def shed(o, sizes, above):
-	"""Removes the loose pieces of o with one of these triangle counts that reach higher than above."""
-	bm = bmesh.new(); bm.from_mesh(o.data)
+def loose(bm):
+	"""The loose pieces of bm, each a list of faces. The import splits vertices along seams, so pieces are joined by
+	position as well as by face."""
 	bm.verts.ensure_lookup_table()
 	par = list(range(len(bm.verts)))
 
@@ -491,7 +492,6 @@ def shed(o, sizes, above):
 			par[i] = par[par[i]]
 			i = par[i]
 		return i
-	# The import splits vertices along seams, so pieces are joined by position as well as by face.
 	at = {}
 	for v in bm.verts:
 		par[find(v.index)] = find(at.setdefault(tuple(round(c, 4) for c in v.co), v.index))
@@ -501,11 +501,57 @@ def shed(o, sizes, above):
 	pieces = {}
 	for f in bm.faces:
 		pieces.setdefault(find(f.verts[0].index), []).append(f)
-	gone = [v for fs in pieces.values() if sum(len(f.verts) - 2 for f in fs) in sizes and max(v.co.z for f in fs for v in f.verts) > above
+	return list(pieces.values())
+
+
+def shed(o, sizes, above):
+	"""Removes the loose pieces of o with one of these triangle counts that reach higher than above."""
+	bm = bmesh.new(); bm.from_mesh(o.data)
+	gone = [v for fs in loose(bm) if sum(len(f.verts) - 2 for f in fs) in sizes and max(v.co.z for f in fs for v in f.verts) > above
 		for f in fs for v in f.verts]
 	bmesh.ops.delete(bm, geom=list(set(gone)), context="VERTS")
 	bm.to_mesh(o.data); bm.free()
 	print("SHED", len(set(gone)), "verts from", o.name)
+
+
+def match_feet(o, below=0.5):
+	"""Swaps the left leg's loose pieces (all of them under `below`) for a mirror of the right's: the kit's basic body
+	wears one sneaker and has one bare foot. Weights go to the .L bones, the atlas UVs stay, the normals are mirrored."""
+	me = o.data
+	normals = [n.vector.copy() for n in me.corner_normals]
+	names = [g.name for g in o.vertex_groups]
+	twin = {i: names.index(n[:-2] + ".L") for i, n in enumerate(names) if n.endswith(".R")}
+	bm = bmesh.new(); bm.from_mesh(me)
+	src = bm.loops.layers.int.new("src")
+	n = 0
+	for f in bm.faces:
+		for l in f.loops:
+			l[src] = n + 1
+			n += 1
+	low = [fs for fs in loose(bm) if max(v.co.z for f in fs for v in f.verts) < below]
+	left = [f for fs in low for f in fs if min(v.co.x for g in fs for v in g.verts) > 0]
+	right = [f for fs in low for f in fs if max(v.co.x for g in fs for v in g.verts) < 0]
+	assert left and right, "no loose legs on " + o.name
+	bmesh.ops.delete(bm, geom=list({v for f in left for v in f.verts}), context="VERTS")
+	geom = bmesh.ops.duplicate(bm, geom=right + list({e for f in right for e in f.edges}) + list({v for f in right for v in f.verts}))["geom"]
+	dvert = bm.verts.layers.deform.verify()
+	for v in geom:
+		if isinstance(v, bmesh.types.BMVert):
+			v.co.x = -v.co.x
+			was = dict(v[dvert].items())
+			v[dvert].clear()
+			for g, w in was.items():
+				v[dvert][twin.get(g, g)] = w
+	made = [f for f in geom if isinstance(f, bmesh.types.BMFace)]
+	for f in made:
+		for l in f.loops:
+			l[src] = -l[src]
+		f.normal_flip()
+	bm.to_mesh(me); bm.free()
+	marks = [d.value for d in me.attributes["src"].data]
+	me.attributes.remove(me.attributes["src"])
+	me.normals_split_custom_set([normals[m - 1] if m > 0 else V(-normals[-m - 1].x, normals[-m - 1].y, normals[-m - 1].z) for m in marks])
+	print("FEET", len(left), "faces out,", len(made), "in")
 
 
 def fold_collar(p):

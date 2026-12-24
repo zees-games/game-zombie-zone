@@ -34,7 +34,8 @@ func build(p_kind: StringName, p_variant: int) -> void:
 		_anim.name = "AnimationPlayer"
 		_model.add_child(_anim)
 
-	var library := _with_ual(body_id, _skeleton, _library_for(body_id, _skeleton))
+	var own := _with_ual(body_id, _skeleton, _library_for(body_id, _skeleton))
+	var library := ZzClipTurns.baked(kind, own, _look.get("clip_turns", {}))
 
 	if library != null and not _anim.has_animation_library(&"zz"):
 		var _added := _anim.add_animation_library(&"zz", library)
@@ -309,6 +310,7 @@ static func gait_for(speed: float, prior: StringName, gait: Dictionary = {}) -> 
 
 ## Per second, how fast the kneel of a ground strike comes on.
 const ZzMeshCut := preload("zz_mesh_cut.gd")
+const ZzClipTurns := preload("zz_clip_turns.gd")
 const KNEEL_RATE := 4.0
 
 ## One frame: the clip for [param anim], the pose over it, and the flags drawn.

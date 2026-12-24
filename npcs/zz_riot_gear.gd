@@ -8,8 +8,11 @@ const LOWER := "LowerArm.L"
 const ZzZombieHitboxes := preload("../game/zz_zombie_hitboxes.gd")
 ## The riot zombie's body radius (its kind's `radius`): with its height, where the hit box puts the shield.
 const RADIUS := 0.36
-## Where the wrist holds the grip, from the shield's middle, in the body's axes (+Z is the way it faces, +X its left).
-const GRIP := Vector3(0.12, 0.2, -0.3)
+## Where the knuckles hold the panel, from its middle, in the body's axes (+Z is the way it faces, +X its left). How far
+## behind it they stay is worked out from the fingers: this depth is only where the first frame starts.
+const GRIP := Vector3(0.12, 0.2, -0.14)
+## How far the foremost finger joint stays behind the panel's face: a finger's thickness, so its skin touches the lining.
+const TOUCH := 0.035
 ## The way the carrying elbow sticks out.
 const ELBOW_OUT := Vector3(1.0, -0.4, 0.0)
 
@@ -38,6 +41,13 @@ var _wrist := Vector3.ZERO
 var _size := Basis.IDENTITY
 var _centre := Vector3.ZERO
 var _carried := true
+var _unit := 1.0
+var _depth := GRIP.z
+## The hand's bones under the forearm, parents first, each one's parent as an index here (-1: the forearm), and where
+## each is in the forearm's frame.
+var _hand := PackedInt32Array()
+var _hand_parent := PackedInt32Array()
+var _hand_pose: Array[Transform3D] = []
 
 
 ## Hangs a shield on [param skeleton], whose model is drawn [param unit] times its own size, under [param view], a
@@ -51,7 +61,9 @@ func _init(skeleton: Skeleton3D, unit: float, view: Node3D, height: float) -> vo
 	if _upper < 0 or _lower < 0 or _torso < 0 or skeleton.get_bone_children(_lower).is_empty():
 		return
 	_wrist = skeleton.get_bone_rest(skeleton.get_bone_children(_lower)[0]).origin
+	_unit = unit
 	_size = Basis.from_scale(Vector3.ONE / unit)
+	_add_hand(_lower, -1)
 	_centre = ZzZombieHitboxes.shield_centre(RADIUS, height)
 	_mount = BoneAttachment3D.new()
 	_mount.bone_name = LOWER
@@ -80,9 +92,40 @@ func hold() -> void:
 	# The panel's bow puts the middle of what is drawn behind its own origin.
 	var at := Transform3D(_size, to_skeleton * _centre - _size * _item.mesh.get_aabb().get_center())
 	if carried:
-		var grip := at.origin + _size * GRIP
-		var _reached := GSHumanoidIk.two_bone_to(_skeleton, _upper, _lower, _wrist, grip, ELBOW_OUT, 1.0)
+		_pose_hand()
+		# The forearm's slant carries the fingers forward or back with the clip's shoulder, so the reach is corrected by
+		# how far they came out. Last frame's depth is where it starts, and two passes settle it.
+		for _pass in 2:
+			var grip := at.origin + _size * Vector3(GRIP.x, GRIP.y, _depth)
+			var _reached := GSHumanoidIk.two_bone_to(_skeleton, _upper, _lower, _wrist, grip, ELBOW_OUT, 1.0)
+			_depth = clampf(_depth - TOUCH - _foremost(at.origin), -0.4, 0.0)
 	_item.transform = GSHumanoidIk.global_pose(_skeleton, _lower if carried else _torso).affine_inverse() * at
+
+
+func _add_hand(bone: int, parent: int) -> void:
+	for child in _skeleton.get_bone_children(bone):
+		_hand.append(child)
+		_hand_parent.append(parent)
+		_hand_pose.append(Transform3D.IDENTITY)
+		_add_hand(child, _hand.size() - 1)
+
+
+## Where the clip has the fingers, in the forearm's frame.
+func _pose_hand() -> void:
+	for i in _hand.size():
+		var pose := _skeleton.get_bone_pose(_hand[i])
+		_hand_pose[i] = pose if _hand_parent[i] < 0 else _hand_pose[_hand_parent[i]] * pose
+
+
+## How far the foremost finger joint is past the bowed panel whose origin is [param panel], in metres: negative is behind.
+func _foremost(panel: Vector3) -> float:
+	var forearm := GSHumanoidIk.global_pose(_skeleton, _lower)
+	var most := -INF
+	for i in _hand.size():
+		var at := (forearm * _hand_pose[i].origin - panel) * _unit
+		var out := clampf(at.x / 0.325, -1.0, 1.0)
+		most = maxf(most, at.z + BOW * out * out)
+	return most
 
 
 ## A helmet around its own middle: a dome with a neck guard, and a visor pushed up off the face. Sized to go over the
