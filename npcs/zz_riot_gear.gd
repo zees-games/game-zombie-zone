@@ -5,12 +5,14 @@ extends RefCounted
 
 const UPPER := "UpperArm.L"
 const LOWER := "LowerArm.L"
-## Where the two halves of the arm point while it carries, in the body's axes (+Z is the way it faces).
-const UPPER_AIM := Vector3(0.5, -0.5, 0.72)
-const LOWER_AIM := Vector3(-0.80, -0.32, 0.51)
-## The shield's middle, from the elbow and (once the arm is gone) from the chest joint, in metres.
-const FROM_ELBOW := Vector3(-0.32, -0.24, 0.52)
-const FROM_TORSO := Vector3(0.0, -0.26, 0.74)
+const ZzZombieHitboxes := preload("../game/zz_zombie_hitboxes.gd")
+## The riot zombie's body radius (its kind's `radius`): with its height, where the hit box puts the shield.
+const RADIUS := 0.36
+## Where the wrist holds the grip, from the shield's middle, in the body's axes (+Z is the way it faces, +X its left).
+const GRIP := Vector3(0.12, 0.2, -0.3)
+## The way the carrying elbow sticks out.
+const ELBOW_OUT := Vector3(1.0, -0.4, 0.0)
+
 ## Column and row edges of the panel in metres. Its hit box is ZzZombieHitboxes' shield plate.
 const COLUMNS: Array[float] = [-0.325, -0.295, -0.21, -0.105, 0.0, 0.105, 0.21, 0.295, 0.325]
 const ROWS: Array[float] = [-0.55, -0.52, -0.38, -0.24, -0.1, 0.03, 0.1, 0.2, 0.3, 0.4, 0.52, 0.55]
@@ -30,40 +32,37 @@ var _mount: BoneAttachment3D = null
 var _item: MeshInstance3D = null
 var _upper := -1
 var _lower := -1
-var _parent := -1
 var _torso := -1
-var _upper_aim := Quaternion.IDENTITY
-var _lower_aim := Quaternion.IDENTITY
-var _on_arm := Transform3D.IDENTITY
-var _on_torso := Transform3D.IDENTITY
+var _view: Node3D = null
+var _wrist := Vector3.ZERO
+var _size := Basis.IDENTITY
+var _centre := Vector3.ZERO
 var _carried := true
 
 
-## Hangs a shield on [param skeleton], whose model is drawn [param unit] times its own size.
-func _init(skeleton: Skeleton3D, unit: float) -> void:
+## Hangs a shield on [param skeleton], whose model is drawn [param unit] times its own size, under [param view], a
+## body [param height] tall.
+func _init(skeleton: Skeleton3D, unit: float, view: Node3D, height: float) -> void:
 	_skeleton = skeleton
+	_view = view
 	_upper = skeleton.find_bone(UPPER)
 	_lower = skeleton.find_bone(LOWER)
 	_torso = skeleton.find_bone("Torso")
-	if _upper < 0 or _lower < 0 or _torso < 0:
+	if _upper < 0 or _lower < 0 or _torso < 0 or skeleton.get_bone_children(_lower).is_empty():
 		return
-	_parent = skeleton.get_bone_parent(_upper)
-	_upper_aim = _aimed(_upper, UPPER_AIM)
-	_lower_aim = _aimed(_lower, LOWER_AIM)
-	var size := Basis.from_scale(Vector3.ONE / unit)
-	_on_arm = Transform3D(Basis(_lower_aim), Vector3.ZERO).affine_inverse() * Transform3D(size, FROM_ELBOW / unit)
-	var chest := skeleton.get_bone_global_rest(_torso)
-	_on_torso = chest.affine_inverse() * Transform3D(size, chest.origin + FROM_TORSO / unit)
+	_wrist = skeleton.get_bone_rest(skeleton.get_bone_children(_lower)[0]).origin
+	_size = Basis.from_scale(Vector3.ONE / unit)
+	_centre = ZzZombieHitboxes.shield_centre(RADIUS, height)
 	_mount = BoneAttachment3D.new()
 	_mount.bone_name = LOWER
 	skeleton.add_child(_mount)
 	_item = _drawn(_shield())
-	_item.transform = _on_arm
 	_mount.add_child(_item)
+	hold()
 
 
-## Turns the arm to carry the shield upright in front, over whatever the clip did with it. Call it last. A shield whose
-## arm was shot off stays up in front of the chest, where its hit box is.
+## Holds the shield upright where its hit box is, and reaches the arm to its grip, over whatever the clip did. Call it
+## last. A shield whose arm was shot off stays where it is, in front of the chest.
 func hold() -> void:
 	if _mount == null:
 		return
@@ -72,18 +71,18 @@ func hold() -> void:
 	if carried != _carried:
 		_carried = carried
 		_mount.bone_name = LOWER if carried else "Torso"
-		_item.transform = _on_arm if carried else _on_torso
-	if not carried:
-		return
-	var above := _skeleton.get_bone_global_pose(_parent).basis.get_rotation_quaternion()
-	_skeleton.set_bone_pose_rotation(_upper, above.inverse() * _upper_aim)
-	_skeleton.set_bone_pose_rotation(_lower, _upper_aim.inverse() * _lower_aim)
-
-
-## Bone [param index]'s orientation in the skeleton once its length points along [param to].
-func _aimed(index: int, to: Vector3) -> Quaternion:
-	var rest := _skeleton.get_bone_global_rest(index).basis.orthonormalized()
-	return Quaternion(rest.y, to.normalized()) * rest.get_rotation_quaternion()
+	var to_view := _skeleton.transform
+	var up := _skeleton.get_parent() as Node3D
+	while up != null and up != _view:
+		to_view = up.transform * to_view
+		up = up.get_parent() as Node3D
+	var to_skeleton := to_view.affine_inverse()
+	# The panel's bow puts the middle of what is drawn behind its own origin.
+	var at := Transform3D(_size, to_skeleton * _centre - _size * _item.mesh.get_aabb().get_center())
+	if carried:
+		var grip := at.origin + _size * GRIP
+		var _reached := GSHumanoidIk.two_bone_to(_skeleton, _upper, _lower, _wrist, grip, ELBOW_OUT, 1.0)
+	_item.transform = GSHumanoidIk.global_pose(_skeleton, _lower if carried else _torso).affine_inverse() * at
 
 
 ## A helmet around its own middle: a dome with a neck guard, and a visor pushed up off the face. Sized to go over the

@@ -8,12 +8,13 @@ const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzWorldView := preload("../game/zz_world_view.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
 const GaitMeasure := preload("../tools/gait_measure.gd")
+const ZzZombieHitboxes := preload("../game/zz_zombie_hitboxes.gd")
 
 ## The mutant: its catalogue entry, both gravity guns (zap, prop pull and throw), gun and jetpack
 ## destruction, flight, and the angry dive and slam. Counts sections AND checks.
 
-const SECTIONS := 11
-const CHECKS := 54
+const SECTIONS := 13
+const CHECKS := 57
 ## How fast (m/s, median) a standing foot may slide under a walking mutant.
 const WALK_SLIDE_MAX := 0.5
 
@@ -45,6 +46,8 @@ func _run() -> void:
 	_test_gear_seated()
 	_test_special_shapes()
 	await _test_look_shapes()
+	await _test_shield_on_box()
+	await _test_death_floor()
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -446,6 +449,121 @@ func _test_look_shapes() -> void:
 		var low := await _lowest_skin(case[0], case[1])
 		_check(low > -0.12, "%s: its arms lie on the floor, not under it (lowest skin %.3f m)" % [case[0], low])
 	_finished()
+
+
+## The drawn shield's middle stays on the middle of the box that stops the shots, standing, walking and swinging.
+func _test_shield_on_box() -> void:
+	_section("riot: the shield is drawn where its hit box is")
+	var def := ZzNpcs.core_def(&"riot", ZzConfig.new())
+	var set_node := ZzZombieHitboxes.build(def, float(def.meta.get("height", 1.85)), float(def.meta.get("radius", 0.36)))
+	var box_at := (set_node.get_node("Shield") as Node3D).position
+	var view := ZzWorldView.view_for(&"riot")
+	add_child(view)
+	view.build(&"riot", 0)
+	var skeleton := view.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var shield: MeshInstance3D = null
+
+	for item: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+		if item.mesh.get_aabb().size.y > 1.0 and item.mesh.get_aabb().size.z < 0.3:
+			shield = item
+
+	var furthest := 0.0 if shield != null else INF
+
+	if shield != null:
+		for anim: int in [ZzZombieBody.Anim.IDLE, ZzZombieBody.Anim.WALK, ZzZombieBody.Anim.ATTACK]:
+			for step in 16:
+				view.present(0.1, anim, 0)
+				await get_tree().process_frame
+				var drawn: AABB = view.global_transform.affine_inverse() * (shield.global_transform * shield.mesh.get_aabb())
+				furthest = maxf(furthest, drawn.get_center().distance_to(box_at))
+
+	_check(furthest < 0.06, "riot: its shield's middle stays on its hit box (%.3f m off at most)" % furthest)
+	set_node.free()
+	view.queue_free()
+	_finished()
+
+
+## Every special and the common body through each of its death clips: skin stays on the floor, heads above all.
+func _test_death_floor() -> void:
+	_section("death clips: no head or body sinks under the floor")
+	var head := INF
+	var head_of := ""
+	var low := INF
+	var low_of := ""
+
+	for def: GSNpcDef in ZzNpcs.builtin(ZzConfig.new()):
+		for way: Array in [[&"limp", 0], [&"limp", 1], [&"power_launch", 0]]:
+			var view := ZzWorldView.view_for(def.id)
+			add_child(view)
+			view.build(def.id, 0)
+			view.present(0.05, ZzZombieBody.Anim.IDLE, 0)
+			view.die(way[0], Vector3.ZERO, way[1])
+
+			for step in 46:
+				view.present(0.1, ZzZombieBody.Anim.DEAD, 0)
+				await get_tree().process_frame
+
+				if step % 5 != 0:
+					continue
+
+				var found := _sunk(view)
+				var label := "%s %s/%d" % [def.id, way[0], way[1]]
+
+				# The mutant's legs are its own view's to fold: only its head is judged here.
+				if found.x < low and def.id != ZzNpcs.MUTANT:
+					low = found.x
+					low_of = label
+
+				if found.y < head:
+					head = found.y
+					head_of = label
+
+			view.queue_free()
+
+	_check(head > -0.08, "no head goes under the floor (lowest %.3f m, %s)" % [head, head_of])
+	_check(low > -0.15, "nor any other skin (lowest %.3f m, %s)" % [low, low_of])
+	_finished()
+
+
+## (lowest skin, lowest head-weighted skin) over every skinned mesh of [param view], metres.
+func _sunk(view: Node) -> Vector2:
+	var out := Vector2(INF, INF)
+
+	for mesh: MeshInstance3D in view.find_children("*", "MeshInstance3D", true, false):
+		if mesh.skin == null or mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+
+		var skeleton := mesh.get_node(mesh.skeleton) as Skeleton3D
+
+		for surface in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var at := GSNpcGibs.skinned(skeleton, mesh, arrays)
+			var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var per := joints.size() / maxi(at.size(), 1)
+			var to_world := skeleton.global_transform
+
+			for i in at.size():
+				var y := (to_world * at[i]).y
+				out.x = minf(out.x, y)
+
+				if y >= out.y:
+					continue
+
+				var top := 0
+
+				for slot in per:
+					if weights[i * per + slot] > weights[i * per + top]:
+						top = slot
+
+				var bind := joints[i * per + top]
+				var bone := mesh.skin.get_bind_bone(bind)
+				var bone_name := skeleton.get_bone_name(bone) if bone >= 0 else String(mesh.skin.get_bind_name(bind))
+
+				if bone_name.begins_with("Head"):
+					out.y = y
+
+	return out
 
 
 ## The points of each connected piece of a special's model.

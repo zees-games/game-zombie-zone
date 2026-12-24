@@ -4,6 +4,12 @@ const ZzZombieLimbs := preload("../npcs/zz_zombie_limbs.gd")
 ## A zombie's hitbox set, sized to its kind, for `ZzHorde._register_combat`.
 
 
+## Where a riot shield's middle is, from the feet of a body facing -Z: the plate hit here and the shield drawn there.
+# hot-script: worked out once when hit boxes are built and once a pose of a shield bearer
+static func shield_centre(radius: float, height: float) -> Vector3:
+	return Vector3(0.0, height * 0.5, -(radius + 0.16))
+
+
 ## A zombie's hitboxes: head, body, stomach and, on a riot zombie, its shield.
 static func build(def: GSNpcDef, height: float, radius: float) -> GSHitboxSet:
 	var set_node := GSHitboxSet.new()
@@ -49,7 +55,7 @@ static func build(def: GSNpcDef, height: float, radius: float) -> GSHitboxSet:
 		shield.group = GSHitGroup.CHEST
 		shield.shape = GSHitbox.Shape.BOX
 		shield.half_extents = Vector3(0.36, height * 0.3, 0.05)
-		shield.position = Vector3(0.0, height * 0.5, -(radius + 0.16))
+		shield.position = shield_centre(radius, height)
 		shield.damage_scale = clampf(float(def.meta["shield"]), 0.0, 1.0)
 		shield.precedence = 20
 		set_node.add_child(shield)

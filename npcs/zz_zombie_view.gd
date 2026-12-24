@@ -61,6 +61,7 @@ func build(p_kind: StringName, p_variant: int) -> void:
 	_mesh.visibility_range_end_margin = 10.0
 
 	_shield = null
+	_floor = null
 	for item: StringName in _look.get("wear", []):
 		_wear(item)
 
@@ -195,7 +196,7 @@ func _wear(item: StringName) -> void:
 		&"helmet":
 			_attach(&"Head", ZzRiotGear.helmet(), Vector3(0.0, 0.32, -0.03))
 		&"shield":
-			_shield = ZzRiotGear.new(_skeleton, maxf(_scale, 0.01))
+			_shield = ZzRiotGear.new(_skeleton, maxf(_scale, 0.01), self, float(_look["height"]))
 
 
 ## Hangs [param item] off [param bone]: [param offset] is in metres from the bone's joint, in the
@@ -360,6 +361,11 @@ func present(delta: float, anim: int, flags: int) -> void:
 	_owed += delta
 	_flinch = maxf(_flinch - delta * 4.0, 0.0)
 
+	# Before the pose: a body is put on the floor for where it is this frame, not where its fall had it last.
+	if anim == ZzZombieBody.Anim.DEAD:
+		_dead_for = maxf(_dead_for, 0.0) + delta
+		_present_death(delta)
+
 	# The bones are written only on a frame the clip was evaluated: the overrides go on top of
 	# the clip's pose, so writing them again over last frame's result would stack them.
 	if (_frame + (variant & 3)) % every == 0:
@@ -368,10 +374,6 @@ func present(delta: float, anim: int, flags: int) -> void:
 		_pose(anim)
 
 	_draw_flags(flags)
-
-	if anim == ZzZombieBody.Anim.DEAD:
-		_dead_for = maxf(_dead_for, 0.0) + delta
-		_present_death(delta)
 
 
 ## Speed, velocity and climb rate of the body, smoothed, from where it stood last frame.
@@ -674,8 +676,7 @@ func _pose(anim: int) -> void:
 
 	_hands_to_floor(anim)
 
-	if _shield != null and anim != ZzZombieBody.Anim.DEAD:
-		_shield.hold()
+	_settle_gear(anim == ZzZombieBody.Anim.DEAD)
 
 
 ## The shamble, the run's lean and ([param tucked]) the arms at the ribs, over the clip's pose.
