@@ -50,6 +50,8 @@ func build(p_kind: StringName, p_variant: int) -> void:
 
 	_index_bones()
 
+	_mesh.mesh = ZzMeshCut.without_bones(_mesh.mesh as ArrayMesh, _mesh.skin, _skeleton, _look.get("cut", []))
+
 	_mesh.material_override = _material_for(_look)
 	_material = _mesh.material_override as ShaderMaterial
 	# A zombie a long way off is not drawn at all: the far end of a street is where a horde
@@ -74,6 +76,7 @@ func _index_bones() -> void:
 
 	_limbs.clear()
 	_legs.clear()
+	_arm_joints.clear()
 	_plant.reset()
 	for bone in ["UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot", "Shoe"]:
 		for side in [".L", ".R"]:
@@ -303,6 +306,7 @@ static func gait_for(speed: float, prior: StringName, gait: Dictionary = {}) -> 
 
 
 ## Per second, how fast the kneel of a ground strike comes on.
+const ZzMeshCut := preload("zz_mesh_cut.gd")
 const KNEEL_RATE := 4.0
 
 ## One frame: the clip for [param anim], the pose over it, and the flags drawn.
@@ -664,11 +668,7 @@ func _pose(anim: int) -> void:
 		var loll := 0.18 * sin(float(Time.get_ticks_msec()) * 0.0013 + float(variant))
 		_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.FORWARD, loll) * _skeleton.get_bone_pose_rotation(head))
 
-	# A scream opens the jaw as far as it goes.
-	var jaw: int = _bones.get(&"BottomMouth", -1)
-
-	if jaw >= 0 and anim in [ZzZombieBody.Anim.SCREAM, ZzZombieBody.Anim.RAGE, ZzZombieBody.Anim.VOMIT, ZzZombieBody.Anim.SPIT]:
-		_skeleton.set_bone_pose_rotation(jaw, Quaternion(Vector3.RIGHT, 0.7) * _skeleton.get_bone_pose_rotation(jaw))
+	_open_jaw(anim)
 
 	# A flinch: the chest snaps back from the hit and comes back over a quarter of a second.
 	if _flinch > 0.0:
@@ -681,6 +681,8 @@ func _pose(anim: int) -> void:
 			var whip := 1.7 if _flinch_region == 1 else -0.5
 			_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.RIGHT, -snap * whip) * _skeleton.get_bone_pose_rotation(head))
 		_flinch_limb(snap)
+
+	_floor_hands(anim)
 
 	if _shield != null and anim != ZzZombieBody.Anim.DEAD:
 		_shield.hold()

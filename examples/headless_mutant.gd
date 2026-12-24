@@ -3,6 +3,7 @@ extends "zz_suite.gd"
 const ZzPackViews := preload("res://game/zz_pack_views.gd")
 
 const ZzNpcs := preload("../game/zz_npcs.gd")
+const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const ZzWorldView := preload("../game/zz_world_view.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
@@ -11,8 +12,8 @@ const GaitMeasure := preload("../tools/gait_measure.gd")
 ## The mutant: its catalogue entry, both gravity guns (zap, prop pull and throw), gun and jetpack
 ## destruction, flight, and the angry dive and slam. Counts sections AND checks.
 
-const SECTIONS := 10
-const CHECKS := 47
+const SECTIONS := 11
+const CHECKS := 54
 ## How fast (m/s, median) a standing foot may slide under a walking mutant.
 const WALK_SLIDE_MAX := 0.5
 
@@ -43,6 +44,7 @@ func _run() -> void:
 	_test_walk()
 	_test_gear_seated()
 	_test_special_shapes()
+	await _test_look_shapes()
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -318,6 +320,8 @@ func _test_special_shapes() -> void:
 		var box := _bounds(piece)
 		dress = dress or (box.size.x < 0.95 and box.position.y < 0.5 and box.end.y > 1.2)
 	_check(dress, "screamer: bodice and skirt are one dress, not two hoops")
+	var held := _dress_on_head()
+	_check(held == 0, "screamer: no dress is carried by the head or jaw (%d vertices)" % held)
 
 	var strips := 0
 	var gown: Array = []
@@ -345,6 +349,102 @@ func _test_special_shapes() -> void:
 				grey += 1 if spread <= 0.015 else 0
 	model.free()
 	_check(total > 0 and grey < total * 0.55, "mutant: armour and cloth are painted (%d of %d grey)" % [grey, total])
+	_finished()
+
+
+## Vertices of the screamer's dress that move with the head, neck or mouth: it is dragged over the face.
+func _dress_on_head() -> int:
+	var dress := {}
+	for piece: Array in _pieces("screamer"):
+		var box := _bounds(piece)
+		if box.size.x < 0.95 and box.position.y < 0.5 and box.end.y > 1.2:
+			for at: Vector3 in piece:
+				dress[Vector3i((at * 10000.0).round())] = true
+	var model := (load("res://addons/zz_mutants/zombies/zombie_screamer.glb") as PackedScene).instantiate()
+	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var count := 0
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var per := joints.size() / verts.size()
+			for i in verts.size():
+				if not dress.has(Vector3i((verts[i] * 10000.0).round())):
+					continue
+				var head := 0.0
+				for slot in per:
+					var bone := mesh.skin.get_bind_bone(joints[i * per + slot])
+					var bone_name := skeleton.get_bone_name(bone) if bone >= 0 else String(mesh.skin.get_bind_name(joints[i * per + slot]))
+					if bone_name in ["Head", "Neck", "BottomMouth", "TopMouth"]:
+						head += weights[i * per + slot]
+				count += 1 if head > 0.05 else 0
+	model.free()
+	return count
+
+
+## The kinds that are a kit body bent by its look: what the look adds or takes away must still read as one body.
+func _test_look_shapes() -> void:
+	_section("looks: no footless feet, a shield in the hand, no black blotches, no arms through the floor")
+	var views := {}
+	for kind: StringName in [&"crawler", &"riot", &"ram"]:
+		var view := ZzZombieView.new()
+		add_child(view)
+		view.build(kind, 0)
+		views[kind] = view
+
+	var crawler: Node3D = views[&"crawler"]
+	var mesh := crawler.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var sk := crawler.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var feet := 0
+	var drawn := 0
+	for surface in mesh.mesh.get_surface_count():
+		var arrays := mesh.mesh.surface_get_arrays(surface)
+		var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var per := joints.size() / (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		for i: int in arrays[Mesh.ARRAY_INDEX]:
+			drawn += 1
+			for slot in per:
+				var bone := mesh.skin.get_bind_bone(joints[i * per + slot])
+				var bone_name := sk.get_bone_name(bone) if bone >= 0 else String(mesh.skin.get_bind_name(joints[i * per + slot]))
+				if bone_name.begins_with("Foot") and weights[i * per + slot] > 0.02:
+					feet += 1
+	_check(drawn > 0 and feet == 0, "crawler: no shoe is left behind its missing legs (%d foot corners of %d)" % [feet, drawn])
+
+	var riot: Node3D = views[&"riot"]
+	riot.present(0.1, ZzZombieBody.Anim.IDLE, 0)
+	sk = riot.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var shield: Node3D = null
+	for item: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if item.mesh.get_aabb().size.y > 1.0 and item.mesh.get_aabb().size.z < 0.3:
+			shield = item
+	# How far the hand's foremost point stands out of the panel, over every pose it
+	# is carried in: 0 is touching its face.
+	var deepest := INF
+	var poke := -INF
+	if shield != null:
+		for anim: int in [ZzZombieBody.Anim.IDLE, ZzZombieBody.Anim.WALK, ZzZombieBody.Anim.ATTACK]:
+			for step in 24:
+				riot.present(0.1, anim, 0)
+				await get_tree().process_frame
+				var past := _hand_past_shield(sk, riot.find_children("*", "MeshInstance3D", true, false)[0], shield)
+				poke = maxf(poke, past)
+				deepest = minf(deepest, past)
+	_check(poke < 0.02 and deepest > -0.12, "riot: the hand holds the shield from behind (%.3f to %.3f m past it)" % [deepest, poke])
+
+	var darkest := 1.0
+	for kind: StringName in [&"ram"]:
+		var material := (views[kind].find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override as ShaderMaterial
+		darkest = (material.get_shader_parameter(&"mark_colour") as Color).v
+	_check(darkest >= 0.08, "ram: its hide's patches are a dark hide, not black holes (value %.2f)" % darkest)
+	for view: Node in views.values():
+		view.queue_free()
+	# Long arms reach the floor in these; the bound allows the little a crawler's belly and a fingertip sink.
+	for case: Array in [[&"leaper", ZzZombieBody.Anim.IDLE], [&"crawler", ZzZombieBody.Anim.ATTACK], [&"rider", ZzZombieBody.Anim.IDLE]]:
+		var low := await _lowest_skin(case[0], case[1])
+		_check(low > -0.12, "%s: its arms lie on the floor, not under it (lowest skin %.3f m)" % [case[0], low])
 	_finished()
 
 
@@ -447,3 +547,52 @@ func _touches(piece: Array, root: int, points: Array[Vector3], parent: Array[int
 				if at.distance_to(edge) <= 0.012:
 					return true
 	return false
+
+
+## The lowest point of a kind's skin, in metres over its feet, after [param anim] has played for a while.
+## The furthest any skin of the left hand stands in front of the shield's bowed panel, in metres.
+func _hand_past_shield(skeleton: Skeleton3D, mesh: MeshInstance3D, shield: Node3D) -> float:
+	var arrays := mesh.mesh.surface_get_arrays(0)
+	var at := GSNpcGibs.skinned(skeleton, mesh, arrays)
+	var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var per := joints.size() / at.size()
+	var lower := skeleton.find_bone("LowerArm.L")
+	var hand := {}
+	for bone in skeleton.get_bone_count():
+		var up := skeleton.get_bone_parent(bone)
+		while up >= 0 and up != lower:
+			up = skeleton.get_bone_parent(up)
+		if up == lower:
+			hand[skeleton.get_bone_name(bone)] = true
+	var into := shield.global_transform.affine_inverse() * skeleton.global_transform
+	var most := -INF
+	for i: int in arrays[Mesh.ARRAY_INDEX]:
+		var on_hand := 0.0
+		for slot in per:
+			var bone := mesh.skin.get_bind_bone(joints[i * per + slot])
+			var bone_name := skeleton.get_bone_name(bone) if bone >= 0 else String(mesh.skin.get_bind_name(joints[i * per + slot]))
+			if hand.has(bone_name):
+				on_hand += weights[i * per + slot]
+		var p: Vector3 = into * at[i]
+		if on_hand > 0.5 and absf(p.x) < 0.325 and absf(p.y) < 0.55:
+			most = maxf(most, p.z + 0.09 * pow(p.x / 0.325, 2.0))
+	return most
+
+
+func _lowest_skin(kind: StringName, anim: int) -> float:
+	var view := ZzZombieView.new()
+	add_child(view)
+	view.build(kind, 0)
+	for step in 40:
+		view.present(0.08, anim, 0)
+		await get_tree().process_frame
+	var skeleton := view.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var mesh := view.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var arrays := mesh.mesh.surface_get_arrays(0)
+	var at := GSNpcGibs.skinned(skeleton, mesh, arrays)
+	var low := INF
+	for i: int in arrays[Mesh.ARRAY_INDEX]:
+		low = minf(low, (skeleton.global_transform * at[i]).y)
+	view.queue_free()
+	return low

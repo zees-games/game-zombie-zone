@@ -242,3 +242,11 @@ func _kneel_pose() -> void:
 		_pitch(StringName("UpperLeg" + side), 0.9)
 		_pitch(StringName("LowerLeg" + side), -1.3)
 		_pitch(StringName("UpperArm" + side), 1.7 - 0.7 * hit)
+
+
+## A scream opens the jaw as far as it goes.
+func _open_jaw(anim: int) -> void:
+	var jaw: int = _bones.get(&"BottomMouth", -1)
+
+	if jaw >= 0 and anim in [ZzZombieBody.Anim.SCREAM, ZzZombieBody.Anim.RAGE, ZzZombieBody.Anim.VOMIT, ZzZombieBody.Anim.SPIT]:
+		_skeleton.set_bone_pose_rotation(jaw, Quaternion(Vector3.RIGHT, 0.7) * _skeleton.get_bone_pose_rotation(jaw))

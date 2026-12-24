@@ -6,10 +6,10 @@ extends RefCounted
 const UPPER := "UpperArm.L"
 const LOWER := "LowerArm.L"
 ## Where the two halves of the arm point while it carries, in the body's axes (+Z is the way it faces).
-const UPPER_AIM := Vector3(0.12, -0.5, 0.86)
-const LOWER_AIM := Vector3(-0.95, 0.05, 0.12)
+const UPPER_AIM := Vector3(0.5, -0.5, 0.72)
+const LOWER_AIM := Vector3(-0.80, -0.32, 0.51)
 ## The shield's middle, from the elbow and (once the arm is gone) from the chest joint, in metres.
-const FROM_ELBOW := Vector3(-0.26, -0.24, 0.4)
+const FROM_ELBOW := Vector3(-0.32, -0.24, 0.52)
 const FROM_TORSO := Vector3(0.0, -0.26, 0.74)
 ## Column and row edges of the panel in metres. Its hit box is ZzZombieHitboxes' shield plate.
 const COLUMNS: Array[float] = [-0.325, -0.295, -0.21, -0.105, 0.0, 0.105, 0.21, 0.295, 0.325]

@@ -143,6 +143,70 @@ func _ground_feet() -> void:
 		_level_shoe(leg)
 
 
+## How far a hand's joints and an elbow are held over the floor, in metres: the flesh is thicker than the bones.
+const HAND_CLEAR := 0.06
+const ELBOW_CLEAR := 0.13
+## The bone whose scale above [constant LONG_ARM] marks a body whose hands reach the floor in any clip.
+const ARM_BONE := "UpperArm.L*"
+const LONG_ARM := 1.2
+## Each side's hand bones, by the forearm they hang from.
+var _arm_joints := {}
+
+
+## A crawling or long-armed body's arms held on the floor: the upper arm is swung up from the shoulder until the
+## elbow clears it, then the forearm from the elbow until the hand does. The knees and hips stay where the clip has them.
+func _floor_hands(anim: int) -> void:
+	if anim == ZzZombieBody.Anim.DEAD or (_clip != &"crawl" and float(_look.get("bones", {}).get(ARM_BONE, 1.0)) < LONG_ARM):
+		return
+
+	var to_self := global_transform.affine_inverse() * _skeleton.global_transform
+	for side: String in [".L", ".R"]:
+		var upper: int = _limbs.get("UpperArm" + side, -1)
+		var lower: int = _limbs.get("LowerArm" + side, -1)
+		if upper < 0 or lower < 0:
+			continue
+		_swing_clear(to_self, upper, PackedInt32Array([lower]), ELBOW_CLEAR)
+		_swing_clear(to_self, lower, _arm_joints_of(lower), HAND_CLEAR)
+
+
+## Turns [param pivot_bone] so the lowest of [param joints] under it comes up to [param clear] over the floor.
+func _swing_clear(to_self: Transform3D, pivot_bone: int, joints: PackedInt32Array, clear: float) -> void:
+	var to_skeleton := to_self.affine_inverse()
+	# Twice: the body's girth is not the same in every direction, so one swing can fall a little short.
+	for _pass in 2:
+		var at_pivot := to_self * GSHumanoidIk.global_pose(_skeleton, pivot_bone).origin
+		var sunk := Vector3(0.0, INF, 0.0)
+		for bone: int in joints:
+			var at := to_self * GSHumanoidIk.global_pose(_skeleton, bone).origin
+			if at.y < sunk.y:
+				sunk = at
+		if sunk.y >= clear - 0.001:
+			return
+		var reach := at_pivot.distance_to(sunk)
+		var drop := clampf(at_pivot.y - clear, -reach, reach)
+		var flat := Vector3(sunk.x - at_pivot.x, 0.0, sunk.z - at_pivot.z)
+		if flat.length_squared() < 0.0001:
+			flat = Vector3.FORWARD
+		var target := at_pivot + flat.normalized() * sqrt(reach * reach - drop * drop) + Vector3.DOWN * drop
+		var pivot := to_skeleton * at_pivot
+		var swing := Quaternion((to_skeleton * sunk - pivot).normalized(), (to_skeleton * target - pivot).normalized())
+		var above := GSHumanoidIk.global_pose(_skeleton, _skeleton.get_bone_parent(pivot_bone)).basis.orthonormalized().get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(pivot_bone, above.inverse() * swing * above * _skeleton.get_bone_pose_rotation(pivot_bone))
+
+
+## Every bone under [param bone]: the hand under a forearm.
+func _arm_joints_of(bone: int) -> PackedInt32Array:
+	if not _arm_joints.has(bone):
+		var joints := PackedInt32Array()
+		var open := Array(_skeleton.get_bone_children(bone))
+		while not open.is_empty():
+			var next: int = open.pop_back()
+			joints.append(next)
+			open.append_array(Array(_skeleton.get_bone_children(next)))
+		_arm_joints[bone] = joints
+	return _arm_joints[bone]
+
+
 const SEATED := 0.01
 ## The sole's reach ahead of the ankle and behind it, of the leg's length, measured on the bodies' own shoes: a toe taken too
 ## short stayed 13 cm under the floor through a whole step.

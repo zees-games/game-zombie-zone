@@ -566,7 +566,11 @@ def screamer(b):
 			fold = 1.0 + 0.07 * fall * math.sin(7 * 2 * math.pi * i / 28)
 			hang[i] = V(cx2 + (q.x - cx2) * fold, cy2 + (q.y - cy2) * fold, p.z)
 		rings.append(hang)
-	b.bevel(b.solid(b.obj("dress", loft(rings), ROBE, lambda co: b.skin(co) if co.z >= 0.66 else b.cloth(co)), 0.008), 0.002)
+	b.bevel(b.solid(b.obj("dress", loft(rings), ROBE, lambda co: b.cloth(co)), 0.008), 0.002)
+	# The AO bake must not see the dress: the scream stretches the neck and lifts the collar, and the throat the
+	# dress covered at rest came out of the bake as a grey bib.
+	dress = bpy.data.objects["dress"]
+	dress.visible_diffuse = dress.visible_shadow = dress.visible_glossy = dress.visible_transmission = False
 	hx0, hx1, hy0, hy1, hz0, hz1 = b.head
 	hcx, hcy, hcz = (hx0 + hx1) / 2, (hy0 + hy1) / 2, (hz0 + hz1) / 2
 	crest = [spike_bm((hcx + (i % 2 - 0.5) * 0.04, hcy - 0.03 + 0.03 * i, hz1 - 0.01 - 0.008 * i), (0, 0.5 + 0.1 * i, 1), 0.2 - 0.018 * i, 0.03) for i in range(6)]

@@ -2,6 +2,7 @@ extends SceneTree
 
 ## Close contact sheet of commons: a row per variant, a column per clip, in a SubViewport of any size, framed on `--frame=full|head|upper`.
 ## `xvfb-run -a godot --path . --script tools/zombie_close.gd -- --variants=6,13,20 --cols=idle,walk,run,attack,stagger,death --frame=full --out=res://screenshots/city.png`
+## `--kind=ram,riot` draws a row per kind (the first variant); `--yaw=-30` turns every body, to see its back and sides.
 
 const ZzPacks := preload("../game/zz_packs.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
@@ -23,7 +24,8 @@ func _initialize() -> void:
 	var cols := PackedStringArray(["idle", "walk", "run", "attack", "stagger", "death"])
 	var frame := "full"
 	var night := false
-	var kind := &"common"
+	var kind := "common"
+	var yaw := INF
 	var px := 2400
 
 	for arg in OS.get_cmdline_user_args():
@@ -36,7 +38,9 @@ func _initialize() -> void:
 		elif arg.begins_with("--out="):
 			_out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--kind="):
-			kind = StringName(arg.trim_prefix("--kind="))
+			kind = arg.trim_prefix("--kind=")
+		elif arg.begins_with("--yaw="):
+			yaw = arg.trim_prefix("--yaw=").to_float()
 		elif arg.begins_with("--px="):
 			px = int(arg.trim_prefix("--px="))
 		elif arg == "--night":
@@ -52,8 +56,18 @@ func _initialize() -> void:
 		if arg.begins_with("--spread="):
 			cell *= arg.trim_prefix("--spread=").to_float()
 
+	var rows: Array = []
+	var kinds := kind.split(",")
+
+	if kinds.size() > 1:
+		for name: String in kinds:
+			rows.append([StringName(name), int(variants[0])])
+	else:
+		for v: String in variants:
+			rows.append([StringName(kind), int(v)])
+
 	var wide := cell.x * cols.size()
-	var tall := cell.y * variants.size()
+	var tall := cell.y * rows.size()
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
 	_vp.size = Vector2i(px, int(px * tall / wide))
@@ -64,29 +78,34 @@ func _initialize() -> void:
 	ZzPacks.scan()
 	_light(night)
 
-	for r in variants.size():
-		for c in cols.size():
-			var view := ZzWorldView.view_for(kind) as ZzZombieView
-			_vp.add_child(view)
-			view.position = Vector3(float(c) * cell.x, -float(r) * cell.y - feet, float(r) * 1.5 + float(c) * 0.3)
-			view.rotation.y = deg_to_rad(150.0 if frame == "full" else 180.0)
-			view.build(kind, int(variants[r]))
-			var anim: int = CLIPS[cols[c]]
-			_cells.append([view, anim])
-
-			if anim == ZzZombieBody.Anim.DEAD:
-				view.die(&"limp", Vector3(0.0, 0.0, -1.0), 1)
+	_add_bodies(rows, cols, cell, feet, yaw if yaw != INF else (150.0 if frame == "full" else 180.0))
 
 	if frame == "full":
-		_add_floors(variants.size(), cell, wide)
+		_add_floors(rows.size(), cell, wide)
 
 	var camera := Camera3D.new()
 	_vp.add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	camera.size = tall
-	var middle := Vector3(cell.x * (cols.size() - 1) * 0.5, -cell.y * (variants.size() - 1) * 0.5 + (0.95 if frame == "full" else 0.0), 0.0)
+	var middle := Vector3(cell.x * (cols.size() - 1) * 0.5, -cell.y * (rows.size() - 1) * 0.5 + (0.95 if frame == "full" else 0.0), 0.0)
 	camera.look_at_from_position(middle + Vector3(0.0, 0.0, 30.0), middle)
+
+
+## A body per row and column, posed by its column's clip.
+func _add_bodies(rows: Array, cols: PackedStringArray, cell: Vector2, feet: float, yaw: float) -> void:
+	for r in rows.size():
+		for c in cols.size():
+			var view := ZzWorldView.view_for(rows[r][0]) as ZzZombieView
+			_vp.add_child(view)
+			view.position = Vector3(float(c) * cell.x, -float(r) * cell.y - feet, float(r) * 1.5 + float(c) * 0.3)
+			view.rotation.y = deg_to_rad(yaw)
+			view.build(rows[r][0], rows[r][1])
+			var anim: int = CLIPS[cols[c]]
+			_cells.append([view, anim])
+
+			if anim == ZzZombieBody.Anim.DEAD:
+				view.die(&"limp", Vector3(0.0, 0.0, -1.0), 1)
 
 
 func _light(night: bool) -> void:
