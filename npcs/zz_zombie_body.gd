@@ -218,6 +218,7 @@ func tick(delta: float, count: int = 1) -> void:
 ## One move of [param ticks] ticks' worth ([param delta] is their whole time). On the server
 ## only. move_and_slide moves by the engine's own tick, so a strided move scales the velocity
 ## for the sweep and puts it back after.
+# native-twin: GSSimZombieBody.walk
 func advance(delta: float, ticks: int = 1) -> void:
 	landed_this_tick = false
 
@@ -256,6 +257,9 @@ func advance(delta: float, ticks: int = 1) -> void:
 			climb_top = -INF
 			velocity.y = 0.0
 
+		return
+
+	if native_step and _walk_native(horizontal, delta, ticks):
 		return
 
 	# Standing still on the floor (tearing at a barricade, swinging, waiting its turn on the
@@ -337,11 +341,34 @@ var _ray: PhysicsRayQueryParameters3D = null
 var native_step: bool = true
 ## gs-sim's `GSSimZombieBody.open_move` bound to this body; invalid without the library or where a mod overrides a hook.
 var _native_move: Callable = Callable()
+## `GSSimZombieBody.walk`, invalid on an older library or where a mod overrides one of [constant WALK_HOOKS].
+var _native_walk: Callable = Callable()
 var _native_asked: bool = false
 var _native: Object = null
 
 const NATIVE_BODY := &"GSSimZombieBody"
 const MOVE_HOOKS: PackedStringArray = ["_cheap_move", "_blocked_ahead"]
+const WALK_HOOKS: PackedStringArray = ["_open_move", "_sweep", "_step_up"]
+## The bits `GSSimZombieBody.walk` answers with.
+const WALK_STOOD := 1
+const WALK_DECAYS := 2
+
+
+## The rest of [method advance] on the ground in one native call. False, having moved nothing, where the script has to.
+# native-twin: GSSimZombieBody.walk
+func _walk_native(horizontal: Vector3, delta: float, ticks: int) -> bool:
+	if not _native_asked:
+		_bind_native()
+	if not _native_walk.is_valid():
+		return false
+	var done: int = _native_walk.call(horizontal, delta, ticks, radius, height, cheap_step)  # perf-lint: allow dynamic_call a native class reached by name
+	if done < 0:
+		return false
+	if done & WALK_STOOD:
+		last_floor_at = global_position
+	if done & WALK_DECAYS:
+		push = push.move_toward(Vector3.ZERO, PUSH_DECAY * delta * maxf(push.length(), 1.0))
+	return true
 
 
 ## [method _cheap_move], in one native call where the library has it.
@@ -361,6 +388,9 @@ func _bind_native() -> void:
 	_native = ClassDB.instantiate(NATIVE_BODY)
 	_native.call(&"bind", self, STEP_UP)
 	_native_move = Callable(_native, &"open_move")
+	if _native.has_method(&"walk") \
+			and not GSNativeHooks.overridden(self, load("res://npcs/zz_zombie_body.gd"), WALK_HOOKS, "zombie moves on the ground"):
+		_native_walk = Callable(_native, &"walk")
 
 
 ## A move in the open by rays: two ahead (above a step's lip, and at the chest) and one down onto
