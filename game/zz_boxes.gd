@@ -524,7 +524,7 @@ func _has_use(box: Dictionary) -> bool:
 # Carrying
 
 ## What a client is told about a box of [param type_id] on the ground or in a slot: the type when
-## `box_labels` is on, else one word for every box, so the type never leaves the server.
+## `box_labels` is on, else one word for every box, so the type of an unopened box never leaves the server.
 func shown_item(type_id: StringName) -> StringName:
 	return type_id if game.config.box_labels else UNKNOWN
 

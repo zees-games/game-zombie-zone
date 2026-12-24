@@ -1006,7 +1006,7 @@ func _test_a_box_reaches_the_client() -> void:
 
 
 func _test_box_labels_off_hide_the_type() -> void:
-	_section("with box_labels off the type never leaves the server")
+	_section("with box_labels off the type stays on the server until the box is opened")
 	var cfg = _server_game.config
 	cfg.box_labels = false
 	var id := _server_game.loot.add(ZzLoot.BOX, &"horde", STREET + Vector3(2, 0, 0))
@@ -1021,13 +1021,13 @@ func _test_box_labels_off_hide_the_type() -> void:
 		_check(mine.carried_count == 1 and mine.carried_index == 0, "and the carried slot has a count but no type", str(mine.carried_index))
 	_server_game.boxes.drop_carried(me)
 	_server_game.loot.remove(id)
-	# Opened with labels off: the outcome is the reveal (title and message reach everybody), the
-	# type is not. Armed by the section above, where the same open names its type.
+	# Opened with labels off: the type is public from the open on (clients colour, name and sound
+	# it), as is the outcome's title and message. Hidden only until then, checked above.
 	_heard.erase("box")
 	_server_game.boxes.open(&"med-supplies", me, STREET)
 	await _steps(4)
-	_check(_heard.has("box") and _heard["box"][1] == &"unknown" and str(_heard["box"][2]) != "" and str(_heard["box"][3]) != "",
-		"an opened box reveals the outcome but sends its type as unknown", str(_heard.get("box", [])))
+	_check(_heard.has("box") and _heard["box"][1] == &"med-supplies" and str(_heard["box"][2]) != "" and str(_heard["box"][3]) != "",
+		"an opened box is public: type, title and message", str(_heard.get("box", [])))
 	cfg.box_labels = false
 	_finished()
 

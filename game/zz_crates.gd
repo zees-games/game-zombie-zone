@@ -335,7 +335,9 @@ func shoot(origin: Vector3, direction: Vector3, reach: float, damage: float) -> 
 	if found.is_empty():
 		return -1
 	var toy := GSPropBodyBox.toy_of(found["collider"])
-	if toy == null or toy.body == null:
+	# A map toy on the ray is [method ZzGame.push_toy]'s, which scales it by `props/forces.json`.
+	var id := -1 if toy == null or toy.body == null else id_of(toy)
+	if id < 0:
 		return -1
 	# Fired down into the floor, the push would only press it there: keep what runs along the surface.
 	var along := direction.normalized()
@@ -351,8 +353,7 @@ func shoot(origin: Vector3, direction: Vector3, reach: float, damage: float) -> 
 		if along.length_squared() < 0.01:
 			along = normal
 	var speed := clampf(damage * GSPropBodyBox.SHOT_SPEED_PER_DAMAGE, GSPropBodyBox.SHOT_SPEED_MIN,
-		GSPropBodyBox.SHOT_SPEED_MAX) * _factor(id_of(toy), "shot_push", game.config.crate_shot_push_min,
-			game.config.crate_shot_push_max)
+		GSPropBodyBox.SHOT_SPEED_MAX) * _factor(id, "shot_push", game.config.crate_shot_push_min, game.config.crate_shot_push_max)
 	var mass := clampf(toy.body.mass, 0.25, GSPropBodyBox.SHOT_MASS_CAP)
 	return _box.hit(found["collider"], found["position"], along, speed * mass)
 

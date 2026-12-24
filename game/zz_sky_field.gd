@@ -163,7 +163,7 @@ func _detect() -> void:
 		return
 
 	_map_id = map.get_instance_id()
-	var region: AABB = map.playable_region()
+	var region: AABB = map.boundary_region if map.boundary_region.size != Vector3.ZERO else map.playable_region()
 	var sky := AABB()
 	var all := AABB()
 	var have_sky := false

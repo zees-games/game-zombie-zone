@@ -76,6 +76,7 @@ var _day_light: Dictionary = {}
 var _daylight: float = 0.0
 
 var _bounds: AABB = AABB()
+var boundary_region := AABB() ## [method playable_region] at the last build; walking the terrain again takes a second.
 
 ## The converted map's displacement ground (the document's `terrain`), or null.
 var terrain: GSMapTerrain = null
@@ -445,6 +446,7 @@ func playable_region() -> AABB:
 ## Under the world's own boxes, so a map that already closes itself in loses nothing.
 func _build_boundary() -> void:
 	var region := playable_region()
+	boundary_region = region
 	if region.size == Vector3.ZERO:
 		return
 

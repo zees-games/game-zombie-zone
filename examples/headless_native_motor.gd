@@ -68,8 +68,11 @@ func _run() -> void:
 	_entered += 1
 	print("the players' loop's motor batch against the script")
 	_batch = GSFpsMotorBatch.new()
+	var walked_before := _walked_ticks()
 	var batch_run: Array[PackedByteArray] = await _replay(3, stream)
-	_check(_batch.rows > TICKS / 2, "most ticks ran as batch rows", "%d rows in %d ticks" % [_batch.rows, TICKS])
+	# With the addon's roster walk the rows run on its batch, not on the one passed in.
+	var batched := _batch.rows + _walked_ticks() - walked_before
+	_check(batched > TICKS / 2, "most ticks ran as batch rows", "%d rows in %d ticks" % [batched, TICKS])
 	first = _first_difference(script_run, batch_run)
 	_check(first < 0, "every tick's state is the same bytes", "first differs at tick %d" % first)
 	_check(_aimed > TICKS / 8, "some ticks ran at the aimed pace", "%d ticks" % _aimed)
@@ -144,6 +147,11 @@ func _stream(seed: int, ticks: int) -> Array[GSFpsCommand]:
 		c.yaw = yaw
 		out.append(c)
 	return out
+
+
+## Ticks [member ZzMotorRows.walk] has put through its own batch; 0 before it is loaded or on an older addon.
+func _walked_ticks() -> int:
+	return 0 if ZzMotorRows.walk == null else int(ZzMotorRows.walk.get(&"walked"))
 
 
 ## [param way] 0 all script, 1 the native halves, 2 the whole tick native, 3 the motor batch: each tick's state as bytes.
