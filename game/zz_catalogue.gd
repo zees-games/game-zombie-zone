@@ -57,6 +57,10 @@ var _defs: GSMapCatalogue = GSMapCatalogue.new()
 var _rotation: GSMapRotation = GSMapRotation.of(_defs)
 var _next: int = 0
 
+## The mode the start menu chose (`exodus`, `survival`): the rotation and the ballot keep to its maps. Empty: both kinds.
+var only_mode: String = _asked_mode()
+const NO_DOC := {}
+
 # Workshop maps: a pack's `map` entry names a ZzMapDoc DOCUMENT in `scene`, so it gets the
 # game's own validation, nav graph, safe rooms and waves. Online the index lists none.
 ## id -> the directory its document was read from (its maps pack's `hulls/` is beside it).
@@ -635,8 +639,12 @@ func in_rotation(id: StringName) -> bool:
 ## What the ballot, a nomination and the next-map draw may offer: [method playable] less the
 ## maps maps.yml leaves out. A map left out stays [i]playable[/i] (an admin's `zz_map` and the
 ## map menu load it). With no file, or a file that leaves nothing, it is [method playable].
+# hot-script: runs for a ballot or the next map, never per tick
 func rotating(allowed: PackedStringArray) -> Array[StringName]:
 	var every := playable(allowed)
+	var fitting := every.filter(_fits_mode)
+	if not fitting.is_empty():
+		every.assign(fitting)
 
 	if not has_rotation_file():
 		return every
@@ -651,6 +659,19 @@ func rotating(allowed: PackedStringArray) -> Array[StringName]:
 			out.append(id)
 
 	return out if not out.is_empty() else every
+
+
+## Whether map [param id] is played in [member only_mode].
+# hot-script: runs for a ballot or the next map, never per tick
+func _fits_mode(id: StringName) -> bool:
+	var found: Dictionary = maps.get(id, NO_DOC) # perf-lint: allow untyped_array a map document, read for a ballot
+	return only_mode == "" or found.get("mode", "") == only_mode
+
+
+# hot-script: read when the catalogue is made, never per tick
+static func _asked_mode() -> String:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	return String(load(path).start_mode()) if ResourceLoader.exists(path) else ""
 
 
 ## What the rotation entry gives map [param id] (`{waves: "hard"}`), empty for a bare entry or no file.
@@ -682,7 +703,7 @@ func next_map(allowed: PackedStringArray, shuffle: bool, stream: GSRandomStream,
 
 		var chosen := _rotation.choose(0)
 
-		if chosen != null and maps.has(chosen.id):
+		if chosen != null and maps.has(chosen.id) and _fits_mode(chosen.id):
 			return doc(chosen.id)
 
 	var ids := rotating(allowed)

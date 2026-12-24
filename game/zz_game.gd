@@ -1743,7 +1743,7 @@ func _survival_goal() -> float:
 	if not is_survival():
 		return 0.0
 
-	var asked := float(map_doc.get("survive_seconds", 0.0))
+	var asked := float(map_doc.get("survive_seconds", 0.0)) if not start_changes.has("zz_survive_seconds") else 0.0
 	return asked if asked > 0.0 else config.survive_seconds
 
 

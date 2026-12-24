@@ -7,10 +7,31 @@
 	"module": "res://game/zz_module.gd",
 	"max_players": 24,
 	"maps": [
-		{"id": "zz_practice", "name": "Practice Street", "detail": "One street at night. Get from one shelter to the other."}
+		{"id": "zz_practice", "name": "Practice Street", "detail": "One street at night. Get from one shelter to the other.", "modes": ["exodus"]}
+	],
+	"modes": [
+		{"id": "exodus", "name": "Exodus", "detail": "Cross the map from one shelter to the next.", "needs_map": true, "quick_play": false},
+		{"id": "survival", "name": "Survival", "detail": "Hold one place against the zombies.", "needs_map": true, "quick_play": false}
 	],
 	"options": [
 		{"key": "bot_difficulty", "label": "Bot difficulty", "type": "choice", "default": "medium", "choices": [{"value": "easy", "label": "Easy"}, {"value": "medium", "label": "Medium"}, {"value": "hard", "label": "Hard"}, {"value": "nightmare", "label": "Nightmare"}]},
+		{"key": "zz_difficulty", "label": "Difficulty", "type": "choice", "default": "1", "choices": [{"value": "0", "label": "Easy"}, {"value": "1", "label": "Normal"}, {"value": "2", "label": "Advanced"}, {"value": "3", "label": "Expert"}], "description": "How hard zombies hit and how tough the special ones are."},
+		{"key": "zz_survival_style", "label": "Survival style", "type": "choice", "default": "0", "choices": [{"value": "0", "label": "Waves"}, {"value": "1", "label": "Nights"}, {"value": "2", "label": "Against the clock"}], "modes": ["survival"]},
+		{"key": "zz_waves", "label": "Waves to clear", "type": "int", "default": 10, "min": 1, "max": 50, "step": 1, "description": "For the Waves style.", "modes": ["survival"]},
+		{"key": "zz_nights", "label": "Nights to live through", "type": "int", "default": 5, "min": 1, "max": 20, "step": 1, "description": "For the Nights style.", "modes": ["survival"]},
+		{"key": "zz_survive_seconds", "label": "Time to hold (seconds)", "type": "int", "default": 480, "min": 0, "max": 7200, "step": 10, "description": "For Against the clock. A map may set its own until you change this. 0 = as long as you can.", "modes": ["survival"]},
+		{"key": "zz_prestart_seconds", "label": "Setup time (seconds)", "type": "int", "default": 30, "min": 0, "max": 300, "step": 1, "description": "Before the first wave or night.", "modes": ["survival"]},
+		{"key": "zz_breather_seconds", "label": "Break between waves (seconds)", "type": "int", "default": 30, "min": 0, "max": 300, "step": 5, "modes": ["survival"]},
+		{"key": "zz_wave_twists", "label": "Wave twists", "type": "bool", "default": true, "description": "Some waves bring only sprinters, a swarm or heavies.", "modes": ["survival"]},
+		{"key": "zz_respawn_on_wave_end", "label": "The dead return after a wave", "type": "bool", "default": true, "modes": ["survival"]},
+		{"key": "zz_escape_grace_seconds", "label": "Quiet start (seconds)", "type": "int", "default": 30, "min": 0, "max": 600, "step": 1, "description": "No zombies when a map begins.", "modes": ["exodus"]},
+		{"key": "zz_exodus_team", "label": "Smallest team", "type": "int", "default": 8, "min": 0, "max": 24, "step": 1, "description": "Bots fill the team up to this many.", "modes": ["exodus"]},
+		{"key": "zz_max_incaps", "label": "Times you can be downed", "type": "int", "default": 2, "min": 0, "max": 10, "step": 1, "description": "The next one after these is death."},
+		{"key": "zz_rescue_seconds", "label": "Rescue after death (seconds)", "type": "int", "default": 75, "min": 0, "max": 600, "step": 5, "description": "0 = the dead wait for the map to end."},
+		{"key": "zz_boxes_enabled", "label": "Weapon boxes", "type": "bool", "default": true},
+		{"key": "zz_trader_enabled", "label": "Trader", "type": "choice", "default": "-1", "choices": [{"value": "-1", "label": "The game's own setting"}, {"value": "0", "label": "No"}, {"value": "1", "label": "Yes"}]},
+		{"key": "zz_friendly_fire_mode", "label": "Friendly fire", "type": "choice", "default": "2", "choices": [{"value": "0", "label": "Off"}, {"value": "1", "label": "On"}, {"value": "2", "label": "New players' shots hurt themselves"}, {"value": "3", "label": "Everybody's shots hurt themselves"}]},
+		{"key": "zz_friendly_fire", "label": "Friendly fire damage", "type": "float", "default": 0.1, "min": 0, "max": 1, "step": 0.05, "description": "Share of a bullet's damage a teammate takes."},
 		{"key": "zz_commons_per_survivor", "label": "Zombies per survivor", "type": "float", "default": 6, "min": 0, "max": 50, "step": 1},
 		{"key": "zz_mob_size_per_survivor", "label": "Horde size per survivor", "type": "float", "default": 3, "min": 0, "max": 40, "step": 1},
 		{"key": "zz_common_health", "label": "Zombie health", "type": "int", "default": 50, "min": 1, "max": 1000, "step": 1},
@@ -19,6 +40,7 @@
 		{"key": "zz_sleepers_enabled", "label": "Sleeping zombies", "type": "bool", "default": true},
 		{"key": "zz_stamina_enabled", "label": "Stamina", "type": "bool", "default": true},
 		{"key": "zz_class_select", "label": "Choose a class", "type": "bool", "default": false},
-		{"key": "zz_friendly_fire", "label": "Friendly fire damage", "type": "float", "default": 0.1, "min": 0, "max": 1, "step": 0.05}
+		{"key": "zz_map_on_loss", "label": "After a lost map", "type": "choice", "default": "0", "choices": [{"value": "0", "label": "Play it again"}, {"value": "1", "label": "Next map"}], "only": "host"},
+		{"key": "zz_retries", "label": "Tries at a lost map", "type": "int", "default": 2, "min": 0, "max": 20, "step": 1, "description": "Then the server moves on.", "only": "host"}
 	]
 }

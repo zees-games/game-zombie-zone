@@ -102,8 +102,12 @@ func _legacy_schedule() -> GSNpcDirectorWaves:
 
 ## The first wave set that loads, from `sv_waves`, the rotation entry's `waves`, then the map
 ## document's `survival.waves`; null when none is named or none loads (the cvars then rule).
+# hot-script: runs when a survival map starts, never per tick
 func _from_wave_set() -> GSNpcDirectorWaves:
 	var c = game.config
+	# Waves the player asked for in the start menu are the ones they get.
+	if game.start_changes.has("zz_waves") or game.start_changes.has("zz_breather_seconds"):
+		return null
 	var map_id := str(game.map_doc.get("id", ""))
 	var doc_waves := str((game.map_doc.get("survival", {}) as Dictionary).get("waves", "")) if game.map_doc.get("survival") is Dictionary else ""
 	var play: Dictionary = game.catalogue.play_for(StringName(map_id)) if game.catalogue != null else {}

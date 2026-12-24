@@ -382,6 +382,9 @@ var sides: Dictionary = {}
 ## The map the start menu asked for, kept until it can be laid out (its pack may still be arriving).
 var start_map_id: StringName = asked_start_map()
 
+## The options the player changed in the start menu: a map's own value gives way to these.
+var start_changes: Dictionary[String, bool] = asked_changes()
+
 ## The map to play next, chosen by a vote or an admin. Empty: the rotation decides.
 var next_map_id: StringName = &""
 
@@ -544,6 +547,16 @@ static func _make_fall_rules() -> GSFallDamageRules:
 static func asked_start_map() -> StringName:
 	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
 	return load(path).start_map() if ResourceLoader.exists(path) else ZzSoloHost.start_map()
+
+
+## The options the player changed in the start menu (a set of cvar names).
+# hot-script: read when a session opens, never per tick
+static func asked_changes() -> Dictionary[String, bool]:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	var out: Dictionary[String, bool]
+	if ResourceLoader.exists(path):
+		out.assign(load(path).changed_keys())
+	return out
 
 
 ## True while the start menu's choice waits to be laid out and can be.
