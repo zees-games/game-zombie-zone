@@ -264,7 +264,7 @@ func _hold(id: StringName) -> bool:
 	for _i in 6:
 		var now := arsenal.current()
 		if now != null and now.def.id == id:
-			return true
+			return await Diag.drawn(self, arsenal, _local.get("figure") as Node, _count(Diag.DRAW_LIMIT), _apply_buttons)
 		var _cycled := arsenal.cycle_slot(Engine.get_physics_frames())
 		await _wait(0.8)
 	return false
