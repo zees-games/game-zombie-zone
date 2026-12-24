@@ -25,6 +25,11 @@ func _build_services(box_profiles: GSProfileSet) -> void:
 	bots = ZzBots.new(self)
 
 
+## Told when a downloaded map pack joins the catalogue; [ZzGame] overrides it.
+func _maps_arrived() -> void:
+	pass
+
+
 ## Builds the map catalogue: the content index's subscribed maps, the map directory, then [param solo_dirs].
 func _load_catalogue() -> void:
 	catalogue = ZzCatalogue.new()
