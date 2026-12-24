@@ -215,9 +215,8 @@ func tick(delta: float, count: int = 1) -> void:
 	advance(delta * float(ticks), ticks)
 
 
-## One move of [param ticks] ticks' worth ([param delta] is their whole time). On the server
-## only. move_and_slide moves by the engine's own tick, so a strided move scales the velocity
-## for the sweep and puts it back after.
+## One move of [param ticks] ticks' worth ([param delta] is their whole time), on the server only.
+## move_and_slide moves by the engine's own tick: a strided move scales the velocity for the sweep, then restores it.
 # native-twin: GSSimZombieBody.walk
 func advance(delta: float, ticks: int = 1) -> void:
 	landed_this_tick = false
