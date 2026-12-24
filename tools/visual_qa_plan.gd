@@ -77,12 +77,15 @@ static func weapon_ids(only: String) -> Array[StringName]:
 	return ids
 
 
-## A melee or thrown weapon has no sight and no magazine: no ads, no reload.
+## A melee or thrown weapon has no sight and no magazine: no ads, no reload. A gun with no magazine (the bow draws each
+## arrow as it shoots) never reloads either, so filming one would report a defect that cannot be played.
 static func weapon_clips(id: StringName, anims: PackedStringArray) -> PackedStringArray:
 	var gun := not (ZzWeapons.tier_of(id) in NO_GUN_TIERS)
+	var def := ZzWeapons.def_of(id)
+	var loads := def != null and def.uses_magazine()
 	var out: PackedStringArray = []
 	for clip in wanted(WEAPON_CLIPS, anims):
-		if gun or not clip in NEEDS_GUN:
+		if (gun or not clip in NEEDS_GUN) and (loads or clip != "reload"):
 			out.append(clip)
 	return out
 

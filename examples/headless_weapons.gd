@@ -18,8 +18,8 @@ const ZzWeapons := preload("../game/zz_weapons.gd")
 
 const ZzFittings := preload("../game/zz_fittings.gd")
 const ZzPacks := preload("../game/zz_packs.gd")
-const SECTIONS := 17
-const CHECKS := 114
+const SECTIONS := 18
+const CHECKS := 117
 
 const CONFIG_FILE := "user://zz_headless_weapons.json"
 
@@ -35,6 +35,7 @@ func _run() -> void:
 
 	_test_the_weapon_art_is_vendored()
 	_test_every_pack_weapon_sounds_and_reloads()
+	_test_the_visual_qa_reloads_only_what_loads()
 
 	if await _test_armed():
 		_test_view_feel_wiring()
@@ -81,6 +82,19 @@ func _test_the_weapon_art_is_vendored() -> void:
 	var problems := GSWeaponSound.check_stock()
 	_check(problems.is_empty(), "every weapon class resolves a non-silent, unclipped voice", ", ".join(problems))
 	_check(GSWeaponSound.pick_tail(&"rifle", true) != null and GSWeaponSound.pick_tail(&"rifle", false) == null, "indoors a shot gets a tail, outdoors none")
+	_finished()
+
+
+## tools/visual_qa_plan.gd films a reload only for a weapon that has a magazine to reload.
+func _test_the_visual_qa_reloads_only_what_loads() -> void:
+	_section("The visual QA films a reload only for a weapon with a magazine")
+	var _packs := ZzPacks.scan()
+	ZzWeapons.use_packs()
+	var plan: GDScript = load("res://tools/visual_qa_plan.gd")
+	for row: Array in [[&"bow", false], [&"crossbow", true], [&"zz_pistol", true]]:
+		var clips: PackedStringArray = plan.call("weapon_clips", row[0], PackedStringArray())
+		var there := ZzWeapons.def_of(row[0]) != null
+		_check(there and clips.has("reload") == row[1], "%s is filmed %s a reload" % [row[0], "with" if row[1] else "without"], str(clips))
 	_finished()
 
 

@@ -136,7 +136,9 @@ func _held_third_frames(game: ZzGame, local) -> void:
 func _reload_tiles(label: Label, id: StringName, local, rig: ZeeWeaponRig, fractions, keep: bool = false) -> Array[Image]:
 	for held in [local.weapons, rig]:
 		if held != null and held.arsenal.current() != null:
-			held.arsenal.current().magazine = mini(1, held.arsenal.current().magazine)
+			# A one-round gun (the launcher) left at one is full, and never reloads.
+			var left := mini(1, held.arsenal.current().def.magazine - 1)
+			held.arsenal.current().magazine = mini(left, held.arsenal.current().magazine)
 	_client.set("_reloading", true)
 	await _frames(2)
 	_client.set("_reloading", false)
