@@ -1371,7 +1371,7 @@ func _attach_world_now(world: RefCounted, dir: String, drawn_for: Node3D) -> boo
 			return false
 		lap = _lap(stages, "prefetch", lap)
 		material_for = surfaces.call(&"world_material_for", world, dir)
-
+		set_meta(&"missing_sets", surfaces.get(&"missing_sets"))    # drawn as stand-ins; the map roam flags them
 	lap = _lap(stages, "materials", lap)
 	var lit: bool = global_pack and use_lightmaps and world.call(&"has_lightmap")
 	if not lit:

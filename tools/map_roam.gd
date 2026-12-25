@@ -41,6 +41,8 @@ func _load_map(id: String, holder: Node3D) -> Dictionary:
 	var drawn: GSResult = await map.load_world()
 	var wants_world := str(map.doc.get("world", "")) != ""
 	print("ROAM %s world %s" % [id, "drawn" if drawn.ok and bool(drawn.value) else ("NOT DRAWN" if wants_world else "none (boxes)")])
+	for key: String in map.get_meta(&"missing_sets", []):
+		_flag("missing-texture-fallback", "PBR set not installed, drawn as a stand-in", {"node": str(map.get_path()), "material": key})
 	var spawns: Array[Vector3] = []
 	for s: Dictionary in (map.doc.get("spawns", {}) as Dictionary).get("survivors", []):
 		if not bool(s.get("disabled", false)):
