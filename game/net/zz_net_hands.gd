@@ -14,14 +14,31 @@ const HIT_GAP_S := 0.1
 
 
 ## Server side, on every arm: hears that player's rig run dry, once per rig.
+## Connect it through a lambda of the bridge: bound as a static it stays connected to a bridge that was freed.
+# hot-script: once per rig armed
 static func watch(player_id: StringName, _weapon_id: StringName, bridge: ZzNetBridge) -> void:
 	var who := bridge.game.player_by_id(player_id)
 	if who == null or who.weapons == null or who.weapons.arsenal == null:
 		return
+	var dry: Signal = who.weapons.arsenal.dry_used
+	if _heard_by(dry, bridge):
+		return
 	var last: Array[int] = [-bridge.game.tick_rate]  # perf-lint: allow alloc once per rig armed
-	var heard := _on_dry.bind(bridge, player_id, last)  # perf-lint: allow dynamic_call once per rig armed
-	if not who.weapons.arsenal.dry_used.is_connected(heard):
-		who.weapons.arsenal.dry_used.connect(heard)  # perf-lint: allow dynamic_call once per rig armed
+	dry.connect(_on_dry.bind(bridge, player_id, last))  # perf-lint: allow dynamic_call once per rig armed
+
+
+## Whether [param bridge] hears [param dry] already. The ear of a bridge that is gone (a module reload) is taken off:
+## `is_connected` looks past the bound bridge, and would leave the rig with a dead one.
+# hot-script: once per rig armed
+static func _heard_by(dry: Signal, bridge: ZzNetBridge) -> bool:
+	for link: Dictionary in dry.get_connections():
+		var ear: Callable = link["callable"]
+		if ear.get_method() != &"_on_dry":
+			continue
+		if is_same(ear.get_bound_arguments()[0], bridge):
+			return true
+		dry.disconnect(ear)
+	return false
 
 
 ## [param last] is the tick of the last report, refreshed by each: one click for one held trigger.

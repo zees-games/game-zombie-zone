@@ -14,7 +14,7 @@ const _Probe := preload("dedicated_exit_probe.gd")
 ## The only suite where [ZzModule] loads and a round is played by the stand-ins the module seats itself.
 
 const SECTIONS := 15
-const CHECKS := 124
+const CHECKS := 125
 
 const SERVER_DIR := "user://zz_dedicated"
 const TICK_RATE := 60
@@ -124,3 +124,21 @@ func _check_round_points_paid(module: Object) -> void:
 	roster.joined = kept[1]
 	roster.session_fn = kept[2]
 	fake.free()
+
+
+## After a reload: one link under the server, and no ear left on a bridge that is gone.
+func _check_one_live_link() -> void:
+	var links := 0
+	for child in server.get_children():
+		if child.get_script() == ZzNetLink:
+			links += 1
+	_check(links == 1 and server.has_node(NodePath(String(ZzNetLink.NODE_NAME))),
+		"exactly one link, under the name the client routes to", "%d" % links)
+
+	var dead := 0
+	for wire: Dictionary in game.player_armed.get_connections():
+		var ear: Callable = wire["callable"]
+		if not is_instance_valid(ear.get_object()) or ear.get_bound_arguments().any(func(held: Variant) -> bool:
+				return typeof(held) == TYPE_OBJECT and not is_instance_valid(held)):
+			dead += 1
+	_check(dead == 0, "and nothing hears an arming for a bridge that is gone", "%d" % dead)

@@ -182,7 +182,7 @@ func _serve_player_events() -> void:
 	# Here and not in the module: the net suite has no module, and mg-deathrun found a handout
 	# wired there that reached nobody in it.
 	game.player_armed.connect(announce_armed)
-	game.player_armed.connect(ZzNetHands.watch.bind(self))  # perf-lint: allow dynamic_call once per bridge
+	game.player_armed.connect(func(id: StringName, weapon_id: StringName) -> void: ZzNetHands.watch(id, weapon_id, self))
 	game.player_disarmed.connect(func(id: StringName) -> void: announce_armed(id, &""))
 	game.player_classed.connect(announce_classed)
 	# To the one who asked, never broadcast: a refusal is that person's business.

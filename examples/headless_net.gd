@@ -6,7 +6,7 @@ extends "headless_net_codec.gd"
 ## arrives, moves where the server moves it and goes away when it dies. Sections and checks are both counted.
 
 const SECTIONS := 37
-const CHECKS := 260
+const CHECKS := 261
 
 
 func _ready() -> void:

@@ -3,6 +3,7 @@ extends "headless_net_base.gd"
 ## The net suite's later sections: gates, doors, map cues, drops, the ending, the hold, hands and leaving.
 
 const ZzHandsSounds := preload("../game/zz_hands_sounds.gd")
+const ZzNetHands := preload("../game/net/zz_net_hands.gd")
 
 
 func _test_a_gate_reaches_the_client() -> void:
@@ -350,6 +351,21 @@ func _test_hands_reach_the_client() -> void:
 	await _steps(4)
 	_check(_stand_in.held_id() == &"zz_pistol" and told.is_empty(), "a gun's hit is no thud", "%s %s" % [_stand_in.held_id(), str(told)])
 	_check(_stand_in.weapons.arsenal.dry_used.get_connections().size() == listening, "and arming again listens no twice")
+
+	# What a module reload leaves: the rig still wired to a bridge that is gone, and the live one yet to be.
+	var dry: Signal = _stand_in.weapons.arsenal.dry_used
+	for link: Dictionary in dry.get_connections():
+		if (link["callable"] as Callable).get_method() == &"_on_dry":
+			dry.disconnect(link["callable"])
+	var gone := ZzNetBridge.new()
+	dry.connect(ZzNetHands._on_dry.bind(gone, _stand_in.player_id, [0] as Array[int]))
+	gone.free()
+	_server_game.arm(_stand_in, &"zz_axe")
+	await _steps(4)
+	told.clear()
+	dry.emit(0)
+	await _steps(4)
+	_check(told.size() == 1, "a rig wired to a bridge that is gone is heard by the live one", str(told))
 	hands.queue_free()
 	_finished()
 

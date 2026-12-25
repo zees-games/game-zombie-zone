@@ -946,12 +946,7 @@ func _test_a_module_reload() -> void:
 	for _i in range(5):
 		await get_tree().process_frame
 
-	var links := 0
-	for child in server.get_children():
-		if child.get_script() == ZzNetLink:
-			links += 1
-	_check(links == 1 and server.has_node(NodePath(String(ZzNetLink.NODE_NAME))),
-		"exactly one link, under the name the client routes to", "%d" % links)
+	_check_one_live_link()
 
 	var side := Node.new()
 	side.name = "ReloadClient"
