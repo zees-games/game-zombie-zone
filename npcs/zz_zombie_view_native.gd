@@ -20,6 +20,8 @@ var _native_feet_asked: bool = false
 var _native_feet_look: Variant = null
 ## Whether the native gait is theirs too: 0 not asked yet, 1 yes, -1 no.
 var _gait_theirs: int = 0
+## Whether [method _plant_feet] draws this body's steps for now, the native legs the rest.
+var _script_steps: bool = false
 var _pelvis_bone: int = -1
 var _pelvis_name: String = ""
 var _pelvis_base := Vector3.ZERO
@@ -131,6 +133,19 @@ func _read_pelvis() -> void:
 	_pelvis_middle = _pelvis_mean(clip, _pelvis_name)
 
 
+## A crawl's half step and a look's own `run_stride` are the script's: the native plant knows neither. Whoever takes the feet over
+## starts from none planted.
+# hot-script: two compares a frame, and a reset when a body starts or ends a crawl
+func _take_turns(script_steps: bool) -> void:
+	if script_steps == _script_steps:
+		return
+	_script_steps = script_steps
+	_plant.reset()
+	_foot_yaw.clear()
+	_bone_prev.clear()
+	_native_feet.call(&"let_go")  # perf-lint: allow dynamic_call a native class reached by name
+
+
 ## [method _plant_feet].
 # native-twin: GSSimZombieLegs.plant
 func _step_legs() -> void:
@@ -138,6 +153,10 @@ func _step_legs() -> void:
 		_plant_feet()
 		return
 	if _legs.is_empty() or _anim == null:
+		return
+	_take_turns(_crawling or float(_look.get("run_stride", 1.0)) != 1.0)
+	if _script_steps:
+		_plant_feet()
 		return
 	# Whoever empties the script's record of the last turns (a body put somewhere else) empties the native one too.
 	if _bone_prev.is_empty():
