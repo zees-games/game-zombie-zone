@@ -109,7 +109,7 @@ func start(bots: int, config_file: String) -> GSResult:
 		var _gone := DirAccess.remove_absolute(_ready_path)
 	var log_path := ProjectSettings.globalize_path(SERVER_LOG)
 	var _made := DirAccess.make_dir_recursive_absolute(log_path.get_base_dir())
-	var args := PackedStringArray(["--headless", "--log-file", log_path])
+	var args := PackedStringArray(["--headless", "--log-file", log_path]) + GSProfilerCompanion.child_args()  # -d: it times its scripts too
 	# An editor binary runs whatever project it is pointed at; an export carries its own and refuses `--path`.
 	var project := ProjectSettings.globalize_path("res://")
 	if project != "" and not OS.has_feature("template"):
