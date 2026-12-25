@@ -46,3 +46,9 @@ func _load_map(id: String, holder: Node3D) -> Dictionary:
 		if not bool(s.get("disabled", false)):
 			spawns.append(MapDoc.v3(s["at"]))
 	return {"scene": map, "body": map, "spawns": spawns, "nav_source": null}
+
+
+## A drawn world's library and pack textures are decoded from files at run time and have no resource path, and this game sets no
+## GSMapSurfaces.stand_in_texture grid, so the only generated albedo is the small white one behind a flat-colour face.
+func _is_stand_in(tex: Texture2D) -> bool:
+	return tex.resource_path == "" and maxi(tex.get_width(), tex.get_height()) <= 4
