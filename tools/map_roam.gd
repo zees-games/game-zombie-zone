@@ -55,9 +55,11 @@ func _load_map(id: String, holder: Node3D) -> Dictionary:
 		"ladders": map.mechanics.ladder_boxes() if map.mechanics != null else []}
 
 
-## The shapes of [param map]'s doors, brush and prop: shut they stop the camera, not the way through.
+## The shapes of [param map]'s doors, brush and prop, and of its barricades and gates: shut they stop the camera, not the way through.
 func _doors(map: Node) -> Array[CollisionShape3D]:
 	var out: Array[CollisionShape3D] = []
+	for parts: Dictionary in map._barricades.values() + map._gates.values():
+		out.append_array((parts["body"] as Node).find_children("*", "CollisionShape3D", true, false))
 	if map.mechanics == null:
 		return out
 	for m: Dictionary in map.mechanics._movers:
