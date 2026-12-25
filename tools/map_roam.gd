@@ -47,7 +47,24 @@ func _load_map(id: String, holder: Node3D) -> Dictionary:
 	for s: Dictionary in (map.doc.get("spawns", {}) as Dictionary).get("survivors", []):
 		if not bool(s.get("disabled", false)):
 			spawns.append(MapDoc.v3(s["at"]))
-	return {"scene": map, "body": map, "spawns": spawns, "nav_source": null}
+	var teleports: Array = []
+	for row: Array in (map.doc.get("nav", {}) as Dictionary).get("teleports", []):
+		var pad := Vector3(row[0], row[1], row[2])
+		teleports.append({"box": AABB(pad - Vector3(0.5, 0.5, 0.5), Vector3.ONE), "to": Vector3(row[3], row[4], row[5])})
+	return {"scene": map, "body": map, "spawns": spawns, "nav_source": null, "doors": _doors(map), "teleports": teleports,
+		"ladders": map.mechanics.ladder_boxes() if map.mechanics != null else []}
+
+
+## The shapes of [param map]'s doors, brush and prop: shut they stop the camera, not the way through.
+func _doors(map: Node) -> Array[CollisionShape3D]:
+	var out: Array[CollisionShape3D] = []
+	if map.mechanics == null:
+		return out
+	for m: Dictionary in map.mechanics._movers:
+		var node: Node = m["node"] if m.has("door") else (m["body"] if map.mechanics._is_brush_door(m["mv"]) else null)
+		if node != null:
+			out.append_array(node.find_children("*", "CollisionShape3D", true, false).filter(func(c: CollisionShape3D) -> bool: return not c.disabled))
+	return out
 
 
 ## A drawn world's library and pack textures are decoded from files at run time and have no resource path, and this game sets no
