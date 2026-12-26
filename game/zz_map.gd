@@ -1634,8 +1634,7 @@ func _attach_fx(world: RefCounted, node: Node3D) -> void:
 	if DisplayServer.get_name() == "headless" or OS.get_environment("ZZ_NO_FX") != "" or "--zz-map-fx=false" in OS.get_cmdline_user_args() or not FileAccess.file_exists(path):
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not parsed is Dictionary:
-		return
+	if not parsed is Dictionary: return
 	var fx := GSMapFx.new()
 	fx.unit_scale = float(((world.get("manifest") as Dictionary).get("units", {}) as Dictionary).get("metres_per_unit", 0.0254))
 	var mask := physics.layer_mask(&"world") if physics != null else 1
@@ -1643,6 +1642,7 @@ func _attach_fx(world: RefCounted, node: Node3D) -> void:
 		var hit := node.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, mask))
 		return {} if hit.is_empty() else {"position": hit["position"], "normal": hit["normal"]}
 	fx.trail_target_fn = moving_node_named
+	fx.sky_room = ((world.get("manifest") as Dictionary).get("sky3d", {}) as Dictionary).get("room", [])
 	node.add_child(fx.build((parsed as Dictionary).get("entities", [])))
 
 ## What a spritetrail's parentname follows: a mover's drawn node, else the drawn world's brush-entity node of that targetname; null for neither.
