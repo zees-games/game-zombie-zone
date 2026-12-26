@@ -99,6 +99,7 @@ func _ready() -> void:
 	preload("zz_disasters.gd").attach(self)
 	lap = _lap(&"ready_early", lap)
 	_build_combat()
+	ZzBallistics.attach(self)
 	weapon_layer.build()
 	_build_effects()
 	_build_match()
@@ -3577,14 +3578,14 @@ func _advance_weapons() -> void:
 			shot.tick = _tick
 			var shot_cost := GSFrameCost.now()
 			_shoot_toys(shot)
-			var _resolved := combat.resolve_shot(shot)
+			var def := player.weapons.current_def()
+			var _resolved := ballistics.resolve_shot(shot, def) if ballistics != null else combat.resolve_shot(shot)
 			GSFrameCost.add(&"zz.weapons.resolve", shot_cost)
 			if progress != null:
 				progress.report_shot(_resolved)
 			_mark_shot(shot)
 
 			if horde != null:
-				var def := player.weapons.current_def()
 				var quiet := def != null and def.tags.has(&"silenced")
 				horde.sounds.emit(GSNpcAiSounds.Kind.COMBAT, shot.origin,
 					config.gunfire_radius * (0.35 if quiet else 1.0), horde.now(), 0.5, id)
@@ -3871,6 +3872,8 @@ func _step(delta: float) -> void:
 
 	GSFrameCost.add(&"zz.players", cost)
 	_advance_weapons()
+	if ballistics != null:
+		ballistics.step(float(_tick))
 
 	if map != null and map.mechanics != null:
 		cost = GSFrameCost.now()

@@ -261,6 +261,10 @@ var hazards: ZzHazards = null
 var sky: ZzSkySystems = null
 ## natural-disasters, wired ([code]zz_disasters.gd[/code]); null without the addon.
 var disasters: Node = null
+
+## Simulated bullets (see zz_ballistics.gd); null without gs-weapon's ballistics rules.
+const ZzBallistics := preload("zz_ballistics.gd")
+var ballistics: ZzBallistics = null
 ## Server only. The sentry turrets a box deployed.
 var turrets: ZzTurrets = null
 var loot: ZzLoot = null

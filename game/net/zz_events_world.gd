@@ -6,7 +6,41 @@ const ZzEvents := preload("zz_events.gd")
 ## record is the natural-disasters addon's dictionary as bytes.
 
 const DISASTER := 0
+const BULLET := 1
+const BULLET_END := 2
 const DISASTER_BYTES := 1024
+const BULLET_SPEED := 1500.0
+
+
+static func write_bullet(id: int, owner_id: int, weapon_id: StringName, origin: Vector3, velocity: Vector3) -> PackedByteArray:
+	var w := ZzEvents._w()
+	w.write_uint(BULLET, 2)
+	w.write_varint(id)
+	w.write_varint(owner_id)
+	w.write_string(String(weapon_id), ZzEvents.ID_BYTES)
+	ZzEvents._pos(w, origin)
+	w.write_vector3_range(velocity, -BULLET_SPEED, BULLET_SPEED, 16)
+	return w.to_bytes()
+
+
+static func write_bullet_end(id: int) -> PackedByteArray:
+	var w := ZzEvents._w()
+	w.write_uint(BULLET_END, 2)
+	w.write_varint(id)
+	return w.to_bytes()
+
+
+static func _serve_bullets(bridge: Node) -> void:
+	var sim: Variant = bridge.get(&"game").ballistics
+	if sim == null or sim.bridge == null:
+		return
+	sim.bridge.bullet_spawned.connect(func(id: int, owner_id: int, weapon_id: StringName, origin: Vector3, velocity: Vector3) -> void:
+		bridge.call(&"_broadcast", ZzEvents.Kind.WORLD, write_bullet(id, owner_id, weapon_id, origin, velocity)))
+	var ended := func(id: int) -> void:
+		bridge.call(&"_broadcast", ZzEvents.Kind.WORLD, write_bullet_end(id))
+	sim.bridge.bullets.expired.connect(ended)
+	sim.bridge.bullets.hit.connect(func(id: int, _o: int, _i: Dictionary, _d: float, _m: float, _t: GSWeaponBallistics) -> void:
+		ended.call(id))
 
 
 static func write_disaster(msg: Dictionary) -> PackedByteArray:
@@ -21,6 +55,7 @@ static func write_disaster(msg: Dictionary) -> PackedByteArray:
 
 ## Server: disasters go to everybody, and the ones running to whoever joins. [param bridge] is the net bridge.
 static func serve(bridge: Node) -> void:
+	_serve_bullets(bridge)
 	var game: Variant = bridge.get(&"game")
 	var disasters: Variant = game.disasters
 	if disasters == null or disasters.manager == null:
@@ -36,7 +71,19 @@ static func serve(bridge: Node) -> void:
 static func hear(bridge: Node, reader: GSNetReader) -> void:
 	var part := reader.read_uint(2)
 	var game: Variant = bridge.get(&"game")
-	if part == DISASTER:
+	if part == BULLET:
+		var id := reader.read_varint()
+		var owner_id := reader.read_varint()
+		var weapon_id := StringName(reader.read_string(ZzEvents.ID_BYTES))
+		var origin := ZzEvents._read_pos(reader)
+		var velocity := reader.read_vector3_range(-BULLET_SPEED, BULLET_SPEED, 16)
+		if reader.ok() and game.ballistics != null:
+			game.ballistics.mirror(id, weapon_id, origin, velocity, owner_id)
+	elif part == BULLET_END:
+		var id := reader.read_varint()
+		if reader.ok() and game.ballistics != null:
+			game.ballistics.end_mirror(id)
+	elif part == DISASTER:
 		var raw := reader.read_bytes(DISASTER_BYTES)
 		if not reader.ok() or game.disasters == null or game.disasters.manager == null:
 			return

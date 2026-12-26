@@ -721,6 +721,8 @@ func client_tick(tick: int, command: GSFpsCommand, slot: int = 0, actions: int =
 		# Through the predictor, which remembers each tick: a snapshot can only skip its replay when the
 		# tick it describes was remembered.
 		net.predict_tick(tick, packet)
+		if game.ballistics != null:
+			game.ballistics.step(float(tick))
 
 		# The clock a client shows, advanced between the twice-a-second messages that
 		# correct it. Without this the timers tick in half-second steps.
