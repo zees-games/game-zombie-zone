@@ -114,3 +114,10 @@ static func spec_for() -> GSMenuGameSpec:
 		["Boxes", ["Zombies sometimes drop a box. Open it with Use and something random happens to you, your team or the horde; the HUD lists what is still in effect."], &"text"],
 	]
 	return s
+
+
+## The cvar over the damage numbers, on the console's local source.
+func add_cvars(source: GSConsoleLocal) -> void:  # perf-lint: allow all a console variable, registered once
+	source.add_var(&"cl_hitmarker_hp", "1 also raises the damage number (HP counter) off what you hit, 0 shows none (the default)",
+		func() -> String: return "1" if settings.get_bool(&"hitmarker_hp", false) else "0",
+		func(v: String) -> void: var _set := settings.set_value(&"hitmarker_hp", v.strip_edges() == "1"))

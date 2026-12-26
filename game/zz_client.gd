@@ -1033,7 +1033,6 @@ func _on_box(session_id: int, type_id: StringName, _title: String, message: Stri
 		var _reward := game.boxes.sounds.fire(type_id, &"reward", who.global_position if who != null else Vector3.ZERO)
 
 	var colour: Color = _box_colours.get(type_id, Color(0.8, 0.6, 0.25))
-
 	if hud != null:
 		hud.box_banner(message, "", colour)
 		hud.box_notice(game.boxes.title_of(type_id) if game.boxes != null else "Box", _name_of(session_id), colour)
@@ -1635,9 +1634,7 @@ func _bind_crosshair_console() -> void:
 		if not sources.is_empty() and sources[0] is GSConsoleLocal:
 			ZzWeaponIcons.shared.bind_console(sources[0])
 			hud.bind_elements(sources[0])
-			(sources[0] as GSConsoleLocal).add_var(&"cl_hitmarker_hp", "1 also raises the damage number (HP counter) off what you hit, 0 shows none (the default)",
-				func() -> String: return "1" if settings.settings.get_bool(&"hitmarker_hp", false) else "0",
-				func(v: String) -> void: var _set := settings.settings.set_value(&"hitmarker_hp", v.strip_edges() == "1"))
+			settings.add_cvars(sources[0] as GSConsoleLocal)
 			(sources[0] as GSConsoleLocal).add_command(&"zz_bestiary", "Open the list of infected the packs offer (admins click one to spawn it)",
 				func(_args: Variant = null) -> String:
 					open_bestiary()
