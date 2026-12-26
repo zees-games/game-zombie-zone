@@ -1642,7 +1642,7 @@ func _attach_fx(world: RefCounted, node: Node3D) -> void:
 		var hit := node.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, mask))
 		return {} if hit.is_empty() else {"position": hit["position"], "normal": hit["normal"]}
 	fx.trail_target_fn = moving_node_named
-	fx.sky_room = ((world.get("manifest") as Dictionary).get("sky3d", {}) as Dictionary).get("room", [])
+	fx.set("sky_room", ((world.get("manifest") as Dictionary).get("sky3d", {}) as Dictionary).get("room", [])) # set(): a host on an older gs_map has no such property
 	node.add_child(fx.build((parsed as Dictionary).get("entities", [])))
 
 ## What a spritetrail's parentname follows: a mover's drawn node, else the drawn world's brush-entity node of that targetname; null for neither.
