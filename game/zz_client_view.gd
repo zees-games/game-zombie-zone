@@ -11,6 +11,7 @@ const DRAWN_DEPTH_LEVEL := 135
 const SHARED_FIT_LEVEL := 136
 const HELD_ARMS_SCRIPT := "res://addons/gs_player_char/nodes/gs_held_view_arms.gd"
 const ZzViewMotion := preload("zz_view_motion.gd")
+const ZzSlideView := preload("zz_slide_view.gd")
 const ZzContentGroups := preload("zz_content_groups.gd")
 const DOWN_EASE_SECONDS := 0.25
 
@@ -74,6 +75,7 @@ var _held_arms_script: Script = null
 var _held_on: bool = false
 var _held_pose: StringName = &""
 var _held_medieval := preload("zz_held_grips.gd").new()
+var _slide_view := ZzSlideView.new()
 var _arms_downed: bool = false
 
 
@@ -104,6 +106,8 @@ func _present_view_arms(delta: float, yaw: float) -> void:
 	_arms_yaw.visible = on or _held_on
 
 	_present_held_hands()
+
+	_slide_view.present(view_model, player.controller.state.is_sliding())
 
 	var velocity := player.controller.state.velocity
 	view_arms.tick(Vector2(velocity.x, velocity.z).length(), delta)

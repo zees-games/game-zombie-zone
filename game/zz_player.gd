@@ -734,6 +734,7 @@ func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool 
 		_motion["on_floor"] = state.mode == GSFpsState.Mode.GROUND
 		_motion["vertical"] = velocity.y
 		_motion["crouched"] = state.crouch_fraction > 0.5
+		_motion["sliding"] = state.is_sliding() and not down
 		_motion["downed"] = down
 		_motion["propped"] = down and not is_crawling()
 		_motion["sprinting"] = state.sprinting and not down

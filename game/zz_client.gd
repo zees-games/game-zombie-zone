@@ -795,6 +795,7 @@ func _on_map(map_id: StringName) -> void:
 	_end_weight = 0.0
 	if audio != null:
 		audio.on_map_doc(map_id, game.map_doc)
+		ZzSlideView.ground(platform, audio)
 		if game.map != null and not game.map.world_sounds.is_empty():
 			audio.on_world_sounds(game.map.world_sounds)
 
