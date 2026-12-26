@@ -1,7 +1,7 @@
 extends "zz_client_state.gd"
 
 ## How [zz_client.gd]'s process starts before the client is built: the solo game's simulation host
-## (`--sim_host 1`, [ZzSimHost]) and the map loader's threads. Split off so the client stays a size the
+## ([ZzSimHost]) and the map loader's threads. Split off so the client stays a size the
 ## efficiency gate allows.
 
 
@@ -12,10 +12,13 @@ func _sim_host_first() -> bool:
 	if ZzSimHost.is_server_child():
 		_become_sim_server()
 		return true
-	# `--sim_host 1`: the solo game's simulation in a second process, joined over loopback; a failure plays it here.
-	if ZzSimHost.wanted():
+	# The solo server tick runs in a second process, joined over loopback; else the log says why it runs here.
+	var tree := get_tree()  # perf-lint: allow singleton_lookup
+	var why := ZzSimHost.unavailable_reason(OS.get_cmdline_user_args(), tree.current_scene == self)
+	if why != "":
+		ZzSimHost.warn_main_thread(why)
+	else:
 		# The native start menu's cover stays up while the server boots.
-		var tree := get_tree()  # perf-lint: allow singleton_lookup
 		tree.call_group(&"gs_launch_cover", &"hold")
 		await _start_sim_host()
 		tree.call_group(&"gs_launch_cover", &"release")
@@ -52,7 +55,6 @@ func _start_sim_host() -> void:
 	if started.ok:
 		_sim_host = host
 		return
-	GSLog.warn(CHANNEL, "sim host failed, playing in process: %s" % started.error.message)
 	host.queue_free()
 
 

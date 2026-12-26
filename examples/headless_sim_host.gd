@@ -3,9 +3,10 @@ extends GSGameCheckSuite
 const ZzClient := preload("../game/zz_client.gd")
 const ZzSimHost := preload("../game/zz_sim_host.gd")
 
-## `--sim_host 1`: a solo game whose simulation runs in a second process. The switch's rules (off by default, either arg
-## form, never on a shell linked to a server), then a real solo client with it forced on: the server process boots, the
-## client joins it over loopback, its survivor and stand-ins arrive from the server, and the process ends with the client.
+## The server tick off the main thread: the switch's rules (on for the launched game, `--sim_host 0` off, never on a shell
+## linked to a server), then a real solo client launched as the current scene with nothing forced, as the menu starts it:
+## the server process boots, the client joins it over loopback, its survivor and stand-ins arrive from the server, and the
+## process ends with the client. Fails when a launched solo game ticks its server in the client process.
 
 const SECTIONS := 2
 const CHECKS := 13
@@ -33,12 +34,13 @@ func _test_switch() -> void:
 	print("sim host: the switch")
 	var was := ZzSimHost.forced
 	ZzSimHost.forced = -1
-	_check(not ZzSimHost.wanted_for(PackedStringArray()), "off without the flag")
-	_check(ZzSimHost.wanted_for(PackedStringArray(["--sim_host", "1"])), "on for --sim_host 1")
-	_check(ZzSimHost.wanted_for(PackedStringArray(["--sim_host=1"])), "on for --sim_host=1")
-	_check(not ZzSimHost.wanted_for(PackedStringArray(["--sim_host=0"])), "off for --sim_host=0")
+	var none := PackedStringArray()
+	_check(ZzSimHost.unavailable_reason(none, true) == "", "on by default for the launched game", ZzSimHost.unavailable_reason(none, true))
+	_check(ZzSimHost.unavailable_reason(none, false) != "", "off, with a reason, for a client a suite or tool drives")
+	_check(ZzSimHost.unavailable_reason(PackedStringArray(["--sim_host=1"]), false) == "", "on for --sim_host=1")
+	_check(ZzSimHost.unavailable_reason(PackedStringArray(["--sim_host", "0"]), true) != "", "off for --sim_host 0")
 	ZzSimHost.forced = 0
-	_check(not ZzSimHost.wanted_for(PackedStringArray(["--sim_host=1"])), "a tool's forced 0 wins over the flag")
+	_check(ZzSimHost.unavailable_reason(PackedStringArray(["--sim_host=1"]), true) != "", "a tool's forced 0 wins over the flag")
 	ZzSimHost.forced = was
 	var fwd := ZzSimHost.forwarded(PackedStringArray(["--zz-map-ids=a", "--zz-bot-max", "4", "--sim_host=1", "--other", "x"]))
 	_check(fwd == PackedStringArray(["--zz-map-ids=a", "--zz-bot-max", "4"]), "only the game's --zz-* config goes to the server", str(fwd))
@@ -48,20 +50,25 @@ func _test_switch() -> void:
 func _test_hosted() -> void:
 	_entered += 1
 	print("sim host: a solo game in a second process")
-	ZzSimHost.forced = 1
+	ZzSimHost.forced = -1
 	ZzSimHost.extra_args = PackedStringArray(["--zz-map-ids=zz_practice", "--zz-director-enabled=false"])
 	var client := ZzClient.new()
 	client.name = "Client"
 	client.force_offline = true
 	client.standalone_content = false
 	client.offline_bots = BOTS
-	add_child(client)
+	# Launched as the game is: the current scene, under the root.
+	var suite_scene := get_tree().current_scene
+	get_tree().root.child_entered_tree.connect(func(n: Node) -> void:
+		if n == client:
+			get_tree().current_scene = client, CONNECT_ONE_SHOT)
+	get_tree().root.add_child(client)
 
 	var t0 := Time.get_ticks_msec()
 	while client.player == null and Time.get_ticks_msec() - t0 < int(JOIN_LIMIT_SEC * 1000.0):
 		await get_tree().create_timer(0.1).timeout
 	var host: ZzSimHost = client._sim_host
-	_check(host != null and host.up, "the server process came up and the client joined it")
+	_check(host != null and host.up, "a launched solo game ticks its server in a second process, not on this main thread")
 	_check(client.platform != null and not client.platform.offline, "the client is connected, not playing in process")
 	_check(client.game != null and not client.game.authoritative, "the client's world is a mirror")
 	_check(client.player != null, "the survivor arrived from the server", "%.0f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
@@ -75,12 +82,12 @@ func _test_hosted() -> void:
 
 	var pid: int = host._pid if host != null else -1
 	_check(pid > 0 and OS.is_process_running(pid), "the server process is running")
-	remove_child(client)
+	get_tree().root.remove_child(client)
 	client.free()
+	get_tree().current_scene = suite_scene
 	t0 = Time.get_ticks_msec()
 	while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() - t0 < 10000:
 		await get_tree().create_timer(0.1).timeout
 	_check(pid > 0 and not OS.is_process_running(pid), "the server process ends with the client")
-	ZzSimHost.forced = -1
 	ZzSimHost.extra_args = PackedStringArray()
 	_finished += 1

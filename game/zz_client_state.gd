@@ -95,7 +95,7 @@ var gate: GSLoadGate = null
 ## gs-game's client platform: the cover, settings and menu, console, Tab, M, the pointer, the
 ## input block and the browser's filesystem flush.
 var platform: GSGameClient = null
-## `--sim_host 1`: the solo game as a loopback server process this client joined ([ZzSimHost]), else null.
+## The solo game's server as a loopback server process this client joined ([ZzSimHost]), else null.
 var _sim_host: ZzSimHost = null
 var camera: Camera3D = null
 var hud: ZzHud = null
