@@ -7,13 +7,13 @@ func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
 	_run.call_deferred()
 
-## The --map= filter; empty: every map.
-var only := ""
+## The --map= filter (one id, or several with commas: one sync of a remote box for all); empty: every map.
+var only: PackedStringArray = []
 
 func _run() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--map="):
-			only = arg.substr(6)
+			only = arg.substr(6).split(",", false)
 
 	print("zombiezone maps")
 	print("")
@@ -51,9 +51,9 @@ func _run() -> void:
 		_maps = _linked_maps()
 		played = GSGameShardArgs.slice(_maps, shard, MAP_SHARDS)
 
-	# --map=<id>: only that map is checked, so only it is counted (a converted map outside MAPS has its world checks).
+	# --map=<id>[,<id>]: only those maps are checked, so only they are counted (a converted map outside MAPS has its world checks).
 	if not only.is_empty():
-		played = played.filter(func(id: String) -> bool: return id == only)
+		played = played.filter(func(id: String) -> bool: return only.has(id))
 
 	for id: String in played:
 		await _test_map(StringName(id))
@@ -69,9 +69,11 @@ func _run() -> void:
 		checks += BAKE_CHECKS
 	if worlds:
 		checks += WORLD_CHECKS * _worlds_read
-	var unknown := not only.is_empty() and not _maps.has(only) and not FileAccess.file_exists(ZzPaths.rebase("res://maps/%s.json" % only))
-	if unknown:
-		print("ERROR: no map called %s" % only)
+	var unknown := false
+	for id: String in only:
+		if not _maps.has(id) and not FileAccess.file_exists(ZzPaths.rebase("res://maps/%s.json" % id)):
+			unknown = true
+			print("ERROR: no map called %s" % id)
 	_broken = _maps.is_empty() or unknown
 	_report_sections(_sections_entered, _sections_finished, sections, checks)
 
@@ -361,7 +363,7 @@ func _test_worlds() -> void:
 		var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(ZzPaths.rebase("res://maps/" + file)))
 		var pack: String = str((doc as Dictionary).get("world", "")) if doc is Dictionary else ""
 		var id := file.get_basename()
-		if not only.is_empty() and id != only:
+		if not only.is_empty() and not only.has(id):
 			continue
 		var prefix := ZzPaths.rebase(ZzMap.LOCAL_WORLD % [pack, id])
 
