@@ -7,6 +7,9 @@ extends RefCounted
 
 const ZzClasses := preload("zz_classes.gd")
 
+## Kilograms of one of each kit item, for the backpack view; not counted against the carry limit.
+const ITEM_WEIGHT := {"medkit": 1.5, "pills": 0.2}
+const ZzPacks := preload("zz_packs.gd")
 const MODIFIER_PREFIX := "fx_"
 ## Weight by tier (kilograms, the scale of the packs' ymls) when no yml names the weapon.
 const TIER_WEIGHT := {&"sidearm": 1.0, &"primary": 4.0, &"heavy": 7.0, &"melee": 1.5, &"thrown": 0.4}
@@ -114,15 +117,22 @@ static func default_weight(def: GSWeaponDef) -> float:
 func state_json(player: Object) -> String:
 	var rig: Object = player.get(&"weapons")
 	var arsenal: GSWeaponArsenal = rig.arsenal if rig != null else null
-	if arsenal == null or not carry.enabled:
+	if arsenal == null:
 		return JSON.stringify({"on": false})
+	var guns: Array = []
+	var catalogue := ZzPacks.attachment_catalogue()
 	var slots := {}
 	for slot: int in arsenal.slots():
 		var ids: Array = []
 		for w in arsenal.weapons_in(slot):
 			ids.append(String(w.id()))
+			var fit := 0 if w.fitting == null else catalogue.encode(w.def, w.fitting)
+			guns.append([String(w.id()), slot, snappedf(carry.weight_of(w.def) if carry.enabled else w.def.weight, 0.01), fit])
 		slots[str(slot)] = ids
+	if not carry.enabled:
+		return JSON.stringify({"on": false, "guns": guns, "iw": ITEM_WEIGHT})
 	return JSON.stringify({
+		"guns": guns, "iw": ITEM_WEIGHT,
 		"on": true, "w": snappedf(arsenal.carried_weight(), 0.1), "l": snappedf(arsenal.capacity(), 0.1),
 		"tier": arsenal.backpack_tier, "max": carry.max_backpack_tier(), "scale": snappedf(arsenal.speed_scale(), 0.01),
 		"cur": arsenal.current_slot(), "slots": slots,

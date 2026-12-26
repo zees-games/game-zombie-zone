@@ -167,6 +167,9 @@ enum Ask {
 	## Fit this weapon so (`GSWeaponAttachments.encode`; 0 takes everything off). The server
 	## decodes against its own catalogue and refuses a fitting that is not legal.
 	FIT,
+	## The backpack: a carried weapon comes to hand and to the front of its slot (0), or is
+	## thrown out (1). Written as FIT is: the weapon id, then the op.
+	GEAR,
 }
 
 ## Every decoder returns an `ok` beside its fields, and every caller checks it.

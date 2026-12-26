@@ -878,6 +878,12 @@ func _on_request(message: GSNetMessage) -> void:
 
 			if bool(buying["ok"]) and buyer != null and game.shop != null:
 				var _sold: bool = game.shop.buy(buyer, str(buying["id"]))
+		ZzEvents.Ask.GEAR:
+			var geared := ZzEventsText.read_fit(ask.reader())
+			var owner: Variant = game.players.get(player_key(player_for_peer(peer_id)))
+			if bool(geared["ok"]) and owner != null:
+				var _done: bool = game.weapon_layer.gear(owner, geared["id"], int(geared["code"]) == 1)
+
 		ZzEvents.Ask.FIT:
 			_fit_asked(peer_id, ZzEventsText.read_fit(ask.reader()))
 		ZzEvents.Ask.SPECTATE:
@@ -1268,6 +1274,12 @@ func ask_buy(item_id: String) -> void:
 ## Asks the server to fit [param weapon_id] so. Client side; offline the game is told directly.
 func ask_fit(weapon_id: StringName, code: int) -> void:
 	_ask(ZzEvents.Ask.FIT, ZzEventsText.write_fit(weapon_id, code))
+
+
+## The backpack: [param drop] throws [param weapon_id] out, else it is taken in hand and put first in its slot.
+## Client side; offline call `game.weapon_layer.gear`.
+func ask_gear(weapon_id: StringName, drop: bool) -> void:
+	_ask(ZzEvents.Ask.GEAR, ZzEventsText.write_fit(weapon_id, int(drop)))
 
 
 ## Out, and asking to watch somebody else: +1 next, -1 previous, 0 the other camera.

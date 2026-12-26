@@ -196,6 +196,31 @@ func drop_key(player, pressed: bool, delta: float) -> bool:
 	return true
 
 
+## The backpack's two commands: [param drop] throws [param weapon_id] out, else it comes to hand and to the
+## front of its slot. Whoever asks selects that slot too, or their next command switches away again.
+func gear(player, weapon_id: StringName, drop: bool) -> bool:
+	if not _free(player) or player.cooking:
+		return false
+	var arsenal: GSWeaponArsenal = player.weapons.arsenal
+	for slot: int in arsenal.slots():
+		var held: Array[GSWeaponSlot] = arsenal.weapons_in(slot)
+		if not held.any(func(w: GSWeaponSlot) -> bool: return w.id() == weapon_id):
+			continue
+		if drop and KEEP_SLOTS.has(slot):
+			return false
+		arsenal.bring_to_hand(slot)
+		for i in held.size():
+			if arsenal.current().id() == weapon_id:
+				break
+			var _cycled := arsenal.cycle_slot(game._tick)
+		player.wanted_slot = slot
+		if not drop:
+			return true
+		return drops.throw(arsenal, player.eye_position(), player.aim_direction(), player.entity_id,
+			player.class_def, player.controller.state.velocity) != 0
+	return false
+
+
 ## Forgets a hold in progress: call on death, respawn and disconnect.
 func reset_key(player) -> void:
 	var keys: Dictionary = game.get_meta(&"drop_keys", {})

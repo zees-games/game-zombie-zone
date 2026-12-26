@@ -3461,6 +3461,7 @@ func fit_weapon(player: ZzPlayer, weapon_id: StringName, fitting: GSWeaponFittin
 		return legal
 
 	player.fittings[weapon_id] = fitting.duplicate_fitting()
+	player.carry_dirty = true
 
 	if player.weapons != null:
 		var _changed := ZzFittings.apply_to(player.weapons.arsenal, player.fittings)
