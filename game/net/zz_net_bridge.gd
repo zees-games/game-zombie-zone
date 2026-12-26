@@ -96,7 +96,7 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 			_broadcast(ZzEvents.Kind.BILE, ZzEvents.write_bile(session_of(id), seconds)))
 		# To the one who was hurt: which way it came from is theirs to see.
 		game.player_hurt.connect(func(id: StringName, amount: float, from: Vector3) -> void:
-			var peer_id := peer_for_player(session_of(id))
+			var peer_id := ZzNetHands.hurt(self, id)
 			if peer_id > 0:
 				_tell(peer_id, ZzEvents.Kind.HURT, ZzEvents.write_hurt(amount, from)))
 		# To the one who hit: their marker and numbers are drawn from this, never predicted.

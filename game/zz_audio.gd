@@ -2,6 +2,7 @@ extends GSGameAudio
 
 const ZzPaths := preload("zz_paths.gd")
 const ZzCues := preload("zz_cues.gd")
+const ZzBodyCues := preload("zz_body_cues.gd")
 const ZzShotSoundScript := preload("zz_shot_sound.gd")
 const ZzWeaponSounds := preload("zz_weapon_sounds.gd")
 const ZzNpcProfiles := preload("zz_npc_profiles.gd")
@@ -129,6 +130,20 @@ static func ids() -> Array[StringName]:
 
 static func _file(name: String) -> String:
 	return "%s/%s.ogg" % [SOUND_DIR, name]
+
+
+# hot-script: once, building the catalogue
+static func _add_grunts(c: GSAudioCatalogue) -> void:
+	for voice: String in ZzBodyCues.SETS:
+		var takes := PackedStringArray()
+		for take in ZzBodyCues.TAKES:
+			takes.append(_file("voice/%s_%d" % [voice, take + 1]))  # perf-lint: allow string_build built once
+		var mine := _flat(ZzBodyCues.sound_id(voice, true), &"SFX", 1, 80, "voice/%s_1" % voice)  # perf-lint: allow string_build built once
+		mine.variants = takes
+		c.add(mine)
+		var theirs := _placed(ZzBodyCues.sound_id(voice, false), 30.0, 4.0, 3, 72, 0.96, 1.04, "voice/%s_1" % voice)  # perf-lint: allow string_build built once
+		theirs.variants = takes
+		c.add(theirs)
 
 
 static func sound_catalogue() -> GSAudioCatalogue:
@@ -524,8 +539,10 @@ const MELEE_HIT := &"zz_melee_hit"
 
 
 ## The family's stock, then the single-recording weapon sounds: the bows' reports and the melee hit.
+# hot-script: builds the catalogue once
 static func _add_stock(c: GSAudioCatalogue) -> void:
 	GSAudioStock.add_to(c)
+	_add_grunts(c)
 	var rows: Dictionary[StringName, StringName] = {MELEE_HIT: &"melee_flesh"}  # perf-lint: allow alloc once a process, building the catalogue
 	for weapon_id: StringName in ZzWeaponSounds.OWN_REPORT:
 		rows[_report_id(weapon_id)] = ZzWeaponSounds.OWN_REPORT[weapon_id]

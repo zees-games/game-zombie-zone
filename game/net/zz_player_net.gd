@@ -68,7 +68,7 @@ var net_status: int = 0
 ## The flash's length in tenths of a second.
 var net_stun: int = 0
 
-const PIN_KINDS: Array[StringName] = [&"", &"pounce", &"choke", &"carry", &"ride", &"grab", &"eat"]
+const PIN_KINDS: Array[StringName] = [&"", &"pounce", &"choke", &"carry", &"ride", &"grab", &"eat", &"hold"]
 const USES: Array[StringName] = [&"", &"revive", &"heal", &"loot", &"objective", &"repair", &"deploy", &"defib", &"pills"]
 
 ## Points this match for the player, for everybody's Tab board. A varint: points have no upper limit.

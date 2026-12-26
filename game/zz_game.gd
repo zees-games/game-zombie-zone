@@ -1,5 +1,6 @@
 extends "zz_game_services.gd"
 
+const ZzGrab := preload("zz_grab.gd")
 const ZzMovementCvars := preload("zz_movement_cvars.gd")
 const ZzSightRay := preload("zz_sight_ray.gd")
 const ZzCapsScript := preload("zz_caps.gd")
@@ -2372,8 +2373,7 @@ func _advance_hands(player: ZzPlayer, delta: float) -> void:
 		var _thrown: int = prop_carry.throw_held(map.toys, player.player_id, player.aim_direction(), _prop_force().multiplier(&"throw", &"default"))
 
 	if player.is_down() or not player.is_alive() or player.watching or player.is_pinned():
-		cancel_use(player)
-		weapon_layer.reset_key(player)
+		ZzGrab.hands_tied(self, player, shove_pressed, fire_pressed)
 		return
 
 	if weapon_layer.drop_key(player, (held & ZzNetCommand.ACT_DROP) != 0 and not player.cooking, delta):
@@ -2820,29 +2820,13 @@ func _shove(player: ZzPlayer) -> void:
 		var _moved := horde.shove(origin, facing, config.shove_range, config.shove_half_angle,
 			player.entity_id, config.shove_damage)
 
-	# A friend in reach with something on them, or their something in reach: off it comes.
-	if pins != null:
-		for victim: StringName in pins.pins.keys():
-			var friend := player_by_id(victim)
-			var holder := pins.holder_of(victim)
-
-			if friend == null or friend == player:
-				continue
-
-			var near_friend := friend.feet().distance_to(origin) <= config.shove_range + 0.5
-			var near_holder := holder != null and holder.position().distance_to(origin) <= config.shove_range + 0.5
-
-			if near_friend or near_holder:
-				if pins.shoved(victim):
-					player.points += 2
-
-					if progress != null:
-						progress.on_saved(player.player_id)
+	ZzGrab.shove_off(self, player)
 
 	# Fatigue: shoving four times in a row tires you.
 	player.shove_streak = player.shove_streak + 1 if now() - player.shove_ready_at < 1.0 else 1
 	var tired := maxf(float(player.shove_streak - 4), 0.0) * config.shove_fatigue
 	player.shove_ready_at = now() + config.shove_cooldown + tired
+	player_shoved.emit(player.player_id)
 
 
 # Hurting survivors
@@ -2869,10 +2853,8 @@ func zombie_hit(npc: GSNpcInstance, entity: int, victim: StringName, amount: flo
 	hit.context = {"why": BY_SPECIAL if npc != null and ZzNpcs.is_special(npc.def.id) else BY_ZOMBIE}
 	var _applied := combat.apply_damage(hit)
 
-	if player.is_up() and npc != null and npc.def.id == ZzNpcs.COMMON:
-		var _tagged := player.controller.add_modifier(ZzController.TAGGED)
-
 	player_hurt.emit(victim, scaled, npc.position() if npc != null else player.feet())
+	ZzGrab.landed(self, npc, entity, player)
 
 
 ## The oil monster finished eating [param victim]: they die on the spot ("eaten").

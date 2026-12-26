@@ -885,7 +885,8 @@ func _draw_weapon() -> void:
 		ammo.show_ammo(title, -1, -1)
 
 const HELD_TEXT := {
-	&"grab": "GRABBED — shoot it, or a friend can shove it off",
+	&"grab": "GRABBED — shoot it, or shove it off",
+	&"hold": "GRABBED — shove it off (melee)",
 	&"pounce": "POUNCED — your team has to free you",
 	&"choke": "TONGUED — your team has to free you",
 	&"carry": "CARRIED — your team has to free you",

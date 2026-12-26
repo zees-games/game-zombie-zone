@@ -296,6 +296,7 @@ func _warm_zombies() -> void:
 
 const ZzHandsSounds := preload("zz_hands_sounds.gd")
 const ZzPickupSounds := preload("zz_pickup_sounds.gd")
+const ZzHurtView := preload("zz_hurt_view.gd")
 var hands: ZzHandsSounds
 const ZzZombieReads := preload("zz_zombie_reads.gd")
 const ZzModuleWorkbench := preload("zz_module_workbench.gd")
@@ -532,7 +533,7 @@ func _build_netcode() -> GSResult:
 			world_view.set_effects(rows)
 		if hud != null:
 			hud.set_effects(rows))
-	bridge.hurt_received.connect(_on_hurt)
+	ZzHurtView.wire_bridge(self, _on_hurt)
 	bridge.hit_received.connect(_on_hit)
 	bridge.splat_received.connect(func(point: Vector3, normal: Vector3) -> void:
 		if blood != null:
@@ -656,9 +657,7 @@ func _hear_the_world() -> void:
 		_on_revive(_session(id), _session_of_killer(by)))
 	game.player_rescued.connect(func(id: StringName) -> void: _on_rescue(_session(id)))
 	game.player_biled.connect(func(id: StringName, seconds: float) -> void: _on_bile(_session(id), seconds))
-	game.player_hurt.connect(func(id: StringName, amount: float, from: Vector3) -> void:
-		if id == &"local":
-			_on_hurt(amount, from))
+	ZzHurtView.wire_offline(self, _on_hurt)
 	game.hit_landed.connect(func(id: StringName, victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
 		if id == &"local":
 			_on_hit(victim, amount, point, killed, headshot))
@@ -1006,7 +1005,7 @@ func _on_pin(session_id: int, holder: Node3D, kind: StringName) -> void:
 
 	if session_id == _watch_id and hud != null:
 		hud.shout({&"pounce": "POUNCED — SHOVE IT OFF", &"choke": "TONGUED — HELP!", &"carry": "CARRIED — HELP!",
-			&"ride": "RIDDEN — HELP!", &"grab": "GRABBED — SHOOT IT!", &"eat": "BEING EATEN — SHOOT IT!"}.get(kind, "HELD"), 2.0)
+			&"ride": "RIDDEN — HELP!", &"grab": "GRABBED — SHOOT IT!", &"hold": "GRABBED — SHOVE IT OFF!", &"eat": "BEING EATEN — SHOOT IT!"}.get(kind, "HELD"), 2.0)
 
 
 func _on_unpin(session_id: int, _why: StringName) -> void:

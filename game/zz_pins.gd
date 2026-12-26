@@ -37,10 +37,12 @@ const CHOKE := &"choke"
 const CARRY := &"carry"
 const RIDE := &"ride"
 const GRAB := &"grab"
+## A common zombie has hold of them ([ZzGrab]): shove it off.
+const HOLD := &"hold"
 const EAT := &"eat"
 
 ## Damage over time, per kind, per second, on normal. A brain may override it in its meta.
-const DAMAGE_PER_SECOND := {POUNCE: 10.0, CHOKE: 5.0, CARRY: 13.0, RIDE: 4.0, GRAB: 6.0, EAT: 0.0}
+const DAMAGE_PER_SECOND := {POUNCE: 10.0, CHOKE: 5.0, CARRY: 13.0, RIDE: 4.0, GRAB: 6.0, HOLD: 0.0, EAT: 0.0}
 
 ## How close a choked survivor ends up to the strangler, and how fast they are dragged.
 const CHOKE_GAP := 1.2
@@ -196,7 +198,8 @@ func advance(delta: float) -> void:
 		var npc: GSNpcInstance = held["npc"]
 		var player = game.player_by_id(victim)
 
-		if player == null or not player.is_alive():
+		# Down, they have no hands to shove a HOLD off with: it lets go.
+		if player == null or not player.is_alive() or (held["kind"] == HOLD and player.is_down()):
 			release(victim, &"died")
 			continue
 
@@ -214,7 +217,7 @@ func advance(delta: float) -> void:
 			RIDE:
 				body.global_position = at + Vector3(0.0, 1.05, 0.0)
 				body.anchored = true
-			GRAB:
+			GRAB, HOLD:
 				# On the ground at their feet, facing them.
 				var toward := Vector3(at.x - body.global_position.x, 0.0, at.z - body.global_position.z)
 				if toward.length() > 0.9:

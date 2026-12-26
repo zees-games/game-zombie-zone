@@ -1,12 +1,13 @@
 extends RefCounted
 
-## The wire for what a player's hands do that no state or use carries: a dry click, a blade or club landing, and a
-## grenade armed or let go of. The server tells everybody but the one who did it, whose own rig is heard already; an
-## armed grenade it tells the holder too, whose rig does not light one by itself.
+## The wire for what a player's hands and body do that no state or use carries: a dry click, a blade or club landing,
+## a grenade armed or let go of, a grunt and a shove. The server tells everybody but the one who did it, whose own rig
+## is heard already; an armed grenade or a shove it tells them too, for their own arms.
 
 const ZzEvents := preload("zz_events.gd")
 const ZzEventsText := preload("zz_events_text.gd")
 const ZzNetBridge := preload("zz_net_bridge.gd")
+const ZzBodyCues := preload("../zz_body_cues.gd")
 const ZzPlayer := preload("../zz_player.gd")
 const ZzWeaponSounds := preload("../zz_weapon_sounds.gd")
 
@@ -14,7 +15,7 @@ const ZzWeaponSounds := preload("../zz_weapon_sounds.gd")
 const DRY_GAP_S := 0.25
 const HIT_GAP_S := 0.1
 
-## What the two code bits say.
+## What the three code bits say; [ZzBodyCues] has the grunt and the shove above these.
 const DRY := 0
 const HIT := 1
 const ARMED := 2
@@ -84,6 +85,7 @@ static func _send(bridge: ZzNetBridge, player_id: StringName, hit: bool, point: 
 
 ## Server side: [param player_id] armed a grenade, or no longer holds an armed one. To everybody, the holder too.
 static func serve(bridge: ZzNetBridge) -> void: # hot-script: runs once per backpack or grenade event, never per tick
+	bridge.game.player_shoved.connect(func(id: StringName) -> void: cue(bridge, id, ZzBodyCues.SHOVE))
 	bridge.game.player_armed.connect(bridge.announce_armed)
 	bridge.game.player_armed.connect(func(id: StringName, weapon_id: StringName) -> void: watch(id, weapon_id, bridge))
 	bridge.game.player_disarmed.connect(func(id: StringName) -> void: bridge.announce_armed(id, &""))
@@ -111,10 +113,31 @@ static func armed(bridge: ZzNetBridge, player_id: StringName, on: bool) -> void:
 		bridge._tell(peer_id, ZzEvents.Kind.HAND, body)
 
 
+## Server side: a survivor was hurt, so they grunt. Gives the peer who is them, for the wound's direction.
+# hot-script: one-off event, a hit landed
+static func hurt(bridge: ZzNetBridge, player_id: StringName) -> int:
+	cue(bridge, player_id, ZzBodyCues.GRUNT)
+	return bridge.peer_for_player(bridge.session_of(player_id))
+
+
+## A grunt or a shove ([ZzBodyCues] codes) to whoever should hear it.
+# hot-script: one-off event, never per tick
+static func cue(bridge: ZzNetBridge, player_id: StringName, what: int) -> void:
+	var who := bridge.game.player_by_id(player_id)
+	if who == null or (what == ZzBodyCues.GRUNT and (not who.is_up() or not ZzBodyCues.may_grunt(who))):
+		return
+	var session_id := bridge.session_of(player_id)
+	var body := write(session_id, false, Vector3.ZERO, what)
+	var own := bridge.peer_for_player(session_id)
+	for peer_id: int in bridge._ready_peers:
+		if peer_id != own or what == ZzBodyCues.SHOVE:
+			bridge._tell(peer_id, ZzEvents.Kind.HAND, body)
+
+
 static func write(session_id: int, hit: bool, point: Vector3, code: int = -1) -> PackedByteArray:
 	var w := GSNetWriter.new()
 	w.write_varint(session_id)
-	w.write_uint(code if code >= 0 else int(hit), 2)
+	w.write_uint(code if code >= 0 else int(hit), 3)
 	w.write_vector3_range(point, -ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)
 	return w.to_bytes()
 
@@ -122,11 +145,13 @@ static func write(session_id: int, hit: bool, point: Vector3, code: int = -1) ->
 ## Client side.
 static func receive(bridge: ZzNetBridge, reader: GSNetReader) -> void: # hot-script: runs once per backpack or grenade event, never per tick
 	var session_id := reader.read_varint()
-	var code := reader.read_uint(2)
+	var code := reader.read_uint(3)
 	var point := reader.read_vector3_range(-ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)
 	if not reader.ok():
 		return
-	if code >= ARMED:
+	if code >= ZzBodyCues.GRUNT:
+		bridge.body_heard.emit(session_id, code)
+	elif code >= ARMED:
 		bridge.grenade_heard.emit(session_id, code == ARMED)
 	else:
 		bridge.hand_heard.emit(session_id, code == HIT, point)

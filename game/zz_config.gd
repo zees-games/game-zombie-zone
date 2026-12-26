@@ -148,6 +148,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 
 ## Damage a shove does to a common, which is nothing much: it is for room, not for killing.
 @export_range(0.0, 100.0, 1.0, "or_greater") var shove_damage: float = 5.0
+@export_range(0.0, 1.0, 0.01) var grab_chance: float = 0.12  ## A common's swing grabs hold (`zz_grab_chance`; 0 = never).
 
 # The horde
 

@@ -1,5 +1,7 @@
 extends "zz_bots_loot.gd"
 
+const ZzGrab := preload("zz_grab.gd")
+
 ## id -> {persona, behaviour} of every stand-in that has one, for suites and probes.
 func describe_personas() -> Dictionary:
 	var out := {}
@@ -96,7 +98,7 @@ func _drive_each() -> void:
 func _decide(player, command: GSFpsCommand) -> void:
 	var memory := _memory(player)
 
-	if (player.is_pinned() and player.pin_kind != &"grab") or _shock_still(player, memory):
+	if (player.is_pinned() and (ZzGrab.bot_hold(game, player) or player.pin_kind != &"grab")) or _shock_still(player, memory):
 		return
 
 	# Grabbed by the ankle: shoot what holds you.

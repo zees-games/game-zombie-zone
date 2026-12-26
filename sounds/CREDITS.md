@@ -25,3 +25,5 @@ Every file here is CC0 (public domain dedication) or derived from a CC0 file.
 | `defib_zap.ogg` | same pack, `hit.wav`, trimmed, faded and limited | faxcorp | CC0 |
 
 The first-generation zombie voice ids (`moan`, `scream`, `claw`, `die`, the specials) now play the recorded sets in `real/` (see `real/CREDITS.md`); the pitched files above them remain only as the catalogue's fallback paths; `sleeper_cry.ogg` is now only the sleeper's fallback path (its recorded set is `real/sleeper_*`).
+
+The survivors' pain grunts are in `voice/` (see `voice/CREDITS.md`).
