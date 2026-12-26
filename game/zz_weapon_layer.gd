@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ZzWeapons := preload("zz_weapons.gd")
+const ZzThrowables := preload("zz_throwables.gd")
 const ZzPickupPanel := preload("zz_pickup_panel.gd")
 
 ## Weapons lying in the world, thrown with the drop key (Q) or left by the dead: gs-weapon's
@@ -29,6 +30,7 @@ var _aim_sent: Dictionary = {}
 var _drop_up: Dictionary = {}
 ## Each survivor's use key, by entity id (kept here, not as a meta on the game read and written per tick).
 var _use_keys: Dictionary[int, GSWeaponUseKey] = {}
+var _use_held: Dictionary = {}
 var game = null
 
 
@@ -219,7 +221,24 @@ func use_key(player, held: bool, delta: float) -> bool:
 	if key == null:
 		key = GSWeaponUseKey.new()
 		_use_keys[player.entity_id] = key
-	return key.step(drops, player.weapons.arsenal, player.eye_position(), player.aim_direction(), player.entity_id, held, delta, player.class_def)
+	# A grenade picked up with E joins the ones carried instead of swapping one out.
+	var arsenal: GSWeaponArsenal = player.weapons.arsenal
+	if player.cooking:
+		return false
+	var before := 0
+	if held or _use_held.has(player.entity_id):
+		if held:
+			_use_held[player.entity_id] = true
+		else:
+			_use_held.erase(player.entity_id)
+		var found: Dictionary = drops.prompt_for(arsenal, player.eye_position(), player.aim_direction(), player.class_def)
+		var def: GSWeaponDef = arsenal.catalogue.get_def(StringName(str(found.get("weapon", ""))))
+		if def != null and def.slot == ZzThrowables.SLOT:
+			before = ZzThrowables.widen(arsenal)
+	var used := key.step(drops, arsenal, player.eye_position(), player.aim_direction(), player.entity_id, held, delta, player.class_def)
+	if before > 0:
+		ZzThrowables.narrow(arsenal, before)
+	return used
 
 
 ## Lets traced shots and splash push dropped weapons about (the trace is built after this layer).
@@ -243,6 +262,7 @@ func hook_shots() -> void:
 
 ## Called as [param player] dies, before the arsenal is disabled (a dead arsenal gives up nothing).
 func drop_dead(player) -> void:
+	ZzThrowables.drop_armed(game, player)
 	if drops == null or not drops.is_authority or player.weapons == null or player.weapons.arsenal == null:
 		return
 	var at: Vector3 = player.feet() + Vector3.UP

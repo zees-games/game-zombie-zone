@@ -53,9 +53,11 @@ const SCOREBOARD := &"zz_scoreboard"
 ## gs-ui's chat window's actions, which gs-game's chat client leaves at their defaults.
 const CHAT := &"chat_open"
 const CHAT_TEAM := &"chat_open_team"
-## Slots 1 to 5, the weapon pack's: melee, sidearm, primary, heavy, thrown.
-const SLOTS: Array[StringName] = [&"zz_slot_1", &"zz_slot_2", &"zz_slot_3", &"zz_slot_4", &"zz_slot_5"]
-const SLOT_NAMES: Array[String] = ["melee", "sidearm", "primary", "heavy", "thrown"]
+## The number keys 1 to 9 (see `zz_item_slots.gd`).
+const SLOTS: Array[StringName] = [&"zz_slot_1", &"zz_slot_2", &"zz_slot_3", &"zz_slot_4", &"zz_slot_5",
+	&"zz_slot_6", &"zz_slot_7", &"zz_slot_8", &"zz_slot_9"]
+const SLOT_NAMES: Array[String] = ["melee", "sidearm", "primary and heavy", "grenades", "item", "item", "item",
+	"item", "item"]
 
 
 static func make() -> GSMenuBindings:

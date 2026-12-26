@@ -1,0 +1,54 @@
+[gd_scene load_steps=8 format=3]
+
+[sub_resource type="StandardMaterial3D" id="steel"]
+albedo_color = Color(0.32, 0.31, 0.3, 1)
+metallic = 0.85
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="cap"]
+albedo_color = Color(0.2, 0.19, 0.18, 1)
+metallic = 0.8
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="cord"]
+albedo_color = Color(0.45, 0.33, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="tube"]
+top_radius = 0.024
+bottom_radius = 0.024
+height = 0.2
+radial_segments = 14
+
+[sub_resource type="CylinderMesh" id="end"]
+top_radius = 0.031
+bottom_radius = 0.031
+height = 0.03
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="fuse"]
+top_radius = 0.003
+bottom_radius = 0.003
+height = 0.07
+radial_segments = 6
+
+[node name="PipeBomb" type="Node3D"]
+
+[node name="Tube" type="MeshInstance3D" parent="."]
+mesh = SubResource("tube")
+surface_material_override/0 = SubResource("steel")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("end")
+surface_material_override/0 = SubResource("cap")
+
+[node name="Bottom" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("end")
+surface_material_override/0 = SubResource("cap")
+
+[node name="Fuse" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.866, -0.5, 0, 0.5, 0.866, 0, 0, 0, 1, 0.018, 0.145, 0)
+mesh = SubResource("fuse")
+surface_material_override/0 = SubResource("cord")

@@ -1,0 +1,53 @@
+[gd_scene load_steps=8 format=3]
+
+[sub_resource type="StandardMaterial3D" id="glass"]
+albedo_color = Color(0.16, 0.24, 0.12, 0.85)
+transparency = 1
+metallic = 0.1
+roughness = 0.12
+
+[sub_resource type="StandardMaterial3D" id="rag"]
+albedo_color = Color(0.55, 0.5, 0.4, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="body"]
+top_radius = 0.036
+bottom_radius = 0.038
+height = 0.16
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="shoulder"]
+top_radius = 0.013
+bottom_radius = 0.036
+height = 0.035
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="neck"]
+top_radius = 0.012
+bottom_radius = 0.013
+height = 0.06
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="cloth"]
+size = Vector3(0.022, 0.07, 0.008)
+
+[node name="Molotov" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+mesh = SubResource("body")
+surface_material_override/0 = SubResource("glass")
+
+[node name="Shoulder" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0975, 0)
+mesh = SubResource("shoulder")
+surface_material_override/0 = SubResource("glass")
+
+[node name="Neck" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.145, 0)
+mesh = SubResource("neck")
+surface_material_override/0 = SubResource("glass")
+
+[node name="Rag" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, -0.342, 0, 0.342, 0.94, 0, 0, 0, 1, 0.014, 0.2, 0)
+mesh = SubResource("cloth")
+surface_material_override/0 = SubResource("rag")

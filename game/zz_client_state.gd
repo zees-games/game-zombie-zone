@@ -35,6 +35,9 @@ const ZzPaths := preload("zz_paths.gd")
 const ZzImpactMarks := preload("zz_impact_marks.gd")
 const ZzPlayer := preload("zz_player.gd")
 const ZzWeapons := preload("zz_weapons.gd")
+const ZzThrowables := preload("zz_throwables.gd")
+const ZzGrenadeHand := preload("zz_grenade_hand.gd")
+const ZzItemSlots := preload("zz_item_slots.gd")
 const ZzWorldView := preload("zz_world_view.gd")
 const ZzShopMenu := preload("zz_shop_menu.gd")
 const ZzBestiaryMenu := preload("zz_bestiary_menu.gd")
@@ -194,6 +197,8 @@ var _healing: bool = false
 var _pills: bool = false
 var _box_key: bool = false
 var _slot: int = 0
+## Keys 5 to 9 and what is in the hand from them.
+var _items := ZzItemSlots.new()
 var _wheel: GSWeaponWheel
 
 ## Box types' colours, offline from the catalogue, connected from the file the server also has.

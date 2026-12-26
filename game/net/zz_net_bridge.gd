@@ -184,6 +184,7 @@ func _serve_player_events() -> void:
 	game.player_armed.connect(announce_armed)
 	game.player_armed.connect(func(id: StringName, weapon_id: StringName) -> void: ZzNetHands.watch(id, weapon_id, self))
 	game.player_disarmed.connect(func(id: StringName) -> void: announce_armed(id, &""))
+	game.grenade_armed.connect(func(id: StringName, on: bool) -> void: ZzNetHands.armed(self, id, on))
 	game.player_classed.connect(announce_classed)
 	# To the one who asked, never broadcast: a refusal is that person's business.
 	game.refused.connect(func(id: StringName, why: String) -> void:

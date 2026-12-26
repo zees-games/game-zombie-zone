@@ -11,6 +11,7 @@ extends RefCounted
 const TIERS: Array[StringName] = [&"sidearm", &"primary", &"heavy", &"melee", &"thrown"]
 
 const ZzPackList := preload("zz_packs.gd")
+const ZzThrowables := preload("zz_throwables.gd")
 
 ## zee-gs-weapons' own catalogue, the toy-looking blasters and tools the game shipped with. They stay in
 ## the rigs' catalogue (an old save, `arm`, a console command still name them) but are offered nowhere
@@ -38,6 +39,7 @@ static var _by_id: Dictionary = {}
 ## comes from an installed pack. Called by the world before any rig is built, because a rig reads its catalogue once.
 static func use_packs() -> void:
 	ZeeWeaponPack.keep_only([&"fists"])
+	ZzThrowables.register()
 	_defs.clear()
 	_by_id.clear()
 	_shared = null

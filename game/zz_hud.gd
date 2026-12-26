@@ -772,20 +772,22 @@ func _draw_stamina() -> void:
 ## The row of slots: one picture each, from the weapon's own model (the first time it is asked for), else the
 ## sprite sheet's; a slot of several shows the one in hand. Rebuilt only when a weapon, count, key or selection changes.
 func _draw_loadout(arsenal: GSWeaponArsenal) -> void:
-	var sig := hash(arsenal.current_slot()) + player.medkits * 1009 + player.pills * 100003 + int(_heal_fraction * 1000.0) * 31
+	var sig := (hash(items.held) + hash(items.assigned) * 7 if items != null else 0) + hash(arsenal.current_slot()) + player.medkits * 1009 + player.pills * 100003 + int(_heal_fraction * 1000.0) * 31
 	sig = sig * 31 + hash(_kit_keys[0]) * 7 + hash(_kit_keys[1]) * 13
 	for key in arsenal.slots():
 		var held: Array[GSWeaponSlot] = arsenal.weapons_in(key)
 		if not held.is_empty():
 			var def := held[0].def
 			var reserve := arsenal.ammo().count(def.ammo_type) if def.ammo_type != &"" else 0
-			sig = sig * 31 + hash(key) + def.id.hash() * 7 + held[0].magazine * 131 + reserve * 1031
+			sig = sig * 31 + hash(key) + def.id.hash() * 7 + held[0].magazine * 131 + reserve * 1031 + held.size() * 8209
 	if sig == _loadout_sig:
 		return
 	_loadout_sig = sig
 	loadout.set_slots(_build_loadout_rows.call(arsenal))
 
 var _loadout_sig: int = 0
+## The client's number keys 5 to 9, set by it: which supply sits where and which is in the hand.
+var items: ZzItemSlots = null
 
 var _build_loadout_rows: Callable = func(arsenal: GSWeaponArsenal) -> Array:
 	var rows: Array = []
@@ -809,8 +811,11 @@ var _build_loadout_rows: Callable = func(arsenal: GSWeaponArsenal) -> Array:
 		# The selected weapon's ammo lives in the counter; its slot would only repeat it.
 		if key == arsenal.current_slot():
 			line = ""
-		rows.append({"key": str(key), "icon": picture, "name": ZzWeapons.title_of(def.id), "text": line,
-			"selected": key == arsenal.current_slot(), "low": low})
+		var title := ZzWeapons.title_of(def.id)
+		if held.size() > 1:
+			title = "%s +%d" % [title, held.size() - 1]
+		rows.append({"key": str(ZzItemSlots.key_of(key)), "icon": picture, "name": title, "text": line,
+			"selected": key == arsenal.current_slot() and (items == null or items.held == &""), "low": low})
 	_append_kit_slots(rows)
 	return rows
 
@@ -826,11 +831,22 @@ func _append_kit_slots(rows: Array) -> void:
 	if player.medkits <= 0 and player.pills <= 0:
 		return
 	var green := Color(0.35, 0.9, 0.5)
+	var kit: Array = []
 	if player.medkits > 0:
-		rows.append({"key": _kit_keys[0], "glyph": &"medkit", "name": "MEDKIT", "text": "x%d" % player.medkits, "accent": green,
-			"fill": _heal_fraction})
+		kit.append({"key": _kit_label(ZzItemSlots.MEDKIT, 0), "glyph": &"medkit", "name": "MEDKIT", "text": "x%d" % player.medkits,
+			"accent": green, "fill": _heal_fraction, "selected": items != null and items.held == ZzItemSlots.MEDKIT})
 	if player.pills > 0:
-		rows.append({"key": _kit_keys[1], "glyph": &"pills", "name": "PILLS", "text": "x%d" % player.pills, "accent": green})
+		kit.append({"key": _kit_label(ZzItemSlots.PILLS, 1), "glyph": &"pills", "name": "PILLS", "text": "x%d" % player.pills,
+			"accent": green, "selected": items != null and items.held == ZzItemSlots.PILLS})
+	kit.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["key"]) < str(b["key"]))
+	rows.append_array(kit)
+
+
+## The number key [param item] sits on, else the key that uses it straight off ([param hand_key] in [member _kit_keys]).
+func _kit_label(item: StringName, hand_key: int) -> String:
+	var at := items.slot_of(item) if items != null else 0
+	return str(at) if at != 0 else str(_kit_keys[hand_key])
+
 
 func _draw_weight() -> void:
 	if loadout == null:

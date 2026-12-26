@@ -2353,8 +2353,8 @@ func _advance_hands(player: ZzPlayer, delta: float) -> void:
 	var pressed := held & ~player.previous_actions
 	player.previous_actions = held
 
-	if (pressed & ZzNetCommand.ACT_CYCLE) != 0 and player.weapons != null and not player.is_held():
-		var _cycled := player.weapons.arsenal.cycle_slot(_tick)
+	if (pressed & ZzNetCommand.ACT_CYCLE) != 0 and player.weapons != null and not player.is_held() and not player.cooking:
+		var _cycled := ZzThrowables.cycle(player.weapons.arsenal, _tick)
 
 	if (pressed & ZzNetCommand.ACT_FIRE_MODE) != 0 and player.weapons != null and not player.is_held():
 		var _moded := player.weapons.arsenal.cycle_fire_mode()
@@ -2376,7 +2376,7 @@ func _advance_hands(player: ZzPlayer, delta: float) -> void:
 		weapon_layer.reset_key(player)
 		return
 
-	if weapon_layer.drop_key(player, (held & ZzNetCommand.ACT_DROP) != 0, delta):
+	if weapon_layer.drop_key(player, (held & ZzNetCommand.ACT_DROP) != 0 and not player.cooking, delta):
 		cancel_use(player)
 
 	weapon_layer.take(player)
@@ -3434,7 +3434,10 @@ func arm(player: ZzPlayer, weapon_id: StringName) -> bool:
 		rig.arsenal.attachments = ZzPacks.attachment_catalogue()
 		ZzFittings.watch(rig.arsenal, player.fittings)
 
+	var held_capacity := ZzThrowables.widen(player.weapons.arsenal) if _is_grenade(weapon_id) else 0
 	var given := player.weapons.give(weapon_id, true)
+	if held_capacity > 0:
+		ZzThrowables.narrow(player.weapons.arsenal, held_capacity)
 	if not given.ok:
 		arm_failure = given.error.message if given.error.code == GSError.CODE_QUOTA else ""
 		return false
@@ -3567,6 +3570,7 @@ func _advance_weapons() -> void:
 		if weapon_idle.took(player, command, _tick):
 			continue
 		var outcome := player.weapons.simulate_tick(command, _tick)
+		ZzThrowables.watch(self, player)
 
 		for shot in outcome.shots:
 			shot.attacker = player.entity_id
@@ -3704,6 +3708,8 @@ func _bot_weapon_idle(player: ZzPlayer, command: GSWeaponCommand) -> bool:
 ## anything else explosive is a grenade on its fuse, or on contact without one.
 func _throw(player: ZzPlayer, spawn: GSWeaponSpawn) -> void:
 	var def := ZzWeapons.def_of(spawn.id)
+	if ZzThrowables.cooked_off(self, player, spawn, def):
+		return
 
 	if grenades.handles(def):
 		grenades.throw(player, spawn, def)
@@ -3737,6 +3743,11 @@ func _throw(player: ZzPlayer, spawn: GSWeaponSpawn) -> void:
 
 ## The command [param player]'s gun simulates this tick, from the buttons on their movement
 ## command. `ZzWeapons.command_for` is the rule, shared with the gun a client draws.
+func _is_grenade(weapon_id: StringName) -> bool:
+	var def := ZzWeapons.def_of(weapon_id)
+	return def != null and def.slot == ZzThrowables.SLOT
+
+
 func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
 	var held := player.is_held() or ui_holds(player)
 	var pending := player.controller.current_command
@@ -3750,9 +3761,12 @@ func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
 	if pending == null:
 		return ZzWeapons.command_for(false, false, held, 0.0, 0.0, player.wanted_slot, arsenal, false)
 
-	return ZzWeapons.command_for(pending.is_pressed(ZzNetCommand.BUTTON_FIRE),
+	var command := ZzWeapons.command_for(pending.is_pressed(ZzNetCommand.BUTTON_FIRE),
 		pending.is_pressed(ZzNetCommand.BUTTON_RELOAD), held, pending.yaw, pending.pitch,
 		player.wanted_slot, arsenal, (player.actions & ZzNetCommand.ACT_AIM) != 0)
+	if arsenal != null:
+		ZzThrowables.rule_command(player, command, _tick)
+	return command
 
 
 # The tick

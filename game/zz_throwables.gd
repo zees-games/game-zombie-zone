@@ -1,0 +1,202 @@
+extends RefCounted
+
+## Grenades in the hand: every type shares the thrown slot (def slot 5, key 4), the molotov and pipe bomb this game
+## adds to the catalogue, and the armed grenade (pin pulled or rag lit while the trigger is held; the fuse runs in the
+## hand). No `class_name`.
+
+const ZzPackList := preload("zz_packs.gd")
+const ZzHazards := preload("zz_hazards.gd")
+
+const THROWN := "res://addons/gs_weapon/behaviour/gs_weapon_thrown.gd"
+const SELF := "res://game/zz_throwables.gd"
+const SOURCE := &"zz_throwables"
+const MOLOTOV := &"zz_molotov"
+const PIPE := &"zz_pipe_bomb"
+const SLOT := 5
+const TICK_RATE := 64
+## The most grenades of different types one survivor holds when `weapons.thrown_capacity` is 0 (unlimited).
+const UNLIMITED := 16
+
+
+static func register() -> void:
+	var me: Script = load(SELF)
+	ZeePackSource.register(SOURCE, me, Callable(me, &"pack_defs"))
+
+
+static func art_rows() -> Dictionary:
+	return {
+		MOLOTOV: {"model": "res://game/throwables/molotov.tscn", "motion": "thrown", "world_scale": 1.0},
+		PIPE: {"model": "res://game/throwables/pipe_bomb.tscn", "motion": "thrown", "world_scale": 1.0},
+	}
+
+
+## Fresh defs on every call. The fuse equals the charge time: held to the end it goes off in the hand.
+static func pack_defs(table: Dictionary) -> Array[GSWeaponDef]:
+	var out: Array[GSWeaponDef] = []
+	out.append(_def(table, MOLOTOV, "Molotov", [&"thrown", &"molotov"], &"zz_molotov_ammo",
+		float(ZzPackList.cfg("weapons.molotov_burn_limit", 7.0)), 14.0, 3.5, 10.0))
+	out.append(_def(table, PIPE, "Pipe Bomb", [&"thrown", &"pipe_bomb", &"explosive"], &"zz_pipe_ammo",
+		float(ZzPackList.cfg("weapons.pipe_fuse_limit", 6.0)), 15.0, 5.0, 320.0))
+	return out
+
+
+static func _def(table: Dictionary, id: StringName, shown: String, tags: Array[StringName], ammo: StringName,
+		limit: float, speed: float, radius: float, damage: float) -> GSWeaponDef:
+	var def := GSWeaponDef.new()
+	def.authored_tick_rate = TICK_RATE
+	def.id = id
+	def.display_name = shown
+	def.behaviour_path = THROWN
+	def.slot = SLOT
+	def.weight = 0.6
+	def.fire_mode = GSWeaponDef.Fire.CHARGE
+	def.use_interval_ticks = TICK_RATE
+	def.tags = tags
+	def.ammo_type = ammo
+	def.magazine = 0
+	def.reserve = 1
+	def.reserve_max = 3
+	def.cost_per_use = 1
+	def.auto_reload = false
+	def.reload_ticks = 0
+	var fuse := maxi(1, int(round(limit * float(TICK_RATE))))
+	def.charge_ticks = fuse
+	def.charge_requires_min = false
+	def.deploy_ticks = int(round(0.35 * float(TICK_RATE)))
+	def.holster_ticks = int(round(0.25 * float(TICK_RATE)))
+	def.params = {&"fuse_ticks": fuse, &"speed_scales_with_cook": false}
+	var b := GSWeaponBallistics.new()
+	b.damage = 0.0
+	var blast: Variant = table.get(&"blast", null)
+	if blast is GSDamageType:
+		b.damage_type = blast
+	b.radius = 0.12
+	b.life_ticks = 12 * TICK_RATE
+	b.max_range = 100.0
+	b.splash_hurts_owner = true
+	b.splash_radius = radius
+	b.splash_damage = damage
+	b.speed = speed
+	b.min_speed = speed
+	b.gravity_scale = 1.0
+	def.tuning = b
+	return def
+
+
+## Whether [param def] is a grenade that is armed while held: a charged thrown weapon with a fuse.
+static func is_fused(def: GSWeaponDef) -> bool:
+	return def != null and def.fire_mode == GSWeaponDef.Fire.CHARGE and def.tags.has(&"thrown") \
+		and int(def.params.get(&"fuse_ticks", 0)) > 0
+
+
+## Whether [param arsenal] has a grenade armed right now.
+static func cooking(arsenal: GSWeaponArsenal) -> bool:
+	return arsenal != null and arsenal.charging_since() >= 0 and is_fused(arsenal.current_def())
+
+
+## [method GSWeaponArsenal.give], keeping every other grenade already carried (they stack in the one slot).
+static func give(arsenal: GSWeaponArsenal, id: StringName, full: bool = true) -> GSResult:
+	var def := arsenal.catalogue.get_def(id)
+	if def == null or def.slot != SLOT:
+		return arsenal.give(id, full)
+	var before := widen(arsenal)
+	var out := arsenal.give(id, full)
+	narrow(arsenal, before)
+	return out
+
+
+## Opens the arsenal's slots to the grenade capacity; hand the result back to [method narrow].
+static func widen(arsenal: GSWeaponArsenal) -> int:
+	if arsenal.carry == null:
+		arsenal.carry = GSWeaponCarry.new()
+		arsenal.carry.enabled = false
+	var before := arsenal.carry.slot_capacity
+	var most := int(ZzPackList.cfg("weapons.thrown_capacity", 0))
+	arsenal.carry.slot_capacity = maxi(before, most if most > 0 else UNLIMITED)
+	return before
+
+
+static func narrow(arsenal: GSWeaponArsenal, before: int) -> void:
+	arsenal.carry.slot_capacity = before
+
+
+## The next weapon in the hand's slot, passing over grenade types with none left.
+static func cycle(arsenal: GSWeaponArsenal, tick: int) -> bool:
+	var slot := arsenal.current_slot()
+	var moved := false
+	for _i in arsenal.weapons_in(slot).size() - 1:
+		if not arsenal.cycle_slot(tick):
+			break
+		moved = true
+		var def := arsenal.current_def()
+		if slot != SLOT or def.ammo_type == &"" or arsenal.ammo().count(def.ammo_type) > 0:
+			break
+	return moved
+
+
+## The arm rules on a command before the arsenal reads it: an armed grenade keeps the hand (no switching it away),
+## and one held to the end of its fuse is let go of, which the behaviour spawns as cooked off. The trigger then does
+## nothing until it is released.
+static func rule_command(player: Object, command: GSWeaponCommand, tick: int) -> void:
+	if player.overcooked:
+		if command.is_pressed(GSWeaponCommand.BUTTON_ATTACK):
+			command.set_button(GSWeaponCommand.BUTTON_ATTACK, false)
+		else:
+			player.overcooked = false
+	var arsenal: GSWeaponArsenal = player.weapons.arsenal
+	var since := arsenal.charging_since()
+	if since < 0:
+		return
+	var def := arsenal.current_def()
+	if not is_fused(def):
+		return
+	command.slot = arsenal.current_slot()
+	if tick - since >= arsenal.ticks_for(def, def.charge_ticks):
+		command.set_button(GSWeaponCommand.BUTTON_ATTACK, false)
+		player.overcooked = true
+
+
+## Tells the game when a grenade is armed or put away. Call after the player's weapon tick.
+static func watch(game: Object, player: Object) -> void:
+	var now := cooking(player.weapons.arsenal)
+	if now != player.cooking:
+		player.cooking = now
+		game.grenade_armed.emit(player.player_id, now)
+
+
+## A grenade that went off in the hand instead of being thrown. Returns false for an ordinary throw.
+static func cooked_off(game: Object, player: Object, spawn: GSWeaponSpawn, def: GSWeaponDef) -> bool:
+	if spawn.fuse_ticks > 0 or spawn.velocity != Vector3.ZERO or not is_fused(def):
+		return false
+	if def.tags.has(&"molotov"):
+		# The bottle bursts at the holder's feet.
+		spawn.velocity = Vector3.DOWN * 6.0
+		return false
+	var amount := spawn.splash_damage if spawn.splash_damage > 0.0 else spawn.damage
+	if def.tags.has(&"pipe_bomb"):
+		amount = maxf(amount, 300.0)
+	game.explode(spawn.origin, spawn.splash_radius, amount, player.entity_id, ZzHazards.GRENADE, 0.5)
+	return true
+
+
+## A holder who dies with a grenade armed drops it live. Call before the dead arsenal gives up its guns.
+static func drop_armed(game: Object, player: Object) -> void:
+	if player.weapons == null or not cooking(player.weapons.arsenal):
+		return
+	var arsenal: GSWeaponArsenal = player.weapons.arsenal
+	var def := arsenal.current_def()
+	var left := arsenal.ticks_for(def, def.charge_ticks) - (int(game.current_tick()) - arsenal.charging_since())
+	var spawn := GSWeaponSpawn.new()
+	spawn.id = def.id
+	spawn.origin = player.feet() + Vector3.UP
+	spawn.velocity = Vector3.DOWN
+	spawn.fuse_ticks = maxi(left, 1)
+	var b := def.tuning as GSWeaponBallistics
+	if b != null:
+		spawn.splash_radius = b.splash_radius
+		spawn.splash_damage = b.splash_damage
+		spawn.gravity_scale = b.gravity_scale
+	game._throw(player, spawn)
+	var _taken := arsenal.take(arsenal.current_slot())
+	player.cooking = false
+	game.grenade_armed.emit(player.player_id, false)

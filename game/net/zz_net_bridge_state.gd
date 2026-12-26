@@ -125,6 +125,8 @@ signal hit_received(victim: int, amount: float, point: Vector3, killed: bool, he
 signal splat_received(point: Vector3, normal: Vector3)
 ## Another player's trigger clicked dry, or (with [param hit]) their blade or club landed at [param point].
 signal hand_heard(session_id: int, hit: bool, point: Vector3)
+## A player pulled a pin or lit a molotov, or (with [param armed] false) no longer holds it armed.
+signal grenade_heard(session_id: int, armed: bool)
 ## A shot's bullet holes, wall faces and bounce marks, `[[point, normal], ...]`; to everybody, the shooter too.
 signal impact_received(marks: Array)
 

@@ -60,6 +60,7 @@ const ZzTeamDamage := preload("zz_team_damage.gd")
 const ZzInfection := preload("zz_infection.gd")
 const ZzSoloHost := preload("zz_solo_host.gd")
 const ZzWeapons := preload("zz_weapons.gd")
+const ZzThrowables := preload("zz_throwables.gd")
 const ZzWorkshop := preload("zz_workshop.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 
@@ -157,6 +158,8 @@ signal shop_changed()
 signal carry_changed(player_id: StringName)
 signal achievement_earned(player_id: StringName, title: String, points: int)
 signal player_armed(player_id: StringName, weapon_id: StringName)
+## A grenade armed in a survivor's hand, or thrown or gone.
+signal grenade_armed(player_id: StringName, armed: bool)
 
 ## Everything [param player_id] held was taken away (a new map, a rescue): an empty ARMED on the
 ## wire, so a client's own rig and everybody's drawn hands start again.

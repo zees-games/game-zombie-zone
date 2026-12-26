@@ -569,6 +569,7 @@ func _build_netcode() -> GSResult:
 			hands.used_by(game.players.get(ZzNetBridge.player_key(session_id)), kind))
 	bridge.hand_heard.connect(func(session_id: int, hit: bool, point: Vector3) -> void:
 		hands.reported(game.players.get(ZzNetBridge.player_key(session_id)), hit, point))
+	bridge.grenade_heard.connect(_on_grenade_armed)
 
 	if link != null and link.has_method("ping_ms"):
 		bridge.rtt_source = func() -> float:
@@ -686,6 +687,7 @@ func _hear_the_world() -> void:
 	game.player_disarmed.connect(func(id: StringName) -> void:
 		if id == &"local":
 			_on_armed(_watch_id, &""))
+	game.grenade_armed.connect(func(id: StringName, on: bool) -> void: _on_grenade_armed(_session(id), on))
 	game.ammo_given.connect(func(id: StringName) -> void:
 		if id == &"local":
 			_on_ammo())
@@ -741,6 +743,18 @@ func _hear_the_world() -> void:
 
 
 ## The local world's ids are `local` for this keyboard and `u<session>` for everybody else.
+## A grenade armed or let go of: the pin's sound and a molotov's flame, on the holder or in our own view.
+func _on_grenade_armed(session_id: int, on: bool) -> void:
+	if session_id != _watch_id:
+		var other: ZzPlayer = game.players.get(ZzNetBridge.player_key(session_id))
+		if other != null:
+			ZzGrenadeHand.show_on(other, ZzHandsSounds.held_of(other), on, ZzGrenadeHand.BODY)
+		return
+	var own: GSWeaponDef = weapons.arsenal.current_def() if weapons != null and weapons.arsenal != null else null
+	if camera != null:
+		ZzGrenadeHand.show_on(camera, own.id if own != null else &"", on, ZzGrenadeHand.VIEW)
+
+
 func _session(id: StringName) -> int:
 	return _watch_id if id == &"local" else ZzNetBridge.session_of(id)
 
@@ -1202,7 +1216,10 @@ func _arm_locally(weapon_id: StringName) -> void:
 	game.combat_feel.attach(weapons.arsenal)
 	_wear_fittings()
 
-	if not weapons.give(weapon_id).ok:
+	var held_capacity := ZzThrowables.widen(weapons.arsenal)
+	var taken: bool = weapons.give(weapon_id).ok
+	ZzThrowables.narrow(weapons.arsenal, held_capacity)
+	if not taken:
 		return
 
 	var tier := ZzWeapons.tier_of(weapon_id)
@@ -1274,18 +1291,19 @@ func _on_carry_json(json: String) -> void:
 			var ids: Array = (slots[key] as Array).duplicate()
 			ids.reverse()
 			for id: Variant in ids:
-				var _back := arsenal.give(StringName(str(id)), false)
+				var _back := ZzThrowables.give(arsenal, StringName(str(id)), false)
 		for slot: int in arsenal.slots():
 			for held in arsenal.weapons_in(slot):
 				held.fire_mode_index = int(modes.get(held.id(), held.fire_mode_index))
 	for key in slots:
 		for id: Variant in slots[key]:
 			if not weapons.arsenal.carries(StringName(str(id))):
-				var _given := weapons.arsenal.give(StringName(str(id)))
+				var _given := ZzThrowables.give(weapons.arsenal, StringName(str(id)))
 
 
 func _strip_locally() -> void:
 	_slot = 0
+	_items.held = &""
 
 	if weapons != null and weapons.arsenal != null:
 		weapons.arsenal.clear()
@@ -1412,6 +1430,7 @@ func _on_view_rules_changed() -> void:
 
 func _build_hud() -> void:
 	hud = ZzHud.new()
+	hud.items = _items
 	hud.name = "Hud"
 	hud.key_fn = _key
 	add_child(hud)
@@ -1471,6 +1490,11 @@ func touch_button(id: StringName, down: bool) -> void:
 ## Whether the trigger is down: the Fire key or mouse, a thumb on the Fire button, or auto-fire. A phone's emulated
 ## mouse is dropped before it gets here ([method _unhandled_input]), and a spectator never fires.
 func _fire_held() -> bool:
+	# With a supply in the hand the trigger uses it (see [method _actions]).
+	return _items.held == &"" and _fire_down()
+
+
+func _fire_down() -> bool:
 	if is_spectating():
 		return false
 	return _firing or (_touch != null and bool(_touch.call(&"is_held", &"fire")))
@@ -1724,10 +1748,17 @@ func _actions() -> int:
 	var out := 0
 	if _using:
 		out |= ZzNetCommand.ACT_USE
-	if _healing:
+	if _items.held != &"" and player != null and ZzItemSlots.count(player, _items.held) <= 0:
+		# The last one is gone: back to the gun, with the trigger let go of.
+		_items.held = &""
+		_firing = false
+	var item := _items.held
+	if _healing or (item == ZzItemSlots.MEDKIT and _fire_down()):
 		out |= ZzNetCommand.ACT_HEAL
-	if _pills:
+	if _pills or (item == ZzItemSlots.PILLS and _fire_down()):
 		out |= ZzNetCommand.ACT_PILLS
+	if item != &"" and _aiming:
+		out |= ZzNetCommand.ACT_GIVE_KIT if item == ZzItemSlots.MEDKIT else ZzNetCommand.ACT_GIVE_PILLS
 	if _flash_ticks > 0:
 		_flash_ticks -= 1
 		out |= ZzNetCommand.ACT_FLASHLIGHT
@@ -1744,7 +1775,7 @@ func _actions() -> int:
 		out |= ZzNetCommand.ACT_DROP
 	if _box_key:
 		out |= ZzNetCommand.ACT_BOX
-	if _aim_sent():
+	if item == &"" and _aim_sent():
 		out |= ZzNetCommand.ACT_AIM
 	if _give_pills_ticks > 0:
 		_give_pills_ticks -= 1
@@ -2463,15 +2494,29 @@ func _key_event(event: InputEvent) -> bool:
 	return _wheel_pressed(event)
 
 
-## A slot key pressed: picks the slot, and a second press on the same slot cycles its weapons.
+## A number key pressed: a weapon slot (a second press goes on through what is in it), or a supply to hold.
 func _slot_key(event: InputEvent) -> bool:
 	for i in range(ZzBindings.SLOTS.size()):
-		if event.is_action_pressed(ZzBindings.SLOTS[i]):
-			if _slot == i + 1 and weapons != null and weapons.arsenal != null and weapons.arsenal.weapons_in(_slot).size() > 1:
-				_cycle_ticks = 3
-				var _cycled := weapons.arsenal.cycle_slot(game.round_number * 100000 + Engine.get_physics_frames())
-			_slot = i + 1
+		if not event.is_action_pressed(ZzBindings.SLOTS[i]):
+			continue
+		var arsenal: GSWeaponArsenal = weapons.arsenal if weapons != null else null
+		# An armed grenade stays in the hand until it is thrown.
+		if arsenal != null and ZzThrowables.cooking(arsenal):
 			return true
+		if i + 1 >= ZzItemSlots.FIRST:
+			var item: StringName = _items.assigned.get(i + 1, &"")
+			if item != &"" and player != null and ZzItemSlots.count(player, item) > 0:
+				_items.held = item
+				_firing = false
+			return true
+		var to := ZzItemSlots.slot_for(i + 1, _slot, arsenal)
+		if to == _slot and _items.held == &"" and arsenal != null and arsenal.weapons_in(to).size() > 1:
+			_cycle_ticks = 3
+			var tick := game.round_number * 100000 + Engine.get_physics_frames()
+			var _cycled := ZzThrowables.cycle(arsenal, tick)
+		_items.held = &""
+		_slot = to
+		return true
 	return false
 
 
@@ -2483,6 +2528,7 @@ func _wheel_pressed(event: InputEvent) -> bool:
 ## Steps the carried slots by [param step] without an input event (the touch "next" button).
 func _step_slot(step: int) -> void:
 	var to: Variant = _weapon_wheel().target(step)
+	_items.held = &""
 	if to != null:
 		_slot = int(to)
 
@@ -2496,7 +2542,9 @@ func _weapon_wheel() -> GSWeaponWheel:
 			return _slot if _slot != 0 else weapons.arsenal.current_slot()
 		_wheel.blocked = func() -> bool:
 			return not _pointer_ours()
-		_wheel.chosen.connect(func(slot: Variant) -> void: _slot = int(slot))
+		_wheel.chosen.connect(func(slot: Variant) -> void:
+			_items.held = &""
+			_slot = int(slot))
 	return _wheel
 
 

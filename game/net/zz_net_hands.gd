@@ -1,7 +1,8 @@
 extends RefCounted
 
-## The wire for what a player's hands do that no state or use carries: a dry click and a blade or club landing.
-## The server tells everybody but the one who did it, whose own rig is heard already.
+## The wire for what a player's hands do that no state or use carries: a dry click, a blade or club landing, and a
+## grenade armed or let go of. The server tells everybody but the one who did it, whose own rig is heard already; an
+## armed grenade it tells the holder too, whose rig does not light one by itself.
 
 const ZzEvents := preload("zz_events.gd")
 const ZzNetBridge := preload("zz_net_bridge.gd")
@@ -11,6 +12,12 @@ const ZzWeaponSounds := preload("../zz_weapon_sounds.gd")
 ## A held trigger reports dry every tick, and a cleave hits several: closer than this is the same click or blow.
 const DRY_GAP_S := 0.25
 const HIT_GAP_S := 0.1
+
+## What the two code bits say.
+const DRY := 0
+const HIT := 1
+const ARMED := 2
+const DISARMED := 3
 
 
 ## Server side, on every arm: hears that player's rig run dry, once per rig.
@@ -74,10 +81,18 @@ static func _send(bridge: ZzNetBridge, player_id: StringName, hit: bool, point: 
 			bridge._tell(peer_id, ZzEvents.Kind.HAND, body)
 
 
-static func write(session_id: int, hit: bool, point: Vector3) -> PackedByteArray:
+## Server side: [param player_id] armed a grenade, or no longer holds an armed one. To everybody, the holder too.
+static func armed(bridge: ZzNetBridge, player_id: StringName, on: bool) -> void:
+	var session_id := bridge.session_of(player_id)
+	var body := write(session_id, false, Vector3.ZERO, ARMED if on else DISARMED)
+	for peer_id: int in bridge._ready_peers:
+		bridge._tell(peer_id, ZzEvents.Kind.HAND, body)
+
+
+static func write(session_id: int, hit: bool, point: Vector3, code: int = -1) -> PackedByteArray:
 	var w := GSNetWriter.new()
 	w.write_varint(session_id)
-	w.write_uint(int(hit), 1)
+	w.write_uint(code if code >= 0 else int(hit), 2)
 	w.write_vector3_range(point, -ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)
 	return w.to_bytes()
 
@@ -85,7 +100,11 @@ static func write(session_id: int, hit: bool, point: Vector3) -> PackedByteArray
 ## Client side.
 static func receive(bridge: ZzNetBridge, reader: GSNetReader) -> void:
 	var session_id := reader.read_varint()
-	var hit := reader.read_uint(1) == 1
+	var code := reader.read_uint(2)
 	var point := reader.read_vector3_range(-ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)
-	if reader.ok():
-		bridge.hand_heard.emit(session_id, hit, point)
+	if not reader.ok():
+		return
+	if code >= ARMED:
+		bridge.grenade_heard.emit(session_id, code == ARMED)
+	else:
+		bridge.hand_heard.emit(session_id, code == HIT, point)
