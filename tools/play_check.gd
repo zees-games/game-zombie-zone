@@ -114,6 +114,8 @@ func _play(id: StringName) -> int:
 func _new_game(id: StringName) -> ZzGame:
 	var config := ZzConfig.new()
 	config.warmup_seconds = 0.0
+	config.survival_warmup_seconds = 0.0
+	config.prestart_seconds = 0.0
 	config.intermission_seconds = 0.0
 	config.minimum_players = 0
 	config.keep_progress = false
