@@ -1352,7 +1352,7 @@ func _attach_world_now(world: RefCounted, dir: String, drawn_for: Node3D) -> boo
 	var zz: Dictionary = (world.get("manifest") as Dictionary).get("zz", {})
 	var mats: Dictionary = zz.get("materials", {})
 	world_sounds = (world.get("manifest") as Dictionary).get("sounds", {})
-	world_credits = GSMapCredits.line(world.get("manifest") as Dictionary)
+	set_credits(world.get("manifest") as Dictionary)
 	var map_id := String(id())
 	var material_for := func(rec: Dictionary) -> Material:
 		var mat := str(mats.get(str(rec.get("material", "")), "concrete"))

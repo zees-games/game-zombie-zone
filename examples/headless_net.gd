@@ -1028,6 +1028,7 @@ func _test_box_labels_off_hide_the_type() -> void:
 	await _steps(4)
 	_check(_heard.has("box") and _heard["box"][1] == &"med-supplies" and str(_heard["box"][2]) != "" and str(_heard["box"][3]) != "",
 		"an opened box is public: type, title and message", str(_heard.get("box", [])))
+	_check(_heard.has("box") and str(_heard["box"][3]) == "Ada opened %s" % _server_game.boxes.title_of(&"med-supplies"), "and the line says who opened which box, nothing else", str(_heard.get("box", [])))
 	cfg.box_labels = false
 	_finished()
 

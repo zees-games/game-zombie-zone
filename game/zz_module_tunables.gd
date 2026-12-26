@@ -634,8 +634,8 @@ func _register_boxes(world: ZzGame) -> void:
 	if world.boxes == null:
 		return
 
-	world.boxes.opened.connect(func(_id: StringName, type_id: StringName, _title: String, message: String) -> void:
-		_announce("%s: %s" % [world.boxes.title_of(type_id), message]))
+	world.boxes.opened.connect(func(_id: StringName, _type: StringName, _title: String, message: String) -> void:
+		_announce(message))
 
 	for id: StringName in world.boxes.order:
 		var box: Dictionary = world.boxes.types[id]  # perf-lint: allow untyped_array a parsed box, registered once

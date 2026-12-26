@@ -605,7 +605,7 @@ func open(type_id: StringName, player, at: Vector3, bonus := false) -> void:
 
 	var _r := sounds.fire(type_id, &"reward", at)
 
-	var message := _named(str(outcome["message"]), player.display_name)  # perf-lint: allow all a box event, not per tick
+	var message := "%s opened %s" % [player.display_name, title_of(type_id)]  # perf-lint: allow all a box event, not per tick
 	opened.emit(player.player_id, type_id, str(outcome["title"]), message)  # perf-lint: allow all a box event, not per tick
 
 	if game.progress != null:

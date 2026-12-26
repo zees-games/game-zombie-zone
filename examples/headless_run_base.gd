@@ -58,7 +58,7 @@ func _test_the_hud() -> void:
 			"a hold-out's time left is GSScoreStrip's clock", str(hud.strip.describe()))
 
 	# A survivor's hit, as gs-combat applies it, is confirmed by the world, and the HUD draws
-	# the marker and the number from that confirmation.
+	# the marker from that confirmation, and the number only when cl_hitmarker_hp has it on.
 	var confirmed: Array = []
 	game.hit_landed.connect(func(id: StringName, victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
 		confirmed.append([id, victim, amount, killed])
@@ -71,8 +71,12 @@ func _test_the_hud() -> void:
 	var _applied := game.combat.apply_damage(shot)
 	_check(confirmed.size() == 1 and confirmed[0][0] == me.player_id and absf(float(confirmed[0][2]) - 7.0) < 0.01
 		and not bool(confirmed[0][3]), "a survivor's hit on a zombie is confirmed, by whom and how much", str(confirmed))
-	_check(hud.hit_marker.alpha() > 0.0 and hud.damage_numbers.texts().size() == 1,
-		"and the HUD flashes GSHitMarker and puts up a GSDamageNumbers number", str(hud.damage_numbers.texts()))
+	_check(hud.hit_marker.alpha() > 0.0 and hud.damage_numbers.texts().is_empty(),
+		"and the HUD flashes GSHitMarker, with no damage number by default", str(hud.damage_numbers.texts()))
+	hud.hit_numbers_enabled = true
+	hud.confirm_hit(int(confirmed[0][1]), 7.0, STREET, false, false)
+	_check(hud.damage_numbers.texts().size() == 1,
+		"with the HP counter on it puts up a GSDamageNumbers number", str(hud.damage_numbers.texts()))
 	_hurt_npc(game, npc, 7.0)
 	_check(confirmed.size() == 1, "the world's damage confirms nothing", str(confirmed))
 

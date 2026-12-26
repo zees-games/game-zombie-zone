@@ -123,12 +123,9 @@ func _prepare_board(snap: Dictionary) -> void:
 	if game == null:
 		return
 	snap["header"] = {"Map": str(game.map_doc.get("name", "")), "Difficulty": game.config.difficulty_name().capitalize()}
-	if game.map != null and game.map.world_credits != "":
-		snap["header"]["Credits"] = game.map.world_credits
-	snap["header"]["Zombies"] = ZzZombieView.CREDITS
-	var pack_credits := preload("zz_packs.gd").credit_lines()
-	if not pack_credits.is_empty():
-		snap["header"]["Models"] = " | ".join(pack_credits)
+	# One name at most: every other attribution is in the packs' licence.json, which their Workshop pages carry.
+	if game.map != null and game.map.world_author != "":
+		snap["header"]["Map"] += " by " + game.map.world_author  # perf-lint: allow all the board snapshot, built while it is open
 	snap["teams"] = [{"id": ZzGame.SURVIVORS, "name": "Survivors", "color": game.side_colour(ZzGame.SURVIVORS)}]
 
 

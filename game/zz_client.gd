@@ -1020,7 +1020,7 @@ func _on_unpin(session_id: int, _why: StringName) -> void:
 		world_view.unpin(who)
 
 
-func _on_box(session_id: int, type_id: StringName, title: String, message: String) -> void:
+func _on_box(session_id: int, type_id: StringName, _title: String, message: String) -> void:
 	var who := _player_of(session_id)
 
 	if audio != null:
@@ -1035,14 +1035,13 @@ func _on_box(session_id: int, type_id: StringName, title: String, message: Strin
 	var colour: Color = _box_colours.get(type_id, Color(0.8, 0.6, 0.25))
 
 	if hud != null:
-		hud.box_banner(title, message, colour)
+		hud.box_banner(message, "", colour)
 		hud.box_notice(game.boxes.title_of(type_id) if game.boxes != null else "Box", _name_of(session_id), colour)
 	preload("zz_box_open_fx.gd").on_box_opened(world_view, who, colour)
 
 	# Connected, the server says the chat line; offline nobody else does.
 	if chat != null and link == null:
-		chat.say_locally("%s opened a box: %s%s" % [_name_of(session_id), title,
-			" — %s" % message if message != "" else ""], colour)
+		chat.say_locally(message, colour)
 
 
 func _on_bile(session_id: int, _seconds: float) -> void:
@@ -1086,6 +1085,7 @@ func _apply_gore_pref() -> void:
 ## A hit the server confirmed: the marker and the number on the body.
 func _on_hit(victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
 	if hud != null:
+		hud.hit_numbers_enabled = settings != null and settings.settings.get_bool(&"hitmarker_hp", false)
 		hud.confirm_hit(victim, amount, point, killed, headshot)
 	_draw_body_hit(weapons, point)
 	hands.hit(player, point)
@@ -1635,6 +1635,9 @@ func _bind_crosshair_console() -> void:
 		if not sources.is_empty() and sources[0] is GSConsoleLocal:
 			ZzWeaponIcons.shared.bind_console(sources[0])
 			hud.bind_elements(sources[0])
+			(sources[0] as GSConsoleLocal).add_var(&"cl_hitmarker_hp", "1 also raises the damage number (HP counter) off what you hit, 0 shows none (the default)",
+				func() -> String: return "1" if settings.settings.get_bool(&"hitmarker_hp", false) else "0",
+				func(v: String) -> void: var _set := settings.settings.set_value(&"hitmarker_hp", v.strip_edges() == "1"))
 			(sources[0] as GSConsoleLocal).add_command(&"zz_bestiary", "Open the list of infected the packs offer (admins click one to spawn it)",
 				func(_args: Variant = null) -> String:
 					open_bestiary()

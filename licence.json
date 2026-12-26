@@ -187,5 +187,14 @@
     "author": "Kenney",
     "url": "https://kenney.nl/assets/platformer-kit",
     "title": "Platformer Kit bomb (repainted)"
+  },
+  {
+    "paths": [
+      "sounds/box/tick_tock_boom.ogg"
+    ],
+    "licence": "NOASSERTION",
+    "author": "uploaded by AztekGhost",
+    "url": "https://www.youtube.com/watch?v=eAoR4h6SQGg",
+    "title": "WTF Boom Original (trimmed; no licence stated)"
   }
 ]

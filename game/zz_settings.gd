@@ -79,7 +79,8 @@ static func spec_for() -> GSMenuGameSpec:
 	# The fitting screen's choices, per weapon (zz_fittings.gd); last, so the older keys keep their order. No row shows it.
 	var fittings := GSSettingsDef.text(&"weapon_fittings", "", &"general")
 	fittings.max_length = 2048
-	s.late_defs.append(fittings)
+	# hitmarker_hp: the damage number off a confirmed hit (cvar cl_hitmarker_hp); the marker always shows. No row.
+	s.late_defs.append_array([fittings, GSSettingsDef.boolean(&"hitmarker_hp", false, &"general")])  # perf-lint: allow all the settings spec is built once
 	# Camera motion, each 0 (off) to 2, 1 being the game's pick ([ZzViewMotion]). One each: a player who cannot take the roll may want the dip.
 	for key: StringName in ZzViewMotion.SETTING_KEYS:
 		s.late_defs.append(GSSettingsDef.number(key, 1.0, 0.0, 2.0, &"accessibility", 0.05).with_scope(

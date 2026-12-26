@@ -169,6 +169,15 @@ signal wood_broke(at: Vector3, size: float)
 ## The drawn world's credit line (GSMapCredits.line): the map's author and the art whose licence asks for a name.
 var world_credits: String = ""
 
+## The drawn world's author alone, the one name the scoreboard shows.
+var world_author: String = ""
+
+# hot-script: once, when the world is attached
+func set_credits(manifest: Dictionary) -> void:  # perf-lint: allow all a parsed manifest, once per map
+	world_credits = GSMapCredits.line(manifest)  # perf-lint: allow all once, when the world is attached
+	world_author = str((manifest.get("credit", {}) as Dictionary).get("author", ""))  # perf-lint: allow all once, when the world is attached
+
+
 ## How many times the world extras ran (a regression check counts them).
 var extras_runs: int = 0
 

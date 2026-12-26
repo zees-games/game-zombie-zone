@@ -414,9 +414,7 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 		&"heal":
 			colour = Color(0.3, 1.0, 0.45, 0.3)
 		&"ticking":
-			ZzBoxTickTock.show(node)
-			if radius < ZzBoxTickTock.TICK_REACH - 0.15: # a time bomb's: it rides the runner
-				ZzHazardView.follow(self, node)
+			ZzBoxTickTock.hang(self, node, radius)
 			_hazards[id] = node
 			return
 		&"flash":
