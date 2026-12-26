@@ -117,6 +117,7 @@ static func spec_for() -> GSMenuGameSpec:
 
 
 ## The cvar over the damage numbers, on the console's local source.
+# hot-script: registered once, when the console is bound
 func add_cvars(source: GSConsoleLocal) -> void:  # perf-lint: allow all a console variable, registered once
 	source.add_var(&"cl_hitmarker_hp", "1 also raises the damage number (HP counter) off what you hit, 0 shows none (the default)",
 		func() -> String: return "1" if settings.get_bool(&"hitmarker_hp", false) else "0",
