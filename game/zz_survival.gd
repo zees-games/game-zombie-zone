@@ -7,6 +7,7 @@ const ZzPackList := preload("zz_packs.gd")
 const ZzPlayer := preload("zz_player.gd")
 const ZzWaveSets := preload("zz_wave_sets.gd")
 const ZzWeapons := preload("zz_weapons.gd")
+const ZzLootRules := preload("zz_loot_rules.gd")
 
 ## A survival map held: the schedule, what each stage does to the horde, and the breather.
 ##
@@ -405,7 +406,7 @@ func restock() -> int:
 		var at := ZzMapDoc.v3(raw)
 
 		for id: int in loot.entries.keys():
-			if (loot.position_of(id) as Vector3).distance_to(at) < 1.6:
+			if not loot.entries[id].has("types") and (loot.position_of(id) as Vector3).distance_to(at) < 1.6:
 				loot.remove(id)
 
 		var gun: StringName = ZzWeapons.random_of(tier, _rng, &"cache")
@@ -419,6 +420,9 @@ func restock() -> int:
 			things.append([ZzLoot.THROWABLE, ZzWeapons.random_of(&"thrown", _rng, &"cache"), Vector3(0.0, 0.0, 0.4)])
 
 		for thing: Array in things:
+			if ZzLootRules.GUNS.has(thing[0]) and not ZzLootRules.may_lie(game, ZzWeapons.resolve(thing[1])):
+				continue
+
 			var _id: int = loot.add(thing[0], thing[1], loot.rest(thing[0], at + (thing[2] as Vector3)))
 			placed += 1
 

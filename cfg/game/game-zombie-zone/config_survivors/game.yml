@@ -264,3 +264,14 @@
 # box_chaos_extreme_max: -1.0
 # box_chaos_double: 0.04
 # box_chaos_double_max: -1.0
+
+# What lies on the ground (game/zz_loot_rules.gd).
+# loot_sold_weapons: false
+# loot_sensible_places: true
+# loot_place_radius: 4.0
+# loot_ammo_piles: 2
+# loot_ammo_fraction: 0.5
+# loot_weapons: 4
+# ammo_stations: 2
+# ammo_station_types: darts_light,shells
+# ammo_station_fraction: 1.0

@@ -2,6 +2,7 @@ extends RefCounted
 
 const ZzMapDoc := preload("zz_map_doc.gd")
 const ZzWeapons := preload("zz_weapons.gd")
+const ZzLootRules := preload("zz_loot_rules.gd")
 
 ## Things on the ground a survivor presses E on: weapons, ammunition, a medkit, pills, something
 ## to throw, and the boxes.
@@ -84,7 +85,12 @@ func place_from_map(doc: Dictionary) -> void:
 				if what == &"" and game.boxes != null:
 					what = game.boxes.random_type(&"map", _rng)
 
-		var _id := add(kind, what, rest(kind, ZzMapDoc.v3(item["at"])))
+		var at := ZzMapDoc.v3(item["at"])
+
+		if ZzLootRules.keeps(game, kind, what, at):
+			ZzLootRules.mark(game, add(kind, what, rest(kind, at)))
+
+	ZzLootRules.lay_stations(game)
 
 
 ## What a client is told [param item] is: a box's type only when `box_labels` is on.
@@ -267,8 +273,11 @@ func use(id: int, player) -> void:
 		AMMO:
 			# A map's own pile stays for the next person; one a spawner laid or a shop prices is used up,
 			# so it is charged and its site respawns it.
-			var spent: bool = price_of(id) > 0 or e.has("fraction") or (game.spawners != null and game.spawners.lays(id))
-			var filled := give_ammo(player, float(e.get("fraction", 1.0)))
+			# A station is never used up and fills only its own types.
+			var station: bool = e.has("types")
+			var spent: bool = not station and (price_of(id) > 0 or e.has("fraction") or (game.spawners != null and game.spawners.lays(id)))
+			var share := float(game.config.ammo_station_fraction) if station else float(e.get("fraction", 1.0))
+			var filled := give_ammo(player, share, e.get("types", PackedStringArray()))
 			game.ammo_given.emit(player.player_id)
 			if spent and filled > 0:
 				remove(id, player.player_id)
@@ -306,7 +315,7 @@ func use(id: int, player) -> void:
 
 
 ## Adds [param fraction] of every ammunition pool's cap [param player] carries (1: fills them).
-static func give_ammo(player, fraction: float = 1.0) -> int:
+static func give_ammo(player, fraction: float = 1.0, types: PackedStringArray = PackedStringArray()) -> int:
 	if player.weapons == null or player.weapons.arsenal == null:
 		return 0
 
@@ -314,6 +323,8 @@ static func give_ammo(player, fraction: float = 1.0) -> int:
 	var total := 0
 
 	for pool in arsenal.ammo().pools():
+		if not types.is_empty() and not types.has(String(pool)):
+			continue
 		total += arsenal.add_ammo(pool, maxi(ceili(arsenal.ammo().cap(pool) * fraction), 1))
 
 	return total

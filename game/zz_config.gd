@@ -1,4 +1,4 @@
-extends "zz_config_boxes.gd"
+extends "zz_config_loot.gd"
 
 const ZzConfigText := preload("zz_config_text.gd")
 

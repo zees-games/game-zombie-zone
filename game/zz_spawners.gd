@@ -2,6 +2,7 @@ extends RefCounted
 
 const ZzLoot := preload("zz_loot.gd")
 const ZzWeapons := preload("zz_weapons.gd")
+const ZzLootRules := preload("zz_loot_rules.gd")
 const ZzPaths := preload("zz_paths.gd")
 
 ## The map's weapon and supply spawners: gs-weapon's [GSWeaponSpawner] driving [ZzLoot].
@@ -174,6 +175,9 @@ func _stock(id: StringName, slot: int) -> void:
 	var shelf_price := _price_for(rolled["id"], merged)
 	if loot_kind == ZzLoot.DEFIB and not data.has("price"):
 		shelf_price = maxi(game.config.defib_price, 0)
+	# The menu sells weapons; the shelf shows one only where it is the sole shop.
+	if ZzLootRules.GUNS.has(loot_kind) and game.shop.menu_enabled() and not ZzLootRules.may_lie(game, ZzWeapons.resolve(rolled["id"])):
+		return
 	var lid: int = game.loot.add(loot_kind, rolled["id"], game.loot.rest(loot_kind, at), -1.0, shelf_price)
 	_price_of[lid] = game.loot.price_of(lid)
 	_shelf[lid] = {"site": id, "slot": slot}
@@ -415,7 +419,13 @@ func _on_spawned(instance: int, _site: StringName, item: StringName, kind: Strin
 	if loot_kind == ZzLoot.BOX and not game.config.boxes_enabled:
 		return
 	var live: Dictionary = spawner.live().get(instance, {})
-	var lid: int = game.loot.add(loot_kind, item, game.loot.rest(loot_kind, at), -1.0, _price_for(item, live.get("data", {})))
+	var price := _price_for(item, live.get("data", {}))
+
+	if not ZzLootRules.keeps(game, loot_kind, item, at, price):
+		return
+
+	var lid: int = game.loot.add(loot_kind, item, game.loot.rest(loot_kind, at), -1.0, price)
+	ZzLootRules.mark(game, lid)
 	_price_of[lid] = game.loot.price_of(lid)
 	_loot_of[instance] = lid
 	_inst_of[lid] = instance
