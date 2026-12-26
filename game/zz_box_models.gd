@@ -1,6 +1,7 @@
 extends RefCounted
 
-## The boxes' models in [code]assets/boxes[/code] (built by [code]art-src/boxes_models.py[/code]).
+## The boxes' models in [code]assets/boxes[/code] (built by [code]art-src/boxes_models.py[/code]; the chest by
+## [code]art-src/gold_box.py[/code]).
 ## Each faces -Z, sits centred on its origin (the bomb ball on its base) and is in metres.
 
 const ZzPaths := preload("zz_paths.gd")

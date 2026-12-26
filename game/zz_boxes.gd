@@ -450,7 +450,7 @@ func maybe_drop(kind: StringName, at: Vector3) -> void:
 
 ## Puts a box of [param type_id] on the ground at [param at].
 func drop(type_id: StringName, at: Vector3) -> int:
-	if not types.has(type_id):
+	if not types.has(type_id) or not game.config.boxes_enabled:
 		return -1
 
 	var loot = game.loot

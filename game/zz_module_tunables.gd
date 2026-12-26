@@ -392,7 +392,7 @@ func _add_tunables_specials(world: ZzGame) -> void:
 		func(value: float) -> void: config.director_enabled = value > 0.5)
 	_tunable("zz_sleepers", 1.0 if config.sleepers_enabled else 0.0, "Whether the maps' sleepers are there (next map)",
 		func(value: float) -> void: config.sleepers_enabled = value > 0.5)
-	_tunable("zz_box_drops", 1.0 if config.boxes_enabled else 0.0, "Whether zombies drop boxes",
+	_tunable("zz_box_drops", 1.0 if config.boxes_enabled else 0.0, "Whether boxes appear (drops, map, traders)",
 		func(value: float) -> void: config.boxes_enabled = value > 0.5)
 	_tunable("zz_box_common", config.box_drop_common, "Chance a common drops a box",
 		func(value: float) -> void: config.box_drop_common = clampf(value, 0.0, 1.0))

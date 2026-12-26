@@ -166,6 +166,8 @@ func _stock(id: StringName, slot: int) -> void:
 	merged.merge(data, true)
 	var kind: StringName = rolled.get("kind", &"weapon")
 	var loot_kind: StringName = kind if KINDS.has(kind) else ZzLoot.WEAPON
+	if loot_kind == ZzLoot.BOX and not game.config.boxes_enabled:
+		return
 	var shelf_price := _price_for(rolled["id"], merged)
 	if loot_kind == ZzLoot.DEFIB and not data.has("price"):
 		shelf_price = maxi(game.config.defib_price, 0)
@@ -407,6 +409,8 @@ func _on_spawned(instance: int, _site: StringName, item: StringName, kind: Strin
 	if game.loot == null:
 		return
 	var loot_kind: StringName = kind if KINDS.has(kind) else ZzLoot.WEAPON
+	if loot_kind == ZzLoot.BOX and not game.config.boxes_enabled:
+		return
 	var live: Dictionary = spawner.live().get(instance, {})
 	var lid: int = game.loot.add(loot_kind, item, at, -1.0, _price_for(item, live.get("data", {})))
 	_price_of[lid] = game.loot.price_of(lid)

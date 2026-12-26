@@ -1026,7 +1026,6 @@ func _on_box(session_id: int, type_id: StringName, title: String, message: Strin
 		if session_id == _watch_id:
 			var _mine := audio.play(ZzAudio.BOX_OPEN)
 
-	# Solo, the simulation fires the box's events itself; connected, the server's open reaches here.
 	if link != null and game.boxes != null:
 		var _reward := game.boxes.sounds.fire(type_id, &"reward", who.global_position if who != null else Vector3.ZERO)
 
@@ -1035,6 +1034,7 @@ func _on_box(session_id: int, type_id: StringName, title: String, message: Strin
 	if hud != null:
 		hud.box_banner(title, message, colour)
 		hud.box_notice(game.boxes.title_of(type_id) if game.boxes != null else "Box", _name_of(session_id), colour)
+	preload("zz_box_open_fx.gd").play(world_view, who, colour)
 
 	# Connected, the server says the chat line; offline nobody else does.
 	if chat != null and link == null:

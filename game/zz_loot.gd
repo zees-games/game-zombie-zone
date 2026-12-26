@@ -72,6 +72,8 @@ func place_from_map(doc: Dictionary) -> void:
 	for item: Dictionary in doc.get("items", []):
 		var kind := StringName(str(item["kind"]))
 		var what := StringName(str(item.get("id", "")))
+		if kind == BOX and not game.config.boxes_enabled:
+			continue
 
 		match kind:
 			WEAPON:
@@ -95,6 +97,16 @@ func shown(kind: StringName, item: StringName) -> StringName:
 	return item
 
 
+## The floor under [param at], or [param at] with none within 50 m.
+func floor_under(at: Vector3) -> Vector3:
+	var hit: Vector3 = game.ray_hit(at + Vector3(0.0, 0.3, 0.0), at + Vector3(0.0, -50.0, 0.0))
+	return at if hit == Vector3.INF else hit
+
+
+## Set by [ZzCrates] while it adds a box that a physics body carries.
+var in_flight := false
+
+
 func add(kind: StringName, item: StringName, at: Vector3, lifetime: float = -1.0, price: int = 0) -> int:
 	var id := _next_id
 	_next_id += 1
@@ -103,6 +115,9 @@ func add(kind: StringName, item: StringName, at: Vector3, lifetime: float = -1.0
 	# A drop never lands inside another one: two crates drawn through each other cannot be told apart or picked.
 	if lifetime > 0.0:
 		at = _clear_spot(at)
+	# Nothing hangs a box in the air; one being thrown or let fall ([member in_flight]) falls by itself.
+	if kind == BOX and not in_flight:
+		at = floor_under(at)
 	if lifetime > 0.0:
 		_next_end = minf(_next_end, game.now() + lifetime)
 	entries[id] = {"kind": kind, "item": item, "at": at, "until": game.now() + lifetime if lifetime > 0.0 else -1.0, "price": price}

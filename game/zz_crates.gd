@@ -153,7 +153,7 @@ func _add_body(id: int, kind: StringName, at: Vector3) -> GSPropBody:
 ## With physics off or `crate_max_bodies` reached it lies still on the floor under [param at].
 func launch(at: Vector3, velocity: Vector3, kind: StringName = ZzLoot.BOX, item: StringName = &"",
 		lifetime: float = -1.0) -> int:
-	if not game.authoritative:
+	if not game.authoritative or (kind == ZzLoot.BOX and not game.config.boxes_enabled):
 		return -1
 	var loot: ZzLoot = game.loot
 	if kind == ZzLoot.BOX:
@@ -166,7 +166,9 @@ func launch(at: Vector3, velocity: Vector3, kind: StringName = ZzLoot.BOX, item:
 		if ground != Vector3.INF:
 			where = ground
 	_launching = true
+	loot.in_flight = moving
 	var id: int = loot.add(kind, item, where)
+	loot.in_flight = false
 	_launching = false
 	if lifetime > 0.0:
 		loot.expire_after(id, lifetime)
@@ -255,10 +257,15 @@ func tick(delta: float) -> void:
 	_box.advance(delta)
 
 	var loot = game.loot
+	_looked = (_looked + 1) % maxi(_toys.size(), 1)
+	var turn := 0
 	for id: int in _toys.keys():
 		var toy: GSPropBody = _toys[id]
 		if not is_instance_valid(toy) or toy.body == null or not loot.exists(id):
 			continue
+		if turn == _looked:
+			_wake_unsupported(toy)
+		turn += 1
 		var at := toy.body.global_position - Vector3(0.0, float(toy.def["size"].y) * 0.5, 0.0)
 		var e: Dictionary = loot.entries[id]
 		# A resting crate sends nothing; a turning one does, though it has not changed place.
@@ -269,6 +276,27 @@ func tick(delta: float) -> void:
 	if not _pending.is_empty() and _since_sync >= 1.0 / maxf(game.config.crate_sync_hz, 1.0):
 		_since_sync = 0.0
 		_flush()
+
+
+var _looked: int = 0
+var _self_only: Array[RID] = [RID()]
+
+
+## A sleeping body does not wake when what holds it up is destroyed, taken away, or was never
+## there (the awake cap stops one mid-air), so each tick one looks under itself and stirs if bare.
+func _wake_unsupported(toy: GSPropBody) -> void:
+	var body := toy.body
+	if not body.sleeping:
+		return
+	var size: Vector3 = toy.def["size"]
+	_self_only[0] = body.get_rid()
+	_ray.from = body.global_position
+	_ray.to = _ray.from + Vector3.DOWN * (size.length() * 0.5 + 0.05)
+	_ray.collision_mask = game.world_mask() | _box.loose_layer | _box.solid_layer
+	_ray.exclude = _self_only
+	var space := _box.get_world_3d().direct_space_state  # perf-lint: allow singleton_lookup one ray a tick, only with crates about
+	if space.intersect_ray(_ray).is_empty():
+		var _hit := _box.hit(body, body.global_position, Vector3.DOWN, 0.5 * body.mass)
 
 
 var _pending: Dictionary = {}

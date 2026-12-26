@@ -7,6 +7,7 @@ const ZzHazards := preload("zz_hazards.gd")
 const ZzHazardView := preload("zz_hazard_view.gd")
 const ZzBoxTickTock := preload("zz_box_tick_tock.gd")
 const ZzBoxModels := preload("zz_box_models.gd")
+const ZzBoxCrate := preload("zz_box_crate.gd")
 
 var audio: ZzAudio = null
 
@@ -295,9 +296,13 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 			node.add_child(flap)
 		&"bomb": node.add_child(preload("zz_bomb_model.gd").build())
 		&"box":
-			var crate := _box(Vector3(0.55, 0.45, 0.55), box_colour)
+			# The pivot at the body's centre, which is what a tipped box turns about.
+			var crate := Node3D.new()
 			crate.name = "Crate"
-			crate.position.y = 0.4
+			crate.position.y = 0.225
+			var chest: Node3D = ZzBoxCrate.chest(box_colour)["root"]
+			chest.position.y = -0.225
+			crate.add_child(chest)
 			node.add_child(crate)
 			var glow := OmniLight3D.new()
 			glow.light_color = box_colour
@@ -305,7 +310,7 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 			glow.light_energy = 0.8
 			glow.position.y = 0.6
 			node.add_child(glow)
-			node.set_meta(&"bob", true)
+			node.set_meta(&"turn", crate)
 
 	node.set_meta(&"label", _label(kind, item))
 	_loot[id] = node
@@ -363,7 +368,7 @@ func set_loot_price(id: int, price: int) -> void:
 		node.add_child(tag)
 
 ## Crates that moved on the server: `[id, at, rotation]` each. The pose is eased to in
-## [method _present_loot], so ten updates a second are not ten steps; a bobbing box rests instead.
+## [method _present_loot], so ten updates a second are not ten steps.
 func move_loot_many(rows: Array) -> void:
 	for row: Array in rows:
 		var node: Node3D = _loot.get(int(row[0]))
@@ -371,18 +376,14 @@ func move_loot_many(rows: Array) -> void:
 			continue
 		node.set_meta(&"aim_at", row[1])
 		node.set_meta(&"aim_turn", row[2])
-		if node.has_meta(&"bob"):
-			node.remove_meta(&"bob")
-			var crate := node.get_node_or_null(^"Crate") as Node3D
-			if crate != null:
-				crate.position.y = 0.225
-				crate.rotation.y = 0.0
 
 func remove_loot(id: int) -> void:
 	var node: Node3D = _loot.get(id)
 	_loot.erase(id)
 
 	if node != null and is_instance_valid(node):
+		if node.has_meta(&"turn"):
+			set_meta(&"gone_box", [node.global_position, Time.get_ticks_msec()])
 		node.queue_free()
 
 
@@ -818,19 +819,13 @@ func _present_corpses(delta: float) -> void:
 	_corpses = kept
 
 func _present_loot(delta: float) -> void:
-	var t := float(Time.get_ticks_msec()) * 0.001
-
 	for id: int in _loot:
 		var node: Node3D = _loot[id]
 		if node.has_meta(&"aim_at"):
 			var k := clampf(delta * 14.0, 0.0, 1.0)
 			node.global_position = node.global_position.lerp(node.get_meta(&"aim_at"), k)
-			node.quaternion = node.quaternion.slerp(node.get_meta(&"aim_turn"), k)
-		if node.has_meta(&"bob"):
-			var crate := node.get_node_or_null(^"Crate") as Node3D
-			if crate != null:
-				crate.position.y = 0.4 + sin(t * 2.0 + float(id)) * 0.08
-				crate.rotation.y += delta * 0.8
+			var turned: Node3D = node.get_meta(&"turn", node)
+			turned.quaternion = turned.quaternion.slerp(node.get_meta(&"aim_turn"), k)
 
 func _present_hazards(delta: float) -> void:
 	for id: int in _hazards:
