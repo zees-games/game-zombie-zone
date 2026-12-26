@@ -259,6 +259,8 @@ var server_slots: int = 0
 var pins: ZzPins = null
 var hazards: ZzHazards = null
 var sky: ZzSkySystems = null
+## natural-disasters, wired ([code]zz_disasters.gd[/code]); null without the addon.
+var disasters: Node = null
 ## Server only. The sentry turrets a box deployed.
 var turrets: ZzTurrets = null
 var loot: ZzLoot = null

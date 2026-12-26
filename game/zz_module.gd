@@ -60,6 +60,7 @@ func _game_load() -> GSResult:
 		GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED)
 
 	_bind_rule_cvars(world)
+	_bind_disasters(world)
 
 	_build_vote(world)
 	_build_voteban(world)
@@ -99,6 +100,20 @@ func _game_load() -> GSResult:
 
 	log_info("the map is up", world.describe())
 	return GSResult.success(null)
+
+## sv_disasters and sv_disasters_frequency, over what the start menu already put in [code]zz_disasters.gd[/code].
+func _bind_disasters(world: ZzGame) -> void:
+	var disasters: Variant = world.disasters
+	if disasters == null:
+		return
+	var on := add_cvar("sv_disasters", "1" if disasters.enabled else "0",
+		"Natural disasters: earthquakes, storms, tornadoes and gales now and then (0 none).", GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
+	on.changed.connect(func(_old: String, value: String) -> void: disasters.set_enabled(value.to_int() != 0))
+	var often := add_cvar("sv_disasters_frequency", _number(disasters.frequency),
+		"How often disasters come: 2 twice as often, 0 never.", GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
+	often.changed.connect(func(_old: String, value: String) -> void: disasters.set_frequency(value.to_float()))
+	disasters.set_enabled(on.get_string().to_int() != 0)
+	disasters.set_frequency(often.get_string().to_float())
 
 ## The commands the game adds to the console, the map ones under the names maps.yml gives them.
 func _game_commands(world: ZzGame) -> void:

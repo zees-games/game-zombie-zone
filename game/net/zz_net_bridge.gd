@@ -207,6 +207,7 @@ func _serve_player_events() -> void:
 ## Server side: loot, dropped weapons, knives, boxes, the horde, spectators and possession go to the clients.
 func _serve_item_events() -> void:
 	preload("zz_events_sky.gd").serve(self)
+	preload("zz_events_world.gd").serve(self)
 	if game.loot != null:
 		game.loot.added.connect(func(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
 			_broadcast(ZzEvents.Kind.LOOT, ZzEvents.write_loot(id, kind, game.loot.shown(kind, item), at, game.loot.price_of(id))))
@@ -1619,6 +1620,7 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 	match kind:
 		ZzEvents.Kind.SKY: preload("zz_events_sky.gd").hear(self, reader)
+		ZzEvents.Kind.WORLD: preload("zz_events_world.gd").hear(self, reader)
 		ZzEvents.Kind.EFFECTS:
 			var fx := ZzEvents.read_effects(reader)
 			if bool(fx["ok"]):

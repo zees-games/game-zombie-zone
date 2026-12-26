@@ -96,6 +96,7 @@ func _ready() -> void:
 	_build_random()
 	_build_props()
 	_build_map()
+	preload("zz_disasters.gd").attach(self)
 	lap = _lap(&"ready_early", lap)
 	_build_combat()
 	weapon_layer.build()

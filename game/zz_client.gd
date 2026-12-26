@@ -1322,6 +1322,7 @@ func _build_camera() -> void:
 		game.view_rules.changed.connect(_on_view_rules_changed)
 	third_person = game.view_rules.resolve(third_person)
 	_place_camera()
+	preload("zz_disasters.gd").shake(camera, game)
 
 
 func _place_camera() -> void:

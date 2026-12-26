@@ -28,6 +28,7 @@
 		{"key": "zz_exodus_team", "label": "Smallest team", "type": "int", "default": 8, "min": 0, "max": 24, "step": 1, "description": "Bots fill the team up to this many.", "modes": ["exodus"]},
 		{"key": "zz_max_incaps", "label": "Times you can be downed", "type": "int", "default": 2, "min": 0, "max": 10, "step": 1, "description": "The next one after these is death."},
 		{"key": "zz_rescue_seconds", "label": "Rescue after death (seconds)", "type": "int", "default": 75, "min": 0, "max": 600, "step": 5, "description": "0 = the dead wait for the map to end."},
+		{"key": "sv_disasters", "label": "Natural disasters", "type": "bool", "default": false, "description": "Earthquakes, storms, tornadoes and gales, now and then."},
 		{"key": "zz_box_drops", "label": "Boxes", "type": "bool", "default": true, "description": "Drops, map boxes and traders."},
 		{"key": "zz_trader_enabled", "label": "Trader", "type": "choice", "default": "-1", "choices": [{"value": "-1", "label": "The game's own setting"}, {"value": "0", "label": "No"}, {"value": "1", "label": "Yes"}]},
 		{"key": "zz_friendly_fire_mode", "label": "Friendly fire", "type": "choice", "default": "2", "choices": [{"value": "0", "label": "Off"}, {"value": "1", "label": "On"}, {"value": "2", "label": "New players' shots hurt themselves"}, {"value": "3", "label": "Everybody's shots hurt themselves"}]},

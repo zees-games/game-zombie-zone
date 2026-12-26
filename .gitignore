@@ -95,9 +95,7 @@
 # The trailing * keeps gs-ci's resolve-deps (which reads every bare /addons/<name> line as a dependency) from cloning it.
 /addons/fc_weapons*
 
-# natural-disasters is not a Zombie Zone dependency either (nothing here names its classes); a local
-# link to it (one was committed as an absolute symlink in 84443e9) stays out. Same trailing * reason.
-/addons/natural_disasters*
+/addons/natural_disasters
 
 # Dev-box links to another game's converted worlds and art libraries (leaked into the repository as
 # absolute symlinks in 4f8b74a). This game's worlds come from zombie-zone-maps (/world, /.stores above).
