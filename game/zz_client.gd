@@ -295,6 +295,7 @@ func _warm_zombies() -> void:
 
 
 const ZzHandsSounds := preload("zz_hands_sounds.gd")
+const ZzPickupSounds := preload("zz_pickup_sounds.gd")
 var hands: ZzHandsSounds
 const ZzZombieReads := preload("zz_zombie_reads.gd")
 const ZzModuleWorkbench := preload("zz_module_workbench.gd")
@@ -552,7 +553,9 @@ func _build_netcode() -> GSResult:
 	bridge.loot_added.connect(func(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
 		world_view.add_loot(id, kind, item, at, _box_colours.get(item, Color(0.8, 0.6, 0.25))))
 	bridge.loot_priced.connect(world_view.set_loot_price)
-	bridge.loot_removed.connect(func(id: int, _by: int) -> void: world_view.remove_loot(id))
+	bridge.loot_removed.connect(func(id: int, by: int) -> void:
+		ZzPickupSounds.taken(audio, world_view.loot_node(id), by, _watch_id)
+		world_view.remove_loot(id))
 	bridge.loot_moved.connect(world_view.move_loot_many)
 	bridge.hazard_added.connect(world_view.add_hazard)
 	preload("zz_sky_view.gd").see(world_view, bridge.sky_shot)
@@ -1144,8 +1147,8 @@ func _on_ammo() -> void:
 		for pool in weapons.arsenal.ammo().pools():
 			var _filled := weapons.arsenal.add_ammo(pool, maxi(weapons.arsenal.ammo().cap(pool), 1))
 
-	if audio != null:
-		var _ding := audio.play(ZzAudio.PICKUP)
+	if audio != null and player != null:
+		ZzPickupSounds.play(audio, ZzPickupSounds.ammo(true), player.global_position)
 
 
 # The weapons, drawn
@@ -1211,8 +1214,7 @@ func _arm_locally(weapon_id: StringName) -> void:
 	if def != null and (_slot == 0 or (tier != &"melee" and tier != &"thrown")):
 		_slot = def.slot
 
-	if audio != null:
-		var _ding := audio.play(ZzAudio.PICKUP)
+	ZzPickupSounds.play(audio, ZzPickupSounds.weapon(weapon_id, true), player.global_position)
 
 
 ## Builds every offered weapon's view once on a spare under the cover (zee-gs-weapons' ZeeWeaponViewWarm; the first draw

@@ -301,6 +301,8 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 		&"box": ZzBoxCrate.build_loot(node, box_colour)
 
 	node.set_meta(&"label", _label(kind, item))
+	node.set_meta(&"kind", kind)
+	node.set_meta(&"item", item)
 	_loot[id] = node
 
 
@@ -364,6 +366,10 @@ func move_loot_many(rows: Array) -> void:
 			continue
 		node.set_meta(&"aim_at", row[1])
 		node.set_meta(&"aim_turn", row[2])
+
+func loot_node(id: int) -> Node3D:
+	return _loot.get(id)
+
 
 func remove_loot(id: int) -> void:
 	var node: Node3D = _loot.get(id)
