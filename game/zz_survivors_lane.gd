@@ -162,7 +162,7 @@ func near_segment(survivors: Callable, from: Vector3, to: Vector3, radius: float
 ## The drive's rows: [param roster] with the [param feet] the drive read. False when [param bots] has its own idea of the
 ## team or of personal space, or the lane is off: its loops then stay script.
 func take_roster(bots: Object, roster: Array[ZzPlayer], feet: PackedVector3Array) -> bool:
-	if not live or GSNativeHooks.overridden(bots, load("res://game/zz_bots.gd"), BOT_HOOKS, "stand-in searches"):
+	if not live or GSNativeHooks.overridden(bots, preload("zz_bots.gd"), BOT_HOOKS, "stand-in searches"):
 		return false
 	_roster = roster
 	_has_health = false

@@ -3937,7 +3937,7 @@ func _advance_world(delta: float) -> void:
 # Toys
 
 ## This tick's walkers against the toys, kept between ticks.
-var _push_rows := preload("res://game/zz_push_rows.gd").new()
+var _push_rows := preload("zz_push_rows.gd").new()
 
 
 ## Every survivor against the map's toys after they moved: a walk into a barrel or ball sends it

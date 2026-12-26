@@ -73,7 +73,7 @@ var _held_grip: GSViewGrip = null
 var _held_arms_script: Script = null
 var _held_on: bool = false
 var _held_pose: StringName = &""
-var _held_medieval := preload("res://game/zz_held_grips.gd").new()
+var _held_medieval := preload("zz_held_grips.gd").new()
 var _arms_downed: bool = false
 
 

@@ -39,7 +39,7 @@ func _feet_native() -> bool:
 	if not _native_feet_asked:
 		_native_feet_asked = true
 		if native_legs and ClassDB.class_exists(NATIVE_LEGS) \
-				and not GSNativeHooks.overridden(self, load("res://npcs/zz_zombie_view.gd") as Script, LEG_HOOKS, "zombie legs"):
+				and not GSNativeHooks.overridden(self, preload("zz_zombie_view.gd") as Script, LEG_HOOKS, "zombie legs"):
 			_native_feet = ClassDB.instantiate(NATIVE_LEGS)
 	if _native_feet == null:
 		return false
@@ -84,7 +84,7 @@ func _gait_native() -> bool:
 	if not _feet_native():
 		return false
 	if _gait_theirs == 0:
-		var mod: bool = GSNativeHooks.overridden(self, load("res://npcs/zz_zombie_view.gd") as Script, GAIT_HOOKS, "zombie gait")
+		var mod: bool = GSNativeHooks.overridden(self, preload("zz_zombie_view.gd") as Script, GAIT_HOOKS, "zombie gait")
 		_gait_theirs = -1 if mod else 1
 	return _gait_theirs == 1
 

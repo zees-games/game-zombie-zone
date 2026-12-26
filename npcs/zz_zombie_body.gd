@@ -382,13 +382,13 @@ func _open_move(motion: Vector3) -> bool:
 func _bind_native() -> void:
 	_native_asked = true
 	if not ClassDB.class_exists(NATIVE_BODY) \
-			or GSNativeHooks.overridden(self, load("res://npcs/zz_zombie_body.gd"), MOVE_HOOKS, "zombie moves in the open"):
+			or GSNativeHooks.overridden(self, preload("zz_zombie_body.gd"), MOVE_HOOKS, "zombie moves in the open"):
 		return
 	_native = ClassDB.instantiate(NATIVE_BODY)
 	_native.call(&"bind", self, STEP_UP)
 	_native_move = Callable(_native, &"open_move")
 	if _native.has_method(&"walk") \
-			and not GSNativeHooks.overridden(self, load("res://npcs/zz_zombie_body.gd"), WALK_HOOKS, "zombie moves on the ground"):
+			and not GSNativeHooks.overridden(self, preload("zz_zombie_body.gd"), WALK_HOOKS, "zombie moves on the ground"):
 		_native_walk = Callable(_native, &"walk")
 
 

@@ -45,7 +45,7 @@ static func available() -> bool:
 static func fits(player: Node, swim: GSFpsSwimMode, ladder: GSFpsLadderMode) -> bool:
 	if swim.get_script() != GSFpsSwimMode or ladder.get_script() != GSFpsLadderMode:
 		return false
-	return not GSNativeHooks.overridden(player, load("res://game/zz_player.gd"), PLAYER_HOOKS, "map volumes after a move")
+	return not GSNativeHooks.overridden(player, preload("zz_player.gd"), PLAYER_HOOKS, "map volumes after a move")
 
 
 ## Reads the map's water [param boxes], when they are not the ones it has.
@@ -86,7 +86,7 @@ func _read(mechanics: Object, id: int, ladders: Array[AABB]) -> void:
 	_set.call(&"clear")  # perf-lint: allow dynamic_call once per map
 	if mechanics != null:
 		_scripted = not mechanics.has_method(&"volume_toggles")  # perf-lint: allow dynamic_call once per map
-		_scripted = _scripted or GSNativeHooks.overridden(mechanics, load("res://game/zz_mechanics.gd"), MECHANICS_HOOKS, "map volumes after a move")
+		_scripted = _scripted or GSNativeHooks.overridden(mechanics, preload("zz_mechanics.gd"), MECHANICS_HOOKS, "map volumes after a move")
 		if not _scripted:
 			_toggles = mechanics.call(&"volume_toggles")  # perf-lint: allow dynamic_call once per map
 	_toggle_count = _toggles.size()

@@ -45,7 +45,7 @@ var _heights := PackedFloat32Array()
 func build(mechanics: Node3D, volumes: Array[Dictionary], movers: Array[Dictionary], toggles: Array[Dictionary], door_pad: float) -> void:
 	if not available():
 		return
-	_script_doors = GSNativeHooks.overridden(mechanics, load("res://game/zz_mechanics.gd"), DOOR_HOOKS, "map doors")
+	_script_doors = GSNativeHooks.overridden(mechanics, preload("zz_mechanics.gd"), DOOR_HOOKS, "map doors")
 	_volumes = ClassDB.instantiate(NATIVE)
 	_doors = ClassDB.instantiate(NATIVE)
 	_hazards = ClassDB.instantiate(NATIVE)

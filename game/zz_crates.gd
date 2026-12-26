@@ -291,7 +291,7 @@ func _flush() -> void:
 
 
 ## This tick's walkers against the toys, kept between ticks.
-var _push_rows := preload("res://game/zz_push_rows.gd").new()
+var _push_rows := preload("zz_push_rows.gd").new()
 
 
 func _push_survivors() -> void:
