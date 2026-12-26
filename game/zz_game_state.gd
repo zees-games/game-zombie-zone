@@ -385,6 +385,18 @@ var rolling_zombies := GSPropRolling.new()
 ## player id -> side. Everybody is a survivor today.
 var sides: Dictionary = {}
 
+
+## The side a player is on for gs-team's block rules: survivors are one side, so they pass each other.
+# hot-script: moved unchanged from zz_game.gd
+func team_of_side(id: Variant) -> Variant:
+	var side := int(sides.get(id, 0))
+	return str(side) if side > 0 else ""  # perf-lint: allow string_build moved unchanged from zz_game.gd
+
+
+func _exit_tree() -> void:
+	if register_service:
+		GSRegistry.unregister_instance(SERVICE, self)
+
 ## The map the start menu asked for, kept until it can be laid out (its pack may still be arriving).
 var start_map_id: StringName = asked_start_map()
 

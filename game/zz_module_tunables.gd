@@ -305,9 +305,9 @@ func _bind_rule_cvars(world: ZzGame) -> void:
 	# zz_head_mult, zz_neck_mult, zz_stomach_mult, zz_leg_mult: what a hit on that zone does, for every attacker.
 	if world.combat != null and world.combat.resolver.hit_groups != null:
 		var _zones: Array = world.combat.resolver.hit_groups.bind_cvars(add_cvar, "zz", GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
-
 	# Spread, recoil, sprint and stamina: the server's shot, and a client's prediction and view, read the same numbers.
 	world.combat_feel.bind_cvars(add_cvar)
+	preload("zz_disasters.gd").bind_cvars(world.disasters, add_cvar)
 
 	# Water: how survivors wade, swim and drown, and how the horde wades (see ZzWaterRules). The
 	# movement ones are REPLICATED, because a client predicts its own swim.

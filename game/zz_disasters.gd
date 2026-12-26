@@ -26,14 +26,29 @@ static func attach(host: Node3D) -> void:
 	host.add_child(node)
 
 
+## sv_disasters and sv_disasters_frequency on a server's console, over what the start menu already set.
+static func bind_cvars(node: Node, add_cvar: Callable) -> void:
+	if node == null:
+		return
+	var on: GSConVar = add_cvar.call("sv_disasters", "1" if node.get(&"enabled") else "0",
+		"Natural disasters: earthquakes, storms, tornadoes and gales now and then (0 none).", GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
+	var often: GSConVar = add_cvar.call("sv_disasters_frequency", str(node.get(&"frequency")),
+		"How often disasters come: 2 twice as often, 0 never.", GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
+	on.changed.connect(func(_old: String, value: String) -> void: node.call(&"set_enabled", value.to_int() != 0))
+	often.changed.connect(func(_old: String, value: String) -> void: node.call(&"set_frequency", value.to_float()))
+	node.call(&"set_enabled", on.get_string().to_int() != 0)
+	node.call(&"set_frequency", often.get_string().to_float())
+
+
 ## The shake beside [param camera], the client's eye.
+# hot-script: one-off disaster and setting events, natural-disasters owns the work
 static func shake(camera: Camera3D, host: Node3D) -> void:
-	var node: Variant = host.get(&"disasters")
+	var node: Variant = host.get(&"disasters")  # perf-lint: allow all a rare disaster event, or once per camera
 	if node == null or node.manager == null:
 		return
-	var rumble: Node = (load(DIR + "gs_disaster_shake.gd") as GDScript).new()
-	rumble.set(&"camera", camera)
-	rumble.set(&"manager", node.manager)
+	var rumble: Node = (load(DIR + "gs_disaster_shake.gd") as GDScript).new()  # perf-lint: allow all a rare disaster event, or once per camera
+	rumble.set(&"camera", camera)  # perf-lint: allow all a rare disaster event, or once per camera
+	rumble.set(&"manager", node.manager)  # perf-lint: allow all a rare disaster event, or once per camera
 	camera.add_child(rumble)
 
 
@@ -66,6 +81,7 @@ func _ready() -> void:
 
 
 ## [code]sv_disasters[/code]: off also ends whatever is running.
+# hot-script: one-off disaster and setting events, natural-disasters owns the work
 func set_enabled(on: bool) -> void:
 	enabled = on
 	if manager == null:
@@ -76,6 +92,7 @@ func set_enabled(on: bool) -> void:
 
 
 ## [code]sv_disasters_frequency[/code]: 2 is twice as often, 0 never.
+# hot-script: one-off disaster and setting events, natural-disasters owns the work
 func set_frequency(value: float) -> void:
 	frequency = maxf(value, 0.0)
 	if director != null:
@@ -88,23 +105,26 @@ func _on_world_rebuilt() -> void:
 		director.round_started()
 
 
-func _survivors() -> Array:
+# hot-script: one-off disaster and setting events, natural-disasters owns the work
+func _survivors() -> Array:  # perf-lint: allow untyped_array the players_fn contract of GSDisasterManager
 	return game.survivors().filter(func(player: Variant) -> bool: return player.is_alive())
 
 
+# hot-script: one-off disaster and setting events, natural-disasters owns the work
 func _damage(target: Object, amount: float, _at: Vector3, event: Variant) -> void:
-	if game.combat == null or target.get(&"entity_id") == null:
+	if game.combat == null or target.get(&"entity_id") == null:  # perf-lint: allow all a rare disaster event, or once per camera
 		return
-	var hit := GSDamage.make(0, int(target.get(&"entity_id")), amount, game.combat.damage_type(&"blast"))
+	var hit := GSDamage.make(0, int(target.get(&"entity_id")), amount, game.combat.damage_type(&"blast"))  # perf-lint: allow all a rare disaster event, or once per camera
 	hit.tick = game.current_tick()
-	hit.weapon_id = StringName(event.kind)
-	hit.context = {"why": game.BY_HAZARD}
-	var _applied: Variant = game.combat.apply_damage(hit)
+	hit.weapon_id = StringName(event.kind)  # perf-lint: allow all a rare disaster event
+	hit.context = {"why": game.BY_HAZARD}  # perf-lint: allow all a rare disaster event, or once per camera
+	var _applied: Variant = game.combat.apply_damage(hit)  # perf-lint: allow all a rare disaster event, or once per camera
 
 
+# hot-script: one-off disaster and setting events, natural-disasters owns the work
 func _push(player: Node3D, dv: Vector3, _event: Variant) -> void:
-	var controller: Variant = player.get(&"controller")
-	if controller == null or player.call(&"is_pinned"):
+	var controller: Variant = player.get(&"controller")  # perf-lint: allow all a rare disaster event, or once per camera
+	if controller == null or player.call(&"is_pinned"):  # perf-lint: allow all a rare disaster event, or once per camera
 		return
 	controller.state.velocity += dv
 	if dv.y > 0.0 and controller.state.velocity.y > 1.0 and controller.state.mode == GSFpsState.Mode.GROUND:

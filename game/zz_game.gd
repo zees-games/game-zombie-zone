@@ -156,11 +156,6 @@ func _maps_arrived() -> void:
 		_lay_out_map()
 
 
-func _exit_tree() -> void:
-	if register_service:
-		GSRegistry.unregister_instance(SERVICE, self)
-
-
 # Building
 
 ## Four layers: the world, the survivors, the furniture and the zombies. Survivors do not collide
@@ -263,12 +258,6 @@ func _on_body_rules_changed() -> void:
 	for id in players:
 		_apply_body_mask(players[id] as ZzPlayer)
 	apply_pass_through()
-
-
-## The side a player is on for gs-team's block rules: survivors are one side, so they pass each other.
-func team_of_side(id: Variant) -> Variant:
-	var side := int(sides.get(id, 0))
-	return str(side) if side > 0 else ""
 
 
 ## Hands every controller the bodies it passes through under `block_rules`; the same call on every machine, or a client predicts a wall.
@@ -3544,6 +3533,12 @@ func _disarm(player: ZzPlayer) -> void:
 	player_disarmed.emit(player.player_id)
 
 
+# hot-script: order only, gs-weapon's bullet world does the flying
+func _advance_fire() -> void:
+	_advance_weapons()
+	if ballistics != null: ballistics.step(float(_tick))
+
+
 ## Everybody's guns. Down, you still shoot; pinned or busy, you do not.
 func _advance_weapons() -> void:
 	if combat == null:
@@ -3871,9 +3866,7 @@ func _step(delta: float) -> void:
 				progress.add_playtime(id, delta)
 
 	GSFrameCost.add(&"zz.players", cost)
-	_advance_weapons()
-	if ballistics != null:
-		ballistics.step(float(_tick))
+	_advance_fire()
 
 	if map != null and map.mechanics != null:
 		cost = GSFrameCost.now()

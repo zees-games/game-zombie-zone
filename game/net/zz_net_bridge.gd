@@ -206,7 +206,6 @@ func _serve_player_events() -> void:
 
 ## Server side: loot, dropped weapons, knives, boxes, the horde, spectators and possession go to the clients.
 func _serve_item_events() -> void:
-	preload("zz_events_sky.gd").serve(self)
 	preload("zz_events_world.gd").serve(self)
 	if game.loot != null:
 		game.loot.added.connect(func(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
@@ -721,8 +720,6 @@ func client_tick(tick: int, command: GSFpsCommand, slot: int = 0, actions: int =
 		# Through the predictor, which remembers each tick: a snapshot can only skip its replay when the
 		# tick it describes was remembered.
 		net.predict_tick(tick, packet)
-		if game.ballistics != null:
-			game.ballistics.step(float(tick))
 
 		# The clock a client shows, advanced between the twice-a-second messages that
 		# correct it. Without this the timers tick in half-second steps.
@@ -1621,8 +1618,7 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 ## The last of the world's events (effects, hurt, nav, shop, ammo, impacts and hits).
 func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 	match kind:
-		ZzEvents.Kind.SKY: preload("zz_events_sky.gd").hear(self, reader)
-		ZzEvents.Kind.WORLD: preload("zz_events_world.gd").hear(self, reader)
+		ZzEvents.Kind.SKY, ZzEvents.Kind.WORLD: preload("zz_events_world.gd").hear(self, kind, reader)
 		ZzEvents.Kind.EFFECTS:
 			var fx := ZzEvents.read_effects(reader)
 			if bool(fx["ok"]):

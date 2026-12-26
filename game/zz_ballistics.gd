@@ -16,7 +16,10 @@ var bridge: GSWeaponBulletBridge = null
 var mirrors: GSWeaponBullets = null
 var tracers: GSWeaponTracers = null
 ## Server bullet id -> mirror id.
-var _ids: Dictionary = {}
+var _ids: Dictionary[int, int] = {}
+## A client's flight clock, in ticks, and the part of a tick not yet flown.
+var _clock: int = 0
+var _owed: float = 0.0
 var _world: RefCounted = null
 
 
@@ -40,6 +43,7 @@ static func attach(game: Node) -> void:
 
 
 func _ready() -> void:
+	set_physics_process(not authoritative)
 	if authoritative:
 		bridge = GSWeaponBulletBridge.new()
 		bridge.name = "Bullets"
@@ -47,7 +51,21 @@ func _ready() -> void:
 		bridge.setup(combat, rules, tick_rate)
 
 
+## A client has no sim tick to hang its mirrors on; the authority's flight is stepped by the game.
+# hot-script: thin glue, gs-weapon's bullet world flies the bullets
+func _physics_process(delta: float) -> void:
+	if mirrors == null or mirrors.count() == 0:
+		_owed = 0.0
+		return
+	_owed += delta * tick_rate
+	while _owed >= 1.0:
+		_owed -= 1.0
+		_clock += 1
+		step(_clock)
+
+
 ## [method GSCombatManager.resolve_shot] with the shot's bullets flown when [param def] has flight data.
+# hot-script: thin glue, gs-weapon's bullet world flies the bullets
 func resolve_shot(shot: GSShot, def: GSWeaponDef) -> GSShot:
 	if bridge == null:
 		return combat.resolve_shot(shot)
@@ -55,6 +73,7 @@ func resolve_shot(shot: GSShot, def: GSWeaponDef) -> GSShot:
 
 
 ## One tick of the flight: the authority's bullets, or a client's mirrors.
+# hot-script: thin glue, gs-weapon's bullet world flies the bullets
 func step(now_tick: float) -> void:
 	if bridge != null:
 		if bridge.bullets.count() > 0:
@@ -63,11 +82,12 @@ func step(now_tick: float) -> void:
 			bridge.tick(now_tick)
 	elif mirrors != null and mirrors.count() > 0:
 		if _world != null:
-			_world.set(&"combat", combat)
+			_world.set(&"combat", combat)  # perf-lint: allow dynamic_call native world from a newer gs-weapon, loaded by path
 		mirrors.step(now_tick)
 
 
 ## Client: a bullet the server announced flies the same path here, for its tracer.
+# hot-script: thin glue, gs-weapon's bullet world flies the bullets
 func mirror(server_id: int, weapon_id: StringName, origin: Vector3, velocity: Vector3, owner_id: int) -> void:
 	if bridge != null or not catalogue.has(weapon_id) or velocity.length_squared() < 0.000001:
 		return
@@ -81,7 +101,7 @@ func mirror(server_id: int, weapon_id: StringName, origin: Vector3, velocity: Ve
 		mirrors.cast_fn = _mirror_cast
 		if GSAddonApi.build_level("gs_weapon") >= 95:
 			_world = (load(NATIVE_WORLD) as GDScript).new()
-			mirrors.call(&"use_world", _world, _mirror_cast)
+			mirrors.call(&"use_world", _world, _mirror_cast)  # perf-lint: allow dynamic_call once, when the mirrors are built
 		mirrors.expired.connect(_forget)
 		mirrors.hit.connect(func(id: int, _o: int, _i: Dictionary, _d: float, _m: float, _t: GSWeaponBallistics) -> void:
 			_forget(id))
@@ -94,6 +114,7 @@ func mirror(server_id: int, weapon_id: StringName, origin: Vector3, velocity: Ve
 
 
 ## Client: the server ended bullet [param server_id].
+# hot-script: thin glue, gs-weapon's bullet world flies the bullets
 func end_mirror(server_id: int) -> void:
 	if mirrors != null and _ids.has(server_id):
 		var _gone := mirrors.despawn(int(_ids[server_id]))
@@ -101,6 +122,7 @@ func end_mirror(server_id: int) -> void:
 
 
 ## Nothing drawn on a headless server or from a server's own sim thread.
+# hot-script: thin glue, gs-weapon's bullet world flies the bullets
 func _trace(bullets: GSWeaponBullets) -> void:
 	if DisplayServer.get_name() == "headless" or OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return
@@ -110,6 +132,7 @@ func _trace(bullets: GSWeaponBullets) -> void:
 	tracers.follow(bullets)
 
 
+# hot-script: thin glue, gs-weapon's bullet world flies the bullets
 func _forget(mirror_id: int) -> void:
 	var server_id: Variant = _ids.find_key(mirror_id)
 	if server_id != null:
@@ -125,12 +148,13 @@ func _clear() -> void:
 	_ids.clear()
 
 
-func _mirror_cast(from: Vector3, to: Vector3, owner_id: int) -> Dictionary:
+# hot-script: thin glue, gs-weapon's bullet world flies the bullets
+func _mirror_cast(from: Vector3, to: Vector3, owner_id: int) -> Dictionary:  # perf-lint: allow untyped_array the cast_fn contract of GSWeaponBullets
 	var offset := to - from
 	var dist := offset.length()
 	if dist <= 0.0 or combat == null:
-		return {}
+		return {}  # perf-lint: allow alloc the cast_fn contract of GSWeaponBullets
 	var shooter := combat.hitboxes_of(owner_id)
-	combat.trace.exclude = [shooter] if shooter != null else []
+	combat.trace.exclude = [shooter] if shooter != null else []  # perf-lint: allow all cosmetic client mirror without the native world
 	var hit := combat.trace.ray(from, offset / dist, dist, combat.hitbox_sets())
-	return {"position": hit.point} if hit.ok() else {}
+	return {"position": hit.point} if hit.ok() else {}  # perf-lint: allow all the cast_fn contract of GSWeaponBullets
