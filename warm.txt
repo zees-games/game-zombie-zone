@@ -1058,6 +1058,7 @@ game/zz_watch_cull.gd
 game/zz_water_rules.gd
 game/zz_wave_sets.gd
 game/zz_weapon_icons.gd
+game/zz_weapon_pictures.gd
 game/zz_weapon_layer.gd
 game/zz_weapons.gd
 game/zz_workshop.gd

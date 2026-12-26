@@ -2050,6 +2050,8 @@ func _follow_daylight(delta: float) -> void:
 func _on_shop_json(json: String) -> void:
 	var parsed: Variant = JSON.parse_string(json)
 	shop_state = parsed as Dictionary if parsed is Dictionary else {}
+	if _shop_menu != null:
+		_shop_menu.warm(shop_state.get("items", []))
 	_follow_shop_menu()
 
 
