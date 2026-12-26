@@ -69,11 +69,9 @@ func clear() -> void:
 func place_from_map(doc: Dictionary) -> void:
 	_rng.seed = hash(str(doc.get("id", ""))) ^ int(game.round_number)
 
-	for item: Dictionary in doc.get("items", []):
+	for item: Dictionary in _parse_placed(doc):
 		var kind := StringName(str(item["kind"]))
 		var what := StringName(str(item.get("id", "")))
-		if kind == BOX and not game.config.boxes_enabled:
-			continue
 
 		match kind:
 			WEAPON:
@@ -86,7 +84,7 @@ func place_from_map(doc: Dictionary) -> void:
 				if what == &"" and game.boxes != null:
 					what = game.boxes.random_type(&"map", _rng)
 
-		var _id := add(kind, what, ZzMapDoc.v3(item["at"]))
+		var _id := add(kind, what, rest(kind, ZzMapDoc.v3(item["at"])))
 
 
 ## What a client is told [param item] is: a box's type only when `box_labels` is on.
@@ -97,14 +95,20 @@ func shown(kind: StringName, item: StringName) -> StringName:
 	return item
 
 
-## The floor under [param at], or [param at] with none within 50 m.
-func floor_under(at: Vector3) -> Vector3:
-	var hit: Vector3 = game.ray_hit(at + Vector3(0.0, 0.3, 0.0), at + Vector3(0.0, -50.0, 0.0))
+# hot-script: one ray when a box is laid down, never per tick
+## Where [param kind] lies: a box never hangs in the air, so it goes on the floor under [param at].
+func rest(kind: StringName, at: Vector3) -> Vector3:
+	var hit: Vector3 = game.ray_hit(at + Vector3(0.0, 0.3, 0.0), at + Vector3(0.0, -50.0, 0.0)) if kind == BOX else Vector3.INF
 	return at if hit == Vector3.INF else hit
 
 
-## Set by [ZzCrates] while it adds a box that a physics body carries.
-var in_flight := false
+## The map's items, without the boxes while boxes are off.
+func _parse_placed(doc: Variant) -> Array[Variant]:
+	var out: Array[Variant] = []
+	for item: Dictionary in doc.get("items", []):
+		if game.config.boxes_enabled or StringName(str(item["kind"])) != BOX:
+			out.append(item)
+	return out
 
 
 func add(kind: StringName, item: StringName, at: Vector3, lifetime: float = -1.0, price: int = 0) -> int:
@@ -115,9 +119,6 @@ func add(kind: StringName, item: StringName, at: Vector3, lifetime: float = -1.0
 	# A drop never lands inside another one: two crates drawn through each other cannot be told apart or picked.
 	if lifetime > 0.0:
 		at = _clear_spot(at)
-	# Nothing hangs a box in the air; one being thrown or let fall ([member in_flight]) falls by itself.
-	if kind == BOX and not in_flight:
-		at = floor_under(at)
 	if lifetime > 0.0:
 		_next_end = minf(_next_end, game.now() + lifetime)
 	entries[id] = {"kind": kind, "item": item, "at": at, "until": game.now() + lifetime if lifetime > 0.0 else -1.0, "price": price}

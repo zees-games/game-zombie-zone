@@ -1034,7 +1034,7 @@ func _on_box(session_id: int, type_id: StringName, title: String, message: Strin
 	if hud != null:
 		hud.box_banner(title, message, colour)
 		hud.box_notice(game.boxes.title_of(type_id) if game.boxes != null else "Box", _name_of(session_id), colour)
-	preload("zz_box_open_fx.gd").play(world_view, who, colour)
+	preload("zz_box_open_fx.gd").on_box_opened(world_view, who, colour)
 
 	# Connected, the server says the chat line; offline nobody else does.
 	if chat != null and link == null:

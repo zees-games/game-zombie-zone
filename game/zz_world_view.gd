@@ -8,6 +8,7 @@ const ZzHazardView := preload("zz_hazard_view.gd")
 const ZzBoxTickTock := preload("zz_box_tick_tock.gd")
 const ZzBoxModels := preload("zz_box_models.gd")
 const ZzBoxCrate := preload("zz_box_crate.gd")
+const ZzBoxOpenFx := preload("zz_box_open_fx.gd")
 
 var audio: ZzAudio = null
 
@@ -295,22 +296,7 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 			flap.position.y = 0.5 + 0.06 * tier
 			node.add_child(flap)
 		&"bomb": node.add_child(preload("zz_bomb_model.gd").build())
-		&"box":
-			# The pivot at the body's centre, which is what a tipped box turns about.
-			var crate := Node3D.new()
-			crate.name = "Crate"
-			crate.position.y = 0.225
-			var chest: Node3D = ZzBoxCrate.chest(box_colour)["root"]
-			chest.position.y = -0.225
-			crate.add_child(chest)
-			node.add_child(crate)
-			var glow := OmniLight3D.new()
-			glow.light_color = box_colour
-			glow.omni_range = 3.0
-			glow.light_energy = 0.8
-			glow.position.y = 0.6
-			node.add_child(glow)
-			node.set_meta(&"turn", crate)
+		&"box": ZzBoxCrate.build_loot(node, box_colour)
 
 	node.set_meta(&"label", _label(kind, item))
 	_loot[id] = node
@@ -382,9 +368,7 @@ func remove_loot(id: int) -> void:
 	_loot.erase(id)
 
 	if node != null and is_instance_valid(node):
-		if node.has_meta(&"turn"):
-			set_meta(&"gone_box", [node.global_position, Time.get_ticks_msec()])
-		node.queue_free()
+		ZzBoxOpenFx.on_box_gone(self, node)
 
 
 # Hazards

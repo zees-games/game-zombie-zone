@@ -21,7 +21,7 @@ static var _accents: Dictionary[Color, StandardMaterial3D] = {}
 
 ## The gold chest at full size (0.59 x 0.45 x 0.54, the body a lying box has), standing on its
 ## origin and facing -Z, with [param colour] in its gem. Returns `{"root", "lid", "glow"}`.
-static func chest(colour: Color, layer_mask: int = 1) -> Dictionary:
+static func build_chest(colour: Color, layer_mask: int = 1) -> Dictionary[String, Node3D]:
 	var root := ZzBoxModels.instantiate("gold_box")
 	if root == null:
 		root = Node3D.new()
@@ -33,17 +33,17 @@ static func chest(colour: Color, layer_mask: int = 1) -> Dictionary:
 		for surface: int in part.mesh.get_surface_count():
 			var material := part.mesh.surface_get_material(surface)
 			if material != null and material.resource_name == "accent":
-				part.set_surface_override_material(surface, _accent(colour))
+				part.set_surface_override_material(surface, _build_accent(colour))
 
-	var lid := _part(root, "Lid")
-	var glow := _part(root, "Glow")
+	var lid := _build_part(root, "Lid")
+	var glow := _build_part(root, "Glow")
 	glow.visible = false
 	return {"root": root, "lid": lid, "glow": glow}
 
 
 ## The same chest at the size one is carried, centred where the hands hold it, under a new root.
 static func build(colour: Color, layer_mask: int = 1) -> Dictionary:
-	var crate := chest(colour, layer_mask)
+	var crate := build_chest(colour, layer_mask)
 	var model: Node3D = crate["root"]
 	model.scale = Vector3.ONE * (SIZE.x / CHEST_WIDTH)
 	model.position.y = -SIZE.y * 0.5
@@ -71,7 +71,26 @@ static func opened(fraction: float) -> float:
 	return smoothstep(OPEN_START, 1.0, fraction)
 
 
-static func _part(root: Node3D, part: String) -> Node3D:
+## A lying box on [param node]: the chest turned about the body's centre (what a tipped box turns
+## about), with a light in [param colour].
+static func build_loot(node: Node3D, colour: Color) -> void:
+	var pivot := Node3D.new()
+	pivot.name = "Crate"
+	pivot.position.y = 0.225
+	var chest: Node3D = build_chest(colour)["root"]
+	chest.position.y = -0.225
+	pivot.add_child(chest)
+	node.add_child(pivot)
+	var glow := OmniLight3D.new()
+	glow.light_color = colour
+	glow.omni_range = 3.0
+	glow.light_energy = 0.8
+	glow.position.y = 0.6
+	node.add_child(glow)
+	node.set_meta(&"turn", pivot)
+
+
+static func _build_part(root: Node3D, part: String) -> Node3D:
 	var found := root.find_child(part, true, false) as Node3D
 	if found == null:
 		found = Node3D.new()
@@ -79,7 +98,7 @@ static func _part(root: Node3D, part: String) -> Node3D:
 	return found
 
 
-static func _accent(colour: Color) -> StandardMaterial3D:
+static func _build_accent(colour: Color) -> StandardMaterial3D:
 	var material: StandardMaterial3D = _accents.get(colour)
 	if material == null:
 		material = StandardMaterial3D.new()

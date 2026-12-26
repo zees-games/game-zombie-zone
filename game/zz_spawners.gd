@@ -146,13 +146,18 @@ func _stock_all() -> void:
 			_stock(id, slot)
 
 
+# hot-script: asked once per restock, never per tick
+func _shut(rolled: Variant) -> bool:
+	return "kind" in rolled and rolled["kind"] == ZzLoot.BOX and not game.config.boxes_enabled
+
+
 func _stock(id: StringName, slot: int) -> void:
 	if not _present:
 		return
 	var t: Dictionary = _traders[id]
 	var rolled := spawner.roll(id, int(_generation[id]))
 	_generation[id] = int(_generation[id]) + 1
-	if rolled.is_empty():
+	if rolled.is_empty() or _shut(rolled):
 		var wait: float = maxf(float(t.get("restock", 0.0)), 10.0)
 		if int(_empty_tries.get(id, 0)) < 5:
 			_empty_tries[id] = int(_empty_tries.get(id, 0)) + 1
@@ -166,12 +171,10 @@ func _stock(id: StringName, slot: int) -> void:
 	merged.merge(data, true)
 	var kind: StringName = rolled.get("kind", &"weapon")
 	var loot_kind: StringName = kind if KINDS.has(kind) else ZzLoot.WEAPON
-	if loot_kind == ZzLoot.BOX and not game.config.boxes_enabled:
-		return
 	var shelf_price := _price_for(rolled["id"], merged)
 	if loot_kind == ZzLoot.DEFIB and not data.has("price"):
 		shelf_price = maxi(game.config.defib_price, 0)
-	var lid: int = game.loot.add(loot_kind, rolled["id"], at, -1.0, shelf_price)
+	var lid: int = game.loot.add(loot_kind, rolled["id"], game.loot.rest(loot_kind, at), -1.0, shelf_price)
 	_price_of[lid] = game.loot.price_of(lid)
 	_shelf[lid] = {"site": id, "slot": slot}
 
@@ -412,7 +415,7 @@ func _on_spawned(instance: int, _site: StringName, item: StringName, kind: Strin
 	if loot_kind == ZzLoot.BOX and not game.config.boxes_enabled:
 		return
 	var live: Dictionary = spawner.live().get(instance, {})
-	var lid: int = game.loot.add(loot_kind, item, at, -1.0, _price_for(item, live.get("data", {})))
+	var lid: int = game.loot.add(loot_kind, item, game.loot.rest(loot_kind, at), -1.0, _price_for(item, live.get("data", {})))
 	_price_of[lid] = game.loot.price_of(lid)
 	_loot_of[instance] = lid
 	_inst_of[lid] = instance

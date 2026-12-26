@@ -2,7 +2,7 @@ extends Node3D
 
 ## A box opening where it lay, on every client: the gold chest, its lid swinging up off the glow,
 ## then gone. The loot box it stands in for is already removed when the event arrives, so the
-## world view leaves where that one was in its `gone_box` meta; a box opened with none near (a
+## world view leaves where that one was in its `gone_at` meta; a box opened with none near (a
 ## trader, a bonus) stands in front of whoever opened it.
 
 const ZzBoxCrate := preload("zz_box_crate.gd")
@@ -13,7 +13,15 @@ const REACH := 4.0
 const GONE_MSEC := 500
 
 
-static func play(view: Node3D, who: Node3D, colour: Color) -> void:
+## The world view is dropping [param node]: a box's place is kept for the opening that follows.
+static func on_box_gone(view: Node3D, node: Node3D) -> void:
+	if node.has_meta(&"turn"):
+		view.set_meta(&"gone_at", node.global_position)
+		view.set_meta(&"gone_msec", Time.get_ticks_msec())
+	node.queue_free()
+
+
+static func on_box_opened(view: Node3D, who: Node3D, colour: Color) -> void:
 	if view == null or who == null:
 		return
 
@@ -21,13 +29,14 @@ static func play(view: Node3D, who: Node3D, colour: Color) -> void:
 	facing = Vector3(facing.x, 0.0, facing.z).normalized()
 	var at := who.global_position + facing
 
-	var gone: Array = view.get_meta(&"gone_box", [])
-	if not gone.is_empty() and Time.get_ticks_msec() - int(gone[1]) <= GONE_MSEC \
-			and who.global_position.distance_to(gone[0]) <= REACH:
-		at = gone[0]
-		view.remove_meta(&"gone_box")
+	var gone_msec: int = view.get_meta(&"gone_msec", -GONE_MSEC - 1)
+	if Time.get_ticks_msec() - gone_msec <= GONE_MSEC:
+		var gone_at: Vector3 = view.get_meta(&"gone_at")
+		if who.global_position.distance_to(gone_at) <= REACH:
+			at = gone_at
+			view.remove_meta(&"gone_msec")
 
-	var crate := ZzBoxCrate.chest(colour)
+	var crate := ZzBoxCrate.build_chest(colour)
 	var chest: Node3D = crate["root"]
 	view.add_child(chest)
 	chest.global_position = at

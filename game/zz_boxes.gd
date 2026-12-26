@@ -463,7 +463,7 @@ func drop(type_id: StringName, at: Vector3) -> int:
 	var where: Vector3 = ground if ground != Vector3.INF else at
 	# The sound of the type a client may know: a hidden box sounds like every other.
 	var _h := sounds.fire(shown_item(type_id), &"spawn", where)
-	return loot.add(ZzLoot.BOX, type_id, where, lifetime if lifetime > 0.0 else game.config.box_lifetime)
+	return loot.add(ZzLoot.BOX, type_id, loot.rest(ZzLoot.BOX, where), lifetime if lifetime > 0.0 else game.config.box_lifetime)
 
 
 ## A type drawn by its drop weight for [param source] (`common`, `special`, `brute`, `map`), times its

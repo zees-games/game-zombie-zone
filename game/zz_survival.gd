@@ -419,7 +419,7 @@ func restock() -> int:
 			things.append([ZzLoot.THROWABLE, ZzWeapons.random_of(&"thrown", _rng, &"cache"), Vector3(0.0, 0.0, 0.4)])
 
 		for thing: Array in things:
-			var _id: int = loot.add(thing[0], thing[1], at + (thing[2] as Vector3))
+			var _id: int = loot.add(thing[0], thing[1], loot.rest(thing[0], at + (thing[2] as Vector3)))
 			placed += 1
 
 	return placed
