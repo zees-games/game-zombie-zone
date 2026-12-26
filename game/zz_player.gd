@@ -154,12 +154,12 @@ func breathe(delta: float, rules: ZzWaterRules) -> float:
 
 ## How a survivor moves. Static: a connected client builds a sampler before it has a player, and
 ## the two must agree.
-static func tunables_for(p_config: ZzConfig, p_class: GSPlayerClassDef = null, p_slide: ZzSlideRules = null) -> GSFpsTunables:
+static func tunables_for(p_config: ZzConfig, p_class: GSPlayerClassDef = null, p_slide: ZzSlideRules = null, p_mask: int = 1) -> GSFpsTunables:
 	var t := GSFpsTunables.with_profile("legacy")
+	t.collision_mask = p_mask
 	t.max_speed = p_config.run_speed if p_config != null else 6.2
 	t.gravity = p_config.gravity if p_config != null else 20.0
 	t.jump_height = p_config.jump_height if p_config != null else 1.1
-	t.auto_hop = false
 	t.walk_speed_scale = p_config.walk_speed_scale if p_config != null else 0.45
 	t.can_walk = true
 	apply_sprint(t, p_config)
@@ -658,7 +658,8 @@ func retune() -> void:
 	if controller == null:
 		return
 
-	controller.tunables = tunables_for(config, class_def, slide_rules)
+	# The mask is carried over: a fresh one is the world alone, and a classed player falls through clips.
+	controller.tunables = tunables_for(config, class_def, slide_rules, controller.tunables.collision_mask)
 
 	if sampler != null:
 		sampler.tunables = controller.tunables

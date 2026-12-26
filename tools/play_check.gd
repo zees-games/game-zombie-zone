@@ -94,6 +94,7 @@ func _play(id: StringName) -> int:
 	var run: Dictionary = await _simulate(game, id)
 	var meter: StuckMeter = run["meter"]
 	_judge(run, faults)
+	_check_masks(game, faults)
 
 	print("  TIME %s: static checks %.0fs, %d ticks, slowest tick %.0f ms" % [id, static_s, run["ticks"], run["slowest"] / 1000.0])
 	print("PLAY %s %s mode=%s team=%d sim=%.1fs load=%.0fs wall=%.0fs furthest=%.0fm falls=%s unreachable=%.0fs zombies=%d | %s" % [id,
@@ -223,6 +224,15 @@ func _judge(run: Dictionary, faults: Array[String]) -> void:
 		faults.append("stand-ins still %.0f%% of their walking time" % (stand * 100.0))
 	if run["furthest"] < 3.0 and t >= minf(10.0, _seconds):
 		faults.append("no stand-in got 3 m from its spawn")
+
+
+## A rebuilt movement setup that forgot its mask walks through every clip brush.
+func _check_masks(game: ZzGame, faults: Array[String]) -> void:
+	var clip := game.physics.layer_mask(&"clip")
+	for player in game.survivors():
+		if player.controller != null and player.controller.tunables.collision_mask & clip == 0:
+			faults.append("a survivor's movement sweeps no clip layer (mask %d)" % player.controller.tunables.collision_mask)
+			return
 
 
 func _print_still(id: StringName, meter: StuckMeter) -> void:
