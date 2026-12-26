@@ -264,6 +264,7 @@ func _static_checks(game: ZzGame, doc: Dictionary, faults: Array[String]) -> voi
 	query.exclude = skip
 
 	var inside := 0
+	var stuck: Array[Vector3] = []
 	var no_floor := 0
 	var spawns: Array = (doc.get("spawns", {}) as Dictionary).get("survivors", [])
 	for s: Dictionary in spawns:
@@ -271,10 +272,11 @@ func _static_checks(game: ZzGame, doc: Dictionary, faults: Array[String]) -> voi
 		query.transform = Transform3D(Basis(), at + Vector3(0.0, 1.0, 0.0))
 		if not space.intersect_shape(query, 1).is_empty():
 			inside += 1
+			stuck.append(at)
 		if _floor(space, at, 4.0, body.collision_mask, skip) == INF:
 			no_floor += 1
 	if inside > 0:
-		faults.append("%d of %d survivor spawns inside geometry" % [inside, spawns.size()])
+		faults.append("%d of %d survivor spawns inside geometry at %s" % [inside, spawns.size(), stuck.slice(0, 8)])
 	if no_floor > 0:
 		faults.append("%d of %d survivor spawns over nothing" % [no_floor, spawns.size()])
 
