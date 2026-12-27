@@ -1146,8 +1146,7 @@ func _on_ammo() -> void:
 		for pool in weapons.arsenal.ammo().pools():
 			var _filled := weapons.arsenal.add_ammo(pool, maxi(weapons.arsenal.ammo().cap(pool), 1))
 
-	if audio != null and player != null:
-		ZzPickupSounds.play(audio, ZzPickupSounds.ammo(true), player.global_position)
+	ZzPickupSounds.own_ammo(audio, player)
 
 
 # The weapons, drawn

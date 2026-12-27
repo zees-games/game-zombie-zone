@@ -55,6 +55,13 @@ static func ammo(own: bool) -> Array[StringName]:
 	return [_gear(&"pistol", own), &"weapon_reload_in"]  # perf-lint: allow alloc one-off pickup
 
 
+## Ammunition the server has just handed the local survivor.
+# hot-script: one-off pickup event
+static func own_ammo(audio: ZzAudio, survivor: Node3D) -> void:
+	if survivor != null:
+		play(audio, ammo(true), survivor.global_position)
+
+
 # hot-script: one-off pickup event
 static func play(audio: ZzAudio, ids: Array[StringName], at: Vector3) -> void:
 	if audio == null:
