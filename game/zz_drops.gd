@@ -229,7 +229,7 @@ func _lay(kind: StringName, at: Vector3, index: int) -> int:
 		item = _weapon()
 		chosen = &"ammo" if item == &"" else chosen
 	elif chosen == &"box":
-		box = game.boxes.random_type(&"special", _rng) if game.boxes != null else &""
+		box = game.boxes.random_type(&"special", _rng) if game.boxes != null and game.config.boxes_enabled else &""
 		chosen = &"ammo" if box == &"" else chosen
 	elif chosen == &"backpack":
 		item = &"1"
