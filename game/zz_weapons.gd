@@ -37,7 +37,7 @@ static var _by_id: Dictionary = {}
 
 ## Leaves zee-gs-weapons' blasters out of the catalogue (only its fists stay, the arsenal's floor): every other weapon
 ## comes from an installed pack. Called by the world before any rig is built, because a rig reads its catalogue once.
-static func use_packs() -> void:
+static func use_packs() -> void: # hot-script: at load, once
 	ZeeWeaponPack.keep_only([&"fists"])
 	ZzThrowables.register()
 	_defs.clear()

@@ -816,7 +816,7 @@ var _build_loadout_rows: Callable = func(arsenal: GSWeaponArsenal) -> Array:
 			title = "%s +%d" % [title, held.size() - 1]
 		rows.append({"key": str(ZzItemSlots.key_of(key)), "icon": picture, "name": title, "text": line,
 			"selected": key == arsenal.current_slot() and (items == null or items.held == &""), "low": low})
-	_append_kit_slots(rows)
+	ZzHudKit.append(rows, player, items, _kit_keys, _heal_fraction)
 	return rows
 
 ## 0..1 of a hold-to-heal in progress, set by whatever runs the heal (the inventory work); 0 draws no bar.
@@ -824,29 +824,6 @@ var _heal_fraction: float = 0.0
 
 func set_heal_fraction(fraction: float) -> void:
 	_heal_fraction = clampf(fraction, 0.0, 1.0)
-
-## The medkits and pills after the weapons, one slot each (a text slot: no model to render). A heal in progress
-## ([method set_heal_fraction]) fills the bar along the foot of its slot. The kits' hint rows over the health plate keep only the defibrillator.
-func _append_kit_slots(rows: Array) -> void:
-	if player.medkits <= 0 and player.pills <= 0:
-		return
-	var green := Color(0.35, 0.9, 0.5)
-	var kit: Array = []
-	if player.medkits > 0:
-		kit.append({"key": _kit_label(ZzItemSlots.MEDKIT, 0), "glyph": &"medkit", "name": "MEDKIT", "text": "x%d" % player.medkits,
-			"accent": green, "fill": _heal_fraction, "selected": items != null and items.held == ZzItemSlots.MEDKIT})
-	if player.pills > 0:
-		kit.append({"key": _kit_label(ZzItemSlots.PILLS, 1), "glyph": &"pills", "name": "PILLS", "text": "x%d" % player.pills,
-			"accent": green, "selected": items != null and items.held == ZzItemSlots.PILLS})
-	kit.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["key"]) < str(b["key"]))
-	rows.append_array(kit)
-
-
-## The number key [param item] sits on, else the key that uses it straight off ([param hand_key] in [member _kit_keys]).
-func _kit_label(item: StringName, hand_key: int) -> String:
-	var at := items.slot_of(item) if items != null else 0
-	return str(at) if at != 0 else str(_kit_keys[hand_key])
-
 
 func _draw_weight() -> void:
 	if loadout == null:

@@ -31,7 +31,6 @@ func _ready() -> void:
 	# Judged again right before each draw, after everything that moves the survivor this frame.
 	RenderingServer.frame_pre_draw.connect(_guard_placed)
 	ZzLateArt.begin(gate)
-
 	var config := ZzConfig.new()
 	var loaded := ZzConfig.boot(config, config_file)
 
@@ -83,6 +82,7 @@ func _ready() -> void:
 	else:
 		GSLog.result(CHANNEL, "the netcode", _build_netcode())
 		_add_noblock_and_workbench()
+	ZzClientKit.wire(self)
 
 
 # The load gate is the platform's. Covered also means the horde does not act: offline the world ticks itself, so the director, waves, clocks and damage would work on the survivor in front of a picture; [member ZzGame.hold_clock] steps only the bodies then. Connected, the server owns all of that; what is left to hold is this end's sampling and keys, which wait on [method _covered].
@@ -569,7 +569,6 @@ func _build_netcode() -> GSResult:
 			hands.used_by(game.players.get(ZzNetBridge.player_key(session_id)), kind))
 	bridge.hand_heard.connect(func(session_id: int, hit: bool, point: Vector3) -> void:
 		hands.reported(game.players.get(ZzNetBridge.player_key(session_id)), hit, point))
-	bridge.grenade_heard.connect(_on_grenade_armed)
 
 	if link != null and link.has_method("ping_ms"):
 		bridge.rtt_source = func() -> float:
@@ -687,7 +686,6 @@ func _hear_the_world() -> void:
 	game.player_disarmed.connect(func(id: StringName) -> void:
 		if id == &"local":
 			_on_armed(_watch_id, &""))
-	game.grenade_armed.connect(func(id: StringName, on: bool) -> void: _on_grenade_armed(_session(id), on))
 	game.ammo_given.connect(func(id: StringName) -> void:
 		if id == &"local":
 			_on_ammo())
@@ -743,18 +741,6 @@ func _hear_the_world() -> void:
 
 
 ## The local world's ids are `local` for this keyboard and `u<session>` for everybody else.
-## A grenade armed or let go of: the pin's sound and a molotov's flame, on the holder or in our own view.
-func _on_grenade_armed(session_id: int, on: bool) -> void:
-	if session_id != _watch_id:
-		var other: ZzPlayer = game.players.get(ZzNetBridge.player_key(session_id))
-		if other != null:
-			ZzGrenadeHand.show_on(other, ZzHandsSounds.held_of(other), on, ZzGrenadeHand.BODY)
-		return
-	var own: GSWeaponDef = weapons.arsenal.current_def() if weapons != null and weapons.arsenal != null else null
-	if camera != null:
-		ZzGrenadeHand.show_on(camera, own.id if own != null else &"", on, ZzGrenadeHand.VIEW)
-
-
 func _session(id: StringName) -> int:
 	return _watch_id if id == &"local" else ZzNetBridge.session_of(id)
 
@@ -1216,10 +1202,7 @@ func _arm_locally(weapon_id: StringName) -> void:
 	game.combat_feel.attach(weapons.arsenal)
 	_wear_fittings()
 
-	var held_capacity := ZzThrowables.widen(weapons.arsenal)
-	var taken: bool = weapons.give(weapon_id).ok
-	ZzThrowables.narrow(weapons.arsenal, held_capacity)
-	if not taken:
+	if not ZzThrowables.rig_give(weapons, weapon_id).ok:
 		return
 
 	var tier := ZzWeapons.tier_of(weapon_id)
@@ -1301,7 +1284,7 @@ func _on_carry_json(json: String) -> void:
 				var _given := ZzThrowables.give(weapons.arsenal, StringName(str(id)))
 
 
-func _strip_locally() -> void:
+func _strip_locally() -> void: # hot-script: when the guns are taken away
 	_slot = 0
 	_items.held = &""
 
@@ -1489,13 +1472,9 @@ func touch_button(id: StringName, down: bool) -> void:
 
 ## Whether the trigger is down: the Fire key or mouse, a thumb on the Fire button, or auto-fire. A phone's emulated
 ## mouse is dropped before it gets here ([method _unhandled_input]), and a spectator never fires.
-func _fire_held() -> bool:
-	# With a supply in the hand the trigger uses it (see [method _actions]).
-	return _items.held == &"" and _fire_down()
-
-
-func _fire_down() -> bool:
-	if is_spectating():
+func _fire_held(any := false) -> bool:
+	# With a supply in the hand the trigger uses it, not the gun ([param any] reads it regardless).
+	if is_spectating() or (_items.held != &"" and not any):
 		return false
 	return _firing or (_touch != null and bool(_touch.call(&"is_held", &"fire")))
 
@@ -1745,20 +1724,13 @@ func _present_flashlights() -> void:
 
 ## The hands' bits for this tick, from the held keys.
 func _actions() -> int:
-	var out := 0
+	var out := ZzClientKit.supply_bits(self, _fire_held(true))
 	if _using:
 		out |= ZzNetCommand.ACT_USE
-	if _items.held != &"" and player != null and ZzItemSlots.count(player, _items.held) <= 0:
-		# The last one is gone: back to the gun, with the trigger let go of.
-		_items.held = &""
-		_firing = false
-	var item := _items.held
-	if _healing or (item == ZzItemSlots.MEDKIT and _fire_down()):
+	if _healing:
 		out |= ZzNetCommand.ACT_HEAL
-	if _pills or (item == ZzItemSlots.PILLS and _fire_down()):
+	if _pills:
 		out |= ZzNetCommand.ACT_PILLS
-	if item != &"" and _aiming:
-		out |= ZzNetCommand.ACT_GIVE_KIT if item == ZzItemSlots.MEDKIT else ZzNetCommand.ACT_GIVE_PILLS
 	if _flash_ticks > 0:
 		_flash_ticks -= 1
 		out |= ZzNetCommand.ACT_FLASHLIGHT
@@ -1775,7 +1747,7 @@ func _actions() -> int:
 		out |= ZzNetCommand.ACT_DROP
 	if _box_key:
 		out |= ZzNetCommand.ACT_BOX
-	if item == &"" and _aim_sent():
+	if _items.held == &"" and _aim_sent():
 		out |= ZzNetCommand.ACT_AIM
 	if _give_pills_ticks > 0:
 		_give_pills_ticks -= 1
@@ -2494,46 +2466,23 @@ func _key_event(event: InputEvent) -> bool:
 	return _wheel_pressed(event)
 
 
-## A number key pressed: a weapon slot (a second press goes on through what is in it), or a supply to hold.
 func _slot_key(event: InputEvent) -> bool:
-	for i in range(ZzBindings.SLOTS.size()):
-		if not event.is_action_pressed(ZzBindings.SLOTS[i]):
-			continue
-		var arsenal: GSWeaponArsenal = weapons.arsenal if weapons != null else null
-		# An armed grenade stays in the hand until it is thrown.
-		if arsenal != null and ZzThrowables.cooking(arsenal):
-			return true
-		if i + 1 >= ZzItemSlots.FIRST:
-			var item: StringName = _items.assigned.get(i + 1, &"")
-			if item != &"" and player != null and ZzItemSlots.count(player, item) > 0:
-				_items.held = item
-				_firing = false
-			return true
-		var to := ZzItemSlots.slot_for(i + 1, _slot, arsenal)
-		if to == _slot and _items.held == &"" and arsenal != null and arsenal.weapons_in(to).size() > 1:
-			_cycle_ticks = 3
-			var tick := game.round_number * 100000 + Engine.get_physics_frames()
-			var _cycled := ZzThrowables.cycle(arsenal, tick)
-		_items.held = &""
-		_slot = to
-		return true
-	return false
+	return ZzClientKit.slot_key(self, event)
 
 
-## Steps the carried slots on the previous/next weapon actions; true when the event was one.
 func _wheel_pressed(event: InputEvent) -> bool:
 	return _weapon_wheel().handle_event(event)
 
 
 ## Steps the carried slots by [param step] without an input event (the touch "next" button).
-func _step_slot(step: int) -> void:
+func _step_slot(step: int) -> void: # hot-script: a key press
 	var to: Variant = _weapon_wheel().target(step)
 	_items.held = &""
 	if to != null:
 		_slot = int(to)
 
 
-func _weapon_wheel() -> GSWeaponWheel:
+func _weapon_wheel() -> GSWeaponWheel: # hot-script: a wheel notch
 	if _wheel == null:
 		_wheel = GSWeaponWheel.new()
 		_wheel.ring_provider = func() -> Array:

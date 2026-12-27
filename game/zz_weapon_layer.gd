@@ -30,7 +30,7 @@ var _aim_sent: Dictionary = {}
 var _drop_up: Dictionary = {}
 ## Each survivor's use key, by entity id (kept here, not as a meta on the game read and written per tick).
 var _use_keys: Dictionary[int, GSWeaponUseKey] = {}
-var _use_held: Dictionary = {}
+var _use_held: Dictionary[int, bool] = {}
 var game = null
 
 
@@ -198,7 +198,7 @@ func drop_key(player, pressed: bool, delta: float) -> bool:
 
 ## The backpack's two commands: [param drop] throws [param weapon_id] out, else it comes to hand and to the
 ## front of its slot. Whoever asks selects that slot too, or their next command switches away again.
-func gear(player, weapon_id: StringName, drop: bool) -> bool:
+func gear(player: Object, weapon_id: StringName, drop: bool) -> bool: # hot-script: a backpack command
 	if not _free(player) or player.cooking:
 		return false
 	var arsenal: GSWeaponArsenal = player.weapons.arsenal
@@ -239,31 +239,16 @@ func take(player) -> void:
 
 ## The use key (E) on a dropped weapon in view, by [GSWeaponUseKey]'s shared rules.
 ## True while the key belongs to the weapon, so the caller leaves loot and objectives alone.
-func use_key(player, held: bool, delta: float) -> bool:
+func use_key(player, held: bool, delta: float) -> bool: # hot-script: only while a weapon lies on the ground
 	if drops == null or drops.count() == 0 or not _free(player):
 		return false
 	var key: GSWeaponUseKey = _use_keys.get(player.entity_id)
 	if key == null:
 		key = GSWeaponUseKey.new()
 		_use_keys[player.entity_id] = key
-	# A grenade picked up with E joins the ones carried instead of swapping one out.
-	var arsenal: GSWeaponArsenal = player.weapons.arsenal
 	if player.cooking:
 		return false
-	var before := 0
-	if held or _use_held.has(player.entity_id):
-		if held:
-			_use_held[player.entity_id] = true
-		else:
-			_use_held.erase(player.entity_id)
-		var found: Dictionary = drops.prompt_for(arsenal, player.eye_position(), player.aim_direction(), player.class_def)
-		var def: GSWeaponDef = arsenal.catalogue.get_def(StringName(str(found.get("weapon", ""))))
-		if def != null and def.slot == ZzThrowables.SLOT:
-			before = ZzThrowables.widen(arsenal)
-	var used := key.step(drops, arsenal, player.eye_position(), player.aim_direction(), player.entity_id, held, delta, player.class_def)
-	if before > 0:
-		ZzThrowables.narrow(arsenal, before)
-	return used
+	return ZzThrowables.use_drop(drops, key, player, held, delta, _use_held)
 
 
 ## Lets traced shots and splash push dropped weapons about (the trace is built after this layer).
@@ -286,7 +271,7 @@ func hook_shots() -> void:
 
 
 ## Called as [param player] dies, before the arsenal is disabled (a dead arsenal gives up nothing).
-func drop_dead(player) -> void:
+func drop_dead(player) -> void: # hot-script: once per death
 	ZzThrowables.drop_armed(game, player)
 	if drops == null or not drops.is_authority or player.weapons == null or player.weapons.arsenal == null:
 		return

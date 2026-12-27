@@ -3434,10 +3434,7 @@ func arm(player: ZzPlayer, weapon_id: StringName) -> bool:
 		rig.arsenal.attachments = ZzPacks.attachment_catalogue()
 		ZzFittings.watch(rig.arsenal, player.fittings)
 
-	var held_capacity := ZzThrowables.widen(player.weapons.arsenal) if _is_grenade(weapon_id) else 0
-	var given := player.weapons.give(weapon_id, true)
-	if held_capacity > 0:
-		ZzThrowables.narrow(player.weapons.arsenal, held_capacity)
+	var given := ZzThrowables.rig_give(player.weapons, weapon_id)
 	if not given.ok:
 		arm_failure = given.error.message if given.error.code == GSError.CODE_QUOTA else ""
 		return false
@@ -3446,10 +3443,9 @@ func arm(player: ZzPlayer, weapon_id: StringName) -> bool:
 	return true
 
 
-## Fits [param weapon_id] per [param fitting] for [param player], now and on later holds.
-## Server's check of a client's ask: legal for the base def in the shared attachment catalogue,
-## or refused whole. Stats follow from `GSWeaponArsenal.fit`.
-func fit_weapon(player: ZzPlayer, weapon_id: StringName, fitting: GSWeaponFitting) -> GSResult:
+## Fits [param weapon_id] per [param fitting], now and on later holds: legal for the base def in the shared attachment
+## catalogue, or refused whole (the server's check of a client's ask). Stats follow from `GSWeaponArsenal.fit`.
+func fit_weapon(player: ZzPlayer, weapon_id: StringName, fitting: GSWeaponFitting) -> GSResult: # hot-script: once per fitting asked
 	var base := ZzWeapons.def_of(weapon_id) if player != null and fitting != null else null
 
 	if base == null:
@@ -3570,8 +3566,7 @@ func _advance_weapons() -> void:
 		weapon_layer.knife_input(player, command)
 		if weapon_idle.took(player, command, _tick):
 			continue
-		var outcome := player.weapons.simulate_tick(command, _tick)
-		ZzThrowables.watch(self, player)
+		var outcome := ZzThrowables.simulate(self, player, command, _tick)
 
 		for shot in outcome.shots:
 			shot.attacker = player.entity_id
@@ -3704,14 +3699,12 @@ func _bot_weapon_idle(player: ZzPlayer, command: GSWeaponCommand) -> bool:
 	return (_tick + hash(player.entity_id)) % every != 0
 
 
-## What a weapon put into the world, as one of [ZzHazards]' projectiles. gs-weapon spawns nothing,
-## it says what should exist; a throwable is known by its tags (`molotov`, `pipe_bomb`, `bile`),
-## anything else explosive is a grenade on its fuse, or on contact without one.
-func _throw(player: ZzPlayer, spawn: GSWeaponSpawn) -> void:
+## What a weapon put into the world, as one of [ZzHazards]' projectiles (gs-weapon spawns nothing): a throwable is
+## known by its tags (`molotov`, `pipe_bomb`, `bile`), other explosives are grenades on a fuse, or on contact without one.
+func _throw(player: ZzPlayer, spawn: GSWeaponSpawn) -> void: # hot-script: once per throw
 	var def := ZzWeapons.def_of(spawn.id)
 	if ZzThrowables.cooked_off(self, player, spawn, def):
 		return
-
 	if grenades.handles(def):
 		grenades.throw(player, spawn, def)
 		return
@@ -3744,11 +3737,6 @@ func _throw(player: ZzPlayer, spawn: GSWeaponSpawn) -> void:
 
 ## The command [param player]'s gun simulates this tick, from the buttons on their movement
 ## command. `ZzWeapons.command_for` is the rule, shared with the gun a client draws.
-func _is_grenade(weapon_id: StringName) -> bool:
-	var def := ZzWeapons.def_of(weapon_id)
-	return def != null and def.slot == ZzThrowables.SLOT
-
-
 func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
 	var held := player.is_held() or ui_holds(player)
 	var pending := player.controller.current_command
@@ -3762,12 +3750,9 @@ func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
 	if pending == null:
 		return ZzWeapons.command_for(false, false, held, 0.0, 0.0, player.wanted_slot, arsenal, false)
 
-	var command := ZzWeapons.command_for(pending.is_pressed(ZzNetCommand.BUTTON_FIRE),
+	return ZzThrowables.rule_command(player, ZzWeapons.command_for(pending.is_pressed(ZzNetCommand.BUTTON_FIRE),
 		pending.is_pressed(ZzNetCommand.BUTTON_RELOAD), held, pending.yaw, pending.pitch,
-		player.wanted_slot, arsenal, (player.actions & ZzNetCommand.ACT_AIM) != 0)
-	if arsenal != null:
-		ZzThrowables.rule_command(player, command, _tick)
-	return command
+		player.wanted_slot, arsenal, (player.actions & ZzNetCommand.ACT_AIM) != 0), _tick)
 
 
 # The tick

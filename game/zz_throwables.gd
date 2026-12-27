@@ -23,24 +23,27 @@ static func register() -> void:
 	ZeePackSource.register(SOURCE, me, Callable(me, &"pack_defs"))
 
 
-static func art_rows() -> Dictionary:
-	return {
-		MOLOTOV: {"model": "res://game/throwables/molotov.tscn", "motion": "thrown", "world_scale": 1.0},
-		PIPE: {"model": "res://game/throwables/pipe_bomb.tscn", "motion": "thrown", "world_scale": 1.0},
+# hot-script: registration only, at load
+static func art_rows() -> Dictionary: # perf-lint: allow untyped_array catalogue rows, read at registration
+	return { # perf-lint: allow alloc built at registration
+		MOLOTOV: {"model": "res://game/throwables/molotov.tscn", "motion": "thrown", "world_scale": 1.0}, # perf-lint: allow alloc built at registration
+		PIPE: {"model": "res://game/throwables/pipe_bomb.tscn", "motion": "thrown", "world_scale": 1.0}, # perf-lint: allow alloc built at registration
 	}
 
 
 ## Fresh defs on every call. The fuse equals the charge time: held to the end it goes off in the hand.
-static func pack_defs(table: Dictionary) -> Array[GSWeaponDef]:
-	var out: Array[GSWeaponDef] = []
-	out.append(_def(table, MOLOTOV, "Molotov", [&"thrown", &"molotov"], &"zz_molotov_ammo",
+# hot-script: registration only, at load
+static func pack_defs(table: Dictionary) -> Array[GSWeaponDef]: # perf-lint: allow untyped_array the pack source table, at registration
+	var out: Array[GSWeaponDef] = [] # perf-lint: allow alloc built at registration
+	out.append(_def(table, MOLOTOV, "Molotov", [&"thrown", &"molotov"], &"zz_molotov_ammo", # perf-lint: allow alloc built at registration
 		float(ZzPackList.cfg("weapons.molotov_burn_limit", 7.0)), 14.0, 3.5, 10.0))
-	out.append(_def(table, PIPE, "Pipe Bomb", [&"thrown", &"pipe_bomb", &"explosive"], &"zz_pipe_ammo",
+	out.append(_def(table, PIPE, "Pipe Bomb", [&"thrown", &"pipe_bomb", &"explosive"], &"zz_pipe_ammo", # perf-lint: allow alloc built at registration
 		float(ZzPackList.cfg("weapons.pipe_fuse_limit", 6.0)), 15.0, 5.0, 320.0))
 	return out
 
 
-static func _def(table: Dictionary, id: StringName, shown: String, tags: Array[StringName], ammo: StringName,
+# hot-script: registration only, at load
+static func _def(table: Dictionary, id: StringName, shown: String, tags: Array[StringName], ammo: StringName, # perf-lint: allow untyped_array the pack source table, at registration
 		limit: float, speed: float, radius: float, damage: float) -> GSWeaponDef:
 	var def := GSWeaponDef.new()
 	def.authored_tick_rate = TICK_RATE
@@ -64,7 +67,7 @@ static func _def(table: Dictionary, id: StringName, shown: String, tags: Array[S
 	def.charge_requires_min = false
 	def.deploy_ticks = int(round(0.35 * float(TICK_RATE)))
 	def.holster_ticks = int(round(0.25 * float(TICK_RATE)))
-	def.params = {&"fuse_ticks": fuse, &"speed_scales_with_cook": false}
+	def.params = {&"fuse_ticks": fuse, &"speed_scales_with_cook": false} # perf-lint: allow alloc built at registration
 	var b := GSWeaponBallistics.new()
 	b.damage = 0.0
 	var blast: Variant = table.get(&"blast", null)
@@ -84,17 +87,20 @@ static func _def(table: Dictionary, id: StringName, shown: String, tags: Array[S
 
 
 ## Whether [param def] is a grenade that is armed while held: a charged thrown weapon with a fuse.
+# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
 static func is_fused(def: GSWeaponDef) -> bool:
 	return def != null and def.fire_mode == GSWeaponDef.Fire.CHARGE and def.tags.has(&"thrown") \
-		and int(def.params.get(&"fuse_ticks", 0)) > 0
+		and int(def.params.get(&"fuse_ticks", 0)) > 0 # perf-lint: allow dynamic_call a typed Dictionary read, only with a charge weapon
 
 
 ## Whether [param arsenal] has a grenade armed right now.
+# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
 static func cooking(arsenal: GSWeaponArsenal) -> bool:
 	return arsenal != null and arsenal.charging_since() >= 0 and is_fused(arsenal.current_def())
 
 
 ## [method GSWeaponArsenal.give], keeping every other grenade already carried (they stack in the one slot).
+# hot-script: one-off pickup, key press, drop or blast events
 static func give(arsenal: GSWeaponArsenal, id: StringName, full: bool = true) -> GSResult:
 	var def := arsenal.catalogue.get_def(id)
 	if def == null or def.slot != SLOT:
@@ -106,7 +112,7 @@ static func give(arsenal: GSWeaponArsenal, id: StringName, full: bool = true) ->
 
 
 ## Opens the arsenal's slots to the grenade capacity; hand the result back to [method narrow].
-static func widen(arsenal: GSWeaponArsenal) -> int:
+static func widen(arsenal: GSWeaponArsenal) -> int: # hot-script: one-off pickup or key press events
 	if arsenal.carry == null:
 		arsenal.carry = GSWeaponCarry.new()
 		arsenal.carry.enabled = false
@@ -116,11 +122,13 @@ static func widen(arsenal: GSWeaponArsenal) -> int:
 	return before
 
 
+# hot-script: one-off pickup, key press, drop or blast events
 static func narrow(arsenal: GSWeaponArsenal, before: int) -> void:
 	arsenal.carry.slot_capacity = before
 
 
 ## The next weapon in the hand's slot, passing over grenade types with none left.
+# hot-script: one-off pickup, key press, drop or blast events
 static func cycle(arsenal: GSWeaponArsenal, tick: int) -> bool:
 	var slot := arsenal.current_slot()
 	var moved := false
@@ -137,26 +145,51 @@ static func cycle(arsenal: GSWeaponArsenal, tick: int) -> bool:
 ## The arm rules on a command before the arsenal reads it: an armed grenade keeps the hand (no switching it away),
 ## and one held to the end of its fuse is let go of, which the behaviour spawns as cooked off. The trigger then does
 ## nothing until it is released.
-static func rule_command(player: Object, command: GSWeaponCommand, tick: int) -> void:
+# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
+static func rule_command(player: Object, command: GSWeaponCommand, tick: int) -> GSWeaponCommand:
 	if player.overcooked:
 		if command.is_pressed(GSWeaponCommand.BUTTON_ATTACK):
 			command.set_button(GSWeaponCommand.BUTTON_ATTACK, false)
 		else:
 			player.overcooked = false
+	if player.weapons == null:
+		return command
 	var arsenal: GSWeaponArsenal = player.weapons.arsenal
 	var since := arsenal.charging_since()
 	if since < 0:
-		return
+		return command
 	var def := arsenal.current_def()
 	if not is_fused(def):
-		return
+		return command
 	command.slot = arsenal.current_slot()
 	if tick - since >= arsenal.ticks_for(def, def.charge_ticks):
 		command.set_button(GSWeaponCommand.BUTTON_ATTACK, false)
 		player.overcooked = true
+	return command
+
+
+## The player's weapon tick, telling the game when it armed a grenade or put one away.
+# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
+static func simulate(game: Object, player: Object, command: GSWeaponCommand, tick: int) -> GSWeaponOutcome:
+	var out: GSWeaponOutcome = player.weapons.simulate_tick(command, tick)
+	watch(game, player)
+	return out
+
+
+## [method give] for a rig: a grenade goes in beside the ones already held.
+# hot-script: one-off pickup, key press, drop or blast events
+static func rig_give(rig: ZeeWeaponRig, id: StringName) -> GSResult:
+	var def := rig.arsenal.catalogue.get_def(id)
+	if def == null or def.slot != SLOT:
+		return rig.give(id, true)
+	var before := widen(rig.arsenal)
+	var out := rig.give(id, true)
+	narrow(rig.arsenal, before)
+	return out
 
 
 ## Tells the game when a grenade is armed or put away. Call after the player's weapon tick.
+# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
 static func watch(game: Object, player: Object) -> void:
 	var now := cooking(player.weapons.arsenal)
 	if now != player.cooking:
@@ -165,6 +198,7 @@ static func watch(game: Object, player: Object) -> void:
 
 
 ## A grenade that went off in the hand instead of being thrown. Returns false for an ordinary throw.
+# hot-script: one-off pickup, key press, drop or blast events
 static func cooked_off(game: Object, player: Object, spawn: GSWeaponSpawn, def: GSWeaponDef) -> bool:
 	if spawn.fuse_ticks > 0 or spawn.velocity != Vector3.ZERO or not is_fused(def):
 		return false
@@ -180,6 +214,7 @@ static func cooked_off(game: Object, player: Object, spawn: GSWeaponSpawn, def: 
 
 
 ## A holder who dies with a grenade armed drops it live. Call before the dead arsenal gives up its guns.
+# hot-script: one-off pickup, key press, drop or blast events
 static func drop_armed(game: Object, player: Object) -> void:
 	if player.weapons == null or not cooking(player.weapons.arsenal):
 		return
@@ -200,3 +235,26 @@ static func drop_armed(game: Object, player: Object) -> void:
 	var _taken := arsenal.take(arsenal.current_slot())
 	player.cooking = false
 	game.grenade_armed.emit(player.player_id, false)
+
+
+## [method GSWeaponUseKey.step] for [param player], a grenade picked up joining the ones carried instead of swapping one
+## out. [param holding] remembers who has Use down, so the tap that lands on release is widened too.
+# hot-script: a single lookup, only while Use is held or let go of
+static func use_drop(drops: GSWeaponDrops, key: GSWeaponUseKey, player: Object, held: bool, delta: float,
+		holding: Dictionary[int, bool]) -> bool:
+	var arsenal: GSWeaponArsenal = player.weapons.arsenal
+	var id: int = player.entity_id
+	var before := 0
+	if held or holding.has(id):
+		if held:
+			holding[id] = true
+		else:
+			var _gone := holding.erase(id)
+		var found: Dictionary = drops.prompt_for(arsenal, player.eye_position(), player.aim_direction(), player.class_def) # perf-lint: allow untyped_array the addon's prompt
+		var def: GSWeaponDef = arsenal.catalogue.get_def(StringName(str(found.get("weapon", "")))) # perf-lint: allow all only while Use is down
+		if def != null and def.slot == SLOT:
+			before = widen(arsenal)
+	var used := key.step(drops, arsenal, player.eye_position(), player.aim_direction(), id, held, delta, player.class_def)
+	if before > 0:
+		narrow(arsenal, before)
+	return used

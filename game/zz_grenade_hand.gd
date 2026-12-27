@@ -12,8 +12,9 @@ const VIEW := Vector3(0.24, -0.16, -0.5)
 
 
 ## Puts the armed (or not) grenade [param weapon_id] on [param holder], a body or the camera, at [param at].
+# hot-script: once per grenade armed or let go of
 static func show_on(holder: Node3D, weapon_id: StringName, armed: bool, at: Vector3) -> void:
-	var old := holder.get_node_or_null(FLAME)
+	var old := holder.get_node_or_null(FLAME) # perf-lint: allow node_lookup once per grenade armed or let go of
 	if old != null:
 		holder.remove_child(old)
 		old.queue_free()
@@ -30,7 +31,7 @@ static func show_on(holder: Node3D, weapon_id: StringName, armed: bool, at: Vect
 		holder.add_child(_flame(at))
 
 
-static func _flame(at: Vector3) -> Node3D:
+static func _flame(at: Vector3) -> Node3D: # hot-script: built once per lit molotov
 	var root := Node3D.new()
 	root.name = FLAME
 	root.position = at + Vector3.UP * 0.12

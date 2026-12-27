@@ -5,6 +5,7 @@ extends RefCounted
 ## armed grenade it tells the holder too, whose rig does not light one by itself.
 
 const ZzEvents := preload("zz_events.gd")
+const ZzEventsText := preload("zz_events_text.gd")
 const ZzNetBridge := preload("zz_net_bridge.gd")
 const ZzPlayer := preload("../zz_player.gd")
 const ZzWeaponSounds := preload("../zz_weapon_sounds.gd")
@@ -82,7 +83,28 @@ static func _send(bridge: ZzNetBridge, player_id: StringName, hit: bool, point: 
 
 
 ## Server side: [param player_id] armed a grenade, or no longer holds an armed one. To everybody, the holder too.
-static func armed(bridge: ZzNetBridge, player_id: StringName, on: bool) -> void:
+static func serve(bridge: ZzNetBridge) -> void: # hot-script: runs once per backpack or grenade event, never per tick
+	bridge.game.player_armed.connect(bridge.announce_armed)
+	bridge.game.player_armed.connect(func(id: StringName, weapon_id: StringName) -> void: watch(id, weapon_id, bridge))
+	bridge.game.player_disarmed.connect(func(id: StringName) -> void: bridge.announce_armed(id, &""))
+	bridge.game.grenade_armed.connect(func(id: StringName, on: bool) -> void: armed(bridge, id, on))
+
+
+## The backpack, from a client: [param drop] throws [param weapon_id] out, else it is taken in hand and put first in
+## its slot. Offline call `game.weapon_layer.gear`.
+static func ask_gear(bridge: ZzNetBridge, weapon_id: StringName, drop: bool) -> void: # hot-script: runs once per backpack or grenade event, never per tick
+	bridge._ask(ZzEvents.Ask.GEAR, ZzEventsText.write_fit(weapon_id, int(drop)))
+
+
+## [method ask_gear] on the server.
+static func gear(bridge: ZzNetBridge, peer_id: int, reader: GSNetReader) -> void: # hot-script: runs once per backpack or grenade event, never per tick
+	var asked := ZzEventsText.read_fit(reader)
+	var owner: ZzPlayer = bridge.game.players.get(bridge.player_key(bridge.player_for_peer(peer_id)))
+	if bool(asked["ok"]) and owner != null:
+		var _done: bool = bridge.game.weapon_layer.gear(owner, asked["id"], int(asked["code"]) == 1)
+
+
+static func armed(bridge: ZzNetBridge, player_id: StringName, on: bool) -> void: # hot-script: runs once per backpack or grenade event, never per tick
 	var session_id := bridge.session_of(player_id)
 	var body := write(session_id, false, Vector3.ZERO, ARMED if on else DISARMED)
 	for peer_id: int in bridge._ready_peers:
@@ -98,7 +120,7 @@ static func write(session_id: int, hit: bool, point: Vector3, code: int = -1) ->
 
 
 ## Client side.
-static func receive(bridge: ZzNetBridge, reader: GSNetReader) -> void:
+static func receive(bridge: ZzNetBridge, reader: GSNetReader) -> void: # hot-script: runs once per backpack or grenade event, never per tick
 	var session_id := reader.read_varint()
 	var code := reader.read_uint(2)
 	var point := reader.read_vector3_range(-ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)

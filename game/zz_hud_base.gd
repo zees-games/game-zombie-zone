@@ -15,6 +15,7 @@ const ZzWeaponIcons := preload("zz_weapon_icons.gd")
 
 const ZzNavMeter := preload("zz_nav_meter.gd")
 const ZzBoxToast := preload("zz_box_toast.gd")
+const ZzHudKit := preload("zz_hud_kit.gd")
 const ZzItemSlots := preload("zz_item_slots.gd")
 
 var _toasts: ZzBoxToast

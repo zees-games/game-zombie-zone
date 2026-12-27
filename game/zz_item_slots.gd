@@ -11,6 +11,7 @@ extends RefCounted
 ## change it through [method assign], which saves it. Counts are [method count].
 
 const ZzThrowables := preload("zz_throwables.gd")
+const ZzPlayer := preload("zz_player.gd")
 
 const MEDKIT := &"medkit"
 const PILLS := &"pills"
@@ -21,7 +22,7 @@ const PRIMARY := 3
 const HEAVY := 4
 const PATH := "user://zz_item_slots.cfg"
 
-var assigned: Dictionary = {5: MEDKIT, 6: PILLS}
+var assigned: Dictionary[int, StringName] = {5: MEDKIT, 6: PILLS}
 ## The item in the hand, or &"".
 var held: StringName = &""
 
@@ -38,6 +39,7 @@ func _init() -> void:
 
 
 ## Puts [param item] on [param slot], taking it off the one it was on; a slot outside 5 to 9 only takes it off.
+# hot-script: menu, key press and HUD redraw on change only
 func assign(item: StringName, slot: int) -> void:
 	var old := slot_of(item)
 	if old != 0:
@@ -51,6 +53,7 @@ func assign(item: StringName, slot: int) -> void:
 
 
 ## The slot [param item] is on, or 0.
+# hot-script: menu, key press and HUD redraw on change only
 func slot_of(item: StringName) -> int:
 	for at: int in assigned:
 		if assigned[at] == item:
@@ -58,11 +61,13 @@ func slot_of(item: StringName) -> int:
 	return 0
 
 
-static func count(player: Object, item: StringName) -> int:
-	return int(player.get(&"medkits" if item == MEDKIT else &"pills"))
+# hot-script: menu, key press and HUD redraw on change only
+static func count(player: ZzPlayer, item: StringName) -> int:
+	return player.medkits if item == MEDKIT else player.pills
 
 
 ## The key that picks a weapon of def slot [param slot].
+# hot-script: menu, key press and HUD redraw on change only
 static func key_of(slot: int) -> int:
 	if slot == HEAVY:
 		return PRIMARY
@@ -70,6 +75,7 @@ static func key_of(slot: int) -> int:
 
 
 ## The def slot key [param key] (1 to 4) asks for, from [param wanted] (the slot last asked for, 0 for none).
+# hot-script: menu, key press and HUD redraw on change only
 static func slot_for(key: int, wanted: int, arsenal: GSWeaponArsenal) -> int:
 	if key == HEAVY:
 		return ZzThrowables.SLOT

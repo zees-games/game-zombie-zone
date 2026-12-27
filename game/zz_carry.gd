@@ -114,12 +114,12 @@ static func default_weight(def: GSWeaponDef) -> float:
 # What a player carries
 
 ## The owner's view, for the CARRY event and the HUD: weight, limit, backpack and the weapons by slot (in hand first).
-func state_json(player: Object) -> String:
+func state_json(player: Object) -> String: # hot-script: runs only when the carried load changes
 	var rig: Object = player.get(&"weapons")
 	var arsenal: GSWeaponArsenal = rig.arsenal if rig != null else null
 	if arsenal == null:
 		return JSON.stringify({"on": false})
-	var guns: Array = []
+	var guns: Array = [] # perf-lint: allow all the owner's document, sent only when the load changes
 	var catalogue := ZzPacks.attachment_catalogue()
 	var slots := {}
 	for slot: int in arsenal.slots():
@@ -127,10 +127,10 @@ func state_json(player: Object) -> String:
 		for w in arsenal.weapons_in(slot):
 			ids.append(String(w.id()))
 			var fit := 0 if w.fitting == null else catalogue.encode(w.def, w.fitting)
-			guns.append([String(w.id()), slot, snappedf(carry.weight_of(w.def) if carry.enabled else w.def.weight, 0.01), fit])
+			guns.append([String(w.id()), slot, snappedf(carry.weight_of(w.def) if carry.enabled else w.def.weight, 0.01), fit]) # perf-lint: allow all the owner's document, sent only when the load changes
 		slots[str(slot)] = ids
 	if not carry.enabled:
-		return JSON.stringify({"on": false, "guns": guns, "iw": ITEM_WEIGHT})
+		return JSON.stringify({"on": false, "guns": guns, "iw": ITEM_WEIGHT}) # perf-lint: allow all the owner's document, sent only when the load changes
 	return JSON.stringify({
 		"guns": guns, "iw": ITEM_WEIGHT,
 		"on": true, "w": snappedf(arsenal.carried_weight(), 0.1), "l": snappedf(arsenal.capacity(), 0.1),
