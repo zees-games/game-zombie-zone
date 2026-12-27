@@ -9,6 +9,7 @@
     "gs_npc": 15,
     "gs_player_char": 65,
     "gs_player_controller": 66,
+    "gs_props": 18,
     "gs_ui": 37,
     "gs_weapon": 71,
     "zee_weapons": 14

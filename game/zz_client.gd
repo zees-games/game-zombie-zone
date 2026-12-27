@@ -692,7 +692,7 @@ func _hear_the_world() -> void:
 	game.ammo_given.connect(func(id: StringName) -> void:
 		if id == &"local":
 			_on_ammo())
-	game.exploded.connect(world_view.blast)
+	game.exploded.connect(game.map.phys_props.make_heard(world_view.blast))
 	if game.horde != null:
 		game.horde.zombie_spawned.connect(func(npc: GSNpcInstance) -> void:
 			_on_zombie(npc.def.id, true)

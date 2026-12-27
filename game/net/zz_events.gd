@@ -145,7 +145,7 @@ enum Kind {
 	FITTING,
 	## A thrown grenade bounced: its id, where, and the velocity it left with.
 	BOUNCE,
-	HAND, SKY, WORLD, ## Somebody else's dry click or blow ([code]zz_net_hands.gd[/code]). SKY: a plane pass or a falling missile, bomb or meteor ([code]zz_events_sky.gd[/code]). WORLD: disasters, weather and bullets (gs-sim's GSSimZzBallistics).
+	HAND, SKY, WORLD, PROPS, ## Somebody else's dry click or blow ([code]zz_net_hands.gd[/code]). SKY: a plane pass or a falling missile, bomb or meteor ([code]zz_events_sky.gd[/code]). WORLD: disasters, weather and bullets (gs-sim's GSSimZzBallistics). PROPS: the map's physics props ([code]zz_events_props.gd[/code]).
 }
 
 ## What a MAP_FX says.

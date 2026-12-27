@@ -1,6 +1,7 @@
 extends "zz_map_doc_base.gd"
 
 const ZzCapsScript := preload("zz_caps.gd")
+const ZzMapDocProps := preload("zz_map_doc_props.gd")
 
 ## The format this build reads. A document written for a later one is refused rather than
 ## half-built.
@@ -404,25 +405,11 @@ static func validate(source: Dictionary) -> GSResult:
 	if not water.is_empty():
 		doc["water"] = water
 
-	# Solid props of a drawn world: `[x, y, z, sx, sy, sz, yaw]` (box centre, size, degrees about Y),
-	# boxes only, so a server with no world pack collides exactly where a client does. Left out of
-	# a map that has none.
-	var solid_props: Array = []
-	for raw: Variant in source.get("solid_props", []):
-		if not (raw is Array) or (raw as Array).size() != 7:
-			return _refuse("solid prop %d is not [x, y, z, sx, sy, sz, yaw]" % solid_props.size(), source)
-		var rec := _floats(raw, 7)
-		if rec[3] <= 0.0 or rec[4] <= 0.0 or rec[5] <= 0.0:
-			return _refuse("solid prop %d has no volume" % solid_props.size(), source)
-		solid_props.append(rec)
-
-	if solid_props.size() > ZzCapsScript.doc_limit("zz_map_solid_props"):
-		return _refuse("%d solid props; the most is %d" % [solid_props.size(), ZzCapsScript.doc_limit("zz_map_solid_props")] + ZzCapsScript.lift_hint("zz_map_solid_props"), source)
-
-	if not solid_props.is_empty():
-		doc["solid_props"] = solid_props
-	elif int(source.get("solid_props_total", 0)) > 0:
-		doc["solid_props_total"] = int(source["solid_props_total"])
+	var props_fault := ZzMapDocProps.parse_solid(source, doc, _floats)
+	if props_fault == "":
+		props_fault = ZzMapDocProps.parse_phys(source, doc)
+	if props_fault != "":
+		return _refuse(props_fault, source)
 
 	var spawns: Variant = source.get("spawns", {})
 	if not (spawns is Dictionary):

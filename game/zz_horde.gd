@@ -1760,9 +1760,7 @@ func bash(id: String, npc: GSNpcInstance, delta: float) -> void:
 	if game == null or npc == null or not npc.is_alive():
 		return
 
-	var arms := 10.0 if npc.def.id == ZzNpcs.BRUTE or (ZzPackList.is_pack_kind(npc.def.id) and npc.def.weight == GSNpcDef.Weight.HEAVY) \
-		else 4.0 if ZzPackList.is_pack_kind(npc.def.id) else 2.0 if ZzNpcs.is_special(npc.def.id) else 1.0
-	game.bash_barricade(id, config.barricade_bash * arms * delta)
+	game.bash_barricade(id, config.barricade_bash * arms_of(npc) * delta)
 
 
 # --- Specials ---------------------------------------------------------------------------------
@@ -2162,6 +2160,7 @@ func _on_spawned(npc: GSNpcInstance) -> void:
 
 	if b != null:
 		b.configure(npc.def)
+		b.bash_scale = arms_of(npc)
 		b.variant = _rng.randi() & 0xFFFF
 
 		if game.physics != null:

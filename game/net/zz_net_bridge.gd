@@ -1,5 +1,6 @@
 extends "zz_net_bridge_state.gd"
 
+const ZzEventsProps := preload("zz_events_props.gd")
 const ZzNetHands := preload("zz_net_hands.gd")
 const ZzCaps := preload("../zz_caps.gd")
 
@@ -140,8 +141,6 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 			var held: Dictionary = game.survival_state()
 			if not held.is_empty():
 				_broadcast(ZzEvents.Kind.SURVIVAL, ZzEvents.write_survival(held)))
-		game.exploded.connect(func(at: Vector3, radius: float, kind: StringName) -> void:
-			_broadcast(ZzEvents.Kind.BLAST, ZzEvents.write_blast(at, radius, kind)))
 		_serve_player_events()
 
 		if game.pins != null:
@@ -181,6 +180,7 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 func _serve_player_events() -> void:
 	# Not in the module: the net suite has none, and mg-deathrun found a handout wired there reached nobody.
 	ZzNetHands.serve(self)
+	ZzEventsProps.attach(self)
 	game.player_classed.connect(announce_classed)
 	# To the one who asked, never broadcast: a refusal is that person's business.
 	game.refused.connect(func(id: StringName, why: String) -> void:
@@ -744,8 +744,7 @@ func receive_snapshot(payload: PackedByteArray) -> GSResult:
 
 	if rtt_source.is_valid():
 		net.stats.note_rtt(float(rtt_source.call()))
-
-	return net.receive_snapshot(payload)
+	return ZzEventsProps.hear_moves(self, payload) if ZzEventsProps.is_moves(payload) else net.receive_snapshot(payload)
 
 
 ## [param packet] and the commands before it from the local replay history, oldest first,
@@ -1618,6 +1617,7 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 	match kind:
 		ZzEvents.Kind.SKY: preload("zz_events_sky.gd").hear(self, reader)
+		ZzEvents.Kind.PROPS: ZzEventsProps.hear(self, reader.get(&"_bytes"))
 		ZzEvents.Kind.WORLD: game.ballistics.native.hear_world(reader.get(&"_bytes"), ZzEvents.WORLD_EXTENT)
 		ZzEvents.Kind.EFFECTS:
 			var fx := ZzEvents.read_effects(reader)

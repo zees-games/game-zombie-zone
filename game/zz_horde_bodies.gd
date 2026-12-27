@@ -97,6 +97,13 @@ func _bodies_available() -> bool:
 	return bodies_native != null
 
 
+# hot-script: rules, once a spawn and a blow
+## How many commons' arms it has against a barricade or a prop.
+static func arms_of(npc: GSNpcInstance) -> float:
+	return 10.0 if npc.def.id == ZzNpcs.BRUTE or (ZzPackList.is_pack_kind(npc.def.id) and npc.def.weight == GSNpcDef.Weight.HEAVY) \
+		else 4.0 if ZzPackList.is_pack_kind(npc.def.id) else 2.0 if ZzNpcs.is_special(npc.def.id) else 1.0
+
+
 # hot-script: on a roster change only
 func _enrol_bodies(now: Array[GSNpcInstance]) -> void:
 	var bodies: Array[CharacterBody3D] = []  # perf-lint: allow alloc a roster change only

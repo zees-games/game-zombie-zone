@@ -334,7 +334,14 @@ func _build_map() -> void:
 	map.support_broken.connect(func(index: int) -> void: support_broken.emit(index))
 	map.wood_broke.connect(func(at: Vector3, size: float) -> void: wood_broke.emit(at, size))
 	map.copy_changed.connect(func(id: int, model: int, offset: Vector3, alive: bool) -> void: copy_changed.emit(id, model, offset, alive))
+	if authoritative:
+		map.phys_props.exploded.connect(_on_prop_exploded)
 	add_child(map)
+
+
+## A map's barrel blew up: the game's explosion, which walls stop, on the account of whoever set it off.
+func _on_prop_exploded(at: Vector3, damage: float, radius: float, by: int) -> void:
+	explode(at, radius, damage, by, map.phys_props.BLAST_KIND, 1.0, true)
 
 
 ## The bodies a map's volumes can touch, and the native lane that asks for few of them.
@@ -2101,6 +2108,7 @@ func _reset_barricades() -> void:
 	if map == null:
 		return
 
+	map.phys_props.reset()
 	for entry: Dictionary in map_doc.get("barricades", []):
 		var id := str(entry["id"])
 		var strength := float(entry.get("health", config.barricade_health))
@@ -2965,13 +2973,14 @@ func burn_zombie(npc: GSNpcInstance, amount: float) -> void:
 	var _applied := combat.apply_damage(hit)
 
 
-## An explosion: zombies take all of it and stagger, survivors take [param survivor_scale] of it.
-func explode(at: Vector3, radius: float, amount: float, owner: int, kind: StringName, survivor_scale: float) -> void:
-	if combat == null:
+## An explosion: zombies take all of it and stagger, survivors take [param survivor_scale] of it. With [param walled]
+## nobody behind a wall is hurt.
+func explode(at: Vector3, radius: float, amount: float, owner: int, kind: StringName, survivor_scale: float, walled: bool = false) -> void:
+	if combat == null or map == null:
 		return
 
 	if horde != null:
-		for npc in horde.spawner.npcs_near(at, radius):
+		for npc: GSNpcInstance in map.phys_props.reached(self, at, horde.spawner.npcs_near(at, radius), walled):
 			var entity := horde.entity_id_for(npc)
 			var falloff := 1.0 - clampf(npc.position().distance_to(at) / radius, 0.0, 0.9)
 			var hit := GSDamage.make(owner, entity, amount * falloff, combat.damage_type(&"blast"))
@@ -2985,7 +2994,7 @@ func explode(at: Vector3, radius: float, amount: float, owner: int, kind: String
 		horde.sounds.emit(GSNpcAiSounds.Kind.COMBAT, at, 50.0, horde.now(), 0.5)
 
 	if survivor_scale > 0.0:
-		for player in survivors_within(at, radius, 3.0):
+		for player: ZzPlayer in map.phys_props.reached(self, at, survivors_within(at, radius, 3.0), walled):
 			var falloff := 1.0 - clampf(player.feet().distance_to(at) / radius, 0.0, 0.9)
 			var hurt := GSDamage.make(0, player.entity_id, amount * survivor_scale * falloff, combat.damage_type(&"blast"))
 			hurt.tick = _tick
@@ -2996,7 +3005,7 @@ func explode(at: Vector3, radius: float, amount: float, owner: int, kind: String
 			if player.is_up() and not player.is_pinned():
 				var _knocked := player.controller.add_modifier(ZzController.knock_toward(player.feet() - at))
 
-	exploded.emit(at, radius, kind)
+	map.phys_props.blast_in(self, at, radius, amount, owner, kind)
 
 
 # Health
@@ -3862,16 +3871,26 @@ func _step(delta: float) -> void:
 	match_node.tick(_tick)
 
 
-## The server's half of a tick: everything but the survivors, their weapons and the map's mechanics.
-func _advance_world(delta: float) -> void:
+# hot-script: rules, the order only: gs-toys, the crates and gs-props do their own work
+## What lies about the map, before the horde walks into it.
+func _advance_things(delta: float) -> void:
 	var cost := GSFrameCost.now()
 	_advance_toys(delta)
 	if crates != null:
 		crates.tick(delta)
 	GSFrameCost.add(&"zz.toys", cost)
+	if map != null:
+		cost = GSFrameCost.now()
+		map.phys_props.step(delta, players, horde.bodies_native if horde != null else null, config.barricade_bash, weather)
+		GSFrameCost.add(&"zz.phys_props", cost)
+
+
+## The server's half of a tick: everything but the survivors, their weapons and the map's mechanics.
+func _advance_world(delta: float) -> void:
+	_advance_things(delta)
 	if horde != null:
 		_tick_horde(delta)
-	cost = GSFrameCost.now()
+	var cost := GSFrameCost.now()
 	if pins != null:
 		pins.advance(delta)
 	weapon_layer.knife_tick(_tick, delta)

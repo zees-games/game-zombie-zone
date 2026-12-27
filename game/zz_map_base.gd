@@ -128,6 +128,9 @@ var world_clip: StaticBody3D = null
 ## A box per solid prop of the drawn world (prop_dynamic and prop_physics the source makes solid), on the prop layer.
 var world_props: StaticBody3D = null
 
+## The props with physics, and the blasts of those that explode.
+var phys_props := preload("zz_phys_props.gd").new()
+
 ## Whether a world's movers are built (off in suites that want the boxes alone).
 var use_mechanics: bool = true
 ## Builds the movers of a world from gs-map's global converter too (they are skipped by default because the document's boxes

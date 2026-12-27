@@ -1,5 +1,7 @@
 extends "zz_npcs_base.gd"
 
+const ZzPhysProps := preload("zz_phys_props.gd")
+
 static func is_special(kind: StringName) -> bool:
 	return kind != COMMON and kind != &""
 
@@ -544,7 +546,7 @@ static func _builder_for(doc: Dictionary, sizes: Dictionary, sizes_known: bool, 
 				builder.add_obstacle(bounds)
 
 	# A drawn world's solid props (the boxes the bodies collide with), cut like a doc prop of that size.
-	for rec: Array in doc.get("solid_props", []):
+	for rec: Array in ZzPhysProps.load_nav_rows(doc):
 		if float(rec[4]) < SOLID_PROP_CUT_HEIGHT or float(rec[1]) - float(rec[4]) * 0.5 - _floor_under(floors, float(rec[0]), float(rec[2]), float(rec[1])) > SOLID_PROP_HEAD:
 			continue
 
@@ -693,4 +695,4 @@ static func digest_of(doc: Dictionary, open_gates: PackedStringArray = PackedStr
 		",".join(open_gates), str(extra_solids),
 		NAV_OVERHEAD, str(NAV_OVERHEAD_BY_MAP), "link_obstacles_needed", SLAB_THICK, SLAB_TOP_CUT,
 		float(doc.get("nav", {}).get("spacing", 1.0)), float(doc.get("nav", {}).get("clearance", 0.35)), NAV_COVER_RANGE,
-	])
+	] + ZzPhysProps.make_nav_key(doc))

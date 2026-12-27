@@ -38,6 +38,7 @@ func _on_map_blast(kind: String, data: Dictionary) -> void:  # perf-lint: allow 
 	var _flung := crates.blast(at, radius, TOY_BLAST_SPEED)
 	if map.toys != null:
 		var _thrown: Variant = map.toys.blast(at, radius, TOY_BLAST_SPEED)
+	map.phys_props.blast(at, radius, float(data["keys"].get("imagnitude", 100.0)), 0)
 
 
 ## Told when a downloaded map pack joins the catalogue; [ZzGame] overrides it.

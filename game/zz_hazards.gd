@@ -231,7 +231,7 @@ func slam(at: Vector3, radius: float, amount: float, owner: int) -> int:
 		game.knock_survivor(player.player_id, at, amount * falloff, owner)
 		hit += 1
 
-	game.exploded.emit(at, radius, SLAM)
+	game.map.phys_props.blast_in(game, at, radius, amount, owner, SLAM)
 	return hit
 
 

@@ -150,6 +150,8 @@ func build(p_doc: Dictionary) -> GSResult:
 	lap = _mark(&"water", lap)
 	_build_props()
 	lap = _mark(&"props", lap)
+	phys_props.build(self, doc, physics, authoritative, draw_world)
+	lap = _mark(&"phys_props", lap)
 	_build_solid_props()
 	lap = _mark(&"solid_props", lap)
 	_build_toys()
@@ -256,6 +258,7 @@ func clear() -> void:
 	mechanics = null
 	world_collision = null
 	world_props = null
+	phys_props.clear()
 	_pending_movers.clear()
 	_pending_copies.clear()
 	_missing.clear()
@@ -1162,27 +1165,16 @@ func attach_world_collision(world: RefCounted) -> void:
 
 ## The document's `solid_props` as one body of boxes on the prop layer, the same on a server and a client.
 func _build_solid_props() -> void:
-	var boxes: Array = doc.get("solid_props", [])
-	if boxes.is_empty():
-		return
-	var body := StaticBody3D.new()
-	body.name = "SolidProps"
-	_put_on(body, &"prop")
-	var chunks := GSMapShapeChunks.new(body, -1, _put_on_prop)
-	for rec: Array in boxes:
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(rec[3], rec[4], rec[5])
-		var cs := CollisionShape3D.new()
-		cs.shape = shape
-		cs.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(rec[6]))), Vector3(rec[0], rec[1], rec[2]))
-		chunks.add(cs)
-	add_child(body)
-	world_props = body
+	var body := phys_props.build_solid_body(doc, _put_on_prop)
+	if body != null:
+		add_child(body)
+		world_props = body
 
 ## Collides with the solid props of [param world]'s manifest (gs-map's `build_prop_collision`) when the document carries no `solid_props` of its own. Once per map.
 func attach_world_props(world: RefCounted) -> void:
 	if world_props != null:
 		return
+	phys_props.configure_world(world, doc)
 	var body: StaticBody3D = world.call(&"build_prop_collision")
 	if body == null:
 		return
@@ -1329,6 +1321,7 @@ func attach_world(world: RefCounted, dir: String = "") -> bool:
 	if _world_for == drawn_for:
 		return true
 	_world_loading = drawn_for
+	phys_props.configure_world(world, doc)
 	var done := await _attach_world_now(world, dir, drawn_for)
 	_world_loading = null
 	if done:
@@ -1579,7 +1572,7 @@ func _attach_world_extras(world: RefCounted, node: Node3D) -> void:
 		drawn_props = world.call(&"build_props")
 	# The document's solid boxes collide whether or not the library models came; draw the ones nothing else shows.
 	if world.has_method(&"draw_unseen_boxes"):
-		var unseen: Node3D = world.call(&"draw_unseen_boxes", doc.get("solid_props", []))
+		var unseen: Node3D = world.call(&"draw_unseen_boxes", phys_props.load_solid_rows(doc))
 		if unseen != null:
 			drawn_props.add_child(unseen)
 	if drawn_props.get_child_count() > 0:
@@ -1589,6 +1582,9 @@ func _attach_world_extras(world: RefCounted, node: Node3D) -> void:
 	else:
 		drawn_props.free()
 
+	await phys_props.attach_drawn(world, doc, world_slice_msec if node.is_inside_tree() else 0)
+	if not is_instance_valid(node):
+		return
 	lap = _lap(stages, "props", lap)
 	_attach_fx(world, node)
 	_lap(stages, "fx", lap)

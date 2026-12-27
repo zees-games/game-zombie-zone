@@ -636,6 +636,8 @@ func _bash_if_barred(delta: float) -> void:
 
 	# The kind's own decision may have ended it (a bloater that bursts is gone by now): its body
 	# is freed with it. Found by tools/survival_long_run, as a script error a few times a hold.
+	if b != null and npc != null and npc.is_alive() and b.strikes_prop(self, npc.position()):
+		return
 	if h == null or b == null or npc == null or not npc.is_alive() or b.wish.length() < 0.5 or b.flying:
 		return
 
