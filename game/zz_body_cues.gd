@@ -11,7 +11,9 @@ const GRUNT := 4
 const SHOVE := 5
 
 ## Voice sets by the drawn body, in gs-player-char's order (matt, lis, sam, shaun).
-const VOICES: Array[PackedStringArray] = [["m2"], ["f1"], ["f2"], ["m1", "m3"]]
+## Not `Array[PackedStringArray]`: Godot 4.7 leaves the inner literals plain Arrays there, a read of one
+## gets a garbage size, and a release build dies on `% 0` with nothing logged.
+const VOICES: Array[Array] = [["m2"], ["f1"], ["f2"], ["m1", "m3"]]
 const SETS: PackedStringArray = ["f1", "f2", "m1", "m2", "m3"]
 const TAKES := 3
 const GRUNT_GAP_MS := 900
@@ -33,7 +35,7 @@ static func sound_id(voice: String, own: bool) -> StringName:
 static func voice_of(who: ZzPlayer) -> String:
 	var letter := who._atlas().get_file().get_basename().right(1)
 	var index := maxi("abcdefghijklmnopqr".find(letter), 0)
-	var voices := VOICES[index % VOICES.size()]
+	var voices: Array = VOICES[index % VOICES.size()]  # perf-lint: allow untyped_array typed packed literals break
 	@warning_ignore("integer_division")
 	return voices[(index / VOICES.size()) % voices.size()]
 

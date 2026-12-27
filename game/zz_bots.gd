@@ -94,7 +94,8 @@ func _drive_each() -> void:
 		memory["last_command"] = command
 		memory["aiming"] = _aiming
 		player.controller.apply_command(command)
-	_gait.drive(_roster, _state)
+	# A plain copy: the native refuses the typed array, and then no bot sprints or slides.
+	_gait.drive(Array(_roster, TYPE_NIL, &"", null), _state)  # perf-lint: allow alloc,untyped_array one shallow copy a tick
 
 func _decide(player, command: GSFpsCommand) -> void:
 	var memory := _memory(player)
