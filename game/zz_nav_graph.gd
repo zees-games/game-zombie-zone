@@ -687,7 +687,6 @@ func bot_search_twin() -> RefCounted:
 	twin._ladder = _ladder.duplicate()
 	twin.bot_filter = bot_filter
 	twin.steep = steep
-	twin.use_native_search = use_native_search
 	twin.memo_legs = memo_legs
 	twin._bot_epoch = _bot_epoch
 	return twin

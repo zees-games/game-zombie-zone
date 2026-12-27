@@ -14,10 +14,6 @@ The longer reasoning that used to sit above code in the files below, kept here w
 
 - The horde's body loop in gs-sim (`GSSimHordeBodies`) leaves every body as `zz_horde_bodies.gd`'s script loop does, to the bit. Two hordes of the same bodies over the same seeded ground: walking, strided, shoved, leaping, hovering, climbing, held, wading, maimed and with a `_sweep` of their own, one of them freed half way. The stuck watch is shown the same zombies on the same ticks, and a horde that says a pace itself is left to the script loop. Without the class it compares script with script; `GS_SIM_REQUIRE_NATIVE=1` fails instead.
 
-## `examples/headless_native_nav.gd`
-
-- The horde's navigation graph built in gs-sim is the script build's on real maps. The whole job (strict pass, prune, reach) gives the same points, areas, flags, edges and cover. The shared switches: on by default, the builder follows `npc_native_nav`, and gs-game's `npc_native_nav` and `npc_native_avoid` rows each name a static that is there.
-
 ## `examples/headless_native_think.gd`
 
 - The zombies' think glue in gs-sim (`GSSimZombieThink`) answers as its script twin to the bit. The script twin `zz_think_core.gd` is what the brains run without the library. Compared: ten thousand random-walk rows of the swing clock, the stuck watchdog and the think rate (boundary values and INF included), every state against every condition of the common's kind machine, and replays of random condition streams through both, state and action for state and action. The brains' wiring is covered by the other zombie suites.

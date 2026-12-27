@@ -670,7 +670,7 @@ func _check_warm_main_thread(data: GSNpcNavData, low: PackedInt32Array, high: Pa
 		metas.append(0 if held == null else int(held.has_meta(&"gs_search")) + int(held.has_meta(&"gs_line")))
 		if landed:
 			break
-	var sim := GSNpcNavNativeSearch.available() and GSNpcNavLine.native_available()
+	var sim := GSNpcNavNativeSearch.available() and ClassDB.class_exists(&"GSSimNavLine")
 	_check(ticks == 9 and metas[0] == 0 and (not sim or metas.slice(0, 3) == [0, 1, 2]),
 		"and the main thread adopts it, then loads each native search and line walker one tick each%s"
 			% ("" if sim else " (no gs-sim here: the order only)"),

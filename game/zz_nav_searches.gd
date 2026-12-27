@@ -31,7 +31,6 @@ static func twin(on: Variant) -> Variant:
 	out.up_count = on.up_count
 	out.allow_ladders = on.allow_ladders
 	out.allow_climb = on.allow_climb
-	out.use_native_search = on.use_native_search
 	out._copied_epoch = on._link_epoch
 	return out
 

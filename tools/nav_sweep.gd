@@ -2,7 +2,7 @@ extends Node
 
 ## Builds each map's horde graph and reports posts and survivor spawns it cannot use: "nopoint" (none in snap radius), "island"
 ## (unreachable from the first spawn); `inwall`/`ontop` count points in a box or on a wall top. `-- --all` or `-- --map=zs_goth_house`;
-## `--script-nav` builds in script instead of gs-sim (cvar `npc_native_nav`). Run: godot --headless --path . res://tools/nav_sweep.tscn
+## Run: godot --headless --path . res://tools/nav_sweep.tscn
 
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzGame := preload("../game/zz_game.gd")
@@ -64,8 +64,6 @@ func _run() -> void:
 			_links = true
 		elif arg == "--points":
 			_points = true
-		elif arg == "--script-nav":
-			GSNpcNavBuilder.native_nav = false
 		elif arg == "--all":
 			for file in DirAccess.get_files_at("res://maps"):
 				if file.ends_with(".json") and not file.contains(".doc."):
