@@ -312,11 +312,6 @@ func setup_seconds() -> float:
 ## where it asked, instead of asking the graph again each thought. 0 (the default) asks every thought: on the 56-zombie
 ## bench 4 moved brains -6%, +1%, -3% and -3% on three boxes, inside the noise (docs/survival.md). `zz_path_reuse_thoughts`.
 @export_range(0, 64, 1, "or_greater") var path_reuse_thoughts: int = 0
-## Whether the horde's crowd grid (spacing and who is near, rebuilt each tick) runs in gs-sim's native
-## `GSSimCrowdGrid` when the library is loaded: the same to the bit as gs-npc-ai's script grid, which false
-## (or no library) keeps. Stand-ins see zombies through the native grid only. `zz_native_crowd`.
-@export var native_crowd: bool = true
-
 ## gs-npc's perception pass (ranking, sight, hearing, smoke, rays, commitment) in gs-sim's `GSSimSenses`
 ## when the library is loaded: the same targets at the same moments as the script, which false (or no
 ## library, the web) keeps. `zz_native_senses`.

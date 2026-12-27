@@ -154,9 +154,6 @@ func _add_tunables_zombies(world: ZzGame) -> void:
 	_tunable("zz_path_reuse_thoughts", float(config.path_reuse_thoughts),
 		"Thoughts a zombie keeps its waypoint while its goal drifts under 3 m; 0 asks the graph every thought",
 		func(value: float) -> void: config.path_reuse_thoughts = maxi(int(value), 0))
-	_tunable("zz_native_crowd", 1.0 if config.native_crowd else 0.0,
-		"The horde's crowd grid runs in gs-sim's native library when loaded (the same answers); 0 keeps the script",
-		func(value: float) -> void: config.native_crowd = value > 0.5)
 	_tunable("zz_native_senses", 1.0 if config.native_senses else 0.0,
 		"Zombie senses run in gs-sim's native library when loaded (the same targets); 0 keeps the script",
 		func(value: float) -> void: config.native_senses = value > 0.5)

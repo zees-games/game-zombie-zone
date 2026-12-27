@@ -27,7 +27,6 @@ func _register_threat(npc: GSNpcInstance) -> void:
 
 	threat_native.register(npc.instance_id, float(npc.def.meta.get("height", 1.7)), flags)
 
-# native-twin: GSSimCrowd.fill_nodes
 func _rebuild_grid() -> void:
 	_pick_crowd()
 	crowd.clear()
@@ -36,9 +35,6 @@ func _rebuild_grid() -> void:
 	_crowd_npcs.clear()
 	_crowd_ids.clear()
 	_crowd_at.clear()
-	var native := crowd_native
-	# Typed, so the script path pays no dynamic call per zombie.
-	var script_grid: CrowdGrid = null if native else crowd
 	var kill_y := float(_doc.get("kill_y", -30.0))
 	var sleepers: Object = threat_native
 
@@ -55,17 +51,12 @@ func _rebuild_grid() -> void:
 		if sleepers != null and npc.def.id == ZzNpcs.SLEEPER:
 			var _s: bool = sleepers.set_sitting(npc.instance_id, npc.brain != null and str(npc.brain.get(&"state")) == "sitting")
 
-		if native:
-			_crowd_ids.append(npc.instance_id)
-			_crowd_at.append(p)
-		else:
-			var _i := script_grid.add(npc.instance_id, p)
-
+		_crowd_ids.append(npc.instance_id)
+		_crowd_at.append(p)
 		_crowd_npcs.append(npc)
 
-	# The native grid takes the whole tick in one call.
-	if native:
-		crowd.fill(_crowd_ids, _crowd_at)
+	# The grid takes the whole tick in one call.
+	crowd.fill(_crowd_ids, _crowd_at)
 
 ## The living NPCs as of the last tick, their nodes and ids, and which rows are sleepers: read again only when it changes.
 var _roster: Array[GSNpcInstance] = []
@@ -123,8 +114,7 @@ var _crowd_ids := PackedInt64Array()
 
 var _crowd_at := PackedVector3Array()
 
-## Swaps [member crowd] to the native grid or back when [member ZzConfig.native_crowd] (or the
-## library) says so, the senses' native pass with [member ZzConfig.native_senses], and the brains'
+## Switches the horde's native tables: the senses' native pass with [member ZzConfig.native_senses], and the brains'
 ## with [member ZzConfig.native_brains]; between ticks, so a tool may flip any while a round runs.
 func _pick_crowd() -> void:
 	if senses != null:
@@ -140,8 +130,7 @@ func _pick_crowd() -> void:
 		brains_native = ClassDB.instantiate(NATIVE_BRAINS) if brains else null
 		ZzBrainsFeed.push_barricades(self)
 
-	var want := config != null and config.native_crowd and ClassDB.class_exists(NATIVE_CROWD)
-	var threat := want and ClassDB.class_exists(NATIVE_THREAT)
+	var threat := crowd_native and ClassDB.class_exists(NATIVE_THREAT)
 
 	if threat != (threat_native != null):
 		threat_native = ClassDB.instantiate(NATIVE_THREAT) if threat else null
@@ -149,14 +138,3 @@ func _pick_crowd() -> void:
 		if threat and spawner != null:
 			for npc in spawner.all_npcs():
 				_register_threat(npc)
-
-	if want == crowd_native:
-		return
-
-	if want:
-		crowd = ClassDB.instantiate(NATIVE_CROWD)
-		crowd.setup(GRID)
-	else:
-		crowd = CrowdGrid.new(GRID)
-
-	crowd_native = want

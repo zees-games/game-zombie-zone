@@ -107,13 +107,19 @@ var wave_index: int = 0
 var barricades: Dictionary = {}
 
 ## Every living zombie by four-metre cell, built once a tick ([method _rebuild_grid]) for spacing and threat scans.
-## The script grid (by path: an old pack shell lacks the class name), or gs-sim's `GSSimCrowdGrid` (same answers
-## to the bit) while [member ZzConfig.native_crowd] is on and the library is loaded: untyped, so either answers.
-const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd")
+## gs-sim's `GSSimCrowdGrid`, made by [method _pick_crowd]'s first call or here when the library is loaded.
 const NATIVE_CROWD := &"GSSimCrowdGrid"
-var crowd: Variant = CrowdGrid.new(GRID)
-## Whether [member crowd] is the native grid now.
-var crowd_native: bool = false
+var crowd: Variant = _new_crowd()
+## Whether [member crowd] is there (false only without the library).
+var crowd_native: bool = crowd != null
+
+
+static func _new_crowd() -> Variant:
+	if not ClassDB.class_exists(NATIVE_CROWD):
+		return null
+	var grid: Object = ClassDB.instantiate(NATIVE_CROWD)
+	grid.call(&"setup", GRID)
+	return grid
 
 ## gs-sim's `GSSimBotThreat` while the crowd grid is native, else null: the stand-ins' ranking of the crowd
 ## ([code]zz_bots.gd[/code] `_look`), off a table of each zombie's height and kind.

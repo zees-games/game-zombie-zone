@@ -995,7 +995,7 @@ const HAND_FIELDS := {
 	"zz_survival_warmup": "survival_warmup_seconds", "zz_trader": "trader_enabled",
 	"zz_wanderers": "wanderer_density", "zz_zombie_think_range": "think_range",
 	"zz_dormant_from": "dormant_from", "zz_dormant_think_every": "dormant_think_every",
-	"zz_path_reuse_thoughts": "path_reuse_thoughts", "zz_native_crowd": "native_crowd",
+	"zz_path_reuse_thoughts": "path_reuse_thoughts",
 	"zz_native_weapon_idle": "native_weapon_idle",
 	"zz_native_senses": "native_senses", "zz_native_brains": "native_brains",
 	"zz_native_pacing": "native_pacing", "zz_native_sight": "native_sight", "zz_native_mechanics": "native_mechanics",
