@@ -12,7 +12,7 @@ static func native_labels(graph: GSNpcNavGraph, count: int) -> bool:
 
 	var bots: bool = graph.filter == graph.bot_filter
 	var sim: Object = ClassDB.instantiate(&"GSSimNavBuild")
-	var tables: Array[Dictionary] = [graph._tele, graph._ladder if bots else graph._down]  # perf-lint: allow alloc once per graph build
+	var tables: Array = [graph._tele, graph._ladder if bots else graph._down]  # perf-lint: allow alloc once per graph build # perf-lint: allow untyped_array link_pairs takes an untyped VarArray
 
 	if not bots and graph.allow_climb:
 		tables.append(graph._up)
