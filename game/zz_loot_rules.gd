@@ -146,7 +146,8 @@ static func lay_stations(game) -> void:  # perf-lint: allow all round start or a
 		if game.ray_hit(spot + up, at + up) != Vector3.INF:
 			at = spot
 
-		var id: int = game.loot.add(&"ammo", &"station", game.loot.rest(&"ammo", at))
+		# Nothing simulates a station, so it is put on the floor as a box is.
+		var id: int = game.loot.add(&"ammo", &"station", game.loot.rest(&"box", at))
 		game.loot.entries[id]["types"] = types
 		laid.append(spot)
 

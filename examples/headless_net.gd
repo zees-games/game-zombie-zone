@@ -993,7 +993,7 @@ func _test_loot_reaches_the_client() -> void:
 func _test_a_box_reaches_the_client() -> void:
 	_section("a box opened is told to everybody, with what it did")
 	_server_game.config.box_labels = true
-	_server_game.boxes.open(&"med-supplies", _server_me(), STREET)
+	_server_game.boxes.open(&"med-supplies", _server_me(), STREET, true)
 	await _steps(4)
 	_check(_heard.has("box") and int(_heard["box"][0]) == SESSION and _heard["box"][1] == &"med-supplies"
 		and str(_heard["box"][2]) != "", "who opened which, and the outcome's title",
@@ -1024,7 +1024,7 @@ func _test_box_labels_off_hide_the_type() -> void:
 	# Opened with labels off: the type is public from the open on (clients colour, name and sound
 	# it), as is the outcome's title and message. Hidden only until then, checked above.
 	_heard.erase("box")
-	_server_game.boxes.open(&"med-supplies", me, STREET)
+	_server_game.boxes.open(&"med-supplies", me, STREET, true)
 	await _steps(4)
 	_check(_heard.has("box") and _heard["box"][1] == &"med-supplies" and str(_heard["box"][2]) != "" and str(_heard["box"][3]) != "",
 		"an opened box is public: type, title and message", str(_heard.get("box", [])))

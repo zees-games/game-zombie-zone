@@ -287,7 +287,7 @@ func _test_world_builds() -> void:
 	var laid := 0
 	for lid: int in game.spawners.loot_ids():
 		laid += 1 if game.loot.entries[lid]["kind"] == ZzLoot.WEAPON else 0
-	_check(game.loot.count_of(ZzLoot.WEAPON) - laid == 3 and game.loot.count_of(ZzLoot.BOX) == 1, "the map's weapons and its box are lying where it put them")
+	_check(game.loot.count_of(ZzLoot.WEAPON) == laid and game.loot.count_of(ZzLoot.BOX) == 1, "the map's box is lying where it put it, and no gun the shop sells")
 	_check(game.horde.spawner.count_of(ZzNpcs.SLEEPER) == 1, "and the sleeper is sitting where it put her")
 	_finished()
 
@@ -675,6 +675,8 @@ func _test_zombie_drops() -> void:
 	_check(float(game.loot.entries[timed]["until"]) > 0.0 and float(game.loot.entries[id]["until"]) < 0.0, "despawn_seconds sets how long a drop lies")
 
 	# A pile of ammo and boxes on one spot is spread: none within SPACING of another, each on floor.
+	# The counting above left thousands lying round the spot, which would leave no free place to spread to.
+	game.loot.clear()
 	var pile: Array[int] = []
 	for n in 6:
 		pile.append(game.loot.add(ZzLoot.AMMO, &"", STREET, 60.0))

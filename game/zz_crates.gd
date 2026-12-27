@@ -121,8 +121,9 @@ func _apply_rules() -> void:
 	_box.lost_mode = GSPropBodyBox.LostMode.REMOVE if cfg.crate_lost == 1 else GSPropBodyBox.LostMode.LAST_REST
 
 
-func _on_added(id: int, kind: StringName, _item: StringName, at: Vector3) -> void:
-	if _launching or not _kinds().has(String(kind)) or not _can_simulate():
+func _on_added(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
+	# An ammo station is a fixed refill point, not a crate.
+	if _launching or item == &"station" or not _kinds().has(String(kind)) or not _can_simulate():
 		return
 	var _toy := _add_body(id, kind, at)
 
