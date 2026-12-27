@@ -670,8 +670,7 @@ func ensure_game_ticked(tick: int) -> void:
 	game.tick_once(tick)
 
 	# The toys where the physics left them, before the snapshot.
-	for behaviour: ZzToyNet in _toy_nets:
-		behaviour.pull()
+	_mirrors.pull_toys(_toy_nets)
 
 # The client tick
 

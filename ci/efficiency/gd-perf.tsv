@@ -550,8 +550,7 @@ game/zz_client.gd::_hear_the_world::alloc	1
 game/zz_client.gd::_key_event::singleton_lookup	1
 game/zz_client.gd::_look_position::untyped_array	1
 game/zz_client.gd::_on_carry_json::untyped_array	2
-game/zz_client.gd::_other_players::alloc	1
-game/zz_client.gd::_other_players::untyped_array	2
+game/zz_client.gd::_other_players::untyped_array	1
 game/zz_client.gd::_present_flashlights::alloc	1
 game/zz_client.gd::_present_flashlights::dynamic_call	1
 game/zz_client.gd::_process::dynamic_call	1
@@ -617,7 +616,7 @@ game/zz_client_fitting.gd::_prompt::alloc	1
 game/zz_client_fitting.gd::_prompt::untyped_array	3
 game/zz_client_fitting.gd::_saved_fittings::untyped_array	1
 game/zz_client_fitting.gd::_use_line::alloc	1
-game/zz_client_state.gd::<members>::untyped_array	7
+game/zz_client_state.gd::<members>::untyped_array	5
 game/zz_config.gd::damage_scale::alloc	1
 game/zz_config.gd::describe::untyped_array	1
 game/zz_config.gd::difficulty_name::alloc	1
@@ -784,7 +783,6 @@ game/zz_game.gd::arm::alloc	1
 game/zz_game.gd::assign_class::alloc	2
 game/zz_game.gd::barricade_to_mend::alloc	1
 game/zz_game.gd::barricade_to_mend::dynamic_call	1
-game/zz_game.gd::barricade_to_mend::untyped_array	1
 game/zz_game.gd::barricade_torn::alloc	1
 game/zz_game.gd::barricade_torn::untyped_array	1
 game/zz_game.gd::bash_barricade::alloc	1

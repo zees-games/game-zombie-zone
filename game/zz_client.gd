@@ -973,26 +973,9 @@ func _present_defib_hands(delta: float) -> void:
 ## The charge of a defibrillator in somebody else's hands, once as they start, from where they stand,
 ## for whoever is within `defib_hear_range` of them. They are the ones whose `using` the net carries.
 func _hear_defib_charges() -> void:
-	var reach: float = game.config.defib_hear_range
-	var now := _defib_scratch
-	now.clear()
-
-	for key: Variant in game.players:
-		var other: ZzPlayer = game.players[key]
-
-		if other == null or other == player or other.using != &"defib" or not other.is_alive():
-			continue
-
-		now[key] = true
-
-		if _defib_heard.has(key) or audio == null or reach <= 0.0:
-			continue
-
-		if other.feet().distance_to(player.feet()) <= reach:
-			var _charge := audio.defib(ZzAudio.DEFIB_CHARGE, other.feet() + Vector3(0.0, 1.0, 0.0))
-
-	_defib_scratch = _defib_heard
-	_defib_heard = now
+	for feet: Vector3 in _onlookers.charges(game.players, player, game.config.defib_hear_range):
+		if audio != null:
+			var _charge := audio.defib(ZzAudio.DEFIB_CHARGE, feet + Vector3.UP)
 
 
 func _on_rescue(session_id: int) -> void:
@@ -1400,15 +1383,9 @@ func toggle_view() -> void:
 
 
 ## Everybody but this player, for the camera fade.
+# native-twin: GSSimZzOnlookers.others
 func _other_players() -> Array:
-	var out: Array = []
-	if game == null:
-		return out
-	for id in game.players:
-		var other: Node3D = game.players[id]
-		if other != player and is_instance_valid(other):
-			out.append(other)
-	return out
+	return _onlookers.others(game.players if game != null else {}, player)
 
 
 ## The server changed `mp_forceview`: the view it allows now.
@@ -1686,6 +1663,7 @@ func _on_flash_switch(_want: bool) -> void:
 	_flash_msec = Time.get_ticks_msec()
 
 
+# native-twin: GSSimZzOnlookers.beams
 func _present_flashlights() -> void:
 	var cfg := game.flashlight_conf()
 
@@ -1716,12 +1694,7 @@ func _present_flashlights() -> void:
 
 	flash_crowd.set_viewer(camera.global_position)
 
-	for key: Variant in game.players:
-		var other: ZzPlayer = game.players[key]
-		flash_crowd.set_lit(key, other != player and other.flashlight and other.is_alive())
-		flash_crowd.place(key, other.eye_position(), other.aim_direction())
-
-	flash_crowd.retain(game.players.keys())
+	_onlookers.beams(game.players, player, flash_crowd)
 
 
 ## The hands' bits for this tick, from the held keys.
@@ -1998,18 +1971,12 @@ func _present_aim() -> void:
 
 ## What water does to the screen and the ears, presentation only: the map's murk when the CAMERA (a third-person or spectator one included) is inside a volume,
 ## a splash as the local survivor goes in or climbs out past the waist, and the effects muffled under the surface.
+# native-twin: GSSimZzOnlookers.in_a_box
 func _present_water() -> void:
 	if game == null or game.map == null:
 		return
 
-	var under := false
-
-	if game.water_rules.is_on():
-		for box in game.map.water_boxes:
-			if box.has_point(camera.global_position):
-				under = true
-				break
-
+	var under: bool = game.water_rules.is_on() and _onlookers.in_a_box(game.map.water_boxes, camera.global_position)
 	game.map.set_underwater(under)
 	_muffle(under)
 	var level: int = player.water_level if player != null else 0

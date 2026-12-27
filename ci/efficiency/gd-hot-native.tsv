@@ -203,7 +203,7 @@ game/net/zz_net_bridge.gd::ask_ready::hot_gdscript	1
 game/net/zz_net_bridge.gd::ask_say::hot_gdscript	3
 game/net/zz_net_bridge.gd::ask_spectate::hot_gdscript	1
 game/net/zz_net_bridge.gd::client_tick::hot_gdscript	34
-game/net/zz_net_bridge.gd::ensure_game_ticked::hot_gdscript	12
+game/net/zz_net_bridge.gd::ensure_game_ticked::hot_gdscript	11
 game/net/zz_net_bridge.gd::is_peer_ready::hot_gdscript	1
 game/net/zz_net_bridge.gd::notice::hot_gdscript	1
 game/net/zz_net_bridge.gd::open_link::hot_gdscript	4
@@ -600,7 +600,7 @@ game/zz_client.gd::_follow_daylight::hot_gdscript	8
 game/zz_client.gd::_follow_server_rules::hot_gdscript	24
 game/zz_client.gd::_guard_placed::hot_gdscript	8
 game/zz_client.gd::_gun_in_hand::hot_gdscript	1
-game/zz_client.gd::_hear_defib_charges::hot_gdscript	14
+game/zz_client.gd::_hear_defib_charges::hot_gdscript	3
 game/zz_client.gd::_hear_the_world::hot_gdscript	89
 game/zz_client.gd::_hold_for_maps::hot_gdscript	9
 game/zz_client.gd::_is_placed::hot_gdscript	7
@@ -609,7 +609,6 @@ game/zz_client.gd::_kind_of_killer::hot_gdscript	1
 game/zz_client.gd::_look_position::hot_gdscript	6
 game/zz_client.gd::_muffle::hot_gdscript	11
 game/zz_client.gd::_name_of::hot_gdscript	2
-game/zz_client.gd::_other_players::hot_gdscript	8
 game/zz_client.gd::_own_legs::hot_gdscript	1
 game/zz_client.gd::_physics_process::hot_gdscript	16
 game/zz_client.gd::_place_camera::hot_gdscript	34
@@ -618,8 +617,6 @@ game/zz_client.gd::_pointer_ours::hot_gdscript	1
 game/zz_client.gd::_present_aim::hot_gdscript	17
 game/zz_client.gd::_present_box_hands::hot_gdscript	9
 game/zz_client.gd::_present_defib_hands::hot_gdscript	12
-game/zz_client.gd::_present_flashlights::hot_gdscript	28
-game/zz_client.gd::_present_water::hot_gdscript	16
 game/zz_client.gd::_process::hot_gdscript	51
 game/zz_client.gd::_read_box_colours::hot_gdscript	8
 game/zz_client.gd::_say_ready::hot_gdscript	4
@@ -913,7 +910,6 @@ game/zz_game.gd::apply_intermission::hot_gdscript	5
 game/zz_game.gd::apply_pass_through::hot_gdscript	6
 game/zz_game.gd::arm::hot_gdscript	32
 game/zz_game.gd::assign_class::hot_gdscript	14
-game/zz_game.gd::barricade_to_mend::hot_gdscript	17
 game/zz_game.gd::barricade_torn::hot_gdscript	2
 game/zz_game.gd::bash_barricade::hot_gdscript	19
 game/zz_game.gd::bile_survivor::hot_gdscript	8

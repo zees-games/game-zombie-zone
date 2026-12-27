@@ -7,5 +7,5 @@ extends RefCounted
 static func create(name: StringName) -> Object:
 	if ClassDB.class_exists(name):
 		return ClassDB.instantiate(name)
-	push_error("zombie-zone needs gs-sim API 206 or newer; update addons/gs_sim. Missing class: ", name)
+	push_error("zombie-zone needs gs-sim API 207 or newer; update addons/gs_sim. Missing class: ", name)
 	return null

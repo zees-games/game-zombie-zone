@@ -2096,29 +2096,9 @@ func barricade_torn(id: String) -> bool:
 
 ## The barricade [param player] is close enough to mend, as its index in the map's list, or -1:
 ## one within reach of their eyes that is not at full strength.
+# native-twin: GSSimZzOnlookers.to_mend
 func barricade_to_mend(player: ZzPlayer) -> int:
-	var list: Array = map_doc.get("barricades", [])
-	var best := -1
-	var best_gap := config.use_reach + 0.6
-	var eye := player.eye_position()
-
-	for i in list.size():
-		var id := String((list[i] as Dictionary)["id"])
-		var entry: Variant = barricades.get(id)
-
-		if entry == null or float((entry as Dictionary)["health"]) >= float((entry as Dictionary)["max"]):
-			continue
-
-		var box := map.barricade_bounds(id)
-		var nearest := Vector3(clampf(eye.x, box.position.x, box.end.x), clampf(eye.y, box.position.y, box.end.y),
-			clampf(eye.z, box.position.z, box.end.z))
-		var gap := nearest.distance_to(eye)
-
-		if gap < best_gap:
-			best = i
-			best_gap = gap
-
-	return best
+	return -1 if map == null else _onlookers.to_mend(map_doc.get("barricades", []), barricades, map._barricades, player.eye_position(), config.use_reach + 0.6)
 
 
 ## One mend done on the barricade at [param index]: its strength back by
@@ -3692,6 +3672,7 @@ func _advance_world(delta: float) -> void:
 var walkers: Object = preload("zz_native.gd").create(&"GSSimZzWalkers")
 ## What the round asks of its whole team every tick, one native call each.
 var roster: RefCounted = preload("zz_native.gd").create(&"GSSimZzTeam")
+var _onlookers: RefCounted = preload("zz_native.gd").create(&"GSSimZzOnlookers")
 
 
 ## Every survivor against the map's toys after they moved: a walk into a barrel or ball sends it
