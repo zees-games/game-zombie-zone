@@ -1008,7 +1008,7 @@ game/zz_nav_graph.gd
 game/zz_nav_job.gd
 game/zz_nav_ladder_floors.gd
 game/zz_nav_ladder_seed.gd
-game/zz_nav_meter.gd
+game/zz_nav_bar.gd
 game/zz_nav_notes.gd
 game/zz_nav_prune.gd
 game/zz_nav_prune_thread.gd

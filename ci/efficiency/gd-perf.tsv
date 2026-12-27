@@ -1631,7 +1631,6 @@ game/zz_nav_ladder_floors.gd::with_rows::untyped_array	3
 game/zz_nav_ladder_seed.gd::_joins::alloc	1
 game/zz_nav_ladder_seed.gd::_joins::dynamic_call	1
 game/zz_nav_ladder_seed.gd::seed_end::dynamic_call	1
-game/zz_nav_meter.gd::show_percent::string_build	1
 game/zz_nav_notes.gd::<members>::untyped_array	7
 game/zz_nav_notes.gd::<members>::untyped_var	1
 game/zz_nav_notes.gd::_annotated::alloc	2

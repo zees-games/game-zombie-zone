@@ -1725,7 +1725,6 @@ game/zz_nav_ladder_floors.gd::rows::hot_gdscript	15
 game/zz_nav_ladder_floors.gd::with_rows::hot_gdscript	13
 game/zz_nav_ladder_seed.gd::_joins::hot_gdscript	12
 game/zz_nav_ladder_seed.gd::seed_end::hot_gdscript	26
-game/zz_nav_meter.gd::show_percent::hot_gdscript	5
 game/zz_nav_notes.gd::_annotated::hot_gdscript	14
 game/zz_nav_notes.gd::_bake::hot_gdscript	26
 game/zz_nav_notes.gd::_bake_failed::hot_gdscript	4

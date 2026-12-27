@@ -246,9 +246,9 @@ func _build() -> void:
 	fire_mode.offset_bottom = -LOADOUT_TOP - 80.0
 	_root.add_child(fire_mode)
 
-	# While the map's graph is built: top centre, clear of the loadout.
-	_nav_meter = ZzNavMeter.new()
-	_root.add_child(_nav_meter)
+	# While the map's graph is built: the shared bottom bar. Its own node, outside the panels that hide.
+	_nav_bar = ZzNavBar.new()
+	add_child(_nav_bar)
 
 	# What the boxes are doing, right side.
 	_effects = GSStatusLines.new()
@@ -317,6 +317,10 @@ func _key(action: StringName) -> String:
 	return String(key_fn.call(action)) if key_fn.is_valid() else String(action)
 
 func _process(delta: float) -> void:
+	# Before the survivor check: the graph is being built before there is one to draw for.
+	if _nav_bar != null and game != null:
+		_nav_bar.show_percent(game.nav_percent())
+
 	if _root == null or game == null or player == null or not is_instance_valid(player):
 		return
 
@@ -326,7 +330,6 @@ func _process(delta: float) -> void:
 	_banner.visible = _banner_for > 0.0
 	_banner_line.visible = _banner_for > 0.0
 
-	_nav_meter.show_percent(game.nav_percent())
 	_draw_top()
 	_draw_health()
 	_draw_streak()

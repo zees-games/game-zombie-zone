@@ -37,7 +37,7 @@ func _change_map(map_id: String, mode: String) -> GSResult:
 	return await super._change_map(map_id, mode)
 
 
-## Live once the map's navigation graph is built: the "Navigation regenerating" meter (and its HOLD ON banner) is a loading screen, not play.
+## Live once the map's navigation graph is built: the "Building navigation" bar (and its HOLD ON banner) is a loading screen, not play.
 func _is_live() -> bool:
 	if not super._is_live():
 		return false

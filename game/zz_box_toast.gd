@@ -1,7 +1,7 @@
 extends VBoxContainer
 
 ## Who opened what, bottom right over the loadout bar, in the console look of the other HUD panels
-## (zz_nav_meter.gd). The newest line is at the bottom; each goes after [constant SECONDS].
+## (zz_hud.gd). The newest line is at the bottom; each goes after [constant SECONDS].
 
 const SECONDS := 6.0
 const KEPT := 4

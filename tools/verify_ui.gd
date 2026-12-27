@@ -256,20 +256,31 @@ func _nav() -> void:
 		if hud == null or game == null:
 			continue
 		var pct: int = game.nav_percent()
-		var meter: Control = hud.get("_nav_meter")
+		var bar := GSBusyIndicator.current()
 		if pct >= 0:
 			best = maxi(best, pct)
 			if _i % 60 == 0:
-				print("VERIFY nav %d%% hud.player=%s hud.visible=%s meter.visible=%s in_tree=%s covered=%s" % [pct, hud.get("player") != null, hud.visible, meter.visible if meter != null else "none", meter.is_visible_in_tree() if meter != null else "none", _client.call("_covered")])
-			if meter != null and meter.is_visible_in_tree() and shown_at < 0 and (pct >= 25 or _i > 3000):
+				print("VERIFY nav %d%% hud.player=%s hud.visible=%s bar.showing=%s covered=%s" % [pct, hud.get("player") != null, hud.visible, bar.is_showing() if bar != null else "none", _client.call("_covered")])
+			if bar != null and bar.is_showing() and shown_at < 0 and (pct >= 25 or _i > 3000):
 				shown_at = pct
-				print("VERIFY meter visible at %d%% rect %s covered=%s" % [pct, meter.get_global_rect(), _client.call("_covered")])
-				await _shot("nav_meter_%d" % pct)
+				print("VERIFY nav bar visible at %d%% covered=%s" % [pct, _client.call("_covered")])
+				await _shot("nav_bar_%d" % pct)
+				await _nav_title(game, bar)
 				break
 		elif best >= 0:
 			break
 	_ok(best >= 0, "a build ran (nav_percent reported)", str(best))
-	_ok(shown_at >= 0, "the meter was visible while it ran")
+	_ok(shown_at >= 0, "the shared bottom bar was visible while it ran")
+
+
+## A download that starts during the build is newer than it, and the bar names its newest source.
+func _nav_title(game: Object, bar: GSBusyIndicator) -> void:
+	bar.begin(&"verify_late", "Downloading content")
+	await _seconds(0.6)
+	var sources: Array = bar.describe()["sources"]
+	if game.nav_percent() >= 0:
+		_ok(not sources.is_empty() and sources.back() == "navigation", "the build keeps the bar's title from a later download", str(sources))
+	bar.end(&"verify_late")
 
 
 func _loot() -> void:

@@ -13,7 +13,7 @@ const ZzWeapons := preload("zz_weapons.gd")
 
 const ZzWeaponIcons := preload("zz_weapon_icons.gd")
 
-const ZzNavMeter := preload("zz_nav_meter.gd")
+const ZzNavBar := preload("zz_nav_bar.gd")
 const ZzBoxToast := preload("zz_box_toast.gd")
 const ZzHudKit := preload("zz_hud_kit.gd")
 const ZzItemSlots := preload("zz_item_slots.gd")
@@ -151,7 +151,7 @@ var damage_numbers: GSDamageNumbers = null
 
 var _status: GSStatusLines = null
 
-var _nav_meter: PanelContainer = null
+var _nav_bar: ZzNavBar = null
 
 ## The team, top left: a row per other survivor (name, a health bar, the number or DOWN /
 ## HELD / dead). The bar is drawn, not typed: as a row of block characters it came out as
