@@ -489,11 +489,7 @@ func _profiled_horde(h, delta: float, at: int) -> int:
 	at = _part("h.brains", at)
 	sp._perception.reclaim()
 	at = _part("h.reclaim", at)
-	var speed: float = h.zombie_speed_scale * h.wave_speed_scale
-	for npc: GSNpcInstance in h.spawner.all_npcs():
-		if npc.is_alive() and npc.node != null and npc.node.has_method(&"tick"):
-			npc.node.speed_scale = speed
-			npc.node.tick(delta)
+	h._tick_bodies(delta, 1)
 	at = _part("h.bodies", at)
 	h.squads.prune()
 	h._release_pending()

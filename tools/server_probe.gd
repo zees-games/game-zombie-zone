@@ -511,12 +511,8 @@ func _tick_horde_npcs(h, delta: float, at: int) -> int:
 		sp._think(delta)
 	at = _add("brains", at)
 	sp._perception.reclaim()
-	var speed: float = h.zombie_speed_scale * h.wave_speed_scale
 	at = _add("horde_other", at)
-	for npc: GSNpcInstance in sp.all_npcs():
-		if npc.is_alive() and npc.node != null and npc.node.has_method(&"tick"):
-			npc.node.speed_scale = speed
-			npc.node.tick(delta)
+	h._tick_bodies(delta, 1)
 	at = _add("bodies", at)
 	var ht := Time.get_ticks_usec()
 	h.squads.prune()

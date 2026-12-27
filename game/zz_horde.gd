@@ -679,16 +679,7 @@ func tick(delta: float, ticks: int = 1) -> void:
 	spawner.tick(delta)
 	ZzBrainsFeed.clear(self)
 
-	var speed := zombie_speed_scale * wave_speed_scale
-
-	for npc in spawner.all_npcs():
-		if npc.is_alive() and npc.node is ZzZombieBody:
-			var b := npc.node as ZzZombieBody
-			b.speed_scale = speed * (_box_pace(npc) if box_sprint_speed + box_mutant_speed != 2.0 else 1.0) * b.limb_speed_scale() * (game.water_pace_at(b.global_position) if game != null else 1.0)
-			b.tick(step, ticks)
-
-			if config.stuck_rescue and stuck.due(npc.instance_id, _time):
-				_rescue_if_stuck(npc)
+	_tick_bodies(step, ticks)
 
 	if wcull != null:
 		wcull.tick(delta)

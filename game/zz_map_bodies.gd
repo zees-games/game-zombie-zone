@@ -12,6 +12,7 @@ const Lane := preload("zz_mechanics_lane.gd")
 ## What a game script may define again: the lane then leaves that test to it.
 const DOOR_HOOKS: PackedStringArray = ["_mechanics_occupied", "_mechanics_points"]
 const BODY_HOOKS: PackedStringArray = ["_volume_bodies"]
+const WATER_HOOKS: PackedStringArray = ["water_pace_at"]
 
 var _game: ZzGame = null
 var _players: Array[ZzPlayer] = []
@@ -20,6 +21,12 @@ var _npcs: Array[GSNpcInstance] = []
 
 func _init(game: ZzGame) -> void:
 	_game = game
+
+
+## Whether a game script says itself how fast a zombie wades, so the horde has to ask it of every one.
+# hot-script: asked once a horde
+func own_water_pace() -> bool:
+	return GSNativeHooks.overridden(_game, ZzGame, WATER_HOOKS, "zombie paces in water")
 
 
 ## The mechanics' native lane wired to [param occupants], [param points] and [param bodies], the game's own answers, unless a game
