@@ -164,13 +164,16 @@ func _begin_notes() -> void:
 
 ## Puts [param graph] (a `ZzNavGraph`, which also knows the drops) in the spawner's hands, after every
 ## rebuild, with the links put back.
-func _adopt_links(graph: ZzNavGraph, linked := false) -> void:
+func _adopt_links(graph: ZzNavGraph, linked := false, prepared := false) -> void: # hot-script: rules once per graph, on landing
 	var lap := Time.get_ticks_usec()
 	spawner.nav = graph
 	if not linked:
 		var passable: Array[RID] = game.map.mechanics.walk_through_bodies() if game.map != null and game.map.mechanics != null else ([] as Array[RID])
 		ZzNavDerive.link(graph, _nav_rules(), ZzNavPrune.ladder_side(game.get_world_3d().direct_space_state, ZzNavPrune.body_mask(game.physics), passable))
 	lap = ZzLaps.lap(sections, &"links_teleports", lap)
+
+	if prepared:
+		return
 
 	if notes.is_ready():
 		notes.apply_links(graph)
@@ -193,8 +196,6 @@ func _plan_notes() -> void:
 ## frame ([ZzConfig.nav_threads]) and play waits for the first one ([method nav_blocks_play]).
 var nav_async: bool = false
 
-var _nav_job: ZzNavJob = null
-
 ## The `nav_*` verbs on this horde.
 var nav_admin := preload("zz_nav_admin.gd").new(self)
 ## The graph as built, before the manual edits; where it is cached and whether it was read from there.
@@ -210,21 +211,6 @@ var _nav_started: int = 0
 ## Whether the map's first graph is still being built: nothing may spawn, and the round has not begun.
 func nav_blocks_play() -> bool:
 	return _map_nav_pending
-
-## Whether any graph (the first, or one rebuilt after a gate opened) is being built.
-func nav_building() -> bool:
-	return _nav_job != null
-
-## How far the build in progress has got, 0 to 1; 1 when none is.
-func nav_progress() -> float:
-	return _nav_job.progress() if _nav_job != null else 1.0
-
-## The pass the build is in ("points", "edges", "links", "cover").
-func nav_stage() -> String:
-	if _pruning != null:
-		return "prune"
-
-	return _nav_job.stage() if _nav_job != null else ""
 
 ## The document the graph is built from: the map's, with its whole-map boxes and one climb link per ladder.
 func nav_doc() -> Dictionary:
@@ -275,8 +261,9 @@ func rebuild_navigation() -> GSResult:
 	GSLog.info(CHANNEL, "navigation build started", {"map": str(_doc.get("id", "")), "threads": threads})
 	return GSResult.success(0)
 
-func _drop_nav_job() -> void:
+func _drop_nav_job() -> void: # hot-script: rules drops a build in progress
 	_warming = _warming.land({}) if _warming != null else null
+	_staged = null
 	if _pruning != null:
 		_pruning.finish({})
 		_pruning = null
@@ -289,7 +276,10 @@ func _drop_nav_job() -> void:
 func _poll_nav() -> void:
 	if _warming != null and _warming.advance(config.nav_budget_ms):
 		_warming = _warming.land(sections)
-		_finish_map_build()
+		if _staged == null:
+			_finish_map_build()
+		else:
+			_land(_staged, true)
 
 	if _nav_job == null or (_pruning == null and not _nav_job.advance(config.nav_budget_ms)):
 		return
@@ -312,10 +302,17 @@ func _poll_nav() -> void:
 	var job := _nav_job
 	_nav_job = null
 	job.flush_log()
-	var applied := _apply_nav(job.nav, job)
+
+	if _map_nav_pending or not _stage(job):
+		_land(job)
+
+## The job's graph goes into use; [param prepared] when [method _stage] already put its links and marks on it.
+func _land(job: ZzNavJob, prepared := false) -> void: # hot-script: rules once per graph, on landing
+	_staged = null
+	var applied := _apply_nav(job.nav, job, prepared) # perf-lint: allow alloc once per graph
 
 	if not applied.ok:
-		GSLog.error(CHANNEL, "the horde has nowhere to walk on this map", {"why": applied.error.message})
+		GSLog.error(CHANNEL, "the horde has nowhere to walk on this map", {"why": applied.error.message}) # perf-lint: allow alloc only when the build failed
 		_map_nav_pending = false
 		return
 
@@ -324,7 +321,7 @@ func _poll_nav() -> void:
 	if _map_nav_pending and _warming == null:
 		_finish_map_build()
 # hot-script: rules runs once when a nav build lands, not per tick
-func _apply_nav(graph: GSNpcNavData, job: ZzNavJob) -> GSResult:
+func _apply_nav(graph: GSNpcNavData, job: ZzNavJob, prepared := false) -> GSResult:
 	nav = graph
 	sections[&"nav_cache_read"] = snappedf(job.cache_ms, 0.1)
 	sections[&"nav_cache_hit"] = 1.0 if job.from_cache else 0.0
@@ -354,7 +351,7 @@ func _apply_nav(graph: GSNpcNavData, job: ZzNavJob) -> GSResult:
 
 	var derived: Dictionary = job.derived if ready_graph != null else {}
 	var _cleared := spawner.set_nav_data(null)
-	_adopt_links(graph_built, derived.has("linked"))
+	_adopt_links(graph_built, derived.has("linked"), prepared)
 	lap = ZzLaps.lap(sections, &"nav_links", lap)
 	_usable_posts = derived["posts"] if derived.has("posts") else ZzNpcs.reachable_posts(nav, _doc)
 	_usable_posts_for = nav

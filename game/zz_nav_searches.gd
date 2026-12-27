@@ -42,11 +42,15 @@ static func build(graph: Variant, wanted: Array, native: bool) -> void:  # perf-
 	for with: GSNpcNavFilter in wanted:
 		var astar: AStar3D = graph._native_for(with)
 
+		# The native search first, so gs-sim labels the pieces.
+		if native:
+			graph.load_native(with, 0)
+
 		if with != null:
 			GSNpcNavPieces.of(astar, graph.data.points.size())
 
-		for step in (2 if native else 0):
-			graph.load_native(with, step)
+		if native:
+			graph.load_native(with, 1)
 
 
 ## Hands [param copy]'s search for [param with] to [param on], with the bad points' weights as [param on] has them now.

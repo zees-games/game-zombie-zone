@@ -102,6 +102,8 @@ func _init(p_data: GSNpcNavData = null) -> void:
 ## Half the width a smoothed leg must keep clear, in metres: a body is not a line. Smoothing
 ## cut across the corner of a door frame the graph goes round, and whoever followed it (a stand-in
 ## 100 s, a common 124 s) ended on the frame, pushing.
+const ZzNavLabels := preload("zz_nav_labels.gd")
+const _Searches := preload("zz_nav_searches.gd")
 const _Narrow := preload("zz_nav_narrow.gd")
 const LEG_FLANK := 0.35
 
@@ -361,10 +363,11 @@ func _label_components() -> void:
 	_reach = PackedInt64Array()
 	_reach_words = 0
 
+	if ZzNavLabels.native_labels(self, count): return
+
 	var edges: Array[PackedInt32Array] = []
 
-	for i in count:
-		edges.append(neighbours(i))
+	for i in count: edges.append(neighbours(i))
 
 	var pieces := _strong_pieces(edges)
 
@@ -644,9 +647,7 @@ func _without_steep(index: int, base: PackedInt32Array, both: bool) -> PackedInt
 ## as on first use, so the same paths; anything that changes the links or the flags clears it.
 func warm_bot_search(native: bool = true) -> void:
 	# Its pieces too, which the first unreachable goal would build on the main thread (255 ms on gm_balkans).
-	GSNpcNavPieces.of(_native_for(bot_filter), data.points.size())
-	for step in (2 if native else 0):
-		load_bot_native(step)
+	_Searches.build(self, [bot_filter], native)  # perf-lint: allow alloc once per graph build
 
 
 ## GameSpice Sim's search (step 0) and line walker snapshot (1) of the stand-ins' search, meta on its AStar3D so adopting

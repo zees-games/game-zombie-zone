@@ -166,8 +166,8 @@ func _nav_rules() -> Dictionary:
 ## Flags the points a brute's body does not fit at, once the map's colliders are in the space, up to
 ## [param budget_usec] at a time (0 for all of it). True when the graph's points are all flagged.
 # hot-script: once per map load; the loop is zz_nav_narrow.gd
-func _mark_narrow(budget_usec: int = 0) -> bool:
-	var graph := spawner.nav as ZzNavGraph
+func _mark_narrow(budget_usec: int = 0, on: ZzNavGraph = null) -> bool:
+	var graph := on if on != null else spawner.nav as ZzNavGraph
 
 	if graph == null:
 		return true
@@ -195,3 +195,29 @@ func waypoint_for(key: int, from: Vector3, goal: Vector3) -> Vector3:
 		return goal
 
 	return notes.waypoint_for(key, from, goal)
+
+
+## A rebuild while a graph is in use (a gate opened mid-round): the new graph gets its links, narrow marks and searches
+## before it lands, so nothing walking it builds one on the main thread (seconds of frozen play on gm_fork). False where
+## there is nothing to keep walking on, or no thread to build on.
+# hot-script: rules once per mid-round rebuild
+func _stage(job: ZzNavJob) -> bool:
+	var graph := job.graph as ZzNavGraph
+	var current := spawner.nav as ZzNavGraph
+
+	if current == null or graph == null or graph.data != job.nav or not job.derived.has("linked"):
+		return false
+
+	if not config.nav_warm_bots or not GSPlatform.has_threads():
+		return false
+
+	if notes.is_ready():
+		notes.apply_links(graph)
+
+	_mark_pushes(graph)
+	_warming = ZzNavWarmThread.begin(graph, _mark_narrow.bind(graph)) # perf-lint: allow dynamic_call once per mid-round rebuild
+	if _warming == null:
+		return false
+
+	_staged = job
+	return true

@@ -22,6 +22,9 @@ var _pruning = null
 ## The stand-ins' search of a landed graph whose links went on here (a cached ladder map) built on a worker
 ## ([member ZzConfig.nav_warm_bots]); the map build waits for it. Null when none is running.
 var _warming = null
+
+## A mid-round rebuild's job, its graph's searches still being warmed: the graph in use stays until they are.
+var _staged: ZzNavJob = null
 const ZzNpcs := preload("zz_npcs.gd")
 const MonsterHost := preload("zz_monster_host.gd")
 const ZzPackList := preload("zz_packs.gd")
@@ -294,3 +297,23 @@ func _box_pace(npc: GSNpcInstance) -> float:
 
 	var roll: Variant = npc.brain.get(&"runner_roll") if npc.brain != null else null  # perf-lint: allow all only while an Angry Box is on
 	return box_sprint_speed if roll != null and is_runner(float(roll)) else 1.0
+
+var _nav_job: ZzNavJob = null
+
+## Whether any graph (the first, or one rebuilt after a gate opened) is being built.
+func nav_building() -> bool: # hot-script: hud the loading bar
+	return _nav_job != null or _staged != null
+
+## How far the build in progress has got, 0 to 1; 1 when none is.
+func nav_progress() -> float: # hot-script: hud the loading bar
+	return 0.999 if _staged != null else (_nav_job.progress() if _nav_job != null else 1.0)
+
+## The pass the build is in ("points", "edges", "links", "cover").
+func nav_stage() -> String: # hot-script: hud the loading bar
+	if _pruning != null:
+		return "prune"
+
+	if _staged != null:
+		return "searches"
+
+	return _nav_job.stage() if _nav_job != null else ""
