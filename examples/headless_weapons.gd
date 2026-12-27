@@ -224,7 +224,7 @@ func _test_fitting() -> void:
 		_finished()
 		return
 
-	_client._fit_requested(mount, pick)
+	_client._fit_requested(base.id, mount, pick)
 	var slot := _client.weapons.arsenal.current_slot()
 	_check(_client.weapons.arsenal.fitting_at(slot).attachment_on(mount) == pick,
 		"the client's rig wears %s on %s" % [pick, mount])
@@ -238,7 +238,7 @@ func _test_fitting() -> void:
 			and me.weapons.arsenal.fitting_at(me.weapons.arsenal.current_slot()).attachment_on(mount) == pick,
 		"a fitting the catalogue refuses is not applied")
 
-	_client._fit_requested(mount, pick)
+	_client._fit_requested(base.id, mount, pick)
 	_check(_client.weapons.arsenal.fitting_at(slot).is_empty()
 			and me.weapons.arsenal.fitting_at(me.weapons.arsenal.current_slot()).is_empty(),
 		"choosing it again takes it off both rigs")
