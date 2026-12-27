@@ -91,8 +91,6 @@ func _run() -> void:
 			_report_sections(_sections_entered, _sections_finished, CORE_SECTIONS, CORE_CHECKS)
 
 
-# The console's and the editor's nav commands
-
 func _test_nav_commands() -> void:
 	_section("nav commands edit the graph the horde walks, and the edits outlive it")
 
