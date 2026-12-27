@@ -28,8 +28,7 @@ func _threat(player) -> GSNpcInstance:
 	var feet: Vector3 = player.feet()
 
 	if horde.threat_is_native():
-		return _threat_native(player, memory, horde.ranked_threats(
-				feet, eye, game.config.bot_sight, game.config.bot_calm_radius), eye)
+		return _threat_native(player, memory, feet, eye)
 
 	var near: Array = horde.zombies_near(feet, game.config.bot_sight)
 	# Sorted as one packed key (millimetres above, the index below) rather than with a lambda,
@@ -69,16 +68,48 @@ func _threat(player) -> GSNpcInstance:
 
 	return _threat_noted(player, memory, best, calm)
 
-## [method _threat] off gs-sim's ranking of [param ranked] (the ten it would rather shoot, best first).
-func _threat_native(player, memory: Dictionary, ranked: Array[GSNpcInstance], eye: Vector3) -> GSNpcInstance:
+# native-twin: GSSimBotThreat.pick
+## [method _threat] off gs-sim: the ranking of the crowd and the sight rays down it, in one call for a stock look.
+func _threat_native(player, memory: Dictionary, feet: Vector3, eye: Vector3) -> GSNpcInstance:
+	var horde: Object = game.horde
+	var ray := _stock_ray()
+
+	if ray != null:
+		var row: int = horde.threat_native.pick(horde.crowd, feet, eye, game.config.bot_sight,
+				game.config.bot_calm_radius, ray, horde.senses)
+		horde.threat_calm = horde.threat_native.calm()
+		var seen: GSNpcInstance = horde.crowd_npc(row) if row >= 0 else null
+
+		# One gone since the grid was built is passed over by the ranked walk below.
+		if seen == null or seen.is_alive():
+			return _threat_noted(player, memory, seen, horde.threat_calm)
+
 	var best: GSNpcInstance = null
 
-	for npc in ranked:
+	for npc: GSNpcInstance in horde.ranked_threats(feet, eye, game.config.bot_sight, game.config.bot_calm_radius):
 		if _sees_from(player.flashed, eye, _aim_point(npc)) or _sees_from(player.flashed, eye, _head_point(npc)):
 			best = npc
 			break
 
-	return _threat_noted(player, memory, best, game.horde.threat_calm)
+	return _threat_noted(player, memory, best, horde.threat_calm)
+
+# hot-script: one question a look
+## The bound ray for [method _threat_native]'s one call; null where part of the look is a mod's or a setting's (a bots
+## or game script of its own, other senses, script sight) or gs-sim predates the pick.
+func _stock_ray() -> Object:
+	var horde: Object = game.horde
+	var world: World3D = game.get_world_3d()  # perf-lint: allow singleton_lookup once a look, for the one native pick
+
+	# An older gs-sim has no pick.
+	var picks: bool = horde.threat_native.has_method(&"pick")  # perf-lint: allow dynamic_call once a look, not per zombie
+
+	if world == null or not game.config.native_sight or not picks \
+			or not (get_script() as Script).resource_path.ends_with("/zz_bots.gd") \
+			or not (game.get_script() as Script).resource_path.ends_with("/zz_game.gd") \
+			or (horde.senses != null and horde.senses.get_script() != GSNpcSenses):
+		return null
+
+	return game.sight_rays.bound(world.direct_space_state, game.world_mask())  # perf-lint: allow singleton_lookup once a look, for the one native pick
 
 ## Keeps [param best] as [param player]'s threat for a few ticks, and whether nothing was near.
 func _threat_noted(player, memory: Dictionary, best: GSNpcInstance, calm: bool) -> GSNpcInstance:

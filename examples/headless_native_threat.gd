@@ -3,13 +3,17 @@ extends GSGameCheckSuite
 const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd")
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzHorde := preload("../game/zz_horde.gd")
+const ZzSightRay := preload("../game/zz_sight_ray.gd")
+const ZzWatchCull := preload("../game/zz_watch_cull.gd")
 
 ## The stand-ins' look at the crowd in gs-sim ([member ZzConfig.native_threat], on by default) answers as `zz_bots.gd`'s
-## script `_threat` ranking and `_crowd_within` count over seeded crowds (the reference below is that code, on plain arrays).
+## script `_threat` ranking and `_crowd_within` count over seeded crowds (the reference below is that code, on plain arrays),
+## its one-call pick picks what the script's ray walk picks past a wall and smoke, and the watch's living ids are
+## `all_npcs()`'s.
 ## Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
-const SECTIONS := 3
-const CHECKS := 9
+const SECTIONS := 5
+const CHECKS := 14
 const NATIVE := &"GSSimBotThreat"
 const GRID_CLASS := &"GSSimCrowdGrid"
 const GRID := 4.0
@@ -66,6 +70,15 @@ func _run() -> void:
 	_check(not h.threat_is_native(), "native_threat off hands it back to the script")
 	h.free()
 	_finished += 1
+
+	# The pinned gs-sim may be older than the pick and the living ids; their two sections (five checks) wait for it.
+	if not ClassDB.class_has_method(NATIVE, &"pick") or not ClassDB.class_has_method(&"GSSimSpawnWatch", &"living"):
+		print("this gs-sim has no one-call pick and living ids: those two sections are skipped")
+		_report_sections(_entered, _finished, SECTIONS - 2, CHECKS - 5)
+		return
+
+	await _pick_section()
+	_living_section()
 
 	_report_sections(_entered, _finished, SECTIONS, CHECKS)
 
@@ -140,6 +153,122 @@ func _compare(rng: RandomNumberGenerator, bad: Dictionary, counted: Dictionary) 
 			if int(native.call(&"registered")) != n - forgotten.size():
 				bad["forgot"] += 1
 				break
+
+
+## `GSSimBotThreat.pick` against the script's walk down the ranking: chest then head, smoke then the wall.
+func _pick_section() -> void:
+	_entered += 1
+	print("one-call pick against the script's ray walk, past a wall and smoke")
+	var native: Object = ClassDB.instantiate(NATIVE)
+	_check(ClassDB.class_exists(&"GSSimSightRay"), "the library has the pick")
+
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(30.0, 1.6, 0.4)
+	wall.add_child(shape)
+	wall.position = Vector3(0.0, 0.8, -5.0)
+	add_child(wall)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	var space := get_viewport().find_world_3d().direct_space_state
+	var rays := ZzSightRay.new()
+	var bound := rays.bound(space, wall.collision_layer)
+	var bad := 0
+	var seen := 0
+	var unseen := 0
+	var second := 0
+
+	for s in SEEDS * 4:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 9000 + s
+		var senses := GSNpcSenses.new()
+		senses.now = 10.0
+		var grid: Object = ClassDB.instantiate(GRID_CLASS)
+		grid.call(&"setup", GRID)
+		native.call(&"clear")
+		var ids := PackedInt64Array()
+		var at := PackedVector3Array()
+		var height: Array[float] = []
+
+		for i in rng.randi_range(1, 12):
+			ids.append(100 + i)
+			at.append(Vector3(rng.randf_range(-12, 12), 0.0, rng.randf_range(-14, -1)))
+			height.append(rng.randf_range(0.6, 2.6))
+			native.call(&"register", ids[i], height[i], ClassDB.class_get_integer_constant(NATIVE, &"COMMON"))
+
+		grid.call(&"fill", ids, at)
+
+		for _b in rng.randi_range(0, 3):
+			senses.add_sight_blocker(Vector3(rng.randf_range(-6, 6), 1.4, rng.randf_range(-6, -1)),
+					rng.randf_range(0.5, 2.5), 5.0)
+
+		# Some of the clouds are over by the time of the look.
+		senses.now = 10.0 if s % 2 == 0 else 20.0
+		var eye := Vector3(rng.randf_range(-3, 3), 1.6, 0.0)
+		var feet := eye - Vector3(0.0, 1.6, 0.0)
+		var got: int = native.call(&"pick", grid, feet, eye, 30.0, 3.0, bound, senses)
+		var want := -1
+		var order: PackedInt32Array = native.call(&"rank", grid, feet, eye, 30.0, 3.0)
+
+		for n in order.size():
+			var i := order[n]
+			for share: float in [0.72, 0.9]:
+				var to := at[i] + Vector3(0.0, height[i] * share, 0.0)
+				if want < 0 and not senses.sight_blocked(eye, to) \
+						and rays.clear_script(space, wall.collision_layer, eye, to):
+					want = i
+					second += 1 if n > 0 else 0
+
+		bad += int(got != want)
+		seen += int(want >= 0)
+		unseen += int(want < 0)
+
+	_check(bad == 0, "every look picks the same zombie", "%d differ" % bad)
+	_check(seen > 10 and unseen > 3 and second > 3, "looks saw, saw nothing and passed over a hidden one",
+			"%d %d %d" % [seen, unseen, second])
+	wall.queue_free()
+	_finished += 1
+
+
+## `GSSimSpawnWatch.living` against `all_npcs()`: dead, bodiless and freed-body ones left out, in the same order.
+func _living_section() -> void:
+	_entered += 1
+	print("the watch's living ids")
+	var spawner := GSNpcSpawner.new()
+	var bodies: Array[Node] = []
+
+	for i in 20:
+		var npc := GSNpcInstance.new()
+		npc.instance_id = 7 + i * 5
+		npc.alive = i % 5 != 1
+
+		if i % 5 != 2:
+			npc.node = Node.new()
+			bodies.append(npc.node)
+
+		spawner._npcs[npc.instance_id] = npc
+
+		if i % 5 == 3:
+			npc.node.free()
+
+	var want := PackedInt64Array()
+
+	for npc: GSNpcInstance in spawner.all_npcs():
+		want.append(npc.instance_id)
+
+	var watch := ZzWatchCull.new(spawner, -50.0)
+	var got := watch._living(spawner)
+	_check(want.size() == 8 and got == want, "the same ids as all_npcs()", "%s against %s" % [got, want])
+	_check(ClassDB.instantiate(&"GSSimSpawnWatch").has_method(&"living"), "asked natively")
+
+	for body in bodies:
+		if is_instance_valid(body):
+			body.free()
+
+	spawner.free()
+	_finished += 1
 
 
 ## `zz_bots.gd` `_threat`'s scoring and ordering on plain arrays: [the ten best crowd indices, calm].

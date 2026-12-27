@@ -22,6 +22,12 @@ func clear(space: PhysicsDirectSpaceState3D, mask: int, from: Vector3, to: Vecto
 	return clear_script(space, mask, from, to)
 
 
+# hot-script: hands the bound ray to one native pass
+## gs-sim's ray bound to [param space] and [param mask], for a native pass that casts it itself; null without the library.
+func bound(space: PhysicsDirectSpaceState3D, mask: int) -> Object:
+	return _native if _bind_to(space, mask) else null
+
+
 ## The script answer of [method clear] whatever the setting: the parity check's reference.
 func clear_script(space: PhysicsDirectSpaceState3D, mask: int, from: Vector3, to: Vector3) -> bool:
 	_query.from = from

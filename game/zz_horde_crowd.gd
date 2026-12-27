@@ -26,6 +26,11 @@ func ranked_threats(feet: Vector3, eye: Vector3, radius: float, calm_radius: flo
 	threat_calm = threat_native.calm()
 	return out
 
+# native-twin: GSSimBotThreat.pick
+## The zombie at crowd row [param row], as [code]threat_native.pick[/code] answers.
+func crowd_npc(row: int) -> GSNpcInstance:
+	return _crowd_npcs[row]
+
 ## How many living commons stand within [param reach] of [param point]. Only while [method threat_is_native].
 func commons_near(point: Vector3, reach: float) -> int:
 	return threat_native.commons(crowd, point, reach)

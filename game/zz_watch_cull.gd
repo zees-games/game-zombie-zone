@@ -19,6 +19,8 @@ var cull: GSSpawnCull
 var removed: Dictionary = {}
 var _horde: Object
 var _watched: Dictionary = {}
+## A `GSSimSpawnWatch` asked only for the living ids; null without the library.
+var _native_ids: Object = null
 ## The kinds of the zombies sampled this tick.
 var _kinds: Array[StringName] = []
 
@@ -86,11 +88,7 @@ func tick(delta: float) -> void:
 ## those are asked where they are and whether they walk.
 func _watch_rows(here: PackedVector3Array, delta: float) -> Array[GSSpawnVerdict]:
 	var spawner: GSNpcSpawner = _horde.spawner
-	var ids := PackedInt64Array()
-
-	for npc in spawner.all_npcs():
-		ids.append(npc.instance_id)
-
+	var ids := _living(spawner)
 	var at := PackedVector3Array()
 	var goals := PackedByteArray()
 	var wanted: PackedInt64Array = watch.open(ids, delta)  # perf-lint: allow dynamic_call one call for the whole horde
@@ -107,6 +105,26 @@ func _watch_rows(here: PackedVector3Array, delta: float) -> Array[GSSpawnVerdict
 		_kinds.append(&"special" if ZzNpcs.is_special(npc.def.id) else &"common")
 
 	return watch.judge(at, goals, _kinds)  # perf-lint: allow dynamic_call one call for every sample of the tick
+
+
+# native-twin: GSSimSpawnWatch.living
+## The ids of [param spawner]'s living zombies: one native call for a stock spawner.
+func _living(spawner: GSNpcSpawner) -> PackedInt64Array:
+	if _native_ids == null and ClassDB.class_exists(&"GSSimSpawnWatch"):
+		_native_ids = ClassDB.instantiate(&"GSSimSpawnWatch")
+
+	if spawner.get_script() == GSNpcSpawner and _native_ids != null and _native_ids.has_method(&"living"):  # perf-lint: allow dynamic_call once a tick for the whole horde
+		var got: Variant = _native_ids.call(&"living", spawner)  # perf-lint: allow dynamic_call one call for the whole horde
+
+		if got != null:
+			return got
+
+	var ids := PackedInt64Array()
+
+	for npc in spawner.all_npcs():
+		ids.append(npc.instance_id)
+
+	return ids
 
 
 ## Whether [param npc] has somewhere to go and is going: chasing, investigating or luring on a
