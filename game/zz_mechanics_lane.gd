@@ -1,8 +1,8 @@
 extends RefCounted
 
-## The map mechanics' box tests in gs-sim's `GSSimVolumes` (`zz_native_mechanics`): which volumes and auto doors have nobody
+## The map mechanics' box tests in gs-sim's `GSSimVolumes`: which volumes and auto doors have nobody
 ## near, so [ZzMechanics] runs its own exact test on the rest only, in its own order. A tie counts as near.
-## Without the library, or for a mod's or a suite's own callable, the script tests everything.
+## For a mod's or a suite's own callable, the script tests everything.
 
 const NATIVE := &"GSSimVolumes"
 ## Past a box's faces a point still counts as near: more than float rounding, less than anything the exact test feels.
@@ -13,8 +13,6 @@ const ABOVE := Vector3(0.1, 0.1, 0.1)
 const DOOR_HOOKS: PackedStringArray = ["_occupied"]
 const VolumeScript := preload("res://addons/gs_map/bsp/gs_map_volume.gd")
 
-## Whether the game wants the lane now ([member ZzConfig.native_mechanics]); not set means yes.
-var enabled_fn: Callable = Callable()
 ## The box test this lane may answer for with the survivors' points it reads, and what is left of it once no survivor is
 ## near the box: `(AABB) -> bool`.
 var occupants_for: Callable = Callable()
@@ -43,8 +41,6 @@ var _heights := PackedFloat32Array()
 ## Boxes a built map's [param volumes], [param movers] and [param toggles]; none of the boxes move after the build. A
 ## script of [param mechanics] that says itself whether a door is occupied is asked for every door.
 func build(mechanics: Node3D, volumes: Array[Dictionary], movers: Array[Dictionary], toggles: Array[Dictionary], door_pad: float) -> void:
-	if not available():
-		return
 	_script_doors = GSNativeHooks.overridden(mechanics, preload("zz_mechanics.gd"), DOOR_HOOKS, "map doors")
 	_volumes = ClassDB.instantiate(NATIVE)
 	_doors = ClassDB.instantiate(NATIVE)
@@ -64,18 +60,9 @@ func build(mechanics: Node3D, volumes: Array[Dictionary], movers: Array[Dictiona
 		_hazards.call(&"add_box", (t["bounds"] as AABB).grow(PAD))
 
 
-## Whether the lane can run here: the library is loaded and has the calls (the web keeps the script).
-static func available() -> bool:
-	return ClassDB.class_exists(NATIVE) and ClassDB.class_has_method(NATIVE, &"touched") and ClassDB.class_has_method(NATIVE, &"clear_of")
-
-
-func _on() -> bool:
-	return _volumes != null and (not enabled_fn.is_valid() or bool(enabled_fn.call()))  # perf-lint: allow dynamic_call once a pass, not per box
-
-
 ## One byte a trigger volume, 0 where none of [param points] is in it; empty when every volume needs the script's test.
 func volumes_near(points: PackedVector3Array) -> PackedByteArray:
-	if not _on():
+	if _volumes == null:
 		return PackedByteArray()
 	var near := _touched(_volumes, points)
 	for i in _always:
@@ -89,7 +76,7 @@ func volumes_near(points: PackedVector3Array) -> PackedByteArray:
 func doors_near(occupants: Callable, points: Callable) -> PackedByteArray:
 	if _script_doors or not occupants_for.is_valid() or not points_for.is_valid():
 		return PackedByteArray()
-	if occupants != occupants_for or points != points_for or not _on():
+	if occupants != occupants_for or points != points_for or _volumes == null:
 		return PackedByteArray()
 	return _touched(_doors, points.call())  # perf-lint: allow dynamic_call once a pass
 
@@ -103,7 +90,7 @@ func crowd_in(zone: AABB) -> bool:
 ## The bodies of [param bodies] a hurt, push, teleport or gravity volume may reach, in order: all of them when the list is
 ## not the one this lane stands for.
 func bodies_near(bodies: Callable) -> Array:  # perf-lint: allow untyped_array a mod's or suite's list may be untyped
-	if not bodies_for.is_valid() or bodies != bodies_for or not _on():
+	if not bodies_for.is_valid() or bodies != bodies_for or _hazards == null:
 		return bodies.call()  # perf-lint: allow dynamic_call the list a mod or suite hands in, once a pass
 	var feet: PackedVector3Array = feet_fn.call()  # perf-lint: allow dynamic_call once a pass
 	var clear: PackedByteArray = _hazards.call(&"clear_of", feet, BELOW, ABOVE)  # perf-lint: allow dynamic_call a native class reached by name, once a pass

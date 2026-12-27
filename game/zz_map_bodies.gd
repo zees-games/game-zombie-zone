@@ -33,7 +33,6 @@ func own_water_pace() -> bool:
 ## script overrides them.
 func lane(occupants: Callable, points: Callable, bodies: Callable) -> Lane:
 	var out := Lane.new()
-	out.enabled_fn = func() -> bool: return _game.config.native_mechanics
 	if not GSNativeHooks.overridden(_game, ZzGame, DOOR_HOOKS, "map doors"):
 		out.occupants_for = occupants
 		out.points_for = points

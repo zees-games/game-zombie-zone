@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## Which of a map's push, gravity, ladder and water volumes a survivor is near after a move, in one call of gs-sim's
-## `GSSimVolumes.near_bits` , so `ZzPlayer._on_simulated` asks the exact rules of those only. The
+## `GSSimVolumes.near_bits`, so `ZzPlayer._on_simulated` asks the exact rules of those only. The
 ## script rules still give every answer.
 
 const NATIVE := &"GSSimVolumes"

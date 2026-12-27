@@ -6,15 +6,26 @@ const Lane := preload("../game/zz_mechanics_lane.gd")
 const FakeWorld := preload("headless_mechanics_base.gd").FakeWorld
 
 ## A map's doors, triggers and hurt or push volumes with gs-sim's `GSSimVolumes` saying who is near
-## ([member ZzConfig.native_mechanics]) do what they do with the script asking everybody, over seeded movement of survivors
-## and zombies. Without the library the lane stays off; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## do what they do when everybody is tested, over seeded movement of survivors and zombies.
 
-const SECTIONS := 4
-const CHECKS := 17
+const SECTIONS := 3
+const CHECKS := 12
 const STEPS := 1600
 const DOORS := 12
 const TRIGGERS := 16
 const HAZARDS := 16
+
+
+## The lane with nobody ruled out, so the exact test runs on everything.
+class EveryBox extends Lane:
+	func volumes_near(_points: PackedVector3Array) -> PackedByteArray:
+		return PackedByteArray()
+
+	func doors_near(_occupants: Callable, _points: Callable) -> PackedByteArray:
+		return PackedByteArray()
+
+	func bodies_near(bodies: Callable) -> Array:
+		return bodies.call()
 
 
 ## A map script that says itself whether a door is occupied.
@@ -35,16 +46,10 @@ func _ready() -> void:
 func _run() -> void:
 	print("zombiezone native mechanics")
 	print("")
-	_section("the lane is on by default where the library is")
-	var native := Lane.available()
-	_check(ZzConfig.new().native_mechanics, "ZzConfig.native_mechanics is on by default")
-	_check(native or OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
-	_finished()
-
 	var game := await _crowd()
-	await _test_parity(game, native)
+	await _test_parity(game)
 	_test_fallback(game)
-	_test_overrides(game, native)
+	_test_overrides(game)
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -118,9 +123,7 @@ func _mechanics(game: ZzGame, mech: ZzMechanics, on: bool, log: PackedStringArra
 	mech.move_fn = func(body: Variant, motion: Variant) -> void:
 		var _a := said[0].append("move %d %s" % [(body as Object).get_instance_id(), str(motion)])
 	mech.set_meta(&"said", said)
-	mech.lane = game.map_bodies.lane(game._mechanics_occupied, game._mechanics_points, game._volume_bodies)
-	if not on:
-		mech.lane.enabled_fn = func() -> bool: return false
+	mech.lane = EveryBox.new() if not on else game.map_bodies.lane(game._mechanics_occupied, game._mechanics_points, game._volume_bodies)
 	add_child(mech)
 	mech.build(FakeWorld.new(_fixture()), Callable(), true)
 	return mech
@@ -154,7 +157,7 @@ static func _spot(rng: RandomNumberGenerator) -> Vector3:
 	return at + Vector3(rng.randf_range(-reach, reach), rng.randf_range(-2.0, 3.0), rng.randf_range(-reach, reach))
 
 
-func _test_parity(game: ZzGame, native: bool) -> void:
+func _test_parity(game: ZzGame) -> void:
 	_section("doors, triggers and hurts do the same with the lane as without, over seeded movement")
 	var fast := _mechanics(game, ZzMechanics.new(), true, PackedStringArray())
 	var slow := _mechanics(game, ZzMechanics.new(), false, PackedStringArray())
@@ -183,8 +186,7 @@ func _test_parity(game: ZzGame, native: bool) -> void:
 		"%d, %d, %d" % [opened, inside, _said(slow).size()])
 	print("    %s" % fast.lane.describe())
 	var saved := [fast.lane.volumes_skipped, fast.lane.doors_skipped, fast.lane.bodies_skipped]
-	_check(saved.min() > 0 if native else saved.max() == 0, "the lane spared volumes, doors and bodies where the library is", str(saved))
-	_check(slow.lane.calls == 0, "switched off, it is not called", "%d" % slow.lane.calls)
+	_check(saved.min() > 0, "the lane spared volumes, doors and bodies", str(saved))
 	fast.free()
 	slow.free()
 	_finished()
@@ -205,27 +207,17 @@ func _test_fallback(game: ZzGame) -> void:
 	_check(asked[0] == 16 * DOORS and mech.lane.doors_skipped == 0, "another door test is asked for every door", str(asked))
 	_check(asked[1] == 32 and mech.lane.bodies_skipped == 0, "another body list is read whole", str(asked))
 	mech.free()
-	game.config.native_mechanics = false
-	mech = _mechanics(game, ZzMechanics.new(), true, PackedStringArray())
-	for t in range(1, 65):
-		mech.step(t)
-	_check(mech.lane.calls == 0, "zz_native_mechanics 0 keeps the script", "%d" % mech.lane.calls)
-	game.config.native_mechanics = true
-	for t in range(65, 129):
-		mech.step(t)
-	_check((mech.lane.calls > 0) == Lane.available(), "and 1 takes it up again in a running match", "%d" % mech.lane.calls)
-	mech.free()
 	_finished()
 
 
-func _test_overrides(game: ZzGame, native: bool) -> void:
+func _test_overrides(game: ZzGame) -> void:
 	_section("a script that overrides a test is asked")
 	var own := OwnDoors.new()
 	var _m := _mechanics(game, own, true, PackedStringArray())
 	for t in range(1, 65):
 		own.step(t)
 	_check(own.asked == 16 * DOORS and own.lane.doors_skipped == 0, "a mechanics script's own _occupied answers for every door", "%d" % own.asked)
-	_check((own.lane.volumes_skipped > 0) == native, "its triggers still use the lane", "%d" % own.lane.volumes_skipped)
+	_check(own.lane.volumes_skipped > 0, "its triggers still use the lane", "%d" % own.lane.volumes_skipped)
 	own.free()
 
 	var mod := GDScript.new()
