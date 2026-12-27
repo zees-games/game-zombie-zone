@@ -22,10 +22,16 @@ var _motion_fov: float = 0.0
 var _down_eased: float = 0.0
 
 
-## The controller's landing (not emitted in a prediction replay) kicks the own camera's dip.
+## The controller's landing (not emitted in a prediction replay) kicks the own camera's dip; its slide edges cant the gun.
+# hot-script: connects two signals once, as the camera is built
 func _follow_landings() -> void:
 	if player.controller != null and not player.controller.landed.is_connected(_on_landed):
 		player.controller.landed.connect(_on_landed)
+		player.controller.slide_changed.connect(_on_slide_changed)
+
+
+func _on_slide_changed(sliding: bool) -> void:
+	_slide_view.slide(sliding, view_model)
 
 
 func _on_landed(impact: float) -> void:
@@ -106,8 +112,6 @@ func _present_view_arms(delta: float, yaw: float) -> void:
 	_arms_yaw.visible = on or _held_on
 
 	_present_held_hands()
-
-	_slide_view.present(view_model, player.controller.state.is_sliding())
 
 	var velocity := player.controller.state.velocity
 	view_arms.tick(Vector2(velocity.x, velocity.z).length(), delta)

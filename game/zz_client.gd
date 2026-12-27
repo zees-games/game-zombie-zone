@@ -2348,7 +2348,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if button.is_action(ZzBindings.FIRE):
 			_firing = button.pressed
 		elif button.is_action(ZzBindings.AIM):
-			_aiming = button.pressed
+			_aiming = _slide_view.aim_changed(view_model, button.pressed)
 		elif button.pressed and _pointer_ours():
 			# The wheel, on gs-menu's previous/next weapon actions (rebindable).
 			var _stepped := _wheel_pressed(event)
@@ -2414,7 +2414,7 @@ func _key_event(event: InputEvent) -> bool:
 		return true
 
 	if event.is_action(ZzBindings.AIM):
-		_aiming = pressed
+		_aiming = _slide_view.aim_changed(view_model, pressed)
 		return true
 
 	if event.is_action(ZzBindings.DROP):

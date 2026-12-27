@@ -7,20 +7,35 @@ const DROP := Vector3(-0.02, -0.035, 0.0)
 const CANT := Vector3(-0.03, 0.02, -0.28)
 const SECONDS_IN := 0.14
 const SECONDS_OUT := 0.2
-## Past this much of the way down the sights the gun stays level, or the cant takes the sights off the aim.
-const AIMED := 0.5
+## The aim button is fed to the view model in the frames after its event; the gun's pose is decided after that.
+const AIM_SETTLE := 0.05
 
+var _sliding: bool = false
 var _on: bool = false
 var _model: Node3D = null
 var _tween: Tween = null
 
 
-## Every frame for the local view: two comparisons until the slide starts or ends, then one tween.
-# hot-script: two comparisons a frame, one tween per slide edge
-func present(model: ZeeViewModel, sliding: bool) -> void:
+## The controller's slide started or ended ([signal GSFpsController.slide_changed]). Nothing here runs per frame.
+# hot-script: once per slide edge
+func slide(sliding: bool, model: ZeeViewModel) -> void:
+	_sliding = sliding
+	_apply(model)
+
+
+## The aim button changed: an aimed gun is held level, or the cant takes the sights off the aim. Hands [param pressed] back.
+# hot-script: once per aim button event, one delayed callback while sliding
+func aim_changed(model: ZeeViewModel, pressed: bool) -> bool:
+	if _sliding and model != null:
+		model.create_tween().tween_callback(_apply.bind(model)).set_delay(AIM_SETTLE)  # perf-lint: allow dynamic_call once per aim event while sliding
+	return pressed
+
+
+# hot-script: once per slide edge or aim event, one tween when the pose changes
+func _apply(model: ZeeViewModel) -> void:
 	if model == null:
 		return
-	var want := sliding and model.aim_fraction() < AIMED
+	var want := _sliding and not (model.is_aim_held() and model.can_aim())
 	if want == _on and model == _model:
 		return
 	_on = want
