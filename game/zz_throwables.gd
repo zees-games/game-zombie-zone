@@ -41,8 +41,8 @@ static func pack_defs(table: Dictionary) -> Array[GSWeaponDef]: # perf-lint: all
 		float(ZzPackList.cfg("weapons.molotov_burn_limit", 7.0)), 14.0, 3.5, 10.0))
 	out.append(_def(table, PIPE, "Pipe Bomb", [&"thrown", &"pipe_bomb", &"explosive"], &"zz_pipe_ammo", # perf-lint: allow alloc built at registration
 		float(ZzPackList.cfg("weapons.pipe_fuse_limit", 6.0)), 15.0, 5.0, 320.0))
-	# No fuse: it breaks where it lands and is never armed in the hand. The charge is only the wind-up.
-	var jar := _def(table, BILE, "Bile Jar", [&"thrown", &"bile"], &"zz_bile_ammo", 1.0, 14.0, 4.0, 0.0) # perf-lint: allow alloc built at registration
+	# No fuse: it breaks where it lands. No splash either (ZzHazards makes the bile), or the catalogue is refused.
+	var jar := _def(table, BILE, "Bile Jar", [&"thrown", &"bile"], &"zz_bile_ammo", 1.0, 14.0, 0.0, 0.0) # perf-lint: allow alloc built at registration
 	var _fuse := jar.params.erase(&"fuse_ticks")
 	out.append(jar)
 	return out
