@@ -57,6 +57,7 @@ func _setup(server: GSServer) -> bool:
 	return true
 
 
+# hot-script: boot log only, runs once
 func _ready_note() -> String:
 	return "map=%s bots=%d" % [String(world.map.doc.get("id", "?")) if world.map != null else "?", int(ZzSimHost.arg("--bots"))]
 

@@ -8,6 +8,7 @@ const SERVER_SCRIPT := "res://game/zz_sim_server.gd"
 const ANCHOR := "ZzSimServer"
 
 
+# hot-script: launch time only, names the child script
 func _server_script() -> String:
 	return SERVER_SCRIPT
 
@@ -16,6 +17,7 @@ func _anchor_name() -> String:
 	return ANCHOR
 
 
+# hot-script: launch time only, child process arguments
 func _child_engine_args() -> PackedStringArray:
 	return GSProfilerCompanion.child_args()  # -d: it times its scripts too
 
