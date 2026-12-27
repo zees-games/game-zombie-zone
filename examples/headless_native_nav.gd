@@ -9,7 +9,7 @@ const ZzNavGraph := preload("../game/zz_nav_graph.gd")
 ## skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 5
-const CHECKS := 27
+const CHECKS := 26
 ## The search parity's checks: two per map and the library one.
 const SEARCH_CHECKS := 5
 const SEARCH_PAIRS := 2000
