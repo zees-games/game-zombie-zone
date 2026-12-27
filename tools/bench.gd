@@ -23,26 +23,12 @@ var _profiler: Node = null
 ## --ab-reuse=N (with --profile): every 64 ticks every brain's `path_reuse_thoughts` flips between 0 and N, and
 ## h.brains/h.bodies are summed per arm, so both arms run in one process on one box (AB lines).
 var _ab_reuse := -1
-## --ab-senses (with --profile): every 64 ticks the horde's senses flip between the script (0) and gs-sim's
-## `GSSimSenses` (1) through `ZzConfig.native_senses`; h.senses is summed per arm (AB lines).
-var _ab_senses := false
 ## --senses-verify (with --profile): every perception pass runs native and script and counts the NPCs whose
 ## target or timestamps differ (PARITY senses line); the script's answers are the ones kept.
 var _senses_verify := false
-## --ab-brains (with --profile): every 64 ticks the zombies' brains flip between the script (0) and gs-sim's
-## `GSSimZombieBrains` (1) through `ZzConfig.native_brains`; h.brains is summed per arm (AB lines).
-var _ab_brains := false
 ## --brains-verify (with --profile): every native chase choice, barricade check, nearest survivor and spaced heading is
 ## also worked out in script and the pairs that differ counted (PARITY brains line); the script's answers are kept.
 var _brains_verify := false
-var _abb_us := {}
-var _abb_ticks := {}
-## --ab-pacing (with --profile): every 64 ticks the spawner's think pacing flips between each brain counting its
-## own ticks (0) and one native batch calling only the due brains (1) through `ZzConfig.native_pacing`; h.brains
-## is summed per arm (AB lines).
-var _ab_pacing := false
-var _abp_us := {}
-var _abp_ticks := {}
 ## --ab-walk (with --profile): every 64 ticks the zombie steer flips between gs-sim's `steer_step` (0, the brain's
 ## watch read through Object.get) and `steer_walk` (1, the watch passed in); h.brains is summed per arm (AB lines).
 var _ab_walk := false
@@ -58,8 +44,6 @@ var _abm_ticks := {}
 var _ab_decide := false
 var _abd_us := {}
 var _abd_ticks := {}
-var _abs_us := {}
-var _abs_ticks := {}
 ## --ab-store (with --profile): every 64 ticks the zombie move flips between gs-sim's by-value `walk`/`steer_walk`
 ## (0, the turn and watch handed across each call) and the native store's `walk_stored`/`steer_stored`/`face_stored`
 ## (1); h.brains is summed per 64-tick window and the pairs' difference printed (AB store line).
@@ -104,16 +88,10 @@ func _read_args() -> void:
 			_profile = true
 		elif arg.begins_with("--ab-reuse="):
 			_ab_reuse = arg.trim_prefix("--ab-reuse=").to_int()
-		elif arg == "--ab-senses":
-			_ab_senses = true
 		elif arg == "--senses-verify":
 			_senses_verify = true
-		elif arg == "--ab-brains":
-			_ab_brains = true
 		elif arg == "--brains-verify":
 			_brains_verify = true
-		elif arg == "--ab-pacing":
-			_ab_pacing = true
 		elif arg == "--ab-walk":
 			_ab_walk = true
 			if not ClassDB.class_has_method(&"GSSimZombieBrains", &"steer_walk"):
@@ -147,23 +125,14 @@ func _print_profile() -> void:
 	for arm: int in _ab_ticks:
 		print("AB reuse=%d h.brains %.3f h.bodies %.3f ms/tick over %d ticks" % [arm, float(_ab_us[arm].x) / 1000.0 / maxf(1.0, _ab_ticks[arm]),
 			float(_ab_us[arm].y) / 1000.0 / maxf(1.0, _ab_ticks[arm]), _ab_ticks[arm]])
-	for side: int in _abs_ticks:
-		print("AB senses=%d h.senses %.3f ms/tick over %d ticks" % [side,
-			float(_abs_us[side]) / 1000.0 / maxf(1.0, _abs_ticks[side]), _abs_ticks[side]])
 	if _senses_verify:
 		var senses: GSNpcSenses = (_client.get("game") as ZzGame).horde.senses
 		print("PARITY senses decided=%d mismatches=%d checks=%d casts=%d native=%s" % [senses.native_decided,
 			senses.native_mismatches, senses.sight_checks, senses.los_casts, ClassDB.class_exists(&"GSSimSenses")])
-	for side: int in _abb_ticks:
-		print("AB brains=%d h.brains %.3f ms/tick over %d ticks" % [side,
-			float(_abb_us[side]) / 1000.0 / maxf(1.0, _abb_ticks[side]), _abb_ticks[side]])
 	if _brains_verify:
 		var horde: Node = (_client.get("game") as ZzGame).horde
 		print("PARITY brains decided=%d mismatches=%d native=%s" % [horde.get(&"brains_decided"),
 			horde.get(&"brains_mismatches"), ClassDB.class_exists(&"GSSimZombieBrains")])
-	for side: int in _abp_ticks:
-		print("AB pacing=%d h.brains %.3f ms/tick over %d ticks" % [side,
-			float(_abp_us[side]) / 1000.0 / maxf(1.0, _abp_ticks[side]), _abp_ticks[side]])
 	for side: int in _abw_ticks:
 		print("AB walk=%d h.brains %.3f ms/tick over %d ticks" % [side,
 			float(_abw_us[side]) / 1000.0 / maxf(1.0, _abw_ticks[side]), _abw_ticks[side]])
@@ -531,19 +500,10 @@ func _physics_process(_delta: float) -> void:
 		for npc: GSNpcInstance in (_client.get("game") as ZzGame).horde.spawner.all_npcs():
 			if npc.brain != null:
 				npc.brain.set(&"path_reuse_thoughts", arm)
-	var senses_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_senses else -1
-	if senses_arm >= 0:
-		(_client.get("game") as ZzGame).horde.config.native_senses = senses_arm == 1
 	if _senses_verify:
 		(_client.get("game") as ZzGame).horde.senses.native_verify = true
-	var brains_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_brains else -1
-	if brains_arm >= 0:
-		(_client.get("game") as ZzGame).horde.config.native_brains = brains_arm == 1
 	if _brains_verify:
 		(_client.get("game") as ZzGame).horde.brains_verify = true
-	var pacing_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_pacing else -1
-	if pacing_arm >= 0:
-		(_client.get("game") as ZzGame).horde.config.native_pacing = pacing_arm == 1
 	var walk_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_walk else -1
 	if walk_arm >= 0:
 		_ZombieMove._steer_walks = walk_arm
@@ -558,12 +518,6 @@ func _physics_process(_delta: float) -> void:
 		_ZombieMove._stores = store_window & 1
 	_profiler.call(&"_profiled_step")
 	_ticks += 1
-	if senses_arm >= 0 and _recording:
-		_abs_us[senses_arm] = int(_abs_us.get(senses_arm, 0)) + int((_profiler.get(&"_tick_parts") as Dictionary).get("h.senses", 0))
-		_abs_ticks[senses_arm] = int(_abs_ticks.get(senses_arm, 0)) + 1
-	if brains_arm >= 0 and _recording:
-		_abb_us[brains_arm] = int(_abb_us.get(brains_arm, 0)) + int((_profiler.get(&"_tick_parts") as Dictionary).get("h.brains", 0))
-		_abb_ticks[brains_arm] = int(_abb_ticks.get(brains_arm, 0)) + 1
 	if walk_arm >= 0 and _recording:
 		_abw_us[walk_arm] = int(_abw_us.get(walk_arm, 0)) + int((_profiler.get(&"_tick_parts") as Dictionary).get("h.brains", 0))
 		_abw_ticks[walk_arm] = int(_abw_ticks.get(walk_arm, 0)) + 1
@@ -576,9 +530,6 @@ func _physics_process(_delta: float) -> void:
 	if decide_arm >= 0 and _recording:
 		_abd_us[decide_arm] = int(_abd_us.get(decide_arm, 0)) + int((_profiler.get(&"_tick_parts") as Dictionary).get("h.brains", 0))
 		_abd_ticks[decide_arm] = int(_abd_ticks.get(decide_arm, 0)) + 1
-	if pacing_arm >= 0 and _recording:
-		_abp_us[pacing_arm] = int(_abp_us.get(pacing_arm, 0)) + int((_profiler.get(&"_tick_parts") as Dictionary).get("h.brains", 0))
-		_abp_ticks[pacing_arm] = int(_abp_ticks.get(pacing_arm, 0)) + 1
 	if arm >= 0 and _recording:
 		var tick_parts: Dictionary = _profiler.get(&"_tick_parts")
 		_ab_us[arm] = _ab_us.get(arm, Vector2i.ZERO) + Vector2i(int(tick_parts.get("h.brains", 0)), int(tick_parts.get("h.bodies", 0)))

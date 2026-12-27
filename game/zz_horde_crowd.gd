@@ -114,20 +114,19 @@ var _crowd_ids := PackedInt64Array()
 
 var _crowd_at := PackedVector3Array()
 
-## Switches the horde's native tables: the senses' native pass with [member ZzConfig.native_senses], and the brains'
-## with [member ZzConfig.native_brains]; between ticks, so a tool may flip any while a round runs.
+## Makes the horde's native tables and turns the senses and the think pacing over to gs-sim.
 func _pick_crowd() -> void:
 	if senses != null:
-		senses.native_enabled = config != null and config.native_senses
-
-	var brains := config != null and config.native_brains and ClassDB.class_exists(NATIVE_BRAINS)
+		senses.native_enabled = true
 	# Through `set` so an older gs-npc without pacing is simply not told.
 	if spawner != null:
-		spawner.set(&"pacing", config != null and config.native_pacing and ClassDB.class_exists(&"GSSimThinkPacer"))
+		spawner.set(&"pacing", true)
 
-	_pick_think(config != null and config.native_brains)
-	if brains != (brains_native != null):
-		brains_native = ClassDB.instantiate(NATIVE_BRAINS) if brains else null
+	if not think_native:
+		think_native = true
+		think_core = ClassDB.instantiate(NATIVE_THINK)
+	if brains_native == null:
+		brains_native = ClassDB.instantiate(NATIVE_BRAINS)
 		ZzBrainsFeed.push_barricades(self)
 
 	var threat := crowd_native and ClassDB.class_exists(NATIVE_THREAT)

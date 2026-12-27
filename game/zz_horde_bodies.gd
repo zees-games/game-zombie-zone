@@ -66,7 +66,7 @@ func _rescue_if_stuck(_npc: GSNpcInstance) -> void:
 ## Starts the native tick over [param now]; false when the script loop has to run it.
 # hot-script: four calls a tick for the whole horde, no loop
 func _begin_bodies(now: Array[GSNpcInstance], step: float, ticks: int, speed: float) -> bool:
-	if config == null or not config.native_brains or not _bodies_available():
+	if config == null or not _bodies_available():
 		return false
 
 	var wet: bool = game != null and game.map != null and not game.map.water_boxes.is_empty() and game.water_rules.is_on()

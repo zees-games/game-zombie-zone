@@ -3367,7 +3367,7 @@ func _advance_weapons() -> void:
 		return
 	var cost := GSFrameCost.now()
 	_carry_update()
-	weapon_idle.begin(config.native_weapon_idle)
+	weapon_idle.begin()
 	for id: StringName in players:
 		var player: ZzPlayer = players[id]
 		if player.weapons == null or not player.is_alive() or player.watching:
@@ -3714,7 +3714,7 @@ func set_prop_force_override(text: String) -> bool:
 ## A loose barrel going fast hurts the survivor it runs into (once per cooldown), as the original supports' barrels did.
 ## The sight and first-hit rays behind [method clear_between] and [method ray_hit].
 var sight_rays := ZzSightRay.new()
-## The idle weapon ticks joined to gs-sim's batch ([member ZzConfig.native_weapon_idle]).
+## The idle weapon ticks joined to gs-sim's batch.
 var weapon_idle := preload("zz_weapon_idle_lane.gd").new()
 ## The team, water and sentry questions asked of gs-sim.
 var survivors_lane := preload("zz_survivors_lane.gd").new()

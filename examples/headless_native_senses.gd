@@ -1,13 +1,11 @@
 extends GSGameCheckSuite
 
-const ZzConfig := preload("../game/zz_config.gd")
-
-## The horde's senses in gs-sim ([member ZzConfig.native_senses], on by default) decide as gs-npc's script pass over seeded
+## The horde's senses in gs-sim decide as gs-npc's script pass over seeded
 ## worlds (walls, smoke, blind and deaf zombies, cones, missing and duplicate candidates, held targets that leave): the same
 ## targets, rays and counters. Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 3
-const CHECKS := 8
+const CHECKS := 7
 const NATIVE := &"GSSimSenses"
 const SEEDS := 40
 const PASSES := 6
@@ -27,13 +25,12 @@ func _run() -> void:
 	print("zombiezone native senses")
 	print("")
 	_entered += 1
-	print("the senses are native by default, and the library is there")
-	_check(ZzConfig.new().native_senses, "ZzConfig.native_senses is on by default")
+	print("the library has the senses")
 	if not ClassDB.class_exists(NATIVE):
 		print("  gs-sim's senses module is not loaded: the native half is skipped")
 		_check(OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_finished += 1
-		_report_sections(_entered, _finished, SECTIONS - 2, 2)
+		_report_sections(_entered, _finished, SECTIONS - 2, 1)
 		return
 	_check(true, "the library has the senses")
 	_finished += 1

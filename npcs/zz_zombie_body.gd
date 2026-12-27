@@ -336,7 +336,7 @@ func _step_up(direction: Vector3) -> void:
 ## Set by the brain past `zz_body_cheap_from`: [method advance] tries [method _cheap_move] first.
 var cheap_step: bool = false
 var _ray: PhysicsRayQueryParameters3D = null
-## `ZzConfig.native_brains`, told by the brain with [member cheap_step]: false keeps [method _cheap_move].
+## False keeps [method _cheap_move] (a suite that compares the two).
 var native_step: bool = true
 ## gs-sim's `GSSimZombieBody.open_move` bound to this body; invalid without the library or where a mod overrides a hook.
 var _native_move: Callable = Callable()

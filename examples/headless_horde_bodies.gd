@@ -43,6 +43,11 @@ class Maimed:
 class Watching:
 	extends ZzHorde
 	var looked: Array[int] = []
+	## Runs the script loop, for the comparison.
+	var plain := false
+
+	func _begin_bodies(now: Array[GSNpcInstance], step: float, ticks: int, speed: float) -> bool:
+		return not plain and super(now, step, ticks, speed)
 
 	func _rescue_if_stuck(npc: GSNpcInstance) -> void:
 		looked.append(npc.instance_id)
@@ -134,8 +139,8 @@ func _run() -> void:
 	_fresh_world()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var own := _horde(OwnPace.new(), Game.new(), true)
-	_fill(own, rng)
+	var own := _horde(OwnPace.new(), Game.new())
+	_fill(own, rng, true)
 	own._tick_bodies(1.0 / 64.0, 1)
 	_check(own.bodies_native == null, "is left to the script loop")
 	_check((own.spawner.all_npcs()[0].node as ZzZombieBody).speed_scale == 0.25, "which asks it")
@@ -152,10 +157,9 @@ func _fresh_world() -> void:
 	add_child(_world)
 
 
-func _horde(h: ZzHorde, game: Game, native: bool) -> ZzHorde:
+func _horde(h: ZzHorde, game: Game) -> ZzHorde:
 	h.game = game
 	h.config = ZzConfig.new()
-	h.config.native_brains = native
 	h.spawner = GSNpcSpawner.new()
 	h.stuck.interval = 0.2
 	_world.add_child(h)
@@ -163,10 +167,10 @@ func _horde(h: ZzHorde, game: Game, native: bool) -> ZzHorde:
 	return h
 
 
-func _fill(h: ZzHorde, rng: RandomNumberGenerator) -> void:
+func _fill(h: ZzHorde, rng: RandomNumberGenerator, native: bool) -> void:
 	for i in BODIES:
 		var body: ZzZombieBody = OwnSweep.new() if i % 9 == 8 else Maimed.new() if i % 9 == 7 else ZzZombieBody.new()
-		body.native_step = h.config.native_brains
+		body.native_step = native
 		body.radius = rng.randf_range(0.25, 0.7)
 		body.height = rng.randf_range(1.0, 2.4)
 		_world.add_child(body)
@@ -196,10 +200,11 @@ func _pair(s: int, seen: Dictionary) -> void:
 		game.map.water_boxes = [AABB(Vector3(-20, -1, -20), Vector3(18, 1.6, 40)), AABB(Vector3(4, -1, -20), Vector3(9, 4, 40))]
 	var hordes: Array[Watching] = []
 	for native: bool in [true, false]:
-		var h: Watching = _horde(Watching.new(), game, native)
+		var h: Watching = _horde(Watching.new(), game)
+		h.plain = not native
 		var same := RandomNumberGenerator.new()
 		same.seed = 900 + s
-		_fill(h, same)
+		_fill(h, same, native)
 		if s % 3 == 0:
 			h.box_sprint_speed = 1.6
 			h.box_mutant_speed = 1.3

@@ -312,7 +312,7 @@ func _chase_speed() -> float:
 
 ## This tick's chase as [code][code, dropped, at.x, at.y, at.z, speed, gap, reach][/code]: whom ([code]PLAN_*[/code]), whether
 ## [member forced] is spent, where, how fast, how far, how near a swing lands. In gs-sim's `GSSimZombieBrains` while the horde
-## has one ([member ZzConfig.native_brains]); the script otherwise, and beside it under `brains_verify`, whose answer is used.
+## has one; the script otherwise, and beside it under `brains_verify`, whose answer is used.
 func _chase_plan(b: ZzZombieBody) -> PackedFloat64Array:
 	var h := horde()
 	var native: Object = h.get(&"brains_now") if h != null else null

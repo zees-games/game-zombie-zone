@@ -1,8 +1,8 @@
 extends RefCounted
 
-## The server's idle weapon ticks taken off [method ZzGame._advance_weapons] (`zz_native_weapon_idle`): each idle rig's
+## The server's idle weapon ticks taken off [method ZzGame._advance_weapons]: each idle rig's
 ## posture is written as gs-weapon's row straight from the controller state (no motion Dictionary, no has_method) and
-## joined to gs-sim's `GSSimWeaponIdleBatch`, run once after the loop. Without the library the plain tick stays.
+## joined to gs-sim's `GSSimWeaponIdleBatch`, run once after the loop.
 
 const ZzPlayer := preload("zz_player.gd")
 
@@ -10,12 +10,11 @@ const ZzPlayer := preload("zz_player.gd")
 const ROW := 10
 const BATCH := &"GSSimWeaponIdleBatch"
 
-var _native: Object = ClassDB.instantiate(BATCH) if ClassDB.class_exists(BATCH) else null
+var _native: Object = ClassDB.instantiate(BATCH)
 var _entries: Array = []  # perf-lint: allow untyped_array gs-weapon's flat batch entries (rig, state, behaviour, k, rest_ok) for gs-sim
 var _rows := PackedFloat64Array()
 var _one := PackedFloat64Array()
 var _rigs: Array[ZeeWeaponRig] = []
-var _on := false
 ## Idle ticks this lane took since start, and how many of them joined the batch (read by the parity suite).
 var taken := 0
 var joined := 0
@@ -25,14 +24,8 @@ func _init() -> void:
 	_one.resize(ROW - 1)
 
 
-## Whether the lane can run here: the library is loaded (the web keeps the plain tick).
-func available() -> bool:
-	return _native != null
-
-
-## Starts a tick's lane; [param on] is [member ZzConfig.native_weapon_idle].
-func begin(on: bool) -> void:
-	_on = on and _native != null
+## Starts a tick's lane.
+func begin() -> void:
 	_entries.clear()
 	_rigs.clear()
 
@@ -40,8 +33,6 @@ func begin(on: bool) -> void:
 ## Takes [param player]'s tick when [param command] leaves its weapon idle: true means done (an idle tick has no
 ## shots or spawns), false means the caller runs [method ZeeWeaponRig.simulate_tick].
 func took(player: ZzPlayer, command: GSWeaponCommand, tick: int) -> bool:
-	if not _on:
-		return false
 	var rig := player.weapons
 	if not rig.would_idle(command):
 		return false

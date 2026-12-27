@@ -312,26 +312,6 @@ func setup_seconds() -> float:
 ## where it asked, instead of asking the graph again each thought. 0 (the default) asks every thought: on the 56-zombie
 ## bench 4 moved brains -6%, +1%, -3% and -3% on three boxes, inside the noise (docs/survival.md). `zz_path_reuse_thoughts`.
 @export_range(0, 64, 1, "or_greater") var path_reuse_thoughts: int = 0
-## gs-npc's perception pass (ranking, sight, hearing, smoke, rays, commitment) in gs-sim's `GSSimSenses`
-## when the library is loaded: the same targets at the same moments as the script, which false (or no
-## library, the web) keeps. `zz_native_senses`.
-@export var native_senses: bool = true
-
-## The commons' chase plan (whom, where, how fast, how near) and every zombie's spaced heading in gs-sim's
-## `GSSimZombieBrains` and `GSSimCrowdGrid.spaced_direction` when the library is loaded: the same decisions as
-## the script, which false (or no library, the web) keeps. `zz_native_brains`.
-@export var native_brains: bool = true
-
-## gs-npc's think pacing (which zombies think this tick, and with how much time) counted in one batch per tick in
-## gs-sim's `GSSimThinkPacer` when the library is loaded, calling only the zombies due: the same thoughts with the
-## same seconds as each brain counting its own ticks, which false (or no library, the web) keeps. `zz_native_pacing`.
-@export var native_pacing: bool = true
-
-## Each idle weapon tick (no button, no switch) joined into one gs-sim `GSSimWeaponIdleBatch` per tick when the library
-## is loaded, with the posture read straight from the controller: the same weapon state to the bit as each rig's own
-## tick, which false (or no library, the web) keeps. `zz_native_weapon_idle`.
-@export var native_weapon_idle: bool = true
-
 ## Most stand-ins a server keeps at once (people not counted); 0 is no cap. Each costs about 0.2 ms a tick at 64 Hz, so a big
 ## team on a small box is people plus this many. `zz_bot_max`.
 @export_range(0, 256, 1, "or_greater") var bot_max: int = 0

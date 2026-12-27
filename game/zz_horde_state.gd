@@ -126,13 +126,12 @@ static func _new_crowd() -> Variant:
 const NATIVE_THREAT := &"GSSimBotThreat"
 var threat_native: Object = null
 
-## gs-sim's `GSSimZombieBrains` while [member ZzConfig.native_brains] is on and the library is loaded, else null:
+## gs-sim's `GSSimZombieBrains`, null until the first [method _pick_crowd]:
 ## the commons' chase plan off a survivor table fed once a tick ([code]_feed_brains[/code]).
 const NATIVE_BRAINS := &"GSSimZombieBrains"
 var brains_native: Object = null
 ## What the brains' think glue asks (swing clock, stuck watchdog, think rate, the commons' kind machine): gs-sim's
-## `GSSimZombieThink` while [member ZzConfig.native_brains] is on and the library has it, else the script twin
-## (`zz_think_core.gd`, the same answers to the bit; `headless_native_think`). Never null.
+## `GSSimZombieThink` from the first [method _pick_crowd] on. Never null.
 const NATIVE_THINK := &"GSSimZombieThink"
 var think_core: Object = preload("../npcs/zz_think_core.gd").new()
 var think_native: bool = false
@@ -254,14 +253,6 @@ var _lures: Array = []
 var _bile: Dictionary = {}
 
 var _rng := RandomNumberGenerator.new()
-
-
-## Swaps [member think_core] to gs-sim's when [param native] asks and the library has it, else to the script twin.
-func _pick_think(native: bool) -> void:
-	var think := native and ClassDB.class_exists(NATIVE_THINK)
-	if think != think_native:
-		think_native = think
-		think_core = ClassDB.instantiate(NATIVE_THINK) if think else preload("../npcs/zz_think_core.gd").new()
 
 
 ## Whether a living zombie stands inside [param zone]: `zombies_near`'s answer for the zone, without its list.

@@ -9,12 +9,12 @@ const DecideCases := preload("zz_native_decide_cases.gd")
 const MoveCases := preload("zz_native_move_cases.gd")
 const SteerState := preload("zz_native_steer_state.gd")
 
-## The zombies' brains in gs-sim ([member ZzConfig.native_brains], on by default) decide as the script over seeded
+## The zombies' brains in gs-sim decide as the script over seeded
 ## worlds, to the bit: the commons' chase plan, the spaced heading, the fused steer and the native decide (what each
 ## covers: docs/comment-notes.md). Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 9
-const CHECKS := 29
+const CHECKS := 27
 const NATIVE := &"GSSimZombieBrains"
 const NATIVE_CROWD := &"GSSimCrowdGrid"
 const SEEDS := 60
@@ -53,13 +53,12 @@ func _run() -> void:
 	print("zombiezone native brains\n")
 	_unbound_watch()
 	_entered += 1
-	print("the brains are native by default, and the library is there")
-	_check(ZzConfig.new().native_brains, "ZzConfig.native_brains is on by default")
+	print("the library has the brains and the crowd")
 	if not ClassDB.class_exists(NATIVE) or not ClassDB.class_exists(NATIVE_CROWD):
 		print("  gs-sim's zombie module is not loaded: the native half is skipped")
 		_check(OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_finished += 1
-		_report_sections(_entered, _finished, 2, 4)
+		_report_sections(_entered, _finished, 2, 3)
 		return
 	_check(true, "the library has the zombie brains and the crowd")
 	_finished += 1
@@ -124,7 +123,6 @@ func _run() -> void:
 func _check_pacing() -> void:
 	_entered += 1
 	print("think pacing: the spawner counts the zombies' ticks in gs-sim, the same thoughts as each counting its own")
-	_check(ZzConfig.new().native_pacing, "ZzConfig.native_pacing is on by default")
 	var off := _pace_run(false)
 	var paced := _pace_run(true)
 	var kinds := {}
