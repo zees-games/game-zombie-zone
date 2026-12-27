@@ -179,8 +179,7 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 
 ## Server side: what a survivor is handed, refused, told and carries goes to the clients.
 func _serve_player_events() -> void:
-	# Here and not in the module: the net suite has no module, and mg-deathrun found a handout
-	# wired there that reached nobody in it.
+	# Not in the module: the net suite has none, and mg-deathrun found a handout wired there reached nobody.
 	ZzNetHands.serve(self)
 	game.player_classed.connect(announce_classed)
 	# To the one who asked, never broadcast: a refusal is that person's business.
@@ -204,7 +203,7 @@ func _serve_player_events() -> void:
 
 ## Server side: loot, dropped weapons, knives, boxes, the horde, spectators and possession go to the clients.
 func _serve_item_events() -> void:
-	preload("zz_events_world.gd").serve(self)
+	game.ballistics.native.serve_world(self, ZzEvents.Kind.WORLD, ZzEvents.WORLD_EXTENT, preload("zz_events_sky.gd"))
 	if game.loot != null:
 		game.loot.added.connect(func(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
 			_broadcast(ZzEvents.Kind.LOOT, ZzEvents.write_loot(id, kind, game.loot.shown(kind, item), at, game.loot.price_of(id))))
@@ -1618,7 +1617,8 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 ## The last of the world's events (effects, hurt, nav, shop, ammo, impacts and hits).
 func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 	match kind:
-		ZzEvents.Kind.SKY, ZzEvents.Kind.WORLD: preload("zz_events_world.gd").hear(self, kind, reader)
+		ZzEvents.Kind.SKY: preload("zz_events_sky.gd").hear(self, reader)
+		ZzEvents.Kind.WORLD: game.ballistics.native.hear_world(reader.get(&"_bytes"), ZzEvents.WORLD_EXTENT)
 		ZzEvents.Kind.EFFECTS:
 			var fx := ZzEvents.read_effects(reader)
 			if bool(fx["ok"]):

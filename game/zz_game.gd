@@ -3574,17 +3574,6 @@ func _advance_weapons() -> void:
 	GSFrameCost.add(&"zz.weapons", cost)
 
 
-## Tells the world where [param shot] left marks (see [signal shot_marked]); nothing on a client or when no one listens.
-func _mark_shot(shot: GSShot) -> void:
-	if not authoritative or shot_marked.get_connections().is_empty():
-		return
-
-	var marks := ZzImpactMarks.collect(shot, get_world_3d(), world_mask())
-
-	if not marks.is_empty():
-		shot_marked.emit(marks)
-
-
 ## The living people's feet, once a tick: what a stand-in's distance to anyone watching is measured from.
 func _refresh_humans() -> void:
 	_human_feet.clear()
@@ -4041,45 +4030,6 @@ func _roll_into_zombies(delta: float) -> void:
 		var _applied := combat.apply_damage(damage)
 
 
-## A survivor's shot against the toys: the first one on its ray, nearer than a wall, is pushed
-## (gs-props' `shot_along`). The shot goes on to the combat, whose trace never sees a toy, so
-## a barrel is never cover between a survivor and a zombie. Server side.
-func _shoot_toys(shot: GSShot) -> void:
-	if not authoritative or map == null:
-		return
-	var directions: Array = shot.pellets if not shot.pellets.is_empty() else [shot.direction]
-	for raw: Variant in directions:
-		if crates != null:
-			var _crate := crates.shoot(shot.origin, raw as Vector3, maxf(shot.max_range, 1.0), shot.damage)
-		if map.toys != null and map.toys.count() > 0:
-			var _pushed := push_toy(shot, raw as Vector3)
-		if not map.supports.is_empty():
-			var wall := _wall_distance(shot.origin, raw as Vector3, maxf(shot.max_range, 1.0))
-			var _broke := GSMapSupport.shoot(map.supports, shot.origin, raw as Vector3, maxf(shot.max_range, 1.0), shot.damage, wall)
-
-
-## The first map toy on a shot's ray (a loot crate is [method ZzCrates.shoot]'s), nearer than a wall, pushed as gs-props pushes it from the shot's damage times the weapon's
-## `props/forces.json` multiplier for that kind of toy. The toy's index, or -1.
-func push_toy(shot: GSShot, direction: Vector3) -> int:
-	var box := map.toys
-	if prop_force == null:
-		prop_force = ZzPropForce.load_file()
-	if not box.authoritative or not box.rules.enabled or not box.is_inside_tree():
-		return -1
-	var reach := maxf(shot.max_range, 1.0)
-	var query := PhysicsRayQueryParameters3D.create(shot.origin, shot.origin + direction.normalized() * reach, world_mask() | box.loose_layer | box.solid_layer)
-	query.collide_with_areas = false
-	var found := box.get_world_3d().direct_space_state.intersect_ray(query)
-	if found.is_empty():
-		return -1
-	var toy := GSPropBodyBox.toy_of(found.get("collider"))
-	if toy == null or box.toy(toy.index) != toy or shot.damage <= 0.0:
-		return -1
-	var scale: float = prop_force.multiplier(shot.weapon_id, toy.kind)
-	var speed := clampf(shot.damage * GSPropBodyBox.SHOT_SPEED_PER_DAMAGE, GSPropBodyBox.SHOT_SPEED_MIN, GSPropBodyBox.SHOT_SPEED_MAX)
-	return box.hit(found.get("collider"), found.get("position"), direction, speed * GSPropBodyBox._shot_mass(toy) * scale)
-
-
 ## The force table, loaded on first use.
 func _prop_force() -> RefCounted:
 	if prop_force == null:
@@ -4127,12 +4077,6 @@ func set_tick_rate(rate: int) -> bool:
 func clear_between(from: Vector3, to: Vector3) -> bool:
 	var world := get_world_3d()
 	return true if world == null else sight_rays.clear(world.direct_space_state, world_mask(), from, to, config != null and config.native_sight)
-
-
-## How far along a ray the first wall is, or INF.
-func _wall_distance(from: Vector3, direction: Vector3, reach: float) -> float:
-	var hit := ray_hit(from, from + direction.normalized() * reach)
-	return from.distance_to(hit) if hit.is_finite() else INF
 
 
 ## Where a segment first hits the world, or INF.

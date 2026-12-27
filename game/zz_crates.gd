@@ -275,8 +275,6 @@ func tick(delta: float) -> void:
 
 
 var _pending: Dictionary = {}
-var _ray := PhysicsRayQueryParameters3D.new()
-var _no_exclude: Array[RID] = []
 
 
 func _flush() -> void:
@@ -321,44 +319,6 @@ func _push_zombies() -> void:
 			continue
 		_push_rows.add(npc.position(), v, 0.34, 1.7)
 	_push_rows.push(_box)
-
-
-## A survivor's shot along [param direction] from [param origin]; the first crate on it is pushed
-## along whatever it rests or leans on. Its loot toy's index, or -1.
-func shoot(origin: Vector3, direction: Vector3, reach: float, damage: float) -> int:
-	if _toys.is_empty() or damage <= 0.0 or not _ready() or not _box.rules.enabled:
-		return -1
-	var space := _box.get_world_3d().direct_space_state  # perf-lint: allow singleton_lookup a ray needs it, only with crates about
-	var walls: int = game.world_mask()
-	_ray.from = origin
-	_ray.to = origin + direction.normalized() * reach
-	_ray.collision_mask = walls | _box.loose_layer | _box.solid_layer
-	_ray.exclude = _no_exclude
-	var found := space.intersect_ray(_ray)
-	if found.is_empty():
-		return -1
-	var toy := GSPropBodyBox.toy_of(found["collider"])
-	# A map toy on the ray is [method ZzGame.push_toy]'s, which scales it by `props/forces.json`.
-	var id := -1 if toy == null or toy.body == null else id_of(toy)
-	if id < 0:
-		return -1
-	# Fired down into the floor, the push would only press it there: keep what runs along the surface.
-	var along := direction.normalized()
-	_ray.from = toy.body.global_position
-	_ray.to = _ray.from + Vector3.DOWN * (float(toy.def["size"].y) * 0.5 + 0.25)
-	_ray.collision_mask = walls
-	_ray.exclude = [toy.body.get_rid()]  # perf-lint: allow alloc once a shot that hit a crate
-	var ground := space.intersect_ray(_ray)
-	if not ground.is_empty():
-		var normal: Vector3 = ground["normal"]
-		if along.dot(normal) < 0.0:
-			along = along.slide(normal)
-		if along.length_squared() < 0.01:
-			along = normal
-	var speed := clampf(damage * GSPropBodyBox.SHOT_SPEED_PER_DAMAGE, GSPropBodyBox.SHOT_SPEED_MIN,
-		GSPropBodyBox.SHOT_SPEED_MAX) * _factor(id, "shot_push", game.config.crate_shot_push_min, game.config.crate_shot_push_max)
-	var mass := clampf(toy.body.mass, 0.25, GSPropBodyBox.SHOT_MASS_CAP)
-	return _box.hit(found["collider"], found["position"], along, speed * mass)
 
 
 ## A blast at [param at]: every crate within [param radius] is thrown away from it.

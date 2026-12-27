@@ -676,16 +676,16 @@ func _check_impact_marks(server_me: ZzPlayer) -> void:
 	volley.penetrations.append({"entry": Vector3(1.0, 1.0, 0.0), "entry_normal": Vector3.BACK,
 		"exit": Vector3(1.0, 1.0, -0.2), "exit_normal": Vector3.FORWARD})
 	volley.ricochets.append({"point": Vector3(-2.0, 0.5, 2.0), "normal": Vector3.UP})
-	var marks := ZzImpactMarks.collect(volley, _server_game.get_world_3d(), _server_game.world_mask())
+	var marks: Array = _server_game.ballistics.native.collect_marks(volley, _server_game, _server_game.world_mask())
 	_check(marks.size() == 4 and (marks[3][1] as Vector3).dot(Vector3.UP) > 0.98,
 		"a shot's marks are its wall faces, its bounces and the surface it stopped on", str(marks))
 	var open_air := GSShot.make(&"test", server_me.entity_id, 0, 0)
 	open_air.origin = Vector3.ZERO
 	open_air.max_range = 50.0
 	open_air.impacts.append(Vector3(0.0, 0.0, -50.0))
-	_check(ZzImpactMarks.collect(open_air, _server_game.get_world_3d(), _server_game.world_mask()).is_empty(),
+	_check(_server_game.ballistics.native.collect_marks(open_air, _server_game, _server_game.world_mask()).is_empty(),
 		"a miss into open air leaves no mark")
-	_server_game._mark_shot(volley)
+	_server_game.ballistics.native.mark_shot(_server_game, volley)
 	await _steps(4)
 	# Earlier real shots in this run sent marks too; ours is the last message.
 	var impacts: Array = _heard.get("impacts", [])

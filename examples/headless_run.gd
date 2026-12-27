@@ -755,7 +755,7 @@ func _test_toys() -> void:
 	shot.damage = 30.0
 	shot.max_range = 40.0
 	var through := game.combat.trace.line_of_sight(shot.origin, r0 + Vector3(0.0, 0.0, 2.0))
-	game._shoot_toys(shot)
+	game.ballistics.native.shoot_toys(game, shot)
 	for _i in range(20):
 		await get_tree().physics_frame
 	_check(barrel.body.global_position.distance_to(r0) > 0.02 and through,
@@ -805,7 +805,7 @@ func _test_supports() -> void:
 	shot.direction = Vector3(1.0, 0.0, 0.0)
 	shot.damage = 100.0
 	shot.max_range = 40.0
-	game._shoot_toys(shot)
+	game.ballistics.native.shoot_toys(game, shot)
 	_check(game.map.supports[0].is_broken() and told == [0], "a shot breaks the support and the game says which", str(told))
 	for _i in range(60):
 		await get_tree().physics_frame
@@ -921,8 +921,8 @@ func _test_crates() -> void:
 	shot.direction = Vector3(0.0, 0.0, 1.0)
 	shot.damage = 40.0
 	shot.max_range = 40.0
-	game._shoot_toys(shot)
-	var probe: int = game.crates.shoot(shot.origin + Vector3(0, 0, 0.5), Vector3(0, 0, 1), 10.0, 0.0)
+	game.ballistics.native.shoot_toys(game, shot)
+	var probe: int = game.ballistics.native.crate_shoot(game, shot.origin + Vector3(0, 0, 0.5), Vector3(0, 0, 1), 10.0, 0.0)
 	for _i in range(30):
 		game.crates.tick(TICK)
 		await get_tree().physics_frame

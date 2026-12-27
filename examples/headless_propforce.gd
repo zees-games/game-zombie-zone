@@ -71,7 +71,7 @@ func _shot_with(scale: float) -> float:
 	shot.direction = Vector3(0.0, 0.0, 1.0)
 	shot.damage = 30.0
 	shot.max_range = 40.0
-	game._shoot_toys(shot)
+	game.ballistics.native.shoot_toys(game, shot)
 	for _i in range(20):
 		await get_tree().physics_frame
 	return barrel.body.global_position.distance_to(r0)
@@ -104,7 +104,7 @@ func _test_crate() -> void:
 	shot.direction = Vector3(0.0, 0.0, 1.0)
 	shot.damage = 30.0
 	shot.max_range = 40.0
-	_check(game.push_toy(shot, shot.direction) == -1, "the map's toy push leaves a crate alone")
-	_check(game.crates.shoot(shot.origin, shot.direction, shot.max_range, shot.damage) >= 0, "the crates' own shot pushes it")
+	_check(game.ballistics.native.push_toy(game, shot, shot.direction) == -1, "the map's toy push leaves a crate alone")
+	_check(game.ballistics.native.crate_shoot(game, shot.origin, shot.direction, shot.max_range, shot.damage) >= 0, "the crates' own shot pushes it")
 
 	_finished()

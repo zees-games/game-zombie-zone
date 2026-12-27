@@ -197,7 +197,7 @@ func _test_crate_physics() -> void:
 	var from: Vector3 = game.loot.position_of(crate)
 	var aim := from + Vector3(0.0, 0.2, 0.0)
 	var origin := aim + Vector3(-2.0, 1.5, 0.0)
-	var hit: int = game.crates.shoot(origin, aim - origin, 10.0, 40.0)
+	var hit: int = game.ballistics.native.crate_shoot(game, origin, aim - origin, 10.0, 40.0)
 	await _fall(game, 1.5)
 	var to: Vector3 = game.loot.position_of(crate)
 	_check(hit >= 0 and to.x - from.x > 0.2, "a shot from above and behind pushes it on", "%s to %s" % [from, to])
