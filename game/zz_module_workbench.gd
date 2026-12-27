@@ -24,6 +24,7 @@ static func describe_maps(world: ZzGame) -> Dictionary[String, Variant]:
 
 
 # hot-script: runs once at module start
+# hot-script: menu the navigation editor and its setup, run on a key or a request
 static func start(module: Variant, world: ZzGame) -> void:
 	preload("zz_nav_admin.gd").add_commands(module)
 	var rt := world.ensure_runtime()

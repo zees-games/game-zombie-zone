@@ -31,17 +31,20 @@ func _init(horde: ZzHorde) -> void:
 
 ## The id the map's cache and edit files are named after.
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 func map_id() -> String:
 	return str(_h()._doc.get("id", "map"))  # perf-lint: allow all on demand, not per tick
 
 
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 func _h() -> ZzHorde:
 	return _horde.get_ref() as ZzHorde
 
 
 ## The cached graph is keyed by the map's digest, so an unforced load builds only when the map changed.
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 func _reload(force: bool) -> GSResult:
 	if force:
 		var _gone := delete_cache()
@@ -51,6 +54,7 @@ func _reload(force: bool) -> GSResult:
 
 ## Deletes every cached graph of this map (one per set of open gates); how many went.
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 func delete_cache() -> int:
 	var dir := DirAccess.open(ZzNpcs.NAV_CACHE_DIR)
 
@@ -68,6 +72,7 @@ func delete_cache() -> int:
 
 
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 func cache() -> Dictionary:  # perf-lint: allow all on demand, not per tick
 	var h := _h()
 	var path := h.nav_cache_path
@@ -78,6 +83,7 @@ func cache() -> Dictionary:  # perf-lint: allow all on demand, not per tick
 
 ## Worked out once per graph: the editor asks every second.
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 func _one_way() -> PackedInt32Array:
 	var graph := _h().spawner.nav as ZzNavGraph
 
@@ -95,6 +101,7 @@ func _one_way() -> PackedInt32Array:
 
 ## The drops, climbs and teleports as from, to index pairs: what the editor draws and `nav_check` walks one way.
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 static func _pairs(graph: ZzNavGraph) -> PackedInt32Array:
 	var out := PackedInt32Array()
 
@@ -108,6 +115,7 @@ static func _pairs(graph: ZzNavGraph) -> PackedInt32Array:
 
 
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 func _path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var graph := _h().spawner.nav
 	return graph.find_path(from, to) if graph != null else PackedVector3Array()
@@ -115,6 +123,7 @@ func _path(from: Vector3, to: Vector3) -> PackedVector3Array:
 
 ## `nav_<verb>` on the console of a server (or the solo server's process).
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 static func add_commands(module: Variant) -> void:
 	for verb: String in GSNpcNavTools.COMMANDS:
 		if verb != "window":
@@ -122,6 +131,7 @@ static func add_commands(module: Variant) -> void:
 
 
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 static func _console(ctx: GSCmdContext, module: Variant, verb: String) -> void:
 	var args := PackedStringArray()
 
@@ -135,12 +145,14 @@ static func _console(ctx: GSCmdContext, module: Variant, verb: String) -> void:
 
 ## The editor's requests, from a connected admin (gs-game checks the flag before this).
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 static func remote(peer: int, verb: String, args: PackedStringArray, module: Variant) -> Dictionary:  # perf-lint: allow all on demand, not per tick
 	var session: Variant = module.server.session_of(peer) if module.server != null else null
 	return run(module.game as ZzGame, int(session.userid) if session != null else -1, verb, args)
 
 
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 static func run(world: ZzGame, userid: int, verb: String, args: PackedStringArray) -> Dictionary:  # perf-lint: allow all on demand, not per tick
 	if world == null or world.horde == null:
 		return {"ok": false, "lines": PackedStringArray(["No map is up."])}  # perf-lint: allow all on demand, not per tick
@@ -160,6 +172,7 @@ static func bind_client(host: Node, source: GSConsoleLocal) -> void:
 
 
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 static func _toggle(host: Node, edit: bool) -> String:
 	var editor := host.get_node_or_null(^"NavEditor") as GSWorkbenchNavEditor  # perf-lint: allow all on demand, not per tick
 
@@ -180,6 +193,7 @@ static func _toggle(host: Node, edit: bool) -> String:
 
 
 # hot-script: console command or editor request, on demand
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
 static func _editor(host: Node) -> GSWorkbenchNavEditor:
 	var game := host.get(&"game") as ZzGame  # perf-lint: allow all on demand, not per tick
 

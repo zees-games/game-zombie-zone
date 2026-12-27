@@ -323,7 +323,7 @@ func _poll_nav() -> void:
 	_warming = ZzNavWarmThread.begin(spawner.nav, _mark_narrow) if _map_nav_pending and config.nav_warm_bots and GSPlatform.has_threads() else null
 	if _map_nav_pending and _warming == null:
 		_finish_map_build()
-# hot-script: runs once when a graph finishes building
+# hot-script: rules runs once when a nav build lands, not per tick
 func _apply_nav(graph: GSNpcNavData, job: ZzNavJob) -> GSResult:
 	nav = graph
 	sections[&"nav_cache_read"] = snappedf(job.cache_ms, 0.1)
