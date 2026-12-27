@@ -1672,6 +1672,7 @@ const ZOMBIE_LINGER_SEC := 3.0
 ## so the client cannot tell by distance), unless it is within [constant NEAR_KEPT] metres.
 const STALE_MSEC := 1000
 const NEAR_KEPT := 30.0
+var _mirrors: Object = preload("../zz_native.gd").create(&"GSSimZzMirrors")
 
 ## Server: re-applies the interest settings when a net_* field changed (cvar, yml or workbench).
 ## Compared, not re-applied each second, so a rule a suite edits in place is left alone.
@@ -1694,18 +1695,8 @@ func _hide_unsent_zombies() -> void:
 	if mine == null or mine.player == null or not is_instance_valid(mine.player):
 		return
 
-	var eye := mine.player.global_position
-	var now := Time.get_ticks_msec()
-
-	for net_id in _zombie_mirrors:
-		var behaviour: ZzNpcNet = _zombie_mirrors[net_id]
-		var body := behaviour.body
-
-		if body == null or not is_instance_valid(body) or body.kind == ZzNpcs.BRUTE:
-			continue
-
-		var stale := behaviour.is_stale(now, STALE_MSEC, net.interpolator, net_id)
-		body.visible = not (stale and body.global_position.distance_to(eye) > NEAR_KEPT)
+	_mirrors.hide_unheard(_zombie_mirrors, net.interpolator, mine.player.global_position, Time.get_ticks_msec(),
+		Vector2(STALE_MSEC, NEAR_KEPT), ZzNpcs.BRUTE)
 
 
 func _process(delta: float) -> void:

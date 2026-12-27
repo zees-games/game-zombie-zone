@@ -24,8 +24,6 @@ game/zz_body_cues.gd::may_grunt::unported_gdscript	5
 game/zz_body_cues.gd::shove_seen::unported_gdscript	3
 game/zz_body_cues.gd::sound_id::unported_gdscript	1
 game/zz_body_cues.gd::voice_of::unported_gdscript	5
-game/zz_bots_sight.gd::_stock_ray::unported_gdscript	9
-game/zz_bots_sight.gd::_threat_native::unported_gdscript	15
 game/zz_box_tick_tock.gd::boom::unported_gdscript	15
 game/zz_box_tick_tock.gd::hang::unported_gdscript	5
 game/zz_box_tick_tock.gd::show::unported_gdscript	7
@@ -96,7 +94,6 @@ game/zz_horde_bodies.gd::_tick_body::unported_gdscript	3
 game/zz_horde_crowd.gd::_fill_from_nodes::unported_gdscript	19
 game/zz_horde_crowd.gd::_read_roster::unported_gdscript	14
 game/zz_horde_crowd.gd::_rebuild_grid::unported_gdscript	27
-game/zz_horde_crowd.gd::crowd_npc::unported_gdscript	1
 game/zz_hurt_view.gd::_hurt::unported_gdscript	7
 game/zz_hurt_view.gd::_shoved::unported_gdscript	3
 game/zz_hurt_view.gd::wire_bridge::unported_gdscript	8

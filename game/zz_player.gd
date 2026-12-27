@@ -470,16 +470,6 @@ func absorb_temp(lost: float) -> void:
 		temp_health = minf(temp_health, health.health)
 
 
-## Borrowed health drains with time. Every tick on the authority.
-func decay_temp(amount: float) -> void:
-	if temp_health <= 0.0 or health == null or not is_up():
-		return
-
-	var drained := minf(amount, temp_health)
-	temp_health -= drained
-	health.health = maxf(health.health - drained, 1.0)
-
-
 # Bodies
 
 ## Where this player's eyes are: standing, crouched, or on the floor.

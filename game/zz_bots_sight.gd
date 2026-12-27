@@ -2,126 +2,61 @@ extends "zz_bots_base.gd"
 
 ## What a stand-in sees: the threat it picks among the zombies in sight, the points it aims at, and the crowd round it.
 
-## The most dangerous zombie this bot can see: a special within reach first, then the nearest. Scored first, looked at in
-## order, and the first one seen wins, since a sight line is a raycast and testing a crowd of forty would cast forty a tick.
-## Asked again only every few ticks while the one it has is alive.
-func _threat(player) -> GSNpcInstance:
-	if game.horde == null:
-		return null
 
+## What a bots script and a game script may define again to change what a stand-in sees; the look then asks them.
+const LOOK_HOOKS: PackedStringArray = ["_sees_from", "_sees_zombie", "_aim_point", "_head_point"]
+
+## The team's look at the crowd (gs-sim's `GSSimZzSight`).
+var _sight: RefCounted = preload("zz_native.gd").create(&"GSSimZzSight")
+## Who stands in a stand-in's line of fire (gs-sim's `GSSimZzLine`).
+var _line: RefCounted = preload("zz_native.gd").create(&"GSSimZzLine")
+## Whether this drive's deciding stand-ins have looked already.
+var _looked := false
+## Tells the look to cast its own rays.
+var _no_hook := Callable()
+## The one asked about outside a drive, for [method _look].
+var _lone: Array[Variant] = [null]
+
+## The most dangerous zombie this bot can see: a special within reach first, then the nearest. A drive looks for the whole
+## team at once ([method _look]); a stand-in it had no memory of yet, or a question outside a drive, looks here.
+func _threat(player) -> GSNpcInstance:
 	var memory := _memory(player)
 
-	if player.flashed:
-		memory["threat"] = null
-		return null
+	if not _looked or not memory.has("threat_until"):
+		_lone[0] = player
+		_look(_lone)
 
-	var held: Variant = memory.get("threat")
+	return memory.get("threat")
 
-	# Nobody in sight is an answer too: kept as long as a sighting is.
-	if game.current_tick() < int(memory.get("threat_until", 0)) \
-			and (held == null or (held is GSNpcInstance and (held as GSNpcInstance).is_alive())):
-		return held
-
-	var eye: Vector3 = player.eye_position()
-	var horde: Variant = game.horde
-
-	var feet: Vector3 = player.feet()
-
-	if horde.threat_is_native():
-		return _threat_native(player, memory, feet, eye)
-
-	var near: Array = horde.zombies_near(feet, game.config.bot_sight)
-	# Sorted as one packed key (millimetres above, the index below) rather than with a lambda,
-	# which was a script call per comparison: six thousand a frame at wave 7.
-	var keys := PackedInt64Array()
-	var calm_radius: float = game.config.bot_calm_radius
-	var close_sq := calm_radius * calm_radius
-	var calm := true
-
-	for i in near.size():
-		var npc: GSNpcInstance = near[i]
-
-		if calm and npc.position().distance_squared_to(feet) < close_sq:
-			calm = false
-
-		# The sleeper is left alone unless she is up.
-		if npc.def.id == ZzNpcs.SLEEPER and npc.brain != null and str(npc.brain.get(&"state")) == "sitting":
-			continue
-
-		var score := _aim_point(npc).distance_to(eye)
-
-		if ZzNpcs.is_special(npc.def.id):
-			score -= 12.0
-
-		keys.append((int((score + 64.0) * 1000.0) << 12) | i)
-
-	keys.sort()
-	var best: GSNpcInstance = null
-
-	# The ten it would rather shoot, at most: past those, a crowd behind a wall is a crowd
-	# behind a wall.
-	for n in mini(keys.size(), 10):
-		var npc: GSNpcInstance = near[keys[n] & 0xFFF]
-		if _sees_from(player.flashed, eye, _aim_point(npc)) or _sees_from(player.flashed, eye, _head_point(npc)):
-			best = npc
-			break
-
-	return _threat_noted(player, memory, best, calm)
-
-# native-twin: GSSimBotThreat.pick
-## [method _threat] off gs-sim: the ranking of the crowd and the sight rays down it, in one call for a stock look.
-func _threat_native(player, memory: Dictionary, feet: Vector3, eye: Vector3) -> GSNpcInstance:
+# native-twin: GSSimZzSight.look
+## Each of [param team] looks at the crowd, into its memory's `threat`, `threat_until` and `calm_until`.
+func _look(team: Array[Variant]) -> void:
 	var horde: Object = game.horde
+
+	if horde == null or not horde.threat_is_native():
+		return
+
 	var ray := _stock_ray()
+	_sight.look(horde, team, _state, game.current_tick(), game.config.bot_sight, game.config.bot_calm_radius, ray,
+			_no_hook if ray != null else _sees_zombie)
 
-	if ray != null:
-		var row: int = horde.threat_native.pick(horde.crowd, feet, eye, game.config.bot_sight,
-				game.config.bot_calm_radius, ray, horde.senses)
-		horde.threat_calm = horde.threat_native.calm()
-		var seen: GSNpcInstance = horde.crowd_npc(row) if row >= 0 else null
-
-		# One gone since the grid was built is passed over by the ranked walk below.
-		if seen == null or seen.is_alive():
-			return _threat_noted(player, memory, seen, horde.threat_calm)
-
-	var best: GSNpcInstance = null
-
-	for npc: GSNpcInstance in horde.ranked_threats(feet, eye, game.config.bot_sight, game.config.bot_calm_radius):
-		if _sees_from(player.flashed, eye, _aim_point(npc)) or _sees_from(player.flashed, eye, _head_point(npc)):
-			best = npc
-			break
-
-	return _threat_noted(player, memory, best, horde.threat_calm)
-
-# hot-script: one question a look
-## The bound ray for [method _threat_native]'s one call; null where part of the look is a mod's or a setting's (a bots
-## or game script of its own, other senses, script sight) or gs-sim predates the pick.
+# hot-script: hook one question a drive
+## The bound ray for [method _look]; null where part of the look is a mod's or a setting's (a bots or game script with
+## its own sight, other senses, script sight): then [method _sees_zombie] is asked.
 func _stock_ray() -> Object:
-	var horde: Object = game.horde
-	var world: World3D = game.get_world_3d()  # perf-lint: allow singleton_lookup once a look, for the one native pick
+	var senses: Object = game.horde.senses
 
-	# An older gs-sim has no pick.
-	var picks: bool = horde.threat_native.has_method(&"pick")  # perf-lint: allow dynamic_call once a look, not per zombie
-
-	if world == null or not game.config.native_sight or not picks \
-			or not (get_script() as Script).resource_path.ends_with("/zz_bots.gd") \
-			or not (game.get_script() as Script).resource_path.ends_with("/zz_game.gd") \
-			or (horde.senses != null and horde.senses.get_script() != GSNpcSenses):
+	if (senses != null and senses.get_script() != GSNpcSenses) \
+			or GSNativeHooks.overridden(self, preload("zz_bots.gd"), LOOK_HOOKS, "stand-in sight"):
 		return null
 
-	return game.sight_rays.bound(world.direct_space_state, game.world_mask())  # perf-lint: allow singleton_lookup once a look, for the one native pick
+	return game.wall_ray()
 
-## Keeps [param best] as [param player]'s threat for a few ticks, and whether nothing was near.
-func _threat_noted(player, memory: Dictionary, best: GSNpcInstance, calm: bool) -> GSNpcInstance:
-	memory["threat"] = best
-	# Staggered by the stand-in's own seat, so a dozen do not all look on the same tick.
-	memory["threat_until"] = game.current_tick() + 3 + (hash(String(player.player_id)) & 1)
-	memory["calm_until"] = int(memory["threat_until"]) if calm and best == null else 0
-	return best
-
-## True while the last look found nothing in sight and no zombie within `bot_calm_radius`.
-func is_calm(player) -> bool:
-	return game.current_tick() < int(_memory(player).get("calm_until", 0))
+# hot-script: hook asked only where a script changed what a stand-in sees
+## Whether [param player] sees [param npc]: its chest, or its head.
+func _sees_zombie(player: ZzPlayer, npc: GSNpcInstance) -> bool:
+	var eye := player.eye_position()
+	return _sees_from(player.flashed, eye, _aim_point(npc)) or _sees_from(player.flashed, eye, _head_point(npc))
 
 func _aim_point(npc: GSNpcInstance) -> Vector3:
 	var height := float(npc.def.meta.get("height", 1.7))
@@ -157,20 +92,9 @@ func _sees_from(flashed: bool, eye: Vector3, at: Vector3) -> bool:
 
 	return game.clear_between(eye, at)
 
+## How many living commons stand within [param reach] of [param player].
 func _crowd_within(player, reach: float) -> int:
-	if game.horde == null:
-		return 0
-
-	if game.horde.threat_is_native():
-		return game.horde.commons_near(player.feet(), reach)
-
-	var n := 0
-
-	for npc in game.horde.zombies_near(player.feet(), reach):
-		if npc.is_alive() and npc.def.id == ZzNpcs.COMMON:
-			n += 1
-
-	return n
+	return game.horde.commons_near(player.feet(), reach) if game.horde != null else 0
 
 ## Whether the held weapon's round goes on through a body it hits (a friend behind the target is then hit too).
 func _round_passes_bodies(player) -> bool:
@@ -200,90 +124,20 @@ func _pass_through_level() -> int:
 		return GSDamageRules.PASS_THROUGH_AT_MUZZLE
 	return game.combat.rules.pass_through_level()
 
-## Whether another survivor stands in the line from [param player]'s eye to [param at].
-##
-## Tested against hitboxes, not middles (past the target, by angle); a friend holding the eye is skipped. Nobody is in the way at `mp_teammate_passthrough` 2.
+# native-twin: GSSimZzLine.friend_in_way
+## Whether another survivor stands in the line from [param player]'s eye to [param at]: by hitbox, or by angle past
+## the target; a friend holding the eye is skipped. Nobody is in the way at `mp_teammate_passthrough` 2.
 func _friend_in_the_way(player: ZzPlayer, at: Vector3) -> bool:
 	var level := _pass_through_level()
 
 	if level >= GSDamageRules.PASS_THROUGH_ALWAYS:
 		return false
 
-	var eye: Vector3 = player.eye_position()
+	var eye := player.eye_position()
 
 	if _round_passes_bodies(player):
 		at = eye + (at - eye).normalized() * (eye.distance_to(at) + game.config.bot_penetration_reach)
 
-	var reach := eye.distance_to(at)
-	var cone := tan(deg_to_rad(game.config.bot_friend_cone_degrees))
-	var flies := _held_range(player)
-	var far_cone := deg_to_rad(game.config.bot_friend_far_cone_degrees)
-
-	if _native_team:
-		var rows: PackedInt32Array = game.survivors_lane.on_line(player, eye, at, game.config.bot_friend_clearance, flies, far_cone, cone)
-		for i in range(0, rows.size(), 2):
-			var bits := rows[i + 1]
-			var middle := _roster_feet[rows[i]] + Vector3(0.0, 0.9, 0.0)
-			if bits & Lane.HIT or (bits & Lane.FAR and game.clear_between(eye, middle)):
-				return true
-			if bits & Lane.CLOSE and _hitbox_on_line(_roster[rows[i]], middle, eye, at, cone, level):
-				return true
-		return false
-
-	for other in _team():
-		if other == player or not other.is_alive() or other.watching:
-			continue
-
-		var middle: Vector3 = other.feet() + Vector3(0.0, 0.9, 0.0)
-		var off := Geometry3D.get_closest_point_to_segment(middle, eye, at).distance_to(middle)
-
-		# Only somebody between the gun and the target, not behind either.
-		if (middle - eye).dot(at - eye) > 0.0 and middle.distance_to(eye) <= reach and off < game.config.bot_friend_clearance:
-			return true
-
-		# Past the target the shot still flies: recoil lifts it over the zombie and into a friend down the street.
-		var away := middle.distance_to(eye)
-
-		if away > reach and away < flies and (middle - eye).angle_to(at - eye) < far_cone and game.clear_between(eye, middle):
-			return true
-
-		# Nowhere near the line: no hitbox of theirs can be on it. A dozen stand-ins each
-		# testing every friend's every hitbox every shot was most of what they cost.
-		if off > 2.5 + reach * cone:
-			continue
-
-		if _hitbox_on_line(other, middle, eye, at, cone, level):
-			return true
-
-	return false
-
-
-## Whether [param other]'s hitboxes, their middle at [param middle], are on the line from [param eye] to [param at].
-func _hitbox_on_line(other: ZzPlayer, middle: Vector3, eye: Vector3, at: Vector3, cone: float, level: int) -> bool:
-	var set_node: GSHitboxSet = other.hitboxes
-
-	if set_node == null or not is_instance_valid(set_node):
-		return false
-
-	# A friend this close, holding the muzzle or not: the command fires a few ticks after this decision, and a stand-in that
-	# walks on in between has the friend at its muzzle by then (23 damage in headless_run, a friend 0.19 m away).
-	if Vector2(middle.x - eye.x, middle.z - eye.z).length() < FRIEND_NEAR:
-		return true
-
-	if level >= GSDamageRules.PASS_THROUGH_AT_MUZZLE and _holds_muzzle(set_node, eye):
-		return false
-
-	for box in set_node.hitboxes():
-		if not box.enabled:
-			continue
-
-		var half := maxf(0.0, box.height * 0.5 - box.radius) if box.shape == GSHitbox.Shape.CAPSULE else 0.0
-		var low: Vector3 = box.global_transform * Vector3(0.0, -half, 0.0)
-		var high: Vector3 = box.global_transform * Vector3(0.0, half, 0.0)
-		var near := Geometry3D.get_closest_points_between_segments(eye, at, low, high)
-		var along: float = eye.distance_to(near[0])
-
-		if near[0].distance_to(near[1]) < box.radius + 0.1 + along * cone:
-			return true
-
-	return false
+	var ray: Object = game.wall_ray()
+	return _line.friend_in_way(player, _team(), eye, at, _held_range(player), level, game.config, ray,
+			_no_hook if ray != null else game.clear_between)

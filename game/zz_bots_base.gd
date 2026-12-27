@@ -24,9 +24,6 @@ const CHANNEL := "zz.bots"
 ## What a stand-in with no memory yet reads: one shared empty one, not a new one a stand-in a tick.
 const _NO_MEMORY: Dictionary = {}
 
-## Metres from the eye within which any friend makes a stand-in hold fire, whichever way it aims.
-const FRIEND_NEAR := 0.5
-
 ## The survivors stand-ins are named after, solo and on a server; past the end of the list
 ## gs-bot's [GSBotNames] numbers them.
 ## Twenty-four, because a survival map is built for a dozen or more.
@@ -132,20 +129,6 @@ func _class_persona(id: StringName) -> GSBotPersona:
 func redraw_personas() -> void:
 	for id: StringName in _state:
 		_apply_persona(id, _state[id])
-
-## Whether a friend's hitboxes hold the eye with room to spare, not by a hair: the decision to fire is made a tick before
-## the shot and both stand-ins keep walking, so an eye near the edge counts as not held and the line test below runs
-## (the friendly-fire failure this fixed: docs/comment-notes.md).
-func _holds_muzzle(set_node: GSHitboxSet, eye: Vector3) -> bool:
-	if not set_node.contains_point(eye):
-		return false
-
-	for offset in [Vector3(game.config.bot_muzzle_margin, 0.0, 0.0), Vector3(-game.config.bot_muzzle_margin, 0.0, 0.0),
-			Vector3(0.0, 0.0, game.config.bot_muzzle_margin), Vector3(0.0, 0.0, -game.config.bot_muzzle_margin)]:
-		if not set_node.contains_point(eye + offset):
-			return false
-
-	return true
 
 func _team() -> Array[ZzPlayer]:
 	return _roster if _roster_live else game.survivors()

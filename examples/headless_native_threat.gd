@@ -6,12 +6,11 @@ const ZzHorde := preload("../game/zz_horde.gd")
 const ZzSightRay := preload("../game/zz_sight_ray.gd")
 const ZzWatchCull := preload("../game/zz_watch_cull.gd")
 
-## gs-sim's look at the crowd ([member ZzConfig.native_threat]) answers as the script `_threat` ranking and
-## `_crowd_within` count in `zz_bots.gd` (the reference below), picks past a wall and smoke, and watches `all_npcs()`.
+## gs-sim's look at the crowd answers as the script ranking and count (the reference below), picks past a wall and smoke, and watches `all_npcs()`.
 ## Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 5
-const CHECKS := 14
+const CHECKS := 12
 const NATIVE := &"GSSimBotThreat"
 const GRID_CLASS := &"GSSimCrowdGrid"
 const GRID := 4.0
@@ -30,13 +29,12 @@ func _run() -> void:
 	print("zombiezone native threat")
 	print("")
 	_entered += 1
-	print("the threat ranking is native by default, and the library is there")
-	_check(ZzConfig.new().native_threat, "ZzConfig.native_threat is on by default")
+	print("the library is there")
 	if not ClassDB.class_exists(NATIVE) or not ClassDB.class_exists(GRID_CLASS):
 		print("  gs-sim's threat module is not loaded: the native half is skipped")
 		_check(OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_finished += 1
-		_report_sections(_entered, _finished, SECTIONS - 2, 2)
+		_report_sections(_entered, _finished, SECTIONS - 2, 1)
 		return
 	_check(true, "the library has the threat ranking")
 	_finished += 1
@@ -63,9 +61,6 @@ func _run() -> void:
 	h.config = ZzConfig.new()
 	h._pick_crowd()
 	_check(h.threat_is_native() and h.threat_native != null, "a default horde asks gs-sim")
-	h.config.native_threat = false
-	h._pick_crowd()
-	_check(not h.threat_is_native(), "native_threat off hands it back to the script")
 	h.free()
 	_finished += 1
 

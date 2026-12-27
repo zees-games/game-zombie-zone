@@ -442,14 +442,16 @@ func _one_tick(tick: int) -> void:
 		_lap["total"] = at - total_start
 		return
 	g._advance_phase(delta)
-	g._refresh_humans()
 	if g.bots != null:
 		g.bots.drive(delta)
 	if g.pins != null:
 		g.pins.steer(delta)
 	at = _add("bots", at)
+	var turns: PackedFloat64Array = g.motor_turns_now(delta)
+	var seat := 0
 	for id: StringName in g.players:
-		_step_player(g, g.players[id], delta)
+		_step_player(g, g.players[id], delta, turns[seat])
+		seat += 1
 	at = _add("players", at)
 	var wt := Time.get_ticks_usec()
 	g._advance_weapons()
@@ -594,13 +596,8 @@ func _tick_net(tick: int, at: int) -> int:
 	return at
 
 
-func _step_player(g: ZzGame, player: Object, delta: float) -> void:
+func _step_player(g: ZzGame, player: Object, delta: float, owed: float) -> void:
 	if player.is_alive() and not player.watching:
-		var owed: float = 0.0
-		if g._bot_motor_asleep(player):
-			owed = -1.0
-		else:
-			owed = g._bot_motor_owed(player, delta)
 		if owed < 0.0:
 			g._advance_water(player, delta)
 			g._advance_hands(player, delta)

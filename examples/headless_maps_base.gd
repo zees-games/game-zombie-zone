@@ -237,6 +237,6 @@ func _test_footing() -> void:
 			drowned.append(str(pool))
 	_check(drowned.is_empty(), "the bed of a pool is not out of the map", "%s" % [drowned])
 	var net := ZzFooting.new()
-	_check(net.rescued == 0 and net.has_method("forget"), "a fresh net has rescued nobody")
+	_check(net.rescued == 0 and net.has_method("_put_back"), "a fresh net has rescued nobody")
 	await _dispose(game)
 	_finished()

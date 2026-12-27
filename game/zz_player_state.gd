@@ -161,13 +161,6 @@ var flash_strength: float = 1.0
 var flash_sec: float = 4.0
 
 
-## The replicated flags of the timed statuses, once a server tick.
-func flag_statuses(now_s: float) -> void:
-	biled = biled_until > now_s
-	burning = burning_until > now_s
-	zapped = zapped_until > now_s
-	plagued = plague_until > now_s
-
 ## When they died, for the rescue clock. Simulated seconds.
 var died_at: float = -1.0
 

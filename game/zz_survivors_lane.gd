@@ -10,17 +10,13 @@ const AfterMove := preload("zz_after_move_lane.gd")
 
 const NATIVE := &"GSSimSurvivors"
 const WATER := &"GSSimWaterBoxes"
-const NEEDS: PackedStringArray = ["load", "within", "near_segment", "closer", "weakest", "on_line", "load_picks", "picks",
+const NEEDS: PackedStringArray = ["load", "within", "near_segment", "closer", "weakest", "load_picks", "picks",
 	"load_areas", "area_at", "nearest_first"]
 ## The row flags of `GSSimSurvivors.load`.
 const ALIVE := 1
 const UP := 2
 const PINNED := 4
 const WATCHING := 8
-## What `on_line` says of a friend.
-const HIT := 1
-const FAR := 2
-const CLOSE := 4
 ## Survivors are read through their own methods, so a mod's hold. What a bots script may override of what the drive's rows stand for.
 const BOT_HOOKS: PackedStringArray = ["_team", "_team_feet", "_team_standing", "_clear_of_humans", "_seat"]
 
@@ -194,12 +190,6 @@ func weakest(player: ZzPlayer, feet: Vector3) -> int:
 			_health[i] = _roster[i].health_fraction()
 	calls += 1
 	return _bots.call(&"weakest", feet, _roster.find(player), _health)  # perf-lint: allow dynamic_call once a stand-in
-
-
-## The friends a shot may meet, as `row, bits` pairs ([constant HIT], [constant FAR], [constant CLOSE]) in roster order.
-func on_line(player: ZzPlayer, eye: Vector3, at: Vector3, clearance: float, flies: float, far_cone: float, cone: float) -> PackedInt32Array:
-	calls += 1
-	return _bots.call(&"on_line", eye, at, _roster.find(player), clearance, flies, far_cone, cone)  # perf-lint: allow dynamic_call once a shot
 
 
 ## The ids of [param entries] worth asking the stand-in's own rules about, in order. [param humans] are the drive's.

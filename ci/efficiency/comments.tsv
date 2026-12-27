@@ -20,7 +20,6 @@ game/zz_audio.gd::long_block	2
 game/zz_avatars.gd::long_block	5
 game/zz_bindings.gd::history	4
 game/zz_bindings.gd::long_block	1
-game/zz_bots.gd::long_block	3
 game/zz_box_crate.gd::long_block	1
 game/zz_box_effect.gd::long_block	1
 game/zz_box_instakill.gd::long_block	1
@@ -28,7 +27,6 @@ game/zz_box_profiles.gd::long_block	1
 game/zz_box_speed.gd::long_block	1
 game/zz_boxes.gd::long_block	2
 game/zz_carry.gd::long_block	1
-game/zz_catalogue.gd::long_block	1
 game/zz_classes.gd::long_block	1
 game/zz_controller.gd::long_block	2
 game/zz_crates.gd::long_block	1
@@ -36,7 +34,7 @@ game/zz_crawl_rules.gd::long_block	1
 game/zz_cues.gd::long_block	1
 game/zz_drops.gd::long_block	1
 game/zz_figure.gd::history	1
-game/zz_figure.gd::long_block	2
+game/zz_figure.gd::long_block	1
 game/zz_fixtures.gd::history	1
 game/zz_fixtures.gd::long_block	2
 game/zz_footing.gd::long_block	1

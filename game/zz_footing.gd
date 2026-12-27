@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## The safety net under every survivor: one who falls below the map's floor plane, or who
-## pushes against the world for [member stuck_seconds] without moving, is put back on the last ground they
+## pushes against the world for `zz_stuck_rescue_seconds` without moving, is put back on the last ground they
 ## stood on. The map is meant not to need this (tools/fall_probe.gd finds the places that do); a net catches
 ## the ones a converted world still has.
 
@@ -12,93 +12,8 @@ const CHANNEL := "zz.footing"
 const FALL_DEPTH := 4.0
 
 const ZzPlayer := preload("zz_player.gd")
-const ZzConfig := preload("zz_config.gd")
 
 var rescued: int = 0
-
-## One survivor's watch: typed, so the per-tick read is field access, not Dictionary lookups.
-class Watch:
-	var safe: Array[Vector3] = []
-	var since: float = 0.0
-	var stuck: float = 0.0
-	var anchor: Vector3 = Vector3.ZERO
-	var warps: int = 0
-
-var _seen: Dictionary[StringName, Watch] = {}
-## [method floor_plane] for the last map asked, keyed like its cache on the map (water count, mover count),
-## kept here so the per-survivor read builds no key array and asks no meta.
-var _plane_map: Object = null
-var _plane_water: int = -1
-var _plane_movers: int = -2
-var _plane: float = -INF
-
-
-## One player's tick on the authority. Returns whether the player was moved.
-func advance(game: Node, player: ZzPlayer, delta: float) -> bool:
-	var map: ZzMap = game.get(&"map")
-	var controller := player.controller
-	if map == null or controller == null:
-		return false
-	var config: ZzConfig = game.get(&"config")
-	var id := player.player_id
-	var rec: Watch = _seen.get(id)
-	var feet := player.feet()
-	if rec == null:
-		rec = Watch.new()
-		rec.anchor = feet
-		rec.warps = player.warps
-		_seen[id] = rec
-	# A teleport that is not ours (a rescue, a respawn) restarts the watch.
-	if player.warps != rec.warps:
-		rec.warps = player.warps
-		rec.anchor = feet
-		rec.stuck = 0.0
-
-	if not feet.is_finite() or (config.fall_rescue and _out_of_map(map, feet)):
-		return _put_back(game, player, rec, "fell" if feet.is_finite() else "not a number", feet)
-
-	var state := controller.state
-	var grounded := state != null and state.ground_ticks > 0
-	rec.since += delta
-	var safe := rec.safe
-	if grounded and rec.since >= config.footing_sample_every and (safe.is_empty() or safe[-1].distance_to(feet) >= config.footing_sample_move):
-		rec.since = 0.0
-		safe.append(feet)
-		if safe.size() > config.footing_keep:
-			safe.pop_front()
-
-	var stuck_seconds := config.stuck_rescue_seconds
-	if stuck_seconds <= 0.0 or not player.is_up() or player.is_pinned():
-		rec.stuck = 0.0
-		rec.anchor = feet
-		return false
-	var command := controller.current_command
-	var pushing := command != null and command.move.length() > 0.5
-	var flat := Vector2(feet.x - rec.anchor.x, feet.z - rec.anchor.z)
-	if flat.length() > config.footing_progress or not pushing:
-		rec.anchor = feet
-		rec.stuck = 0.0
-		return false
-	rec.stuck += delta
-	if rec.stuck >= stuck_seconds:
-		return _put_back(game, player, rec, "stuck", feet)
-	return false
-
-
-## [method out_of_map] through this net's own floor-plane cache.
-func _out_of_map(map: ZzMap, feet: Vector3) -> bool:
-	var water := map.water_boxes.size()
-	var movers := map.mechanics.mover_count() if map.mechanics != null else -1
-	if map != _plane_map or water != _plane_water or movers != _plane_movers:
-		_plane = floor_plane(map)
-		_plane_map = map
-		_plane_water = water
-		_plane_movers = movers
-	return feet.y < _plane and feet.y >= map.kill_height()
-
-
-func forget(player_id: StringName) -> void:
-	_seen.erase(player_id)
 
 
 ## Under the floor plane but above the kill height: below that the map's own death applies, and a net that caught it first made the kill height dead letter. The walls (ZzMap._build_boundary) keep a body in; a nav region is not a wall, so it is not tested here.
@@ -158,27 +73,17 @@ static func _mechanics_low(map: Object) -> float:
 	return low
 
 
-func _put_back(game: Node, player: ZzPlayer, rec: Watch, why: String, feet: Vector3) -> bool:
-	var map: ZzMap = game.get(&"map")
-	var at := Vector3.ZERO
+## Puts [param player] on [param at], ground it stood on, or at a spawn when that is null. GSSimZzBodies finds who and where.
+func _put_back(map: ZzMap, player: ZzPlayer, why: String, at: Variant) -> void:
+	var feet := player.feet()
 	var yaw := player.controller.state.yaw
-	var found := false
-	# The oldest sample far enough from here is clear of whatever held them; the newest may be the trap's own mouth.
-	for p: Vector3 in rec.safe:
-		if p.distance_to(feet) >= 1.0 and not out_of_map(map, p):
-			at = p
-			found = true
-			break
-	if not found:
+	if at == null:
 		var spot: Array = map.spawn("survivors", 0)
 		at = spot[0]
 		yaw = float(spot[1])
-	player.place_at(at, yaw)
-	rec.stuck = 0.0
-	rec.anchor = at
-	rec.warps = player.warps
+	var to: Vector3 = at
+	player.place_at(to, yaw)
 	rescued += 1
 	GSLog.warn(CHANNEL, "a survivor was put back on the ground", {"player": String(player.player_id), "why": why,
-		"from": "%.1f,%.1f,%.1f" % [feet.x, feet.y, feet.z] if feet.is_finite() else "nan", "to": "%.1f,%.1f,%.1f" % [at.x, at.y, at.z],
+		"from": "%.1f,%.1f,%.1f" % [feet.x, feet.y, feet.z] if feet.is_finite() else "nan", "to": "%.1f,%.1f,%.1f" % [to.x, to.y, to.z],
 		"map": String(map.id())})
-	return true

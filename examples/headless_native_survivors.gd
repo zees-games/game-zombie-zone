@@ -89,12 +89,10 @@ func _ask(game: ZzGame, on: bool, seed_value: int, loot: ZzLoot) -> Dictionary:
 	bots._take_roster()
 	out["native"] = bots._native_team
 	var answers := PackedStringArray()
-	var lines := PackedStringArray()
 	var picks := PackedStringArray()
 	for p in team:
 		var friend: ZzPlayer = team[rng.randi_range(0, team.size() - 1)]
 		var _d := answers.append(str(bots._answers(p, friend)))
-		var _e := lines.append(str(bots._friend_in_the_way(p, _spot(rng, 12.0))))
 		var ids := loot.entries.keys()
 		var kept: int = ids[rng.randi_range(0, ids.size() - 1)] if rng.randf() < 0.4 else -1
 		var ignored: int = ids[rng.randi_range(0, ids.size() - 1)] if rng.randf() < 0.3 else -1
@@ -103,7 +101,6 @@ func _ask(game: ZzGame, on: bool, seed_value: int, loot: ZzLoot) -> Dictionary:
 	bots._roster_live = false
 	bots._native_team = false
 	out["answers"] = "|".join(answers)
-	out["lines"] = "|".join(lines)
 	out["picks"] = "|".join(picks)
 
 	var boxes: Array[AABB] = [AABB(Vector3(-4, -2, -4), Vector3(5, 2.4, 5)), AABB(Vector3(-1, -2, -1), Vector3(6, 3.2, 6))]
@@ -125,7 +122,7 @@ func _test_parity(game: ZzGame, native: bool) -> void:
 	for i in 24:
 		var _id := loot.add([ZzLoot.MEDKIT, ZzLoot.PILLS, ZzLoot.AMMO][i % 3], &"", _spot(rng, 10.0), -1.0, 50 if i % 5 == 0 else 0)
 	var differs := {}
-	var seen := {"puddles": {}, "paths": {}, "answers": {}, "lines": {}, "picks": {}, "water": {}}
+	var seen := {"puddles": {}, "paths": {}, "answers": {}, "picks": {}, "water": {}}
 	var native_rounds := 0
 	for step in ROUNDS:
 		for p in game.survivors():

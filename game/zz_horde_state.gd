@@ -115,8 +115,8 @@ var crowd: Variant = CrowdGrid.new(GRID)
 ## Whether [member crowd] is the native grid now.
 var crowd_native: bool = false
 
-## gs-sim's `GSSimBotThreat` while [member ZzConfig.native_threat] is on, the crowd grid is native and the library is
-## loaded, else null: the bots' ranking of the crowd ([code]zz_bots.gd[/code] `_threat`), off a table of each zombie's height and kind.
+## gs-sim's `GSSimBotThreat` while the crowd grid is native, else null: the stand-ins' ranking of the crowd
+## ([code]zz_bots.gd[/code] `_look`), off a table of each zombie's height and kind.
 const NATIVE_THREAT := &"GSSimBotThreat"
 var threat_native: Object = null
 
@@ -149,9 +149,6 @@ var _barricades_reach: float = 0.0
 var brains_verify: bool = false
 var brains_decided: int = 0
 var brains_mismatches: int = 0
-var _brain_ids: Array[StringName] = []
-var _brain_at := PackedVector3Array()
-var _brain_flags := PackedInt32Array()
 var _crowd_npcs: Array[GSNpcInstance] = []
 var _near_scratch := PackedInt32Array()
 const GRID := 4.0

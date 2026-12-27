@@ -1,5 +1,11 @@
 extends "zz_game_services.gd"
 
+const NO_MEMORIES := {}
+const NOBODY := []
+## What a mod may override of the sight lines native passes cast.
+const WORLD_HOOKS: PackedStringArray = ["clear_between"]
+## What GSSimZzBodies tells of a survivor.
+enum Told { BLED, BELOW, RESCUE, FELL, NOT_A_NUMBER, STUCK }
 const ZzGrab := preload("zz_grab.gd")
 const ZzHands := preload("zz_hands.gd")
 const ZzMovementCvars := preload("zz_movement_cvars.gd")
@@ -611,48 +617,17 @@ func _mechanics_of_map() -> Variant:
 
 ## Living survivors' body points, for the map's triggers.
 func _mechanics_points() -> PackedVector3Array:
-	var out := PackedVector3Array()
-
-	for id: StringName in players:
-		var p: ZzPlayer = players[id]
-
-		if p.is_alive() and not p.watching:
-			out.append(p.feet() + Vector3.UP * 0.9)
-
-	return out
+	return roster.points(players)
 
 
 ## Whether a survivor or a zombie is inside [param zone]; doors wait for nobody in their way.
-## Every auto door asks this each tick, so it walks the roster and the crowd in place: no points array, no zombie list.
 func _mechanics_occupied(zone: AABB) -> bool:
-	for id: StringName in players:
-		var p: ZzPlayer = players[id]
-
-		if p.is_alive() and not p.watching and zone.has_point(p.feet() + Vector3.UP * 0.9):
-			return true
-
-	return horde != null and horde.any_zombie_in(zone)
+	return roster.anybody_in(players, zone) or (horde != null and horde.any_zombie_in(zone))
 
 
 ## Where whoever stands in [param zone] is, the one nearest its centre (a survivor or a zombie), or null.
 func _mechanics_opener(zone: AABB) -> Variant:
-	var best: Variant = null
-	var best_d := INF
-	var centre := zone.get_center()
-
-	for point in _mechanics_points():
-		if zone.has_point(point) and point.distance_to(centre) < best_d:
-			best_d = point.distance_to(centre)
-			best = point
-
-	if horde != null:
-		for npc in horde.zombies_near(centre, zone.size.length() * 0.5):
-			var at: Vector3 = npc.position()
-			if zone.has_point(at) and at.distance_to(centre) < best_d:
-				best_d = at.distance_to(centre)
-				best = at
-
-	return best
+	return roster.opener(players, horde.zombies_near(zone.get_center(), zone.size.length() * 0.5) if horde != null else NOBODY, zone)
 
 
 func _build_combat() -> void:
@@ -1131,11 +1106,7 @@ func side_colour(side: int) -> Color:
 
 func players_on(side: int) -> Array[ZzPlayer]:
 	var out: Array[ZzPlayer] = []
-
-	for id: StringName in players:
-		if int(sides.get(id, 0)) == side:
-			out.append(players[id])
-
+	out.assign(roster.on_side(players, sides, side))
 	return out
 
 
@@ -1166,13 +1137,7 @@ func alive_on(side: int) -> int:
 	if not authoritative and remote_alive >= 0:
 		return remote_alive
 
-	var total := 0
-
-	for player in players_on(side):
-		if player.is_alive() and not player.watching:
-			total += 1
-
-	return total
+	return roster.standing(players, sides, side).x
 
 
 func sides_are_playable() -> bool:
@@ -1780,16 +1745,8 @@ func _advance_phase(delta: float) -> void:
 
 
 func _anybody_left_start() -> bool:
-	var starts: Array = (map_doc.get("areas", {}) as Dictionary).get("start", [])
-
-	if starts.is_empty():
-		return phase_elapsed >= 3.0
-
-	for player in survivors():
-		if player.is_up() and not player.watching and not map.in_area("start", player.feet()):
-			return true
-
-	return false
+	var left: int = roster.left_start(players, sides, SURVIVORS, map_doc)
+	return left == 1 or (left < 0 and phase_elapsed >= 3.0)
 
 
 func _begin_play() -> void:
@@ -1890,28 +1847,18 @@ func _check_round() -> void:
 	if _decided:
 		return
 
-	var standing := 0
-	var alive := 0
-
-	for player in survivors():
-		if player.watching or not player.is_alive():
-			continue
-
-		alive += 1
-
-		if player.is_up() and not player.is_pinned():
-			standing += 1
+	var count: Vector2i = roster.standing(players, sides, SURVIVORS)
 
 	if players.is_empty():
 		return
 
 	# Nobody on their feet and free is the end: nobody is left to pick anybody up. Two seconds
 	# of grace, so the last survivor's final shove can still land.
-	if standing == 0:
+	if count.y == 0:
 		if _lost_since < 0.0:
 			_lost_since = now()
 		elif now() - _lost_since >= 2.0:
-			_decide(false, "everybody is down" if alive > 0 else "everybody is dead")
+			_decide(false, "everybody is down" if count.x > 0 else "everybody is dead")
 		return
 
 	_lost_since = -1.0
@@ -1924,21 +1871,7 @@ func _check_round() -> void:
 		return
 
 	# An exodus map: every survivor on their feet inside the end shelter, for a moment.
-	var everyone_in := true
-	var anybody := false
-
-	for player in survivors():
-		player.in_end_area = player.is_alive() and map.in_area("end", player.feet())
-
-		if not player.is_up() or player.watching:
-			continue
-
-		anybody = true
-
-		if not player.in_end_area:
-			everyone_in = false
-
-	if anybody and everyone_in:
+	if roster.all_in(players, sides, SURVIVORS, map_doc):
 		end_hold += delta_for_tick()
 
 		if end_hold >= config.end_hold_seconds:
@@ -2036,10 +1969,8 @@ func _advance_objectives(_delta: float) -> void:
 	match objective_states[index]:
 		&"waiting":
 			if o["kind"] == "reach":
-				for player in survivors():
-					if player.is_up() and player.feet().distance_to(ZzMapDoc.v3(o["at"])) <= float(o["radius"]):
-						_objective_used(index)
-						break
+				if roster.anybody_near(players, sides, SURVIVORS, ZzMapDoc.v3(o["at"]), float(o["radius"])):
+					_objective_used(index)
 		&"holding":
 			if now() >= objective_progress[index]:
 				_finish_objective(index)
@@ -2587,20 +2518,7 @@ func _body_to_defib(player: ZzPlayer) -> ZzPlayer:
 	if player.defibs <= 0:
 		return null
 
-	var best: ZzPlayer = null
-	var best_gap := config.defib_range + 0.8
-
-	for other in survivors():
-		if other == player or other.life != ZzPlayer.Life.DEAD:
-			continue
-
-		var gap := other.feet().distance_to(player.feet())
-
-		if gap < best_gap:
-			best_gap = gap
-			best = other
-
-	return best
+	return roster.nearest_dead(players, sides, SURVIVORS, player, config.defib_range)
 
 
 ## The defibrillator in [param player]'s hands as [GSDefib] data, from the configuration now.
@@ -2743,36 +2661,8 @@ func cancel_use(player: ZzPlayer) -> void:
 
 ## The survivor [param player] is looking at within [param reach]: one who is down when [param down] is true, one who is up otherwise.
 func _looked_at_survivor(player: ZzPlayer, reach: float, down: bool) -> ZzPlayer:
-	var eye := player.eye_position()
-	var aim := player.aim_direction()
-	var best: ZzPlayer = null
-	var best_dot := 0.82
-
-	for other in survivors():
-		if other == player or other.watching or not other.is_alive():
-			continue
-
-		if other.is_down() != down:
-			continue
-
-		var middle := other.feet() + Vector3(0.0, 0.3 if down else 1.0, 0.0)
-
-		if eye.distance_to(middle) > reach + 0.8:
-			continue
-
-		var to := (middle - eye).normalized()
-		var d := aim.dot(to)
-
-		# A downed survivor on the floor at your feet is "looked at" from a wider angle: nobody
-		# aims a revive.
-		if down:
-			d += 0.15
-
-		if d > best_dot and clear_between(eye, middle):
-			best_dot = d
-			best = other
-
-	return best
+	return roster.aimed_at(players, sides, SURVIVORS, player, 1 if down else 0, reach, 0.82, wall_ray(),
+			clear_between)
 
 
 func _take_pills(player: ZzPlayer) -> void:
@@ -3272,64 +3162,37 @@ func rescue(player: ZzPlayer) -> bool:
 	return true
 
 
-## Every tick on the authority: bleeding, limping, borrowed health, bile, burning, the rescue.
+## Every tick on the authority: bleeding, limping, borrowed health, bile, burning, the rescue, the footing net.
 func _advance_bodies(delta: float) -> void:
-	var now_s := now()
+	var plane := ZzFooting.floor_plane(map) if map != null else -INF
+	var told: Array[Variant] = bodies.advance(self, hazards.pool._slow if hazards != null else NO_MEMORIES, now(), delta,
+		plane, map.kill_height() if map != null else -INF)
+	for i in range(0, told.size(), 3):
+		_body_told(told[i], told[i + 1], told[i + 2])
 
-	for player in survivors():
-		if player.watching:
-			continue
 
-		if player.is_down():
-			player.health.health -= config.downed_bleed_per_second * delta
-
-			if player.health.health <= 0.0:
-				_die(player, &"", BY_BLED)
-				continue
-
-		if player.is_up():
-			player.decay_temp(config.temp_decay_per_second * delta)
-			var limping := player.real_health() + player.temp_health < config.limp_health
-
-			if limping != player.controller.has_modifier(ZzController.LIMP):
-				if limping:
-					var _l := player.controller.add_modifier(ZzController.LIMP)
-				else:
-					var _u := player.controller.remove_modifier(ZzController.LIMP)
-
-		player.flag_statuses(now_s)
-
-		if player.goo_stacks > 0 and player.goo_until <= now_s:
-			player.goo_stacks = 0
-
-		if hazards != null and player.controller != null and player.is_up():
-			player.controller.goo_slow(hazards.slow_of(player.player_id))
-		player.box_blind = boxes != null and boxes.is_blind(player.player_id)
-		player.flashed = now_s < player.flash_until
-
-		if player.protected_until >= 0.0 and now_s >= player.protected_until:
-			player.protected_until = -1.0
-			if player.health != null and not (boxes != null and boxes.is_active(&"invulnerable", player.player_id)):
-				player.health.invulnerable = false
-
-		if player.life == ZzPlayer.Life.DEAD:
-			if config.timed_respawn:
-				if player.respawn_at >= 0.0 and now_s >= player.respawn_at:
-					var _returned := rescue(player)
-			elif config.rescue_seconds > 0.0 and player.died_at >= 0.0 and now_s - player.died_at >= config.rescue_seconds:
-				var _back := rescue(player)
-
-		if player.is_alive() and map != null and footing.advance(self, player, delta):
-			continue
-
-		# Below the map is death, not a down.
-		if player.is_alive() and player.feet().y < map.kill_height():
+## What [member bodies] leaves to the rules: a survivor, what happened to them and a place.
+# hot-script: rules only on a tick a survivor died, was rescued or fell out of the map
+func _body_told(player: ZzPlayer, what: int, at: Variant) -> void:
+	match what:
+		Told.BLED:
+			_die(player, &"", BY_BLED)
+		Told.RESCUE:
+			var _back := rescue(player)
+		Told.BELOW:
+			# Below the map is death, not a down.
 			if can_be_harmed(player.player_id) and not player.health.invulnerable:
 				_die(player, &"", BY_FELL)
 			else:
 				# Invulnerable (an invulnerable box, a tool's stand-in) or under the cover: nothing may kill it, but it cannot be left falling either.
 				var spot := map.spawn("survivors", 0)
 				player.place_at(spot[0], spot[1])
+		Told.FELL:
+			footing._put_back(map, player, "fell", at)
+		Told.NOT_A_NUMBER:
+			footing._put_back(map, player, "not a number", at)
+		Told.STUCK:
+			footing._put_back(map, player, "stuck", at)
 
 
 # Zombies dying
@@ -3479,31 +3342,27 @@ func wear_backpack(player: ZzPlayer, tier: int) -> bool:
 ## Follows the rules each tick, then each player's weight: drops what is over the limit (DROP mode), sets the
 ## speed scale (SLOW mode) and tells the owner when anything moved.
 func _carry_update() -> void:
-	var rules_moved := carry.sync(config, boxes)
-
-	for id: StringName in players:
-		var player: ZzPlayer = players[id]
-		if player.weapons == null or player.weapons.arsenal == null:
-			continue
+	for player: ZzPlayer in carry.watch.due(players, carry.sync(config, boxes)):
 		var arsenal := player.weapons.arsenal
+		if carry.carry.enabled and carry.carry.over_limit == GSWeaponCarry.OverLimit.DROP:
+			for dropped in arsenal.enforce_limit():
+				told.emit(player.player_id, "Too heavy: you dropped %s." % ZzWeapons.title_of(dropped))
+				if loot != null:
+					var _laid := loot.add(ZzLoot.WEAPON, dropped, player.global_position, 120.0)
+		_weigh(player, arsenal)
 
-		if rules_moved or player.carry_dirty:
-			player.carry_dirty = false
-			if carry.carry.enabled and carry.carry.over_limit == GSWeaponCarry.OverLimit.DROP:
-				for dropped in arsenal.enforce_limit():
-					told.emit(id, "Too heavy: you dropped %s." % ZzWeapons.title_of(dropped))
-					if loot != null:
-						var _laid := loot.add(ZzLoot.WEAPON, dropped, player.global_position, 120.0)
-			if player.controller != null and player.controller.motor != null:
-				player.controller.motor.load_fraction = (
-					carry.loaded(player, arsenal) / maxf(arsenal.capacity(), 0.1) if carry.carry.enabled else 0.0
-				)
-			var scale := carry.carry.speed_scale(carry.loaded(player, arsenal), arsenal.capacity())
-			if not is_equal_approx(scale, player.carry_scale):
-				player.carry_scale = scale
-				if player.controller != null:
-					player.controller.set_weight_scale(scale)
-			carry_changed.emit(id)
+
+## The speed the load of [param player] leaves them, told to who draws it.
+func _weigh(player: ZzPlayer, arsenal: GSWeaponArsenal) -> void: # hot-script: rules runs only when a load or the carry rules changed
+	var load_now := carry.loaded(player, arsenal)
+	if player.controller != null and player.controller.motor != null:
+		player.controller.motor.load_fraction = load_now / maxf(arsenal.capacity(), 0.1) if carry.carry.enabled else 0.0
+	var scale := carry.carry.speed_scale(load_now, arsenal.capacity())
+	if not is_equal_approx(scale, player.carry_scale):
+		player.carry_scale = scale
+		if player.controller != null:
+			player.controller.set_weight_scale(scale)
+	carry_changed.emit(player.player_id)
 
 
 func _disarm(player: ZzPlayer) -> void:
@@ -3571,87 +3430,6 @@ func _advance_weapons() -> void:
 				_throw(player, spawn)
 	weapon_idle.finish()
 	GSFrameCost.add(&"zz.weapons", cost)
-
-
-## The living people's feet, once a tick: what a stand-in's distance to anyone watching is measured from.
-func _refresh_humans() -> void:
-	_human_feet.clear()
-
-	if config.bot_motor_stride_far <= 0.0:
-		return
-
-	for id: StringName in players:
-		var player: ZzPlayer = players[id]
-
-		if not player.is_bot and player.is_alive():
-			_human_feet.append(player.controller.state.position)
-
-
-## True for a stand-in with no zombie close and no person within [member ZzConfig.bot_motor_stride_far]:
-## nothing there changes with a coarser tick (re-read every 8 ticks, staggered).
-func stand_in_far(player: ZzPlayer) -> bool:
-	var far := config.bot_motor_stride_far
-
-	if far <= 0.0 or not player.is_bot or not player.is_up() or player.is_pinned() or player.using != &"":
-		return false
-
-	if bots == null or not bots.is_calm(player):
-		return false
-
-	var id := player.entity_id
-	var cached: Array = _far_cache.get(id, [])
-
-	if cached.size() == 2 and _tick < int(cached[0]):
-		return bool(cached[1])
-
-	var at := player.controller.state.position
-	var clear := true
-
-	for feet in _human_feet:
-		if at.distance_squared_to(feet) < far * far:
-			clear = false
-			break
-
-	_far_cache[id] = [_tick + 8 + (hash(id) & 3), clear]
-	return clear
-
-
-## The time a stand-in's motor owes (see [member ZzConfig.bot_motor_stride_far]) to run this tick, or -1 to skip it.
-func _bot_motor_owed(player: ZzPlayer, delta: float) -> float:
-	if not stand_in_far(player):
-		return 0.0
-
-	if (_tick + hash(player.entity_id)) % 2 == 1:
-		_motor_owed[player.entity_id] = delta
-		return -1.0
-
-	return float(_motor_owed.get(player.entity_id, 0.0))
-
-
-## True on the ticks a stand-in that stands perfectly still may skip its motor (see [member ZzConfig.bot_motor_idle_every]).
-func _bot_motor_asleep(player: ZzPlayer) -> bool:
-	var every := config.bot_motor_idle_every
-
-	if every <= 1 or not player.is_bot or not player.is_up() or player.is_pinned() or player.using != &"":
-		return false
-
-	var controller := player.controller
-	var state := controller.state
-	var command := controller.current_command
-
-	if command == null or command.buttons != 0 or command.move != Vector2.ZERO or state.previous_buttons != 0 \
-			or command.yaw != state.yaw or command.pitch != state.pitch:
-		return false
-
-	if not state.is_grounded() or state.velocity != Vector3.ZERO or controller.get(&"_external_velocity") != Vector3.ZERO:
-		return false
-
-	if state.crouch_fraction != 0.0 or state.sprinting or state.stamina < 1.0 or state.slide_time >= 0.0 \
-			or state.slide_cooldown_left > 0.0 or state.launch_cooldown_left > 0.0 or state.dash_cooldown_left > 0.0 \
-			or state.wall_run_cooldown_left > 0.0 or not state.modifiers.is_empty():
-		return false
-
-	return (_tick + hash(player.entity_id)) % every != 0
 
 
 ## True on the ticks a stand-in's untouched weapon may sleep (see [member ZzConfig.bot_weapon_idle_every]).
@@ -3801,12 +3579,18 @@ func _tick_horde(delta: float) -> void:
 		_horde_owed = 0
 
 
+## Per survivor, in the order of [member players]: the seconds its motor owes on top of this tick's, or -1 to skip it.
+# native-twin: GSSimZzMotorTurns.turns
+func motor_turns_now(delta: float) -> PackedFloat64Array:
+	return motor_turns.turns(players, bots._state if bots != null else NO_MEMORIES, config.bot_motor_idle_every,
+		config.bot_motor_stride_far, _tick, delta)
+
+
 func _step(delta: float) -> void:
 	if survivors_lane.refresh(config.native_team):
 		survivors_lane.share_water(players)
 	var cost := GSFrameCost.now()
 	_advance_phase(delta)
-	_refresh_humans()
 	GSFrameCost.add(&"zz.phase", cost)
 
 	if authoritative and bots != null:
@@ -3816,14 +3600,15 @@ func _step(delta: float) -> void:
 		pins.steer(delta)
 
 	cost = GSFrameCost.now()
+	var turns := motor_turns_now(delta)
+	var seat := -1
 	for id: StringName in players:
 		var player: ZzPlayer = players[id]
+		seat += 1
 
 		if player.is_alive() and not player.watching:
-			if not _bot_motor_asleep(player):
-				var owed := _bot_motor_owed(player, delta)
-				if owed >= 0.0:
-					player.simulate(_tick, delta + owed, _motor_rows.at(_tick, delta, config.motor_batch))
+			if turns[seat] >= 0.0:
+				player.simulate(_tick, delta + turns[seat], _motor_rows.at(_tick, delta, config.motor_batch))
 			_advance_water(player, delta)
 
 			if authoritative:
@@ -3903,8 +3688,10 @@ func _advance_world(delta: float) -> void:
 
 # Toys
 
-## This tick's walkers against the toys, kept between ticks.
-var _push_rows := preload("zz_push_rows.gd").new()
+## The survivors and zombies against the toys, asked of gs-sim (`GSSimZzWalkers`).
+var walkers: Object = preload("zz_native.gd").create(&"GSSimZzWalkers")
+## What the round asks of its whole team every tick, one native call each.
+var roster: RefCounted = preload("zz_native.gd").create(&"GSSimZzTeam")
 
 
 ## Every survivor against the map's toys after they moved: a walk into a barrel or ball sends it
@@ -3912,17 +3699,7 @@ var _push_rows := preload("zz_push_rows.gd").new()
 func _advance_toys(delta: float) -> void:
 	if map == null or map.toys == null or map.toys.count() == 0:
 		return
-	_push_rows.clear()
-	for id: StringName in players:
-		var player: ZzPlayer = players[id]
-		if not player.is_alive() or player.watching:
-			continue
-		var state := player.controller.state
-		var tunables := player.controller.tunables
-		var radius := tunables.radius if tunables != null else 0.35
-		var height := lerpf(tunables.stand_height, tunables.crouch_height, state.crouch_fraction) if tunables != null else 1.8
-		_push_rows.add(state.position, state.velocity, radius, height)
-	_push_rows.push(map.toys)
+	walkers.push_survivors(players, map.toys)
 	prop_carry.advance(map.toys, _carrier_of, world_mask())
 	map.toys.advance(delta)
 	_roll_into_survivors(delta)
@@ -3956,15 +3733,12 @@ func set_prop_force_override(text: String) -> bool:
 
 
 ## A loose barrel going fast hurts the survivor it runs into (once per cooldown), as the original supports' barrels did.
-## Scratch for the roll scans, reused every tick (cleared on entry; the scans do not keep them).
-var _roll_victims: Array = []
 ## The sight and first-hit rays behind [method clear_between] and [method ray_hit].
 var sight_rays := ZzSightRay.new()
 ## The idle weapon ticks joined to gs-sim's batch ([member ZzConfig.native_weapon_idle]).
 var weapon_idle := preload("zz_weapon_idle_lane.gd").new()
 ## The team, water and sentry questions asked of gs-sim ([member ZzConfig.native_team]).
 var survivors_lane := preload("zz_survivors_lane.gd").new()
-var _roll_by_id: Dictionary = {}
 
 
 func _roll_into_survivors(delta: float) -> void:
@@ -3973,12 +3747,7 @@ func _roll_into_survivors(delta: float) -> void:
 		var _none := rolling.scan(map.toys, [], delta)
 		var _none_z := rolling_zombies.scan(map.toys, [], delta)
 		return
-	var victims := _roll_victims
-	victims.clear()
-	for id: StringName in players:
-		var player: ZzPlayer = players[id]
-		if player.is_alive() and not player.watching:
-			victims.append({"id": id, "position": player.feet()})
+	var victims: Array[Variant] = walkers.survivor_victims(players)
 	for hit: Dictionary in rolling.scan(map.toys, victims, delta):
 		var player: ZzPlayer = players.get(hit["victim"])
 		if player == null:
@@ -3996,10 +3765,7 @@ func _roll_into_survivors(delta: float) -> void:
 ## Whether any rolling kind of toy is past the speed that hurts; false is the usual tick.
 func _toy_moving_fast() -> bool:
 	var floor_speed := minf(rolling.min_speed, rolling_zombies.min_speed)
-	for toy: GSPropBody in map.toys.toys:
-		if is_instance_valid(toy) and toy.body != null and toy.body.linear_velocity.length_squared() >= floor_speed * floor_speed:
-			return true
-	return false
+	return walkers.any_fast(map.toys.toys, floor_speed)
 
 
 ## The same barrel hurts the zombies it runs into (commons and specials alike), through the zombie damage path with no
@@ -4007,21 +3773,13 @@ func _toy_moving_fast() -> bool:
 func _roll_into_zombies(delta: float) -> void:
 	if horde == null or horde.spawner == null:
 		return
-	var victims := _roll_victims
-	var by_id := _roll_by_id
-	victims.clear()
-	by_id.clear()
-	for npc: GSNpcInstance in horde.spawner.all_npcs():
-		var entity := horde.entity_id_for(npc)
-		if not npc.is_alive() or entity == 0:
-			continue
-		by_id[entity] = npc
-		victims.append({"id": entity, "position": npc.position(), "radius": 0.4, "height": 1.8})
+	var victims: Array[Variant] = walkers.zombie_victims(horde.spawner.all_npcs())
 	for hit: Dictionary in rolling_zombies.scan(map.toys, victims, delta):
-		var npc: GSNpcInstance = by_id.get(hit["victim"])
-		if npc == null:
+		var npc: GSNpcInstance = hit["victim"]
+		var entity := horde.entity_id_for(npc)
+		if entity == 0:
 			continue
-		var damage := GSDamage.make(0, int(hit["victim"]), float(hit["damage"]), combat.damage_type(&"strike"))
+		var damage := GSDamage.make(0, entity, float(hit["damage"]), combat.damage_type(&"strike"))
 		damage.point = npc.position()
 		damage.direction = hit["direction"]
 		damage.tick = _tick
@@ -4078,6 +3836,18 @@ func clear_between(from: Vector3, to: Vector3) -> bool:
 	return true if world == null else sight_rays.clear(world.direct_space_state, world_mask(), from, to, config != null and config.native_sight)
 
 
+# hot-script: hook one question a look, a shot or a held use
+## The native ray bound to the world's walls; null where [method clear_between] is a mod's or script sight is set.
+func wall_ray() -> Object:
+	var world := get_world_3d()  # perf-lint: allow singleton_lookup once a look or a shot, for the one native call
+
+	if world == null or not config.native_sight \
+			or GSNativeHooks.overridden(self, preload("zz_game.gd"), WORLD_HOOKS, "the world's sight lines"):
+		return null
+
+	return sight_rays.bound(world.direct_space_state, world_mask())  # perf-lint: allow singleton_lookup once a look or a shot, for the one native call
+
+
 ## Where a segment first hits the world, or INF.
 func ray_hit(from: Vector3, to: Vector3) -> Vector3:
 	var world := get_world_3d()
@@ -4090,23 +3860,7 @@ func ray_hit(from: Vector3, to: Vector3) -> Vector3:
 
 ## The nearest acid or fire within [param radius], or INF. For a rider steering its victim.
 func nearest_hazard(at: Vector3, radius: float) -> Vector3:
-	if hazards == null:
-		return Vector3.INF
-
-	var best := Vector3.INF
-
-	for id: int in hazards.areas:
-		var a: Dictionary = hazards.areas[id]
-
-		if a["kind"] == ZzHazards.HEAL:
-			continue
-
-		var p: Vector3 = a["at"]
-
-		if p.distance_to(at) <= radius and (best == Vector3.INF or p.distance_to(at) < best.distance_to(at)):
-			best = p
-
-	return best
+	return roster.nearest_hazard(hazards.areas, ZzHazards.HEAL, at, radius) if hazards != null else Vector3.INF
 
 
 # Reporting

@@ -1,39 +1,17 @@
 extends "zz_horde_state.gd"
 
 ## The horde's native tables: the crowd grid rebuilt each tick, the choice of which native passes run, and gs-sim's
-## `GSSimBotThreat` (each zombie's height and kind) with the ranking and commons count asked of it.
+## `GSSimBotThreat` (each zombie's height and kind) with the commons count asked of it.
 
 const ZzBrainsFeed := preload("zz_brains_feed.gd")
 
-## Whether [method ranked_threats] and [method commons_near] are answered natively now.
+## Whether the native tables behind the stand-ins' look at the crowd and [method commons_near] are filled now.
 func threat_is_native() -> bool:
 	return threat_native != null and crowd_native
 
-## Whether the last [method ranked_threats] found nobody within its calm radius.
-var threat_calm: bool = true
-
-## The (at most ten) zombies a survivor at [param feet] with eyes at [param eye] would rather shoot among those within
-## [param radius], best first (a special counts twelve metres closer, a sitting sleeper never), and [member threat_calm]
-## says whether nobody is within [param calm_radius]. Only while [method threat_is_native].
-func ranked_threats(feet: Vector3, eye: Vector3, radius: float, calm_radius: float) -> Array[GSNpcInstance]:
-	var out: Array[GSNpcInstance] = []
-
-	for i in threat_native.rank(crowd, feet, eye, radius, calm_radius):
-		var npc := _crowd_npcs[i]
-		if npc.is_alive():
-			out.append(npc)
-
-	threat_calm = threat_native.calm()
-	return out
-
-# native-twin: GSSimBotThreat.pick
-## The zombie at crowd row [param row], as [code]threat_native.pick[/code] answers.
-func crowd_npc(row: int) -> GSNpcInstance:
-	return _crowd_npcs[row]
-
-## How many living commons stand within [param reach] of [param point]. Only while [method threat_is_native].
+## How many living commons stand within [param reach] of [param point].
 func commons_near(point: Vector3, reach: float) -> int:
-	return threat_native.commons(crowd, point, reach)
+	return threat_native.commons(crowd, point, reach) if threat_is_native() else 0
 
 ## Tells the native threat table [param npc]'s height and kind (the sleeper sitting until the grid's rebuild says otherwise).
 func _register_threat(npc: GSNpcInstance) -> void:
@@ -163,7 +141,7 @@ func _pick_crowd() -> void:
 		ZzBrainsFeed.push_barricades(self)
 
 	var want := config != null and config.native_crowd and ClassDB.class_exists(NATIVE_CROWD)
-	var threat := want and config.native_threat and ClassDB.class_exists(NATIVE_THREAT)
+	var threat := want and ClassDB.class_exists(NATIVE_THREAT)
 
 	if threat != (threat_native != null):
 		threat_native = ClassDB.instantiate(NATIVE_THREAT) if threat else null

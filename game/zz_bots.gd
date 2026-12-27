@@ -56,24 +56,23 @@ func drive(_delta: float) -> void:
 	_native_team = false
 	GSFrameCost.add(&"zz.bots", cost)
 
+# native-twin: GSSimZzMotorTurns.deciding
+## The stand-ins that decide this tick, their look at the crowd done. Standing posts decide every second tick, like a far
+## zombie's brain: the native hands the others their last command.
+func _deciding() -> Array[Variant]:
+	var idle: bool = game.phase == game.Phase.IDLE
+	var every: int = 0 if idle else maxi(game.config.bot_decide_every_far, 1)
+	var team: Array[Variant] = game.motor_turns.deciding(game.players, _roster, _state, game.current_tick(),
+			game.config.bot_motor_stride_far, every)
+
+	if not idle:
+		_look(team)
+		_looked = true
+
+	return team
+
 func _drive_each() -> void:
-	for player in _roster:
-		if not player.is_bot or not player.is_alive() or player.watching:
-			continue
-
-		# [b]Standing posts decide every second tick[/b], like a far zombie's brain: the command
-		# of the tick before is applied again (a view, a walk and a held trigger are states, not
-		# events), seats alternating so half the team thinks on each tick. Anyone down, pinned,
-		# shoving or mid-mend decides every tick, as does the first tick.
-		var kept: Variant = (_state.get(player.player_id, _NO_MEMORY) as Dictionary).get("last_command")
-		if kept is GSFpsCommand and player.is_up() and not player.is_pinned() and player.using == &"" \
-				and game.phase != game.Phase.IDLE:
-			var turn: int = game.current_tick() + _seat(player)
-			var every: int = game.config.bot_decide_every_far if game.stand_in_far(player) else 2
-			if turn % every != 0:
-				player.controller.apply_command(kept as GSFpsCommand)
-				continue
-
+	for player: ZzPlayer in _deciding():
 		var command := GSFpsCommand.new()
 		command.yaw = player.controller.state.yaw
 		command.pitch = player.controller.state.pitch
@@ -94,6 +93,7 @@ func _drive_each() -> void:
 		memory["last_command"] = command
 		memory["aiming"] = _aiming
 		player.controller.apply_command(command)
+	_looked = false
 	# A plain copy: the native refuses the typed array, and then no bot sprints or slides.
 	_gait.drive(Array(_roster, TYPE_NIL, &"", null), _state)  # perf-lint: allow alloc,untyped_array one shallow copy a tick
 

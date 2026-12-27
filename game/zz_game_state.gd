@@ -334,6 +334,8 @@ var pass_rules: ZzPassRules = ZzPassRules.new()
 
 ## The net under the survivors: put back on the ground after a fall or a long stuck (`zz_fall_rescue`, `zz_stuck_rescue_seconds`).
 var footing: ZzFooting = ZzFooting.new()
+## The per-tick state of the survivors' bodies ([method ZzGame._advance_bodies]).
+var bodies: Object = preload("zz_native.gd").create(&"GSSimZzBodies")
 
 ## `zz_down_crawl_speed`: how fast a downed survivor crawls (0: not at all). Bound by the module
 ## (REPLICATED) and followed by a client, which predicts its own player under it.
@@ -513,9 +515,8 @@ const MEND_LOCKOUT := 1.5
 var arm_failure: String = ""
 
 
-var _human_feet := PackedVector3Array()
-var _motor_owed: Dictionary = {}
-var _far_cache: Dictionary = {}
+## Which stand-ins run their motor on a tick, and which nobody is near (gs-sim's `GSSimZzMotorTurns`).
+var motor_turns: Object = preload("zz_native.gd").create(&"GSSimZzMotorTurns")
 
 
 ## Asked every tick of a world that ticks itself: true while a cover is up (the client's load
