@@ -1,9 +1,8 @@
 extends RefCounted
 
-## The box sounds (`sounds/box/`, built by tools/build_box_sounds.py): paths, one-shots, loops and the per-box slots.
+## The box sounds (`sounds/box/`, built by tools/build_box_sounds.py, except the recorded tick_tock_boom): paths, one-shots, loops and the per-box slots.
 ## Names: open_bad, open_good, open_neutral, spawn, deny, effect_end, heartbeat, tick, bomb_ticking, flashbang, fire_loop,
 ## lava_loop, acid_loop, electric_loop, zap, meteor, jet_loop, missile_launch, missile_loop, bomb_whistle, missile_impact, bomb_impact.
-## `tick_tock_boom` is a recording, not built by the tool (sounds/box/CREDITS.md).
 
 const ZzPaths := preload("zz_paths.gd")
 
