@@ -60,9 +60,10 @@ static func hear_moves(bridge: Node, payload: PackedByteArray) -> GSResult:
 	return GSResult.success(null)
 
 
-# native-twin: GSSimPropField.receive
+# hot-script: hook once a packet
 ## Client: [param bytes] of either kind.
 static func hear(bridge: Node, bytes: PackedByteArray) -> void:
-	var field := _field(bridge)
-	if field != null:
-		var _taken := field.receive(bytes)
+	var game: Node = bridge.get(&"game")  # perf-lint: allow all once a packet, not per prop
+	var map: Node = game.get(&"map") if game != null else null  # perf-lint: allow all once a packet, not per prop
+	if map != null:
+		(map.get(&"phys_props") as RefCounted).call(&"hear", bytes)  # perf-lint: allow all once a packet, not per prop

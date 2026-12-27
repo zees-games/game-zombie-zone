@@ -4,9 +4,12 @@ extends "headless_net.gd"
 ## barrel sets off the next, a zombie tears at the prop in its way, and the client sees what the server does. The rows are
 ## put on the practice street, so this needs no maps pack; [method _test_a_converted_map] takes a converted one when it is here.
 
-const PHYS_SECTIONS := 11
-const PHYS_CHECKS := 41
+const PHYS_SECTIONS := 12
+const PHYS_CHECKS := 57
 const CONVERTED := &"zm_day_lego"
+
+const LAYERS := "user://phys_props_layers"
+const PropPhys := preload("res://addons/gs_game/core/gs_game_map_phys.gd")
 
 const BARREL := 0
 const NEXT_BARREL := 1
@@ -33,6 +36,7 @@ func _run() -> void:
 		await _test_a_shot_barrel_explodes()
 		await _test_a_joiner_is_told()
 		await _test_a_new_round()
+		await _test_the_map_editor_changes_props()
 		await _test_a_converted_map()
 	OS.remove_logger(errors)
 	var seen := errors.seen()
@@ -40,6 +44,13 @@ func _run() -> void:
 	_check(seen.is_empty(), "the engine reported no error over the whole run", "%d: %s" % [seen.size(), ", ".join(seen.slice(0, 3))])
 	_finished()
 	_report_sections(_sections_entered, _sections_finished, PHYS_SECTIONS, PHYS_CHECKS)
+
+
+## Without the director: a zombie it spawned at a random spot tore at the barricade or shoved the crate before their tests.
+func _make_game(server: bool, parent: Node) -> ZzGame:
+	var game := super(server, parent)
+	game.config.director_enabled = false
+	return game
 
 
 static func _barrel(at: Vector3, index: int) -> Dictionary:
@@ -58,9 +69,9 @@ static func _document() -> Dictionary:
 	var doc := ZzCatalogue.practice().duplicate(true)
 	doc["solid_props"] = [
 		[0.0, 0.42, 20.0, 0.54, 0.84, 0.54, 0.0], [0.0, 0.42, 23.0, 0.54, 0.84, 0.54, 0.0], [-5.0, 0.5, 14.0, 1.0, 1.0, 1.0, 0.0],
-		[11.0, 0.42, 16.0, 0.54, 0.84, 0.54, 0.0], [0.0, 1.25, 28.6, 17.6, 2.5, 0.8, 0.0], [-8.0, 0.5, 18.0, 0.5, 1.0, 0.5, 0.0]]
+		[11.0, 0.42, 16.0, 0.54, 0.84, 0.54, 0.0], [0.0, 1.25, 28.4, 17.6, 2.5, 0.8, 0.0], [-8.0, 0.5, 18.0, 0.5, 1.0, 0.5, 0.0]]
 	doc["phys_props"] = [_barrel(Vector3(0.0, 0.0, 20.0), 0), _barrel(Vector3(0.0, 0.0, 23.0), 1), _box(Vector3(-5.0, 0.0, 14.0), 2, 25.0, 60.0),
-		_barrel(Vector3(11.0, 0.0, 16.0), 3), _box(Vector3(0.0, 0.0, 28.6), 4, 400.0, 120.0)]
+		_barrel(Vector3(11.0, 0.0, 16.0), 3), _box(Vector3(0.0, 0.0, 28.4), 4, 400.0, 120.0)]
 	return doc
 
 
@@ -208,6 +219,98 @@ func _test_a_new_round() -> void:
 	_check(not _gone(_server_game, BARREL) and not _gone(_client_game, BARREL) and not _gone(_client_game, ALLEY_BARREL), "the barrels are back")
 	_check(_at(_server_game, CRATE).distance_to(Vector3(-5.0, 0.0, 14.0)) < 0.6 and _at(_client_game, CRATE).distance_to(_at(_server_game, CRATE)) < 0.1,
 		"and the crate is home", str(_at(_client_game, CRATE)))
+	_finished()
+
+
+## One end's map layer, as gs-game's netcode attaches it; the wire between the two is that addon's suite.
+func _layers(net: GSNetManager, map_id: String) -> GSGameMapLayers:
+	var node := GSGameMapLayers.new()
+	node.dir = LAYERS
+	node.save_delay = -1.0
+	node._net = net
+	if not net.is_server:
+		node.layer.map_id = map_id
+	net.add_child(node)
+	return node
+
+
+## The same ops on both ends, the server's first.
+func _edit(layers: Array[GSGameMapLayers], ops: Array) -> bool:
+	var ok := true
+	for one in layers:
+		ok = one.layer.apply_ops(ops).ok and ok
+	await _steps(30)
+	return ok
+
+
+static func _op(row: Dictionary, index: int, phys: Variant, box: Dictionary = {}) -> Dictionary:
+	var item := {"model": row["model"], "at": row["at"], "index": index, "phys": phys}
+	if not box.is_empty():
+		item["row"] = {"yaw": 0.0, "box": box}
+	return {"op": "set", "kind": "map_props", "id": "prop-%d" % index, "item": item}
+
+
+## What a ray down at [param at] meets on [param game]'s map.
+func _under(game: ZzGame, at: Vector3) -> Object:
+	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 3.0, at + Vector3.UP * 0.1)
+	return game.get_world_3d().direct_space_state.intersect_ray(ray).get("collider")
+
+
+func _test_the_map_editor_changes_props() -> void:
+	_section("the map editor changes props on the running map")
+	var map_id := String(_server_game.map.id())
+	DirAccess.remove_absolute(GSGameMapLayers.file_in(LAYERS, map_id))
+	var doc := _document()
+	for i in (doc["phys_props"] as Array).size():
+		doc["phys_props"][i]["prop"] = i
+	var layers: Array[GSGameMapLayers] = [_layers(_server_net, map_id), _layers(_client_net, map_id)]
+	var built := _server_game.build_map(ZzMapDoc.validate(doc).value)
+	_check(built.ok and layers[0].open(map_id).ok, "the map is laid out with its layer open")
+	await _steps(30)
+	var rows: Array = doc["phys_props"]
+	var plain := {"model": "models/props_junk/wood_crate001a.mdl", "at": [-8.0, 0.0, 18.0]}
+	var post := Vector3(-8.0, 0.0, 18.0)
+	var barrel := Vector3(0.0, 0.0, 20.0)
+	_check(_under(_server_game, barrel) is RigidBody3D and _under(_server_game, post) is StaticBody3D, "a barrel moves and a post is static")
+	var boom: Variant = PropPhys.edited(PropPhys.edited(null, "phys_on", true), "phys_explode", true)
+	var ops := [_op(rows[BARREL], BARREL, false), _op(plain, 9, boom, {"centre": [-8.0, 0.5, 18.0], "size": [0.5, 1.0, 0.5], "yaw": 0.0})]
+	_check(await _edit(layers, ops), "the barrel is made static, the post physical and explosive")
+	for game: ZzGame in [_server_game, _client_game]:
+		var end := "server" if game == _server_game else "client"
+		_check(_field(game).bodies().size() == 5 and _under(game, barrel) == game.map.world_props, "%s: the barrel is a static box" % end, str(_under(game, barrel)))
+		_check(_under(game, post) == _field(game).body_of(4), "%s: the post is a body, with no wall left behind" % end, str(_under(game, post)))
+	_blasts.clear()
+	var _b := _field(_server_game).exploded.connect(func(_id: int, at: Vector3, _d: float, _r: float, _f: float, _by: int) -> void: _blasts.append(at))
+	var pushed := _at(_server_game, 1)
+	_field(_server_game).push(1, Vector3(0.0, 0.0, -120.0))
+	await _steps(40)
+	_check(_at(_server_game, 1).distance_to(pushed) > 0.1 and _at(_client_game, 1).distance_to(_at(_server_game, 1)) < 0.2, "the client follows the rebuilt bodies", "%s %s" % [_at(_client_game, 1), _at(_server_game, 1)])
+	await _shoot(post, 12)
+	await _steps(20)
+	_check(_blasts.size() > 0 and _gone(_server_game, 4) and _gone(_client_game, 4), "shot, the post explodes on both ends", str(_blasts))
+
+	var placed := str(layers[0].layer.add_prop("crate", Vector3(-5.0, 1.0, 18.0)).value)
+	var item: Dictionary = layers[0].layer.table("props")[placed].duplicate(true)
+	item["phys"] = PropPhys.edited(null, "phys_on", true)
+	_check(await _edit(layers, [{"op": "set", "kind": "props", "id": placed, "item": item}]), "a placed crate takes physics")
+	_check(_field(_server_game).row_of(5).get("layer") == placed and _field(_client_game).row_of(5).get("layer") == placed, "it is a body on both ends")
+	_check(layers[0].save().ok, "the layer saves")
+	for one in layers:
+		one.free()
+	var saved := GSGameMapLayers.phys_rows(rows, map_id, doc["solid_props"], true, LAYERS)
+	_check(saved.size() == 6 and saved[4]["prop"] == 9 and (saved[4]["phys"] as Dictionary).has("explode") and saved[5]["layer"] == placed, "and read back from disk has every change")
+
+	layers = [_layers(_server_net, map_id), _layers(_client_net, map_id)]
+	_check(layers[0].open(map_id).ok, "a server that opens it again has them")
+	var _same := layers[1].layer.apply_ops(ops + [{"op": "set", "kind": "props", "id": placed, "item": item}])
+	var _again := _server_game.build_map(ZzMapDoc.validate(doc).value)
+	await _steps(30)
+	_check(_field(_client_game).bodies().size() == 6 and _under(_server_game, barrel) == _server_game.map.world_props and not _gone(_server_game, 4), "on the map launched again the barrel is still static, the post whole", "%d %s" % [_field(_client_game).bodies().size(), _under(_server_game, barrel)])
+	_check(await _edit(layers, [{"op": "unset", "kind": "map_props", "id": "prop-0"}]) and _under(_server_game, barrel) is RigidBody3D and _under(_client_game, barrel) is RigidBody3D,
+		"undone, the barrel has physics again on both ends", "%s %s" % [_under(_server_game, barrel), _under(_client_game, barrel)])
+	for one in layers:
+		one.free()
+	DirAccess.remove_absolute(GSGameMapLayers.file_in(LAYERS, map_id))
 	_finished()
 
 

@@ -41,4 +41,19 @@ static func wire(game: Node, wb: GSGameWorkbench, host: Node, with_editor: bool)
 		game.spawn_model.register(wb)
 	host.add_child(wb)
 	if with_editor and game.spawn_model != null:
-		game.spawn_model.attach_when_ready(host, wb, func() -> Camera3D: return host.get_viewport().get_camera_3d(), func() -> Node: return game.map)
+		await game.spawn_model.attach_when_ready(host, wb, func() -> Camera3D: return host.get_viewport().get_camera_3d(), func() -> Node: return game.map)
+		if is_instance_valid(game) and game.spawn_model.mode != null:
+			game.spawn_model.mode.world_doc_fn = func() -> String: return world_doc(game.map)
+
+
+# hot-script: hook when the editor opens its World tab
+## The world json [param map] is drawn from, for the editor's World tab (the converted map's own props); "" without one.
+static func world_doc(map: Node) -> String:
+	if map == null or str(map.doc.get("world", "")) == "":  # perf-lint: allow all once an editor open
+		return ""
+	var path: String = map.local_world_prefix() + ".json"  # perf-lint: allow all once an editor open
+	if FileAccess.file_exists(path):
+		return path
+	var key := str(map.doc.get("world_key", ""))  # perf-lint: allow all once an editor open
+	path = "%s/%s.json" % [GSGameContent.mount_of(key), map.id()] if key != "" else ""  # perf-lint: allow all once an editor open
+	return path if path != "" and FileAccess.file_exists(path) else ""

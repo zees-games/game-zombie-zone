@@ -5,11 +5,12 @@ const ZzEvents := preload("zz_events.gd")
 ## Anything the authority tells a client that is not a snapshot. Reliable, to clients.
 
 const NAME := &"zz.event"
-## Room for 64 kinds. It was 5 bits while [enum ZzEvents.Kind] grew to 34, so HURT (32) and
+## Room for 128 kinds: PROPS is the 65th, and in 6 bits it went out as HELLO.
+## It was 5 bits while [enum ZzEvents.Kind] grew to 34, so HURT (32) and
 ## AMMO (33) went out as kinds 0 and 1, HELLO and MAP, from the first commit: an online
 ## survivor was never shown which way a hit came from, and each hit re-ran HELLO's decoder
 ## on the wrong bytes. headless_net checks the enum fits ([method fits]).
-const KIND_BITS := 6
+const KIND_BITS := 7
 ## Room for the largest MAP a reader accepts ([constant ZzEvents.MAP_BYTES]) and its length.
 ## It was 4096, and a body past the cap is read as EMPTY with no error: game-hide-n-seek's
 ## hs_park grew to 4100 bytes with its toys and every delivered client got a MAP of nothing and

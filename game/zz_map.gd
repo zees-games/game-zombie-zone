@@ -1170,11 +1170,26 @@ func _build_solid_props() -> void:
 		add_child(body)
 		world_props = body
 
+# hot-script: hook once an editor change
+## The map editor changed what a prop does on this end's map (gs-game's `gs_map_phys` group): bodies, boxes and drawing follow.
+func map_phys_changed(map_id: String, authority: bool) -> void:
+	if map_id != String(id()) or authority != authoritative or is_queued_for_deletion() or not phys_props.rebuild(self):
+		return
+	if world_props != null:
+		remove_child(world_props)
+		world_props.queue_free()
+		world_props = null
+	_build_solid_props()
+	if phys_props.world != null:
+		attach_world_props(phys_props.world)
+	phys_props.redraw()
+
+
 ## Collides with the solid props of [param world]'s manifest (gs-map's `build_prop_collision`) when the document carries no `solid_props` of its own. Once per map.
 func attach_world_props(world: RefCounted) -> void:
 	if world_props != null:
 		return
-	phys_props.configure_world(world, doc)
+	phys_props.configure_world(world)
 	var body: StaticBody3D = world.call(&"build_prop_collision")
 	if body == null:
 		return
@@ -1321,7 +1336,7 @@ func attach_world(world: RefCounted, dir: String = "") -> bool:
 	if _world_for == drawn_for:
 		return true
 	_world_loading = drawn_for
-	phys_props.configure_world(world, doc)
+	phys_props.configure_world(world)
 	var done := await _attach_world_now(world, dir, drawn_for)
 	_world_loading = null
 	if done:
@@ -1561,29 +1576,7 @@ func _attach_world_extras(world: RefCounted, node: Node3D) -> void:
 			store = ProjectSettings.globalize_path(store)
 		if DirAccess.dir_exists_absolute(store):
 			world.set(&"model_library", store)
-	var drawn_props: Node3D
-	# Sliced only once the world is in the tree (a detached test host builds in one go, as before).
-	if world_slice_msec > 0 and node.is_inside_tree():
-		drawn_props = await world.call(&"build_props_async", GSFrameSlice.new(world_slice_msec))
-		if not is_instance_valid(node) or not node.is_inside_tree():
-			drawn_props.free()
-			return
-	else:
-		drawn_props = world.call(&"build_props")
-	# The document's solid boxes collide whether or not the library models came; draw the ones nothing else shows.
-	if world.has_method(&"draw_unseen_boxes"):
-		var unseen: Node3D = world.call(&"draw_unseen_boxes", phys_props.load_solid_rows(doc))
-		if unseen != null:
-			drawn_props.add_child(unseen)
-	if drawn_props.get_child_count() > 0:
-		node.add_child(drawn_props)
-		# Props under the client's `prop_shadow_min` cast no sun shadow (gs-game GSGameShadowRules).
-		var _cut := GSGameShadowRules.trim_props(drawn_props)
-	else:
-		drawn_props.free()
-
-	await phys_props.attach_drawn(world, doc, world_slice_msec if node.is_inside_tree() else 0)
-	if not is_instance_valid(node):
+	if not await phys_props.draw(node, world_slice_msec):
 		return
 	lap = _lap(stages, "props", lap)
 	_attach_fx(world, node)
