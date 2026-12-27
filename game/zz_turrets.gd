@@ -160,9 +160,7 @@ func _candidates(sentry: GSSentry) -> Array:
 		points[i] = near[i].position() + chest
 
 	# Nearest first: the sentry's pick then asks for no line of sight past the first zombie it sees.
-	var sorted: bool = game.survivors_lane.live and near.size() > 1
-	var order: PackedInt32Array = game.survivors_lane.nearest_first(points, sentry.muzzle(), sentry.min_range, sentry.reach) \
-		if sorted else PackedInt32Array(range(near.size()))
+	var order: PackedInt32Array = game.survivors_lane.nearest_first(points, sentry.muzzle(), sentry.min_range, sentry.reach)
 	for i in order:
 		var entity: int = game.horde.entity_id_for(near[i])
 

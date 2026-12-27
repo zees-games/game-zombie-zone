@@ -1,8 +1,8 @@
 extends RefCounted
 
-## The questions a tick asks about the whole team, in gs-sim's `GSSimSurvivors` and `GSSimWaterBoxes` (`zz_native_team`):
+## The questions a tick asks about the whole team, in gs-sim's `GSSimSurvivors` and `GSSimWaterBoxes`:
 ## who stands in a puddle or on a projectile's path, what each stand-in's searches over friends, pickups and puddles come
-## to, how deep the water is, what a sentry aims at. Without the library every question runs its script loop.
+## to, how deep the water is, what a sentry aims at.
 
 const ZzPlayer := preload("zz_player.gd")
 const ZzHazards := preload("zz_hazards.gd")
@@ -10,8 +10,6 @@ const AfterMove := preload("zz_after_move_lane.gd")
 
 const NATIVE := &"GSSimSurvivors"
 const WATER := &"GSSimWaterBoxes"
-const NEEDS: PackedStringArray = ["load", "within", "near_segment", "closer", "weakest", "load_picks", "picks",
-	"load_areas", "area_at", "nearest_first"]
 ## The row flags of `GSSimSurvivors.load`.
 const ALIVE := 1
 const UP := 2
@@ -20,18 +18,15 @@ const WATCHING := 8
 ## Survivors are read through their own methods, so a mod's hold. What a bots script may override of what the drive's rows stand for.
 const BOT_HOOKS: PackedStringArray = ["_team", "_team_feet", "_team_standing", "_clear_of_humans", "_seat"]
 
-## Whether the native side answers this tick ([member ZzConfig.native_team] and the library).
-var live := false
 ## Native questions asked, and tables handed over for them.
 var calls := 0
 var loads := 0
 
-var _found := false
 ## The hazards' table and the drive's: a drive never runs inside the hazards' window, but its rows carry other flags.
-var _team: Object = null
-var _bots: Object = null
-var _water: Object = null
-var _after: AfterMove = null
+var _team: Object = ClassDB.instantiate(NATIVE)
+var _bots: Object = ClassDB.instantiate(NATIVE)
+var _water: Object = ClassDB.instantiate(WATER)
+var _after := AfterMove.new()
 
 ## What the rows are between two windows.
 const NOBODY: Array[ZzPlayer] = []
@@ -52,38 +47,11 @@ var _boxes: Array[AABB] = []
 var _box_count := -1
 
 
-func _init() -> void:
-	_found = available()
-	if _found:
-		_team = ClassDB.instantiate(NATIVE)
-		_bots = ClassDB.instantiate(NATIVE)
-		_water = ClassDB.instantiate(WATER)
-		if AfterMove.available():
-			_after = AfterMove.new()
-
-
-## Whether the lane can run here: the library is loaded and has the calls (the web keeps the script).
-static func available() -> bool:
-	if not ClassDB.class_exists(NATIVE) or not ClassDB.class_has_method(WATER, &"depth"):
-		return false
-	for method in NEEDS:
-		if not ClassDB.class_has_method(NATIVE, method):
-			return false
-	return true
-
-
-## Starts a tick; [param on] is [member ZzConfig.native_team]. True when the lane was just turned on or off.
-func refresh(on: bool) -> bool:
-	var was := live
-	live = on and _found
-	return live != was
-
-
 # Puddles and projectiles
 
 ## From here to [method close] nobody walks, so one read of the team answers every puddle and projectile.
 func open() -> void:
-	_open = live
+	_open = true
 	_warps = -1
 
 
@@ -92,13 +60,11 @@ func close() -> void:
 	_rows = NOBODY
 
 
-## Whether the native rows answer now. [param survivors] (`() -> Array[ZzPlayer]`) is read on the
-## first question, and again once somebody was placed somewhere.
-func ready(survivors: Callable) -> bool:
-	if not _open:
-		return false
-	if _warps == ZzPlayer.all_warps:
-		return true
+## Reads the rows [param survivors] (`() -> Array[ZzPlayer]`) gives: at every question outside the window, and inside it
+## at the first one and again once somebody was placed somewhere.
+func _read(survivors: Callable) -> void:
+	if _open and _warps == ZzPlayer.all_warps:
+		return
 	_rows = survivors.call()  # perf-lint: allow dynamic_call once a tick, not per puddle
 	_warps = ZzPlayer.all_warps
 	var feet := PackedVector3Array()
@@ -111,21 +77,12 @@ func ready(survivors: Callable) -> bool:
 		feet[i] = _rows[i].feet()
 	loads += 1
 	_team.call(&"load", feet, flags)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
-	return true
 
 
-## [method ZzGame.survivors_within] over [param survivors], from the rows read where the lane has them.
+## [method ZzGame.survivors_within] over [param survivors].
 func within(survivors: Callable, at: Vector3, radius: float, vertical: float) -> Array[ZzPlayer]:
 	var out: Array[ZzPlayer] = []  # perf-lint: allow alloc the answer, the caller keeps it
-	if not ready(survivors):
-		var team: Array[ZzPlayer] = survivors.call()  # perf-lint: allow dynamic_call the script loop
-		for player in team:
-			if not player.is_alive() or player.watching:
-				continue
-			var p := player.feet()
-			if absf(p.y - at.y) <= vertical and Vector2(p.x - at.x, p.z - at.z).length() <= radius:
-				out.append(player)
-		return out
+	_read(survivors)
 	calls += 1
 	var rows: PackedInt32Array = _team.call(&"within", at, radius, vertical)  # perf-lint: allow dynamic_call once a puddle
 	for row in rows:
@@ -134,17 +91,9 @@ func within(survivors: Callable, at: Vector3, radius: float, vertical: float) ->
 	return out
 
 
-## [method ZzGame.survivor_near_segment] over [param survivors], from the rows read where the lane has them.
+## [method ZzGame.survivor_near_segment] over [param survivors].
 func near_segment(survivors: Callable, from: Vector3, to: Vector3, radius: float) -> StringName:
-	if not ready(survivors):
-		var team: Array[ZzPlayer] = survivors.call()  # perf-lint: allow dynamic_call the script loop
-		for player in team:
-			if not player.is_alive() or player.watching:
-				continue
-			var middle := player.feet() + Vector3(0.0, 0.9, 0.0)
-			if Geometry3D.get_closest_point_to_segment(middle, from, to).distance_to(middle) <= radius:
-				return player.player_id
-		return &""
+	_read(survivors)
 	calls += 1
 	var rows: PackedInt32Array = _team.call(&"near_segment", from, to, radius)  # perf-lint: allow dynamic_call once a projectile
 	for row in rows:
@@ -156,9 +105,9 @@ func near_segment(survivors: Callable, from: Vector3, to: Vector3, radius: float
 # Stand-ins
 
 ## The drive's rows: [param roster] with the [param feet] the drive read. False when [param bots] has its own idea of the
-## team or of personal space, or the lane is off: its loops then stay script.
+## team or of personal space: its own answers are then asked.
 func take_roster(bots: Object, roster: Array[ZzPlayer], feet: PackedVector3Array) -> bool:
-	if not live or GSNativeHooks.overridden(bots, preload("zz_bots.gd"), BOT_HOOKS, "stand-in searches"):
+	if GSNativeHooks.overridden(bots, preload("zz_bots.gd"), BOT_HOOKS, "stand-in searches"):
 		return false
 	_roster = roster
 	_has_health = false
@@ -255,16 +204,16 @@ func nearest_first(at: PackedVector3Array, from: Vector3, least: float, most: fl
 
 # Water
 
-## The native water holding [param boxes], or null when a script loop has to ask them (the lane is off, or it is dry).
+## The native water holding [param boxes], or null when it is dry.
 func water_for(boxes: Array[AABB]) -> Object:
-	if not live or boxes.is_empty():
+	if boxes.is_empty():
 		return null
 	if not is_same(_boxes, boxes) or _box_count != boxes.size():
 		reload_water(boxes)
 	return _water
 
 
-## Points the water questions of every survivor of [param players] at the native copy, or back at their own loop.
+## Points the water questions of every survivor of [param players] at the native copy.
 func share_water(players: Dictionary) -> void:  # perf-lint: allow untyped_array the game's own table, on a change only
 	for id: StringName in players:
 		give_water(players[id])
@@ -275,7 +224,7 @@ func share_water(players: Dictionary) -> void:  # perf-lint: allow untyped_array
 func give_water(player: ZzPlayer) -> void:
 	player.water_native = water_for(player.water)
 	player.after_move = null
-	if live and _after != null and AfterMove.fits(player, player.swim, player.ladder):
+	if AfterMove.fits(player, player.swim, player.ladder):
 		_after.use_water(player.water)
 		player.after_move = _after
 
@@ -283,16 +232,13 @@ func give_water(player: ZzPlayer) -> void:
 ## Reads [param boxes] again: a map built anew refills the list it had.
 # hot-script: once a map load or water change
 func reload_water(boxes: Array[AABB]) -> void:
-	if not _found:
-		return
 	_boxes = boxes
 	_box_count = boxes.size()
-	if _after != null:
-		_after.forget()
+	_after.forget()
 	loads += 1
 	_water.call(&"load", boxes)  # perf-lint: allow dynamic_call a native class reached by name, once a map
 
 
 ## One line for a probe: what the lane did.
 func describe() -> String:
-	return "native team: %s, %d questions over %d tables" % ["on" if live else "off", calls, loads]
+	return "native team: %d questions over %d tables" % [calls, loads]

@@ -95,7 +95,7 @@ class Game:
 	var boxes := Boxes.new()
 
 	func water_pace_at(feet: Vector3) -> float:
-		return water_rules.pace_in(map.water_boxes, null, feet)
+		return water_rules.pace_in(survivors_lane.water_for(map.water_boxes), feet)
 
 
 var _entered := 0

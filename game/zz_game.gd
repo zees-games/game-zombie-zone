@@ -251,7 +251,7 @@ func water_pace_at(feet: Vector3) -> float:
 	if map == null or map.water_boxes.is_empty() or not water_rules.is_on():
 		return 1.0
 
-	return water_rules.pace_in(map.water_boxes, survivors_lane.water_for(map.water_boxes), feet)
+	return water_rules.pace_in(survivors_lane.water_for(map.water_boxes), feet)
 
 
 ## A survivor's breath for one tick; on the server, drowning too. Every end counts its own air
@@ -3567,8 +3567,6 @@ func motor_turns_now(delta: float) -> PackedFloat64Array:
 
 
 func _step(delta: float) -> void:
-	if survivors_lane.refresh(config.native_team):
-		survivors_lane.share_water(players)
 	var cost := GSFrameCost.now()
 	_advance_phase(delta)
 	GSFrameCost.add(&"zz.phase", cost)
@@ -3718,7 +3716,7 @@ func set_prop_force_override(text: String) -> bool:
 var sight_rays := ZzSightRay.new()
 ## The idle weapon ticks joined to gs-sim's batch ([member ZzConfig.native_weapon_idle]).
 var weapon_idle := preload("zz_weapon_idle_lane.gd").new()
-## The team, water and sentry questions asked of gs-sim ([member ZzConfig.native_team]).
+## The team, water and sentry questions asked of gs-sim.
 var survivors_lane := preload("zz_survivors_lane.gd").new()
 
 
@@ -3811,19 +3809,18 @@ func set_tick_rate(rate: int) -> bool:
 
 # Asking the world
 
-## Whether nothing solid is between two points: the walls and the furniture (natively behind [member ZzConfig.native_sight]).
+## Whether nothing solid is between two points: the walls and the furniture.
 func clear_between(from: Vector3, to: Vector3) -> bool:
 	var world := get_world_3d()
-	return true if world == null else sight_rays.clear(world.direct_space_state, world_mask(), from, to, config != null and config.native_sight)
+	return true if world == null else sight_rays.clear(world.direct_space_state, world_mask(), from, to)
 
 
 # hot-script: hook one question a look, a shot or a held use
-## The native ray bound to the world's walls; null where [method clear_between] is a mod's or script sight is set.
+## The native ray bound to the world's walls; null where [method clear_between] is a mod's.
 func wall_ray() -> Object:
 	var world := get_world_3d()  # perf-lint: allow singleton_lookup once a look or a shot, for the one native call
 
-	if world == null or not config.native_sight \
-			or GSNativeHooks.overridden(self, preload("zz_game.gd"), WORLD_HOOKS, "the world's sight lines"):
+	if world == null or GSNativeHooks.overridden(self, preload("zz_game.gd"), WORLD_HOOKS, "the world's sight lines"):
 		return null
 
 	return sight_rays.bound(world.direct_space_state, world_mask())  # perf-lint: allow singleton_lookup once a look or a shot, for the one native call

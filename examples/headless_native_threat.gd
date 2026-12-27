@@ -204,7 +204,7 @@ func _pick_section() -> void:
 			for share: float in [0.72, 0.9]:
 				var to := at[i] + Vector3(0.0, height[i] * share, 0.0)
 				if want < 0 and not senses.sight_blocked(eye, to) \
-						and rays.clear_script(space, wall.collision_layer, eye, to):
+						and rays.clear(space, wall.collision_layer, eye, to):
 					want = i
 					second += 1 if n > 0 else 0
 

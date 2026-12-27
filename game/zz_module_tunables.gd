@@ -163,18 +163,12 @@ func _add_tunables_zombies(world: ZzGame) -> void:
 	_tunable("zz_native_pacing", 1.0 if config.native_pacing else 0.0,
 		"Which zombies think each tick is counted in gs-sim's native library when loaded (the same thoughts); 0 keeps each brain counting",
 		func(value: float) -> void: config.native_pacing = value > 0.5)
-	_tunable("zz_native_sight", 1.0 if config.native_sight else 0.0,
-		"The game's line-of-sight rays are asked through gs-sim's native library when loaded (the same answers); 0 keeps the script ray",
-		func(value: float) -> void: config.native_sight = value > 0.5)
 	_tunable("zz_native_weapon_idle", 1.0 if config.native_weapon_idle else 0.0,
 		"Idle weapon ticks are joined into one gs-sim native batch per tick when loaded (the same weapon state); 0 keeps each rig's own tick",
 		func(value: float) -> void: config.native_weapon_idle = value > 0.5)
 	_tunable("zz_native_mechanics", 1.0 if config.native_mechanics else 0.0,
 		"Which map triggers, doors and hurt volumes have somebody near is asked of gs-sim's native library when loaded (the same outcome); 0 keeps the script",
 		func(value: float) -> void: config.native_mechanics = value > 0.5)
-	_tunable("zz_native_team", 1.0 if config.native_team else 0.0,
-		"Who is in a puddle, the stand-ins' searches, water depth and sentry targets are asked of gs-sim's native library when loaded (the same outcome); 0 keeps the script",
-		func(value: float) -> void: config.native_team = value > 0.5)
 	_tunable("zz_bot_hold_chokes", 1.0 if config.bot_hold_chokes else 0.0,
 		"Survival stand-ins hold behind the chokes on the horde's routes and fall back when one is overrun; 0 posts only",
 		func(value: float) -> void: config.bot_hold_chokes = value > 0.5)

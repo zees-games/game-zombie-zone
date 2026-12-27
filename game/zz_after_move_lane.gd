@@ -1,8 +1,8 @@
 extends RefCounted
 
 ## Which of a map's push, gravity, ladder and water volumes a survivor is near after a move, in one call of gs-sim's
-## `GSSimVolumes.near_bits` (`zz_native_team`), so `ZzPlayer._on_simulated` asks the exact rules of those only. The
-## script rules still give every answer; without the library a player has no lane and asks them all.
+## `GSSimVolumes.near_bits` , so `ZzPlayer._on_simulated` asks the exact rules of those only. The
+## script rules still give every answer.
 
 const NATIVE := &"GSSimVolumes"
 ## What [method near] says is near.
@@ -18,7 +18,7 @@ const MIN_HEIGHT := 1.9
 const PLAYER_HOOKS: PackedStringArray = ["_volume_forces", "level_at", "eye_position"]
 const MECHANICS_HOOKS: PackedStringArray = ["push_at", "gravity_at", "_touches_player", "ladder_boxes", "volume_toggles"]
 
-var _set: Object = null
+var _set: Object = ClassDB.instantiate(NATIVE)
 var _water: Array[AABB] = []
 var _water_count := 0
 ## What the boxes were read from; -1 asks for a new read.
@@ -27,17 +27,6 @@ var _toggles: Array[Dictionary] = []
 var _toggle_count := 0
 var _ladder_count := 0
 var _scripted := false
-
-
-func _init() -> void:
-	if available():
-		_set = ClassDB.instantiate(NATIVE)
-
-
-## Whether the library is loaded and has the call (the web keeps the script).
-# hot-script: runs once per map or player, not per tick
-static func available() -> bool:
-	return ClassDB.class_exists(NATIVE) and ClassDB.class_has_method(NATIVE, &"near_bits")
 
 
 ## Whether [param player] runs the stock rules this lane may skip.

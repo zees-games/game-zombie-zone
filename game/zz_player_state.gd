@@ -292,10 +292,10 @@ enum WaterLevel { NONE, FEET, WAIST, EYES }
 var water: Array[AABB] = []:
 	set(value):
 		water = value
+		water_native = null
 		after_move = null
 
-## gs-sim's copy of [member water] when the game keeps one (`share_water` of zz_survivors_lane.gd), else null: the script asks
-## the boxes. Whoever sets the water again starts without one.
+## gs-sim's copy of [member water] (`share_water` of zz_survivors_lane.gd); made here for a survivor no game shared it with.
 var water_native: Object = null
 
 ## Says which volumes are near after a move (zz_after_move_lane.gd), else null: all are asked. New water or another mode
@@ -351,7 +351,8 @@ func level_at(feet: Vector3, eye: Vector3) -> int:
 	if boxes.is_empty():
 		return WaterLevel.NONE
 
-	if water_native != null:
-		return water_native.call(&"level", feet, eye, swim.waist)  # perf-lint: allow dynamic_call one call for every box
+	if water_native == null:
+		water_native = ClassDB.instantiate(&"GSSimWaterBoxes")
+		water_native.call(&"load", boxes)  # perf-lint: allow dynamic_call once a change of water
 
-	return ZzWaterRules.level_in(boxes, feet, eye, swim.waist)
+	return water_native.call(&"level", feet, eye, swim.waist)  # perf-lint: allow dynamic_call one call for every box

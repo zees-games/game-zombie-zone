@@ -327,11 +327,6 @@ func setup_seconds() -> float:
 ## same seconds as each brain counting its own ticks, which false (or no library, the web) keeps. `zz_native_pacing`.
 @export var native_pacing: bool = true
 
-## [method ZzGame.clear_between] (the horde's, the stand-ins' and the turrets' line of sight) asked through gs-sim's
-## `GSSimSightRay` when the library is loaded: the same ray with the same mask, to the bit, without a query and a
-## result Dictionary built per ask; false (or no library, the web) keeps the script ray. `zz_native_sight`.
-@export var native_sight: bool = true
-
 ## Each idle weapon tick (no button, no switch) joined into one gs-sim `GSSimWeaponIdleBatch` per tick when the library
 ## is loaded, with the posture read straight from the controller: the same weapon state to the bit as each rig's own
 ## tick, which false (or no library, the web) keeps. `zz_native_weapon_idle`.
@@ -341,11 +336,6 @@ func setup_seconds() -> float:
 ## when the library is loaded, so the exact test runs on those alone: the same doors, outputs and hits, which false (or no
 ## library, the web) keeps testing one by one. `zz_native_mechanics`.
 @export var native_mechanics: bool = true
-
-## Who stands in a puddle or on a rock's path, the stand-ins' searches over friends, pickups and puddles, the water's depth
-## and a sentry's nearest zombies are asked of gs-sim's `GSSimSurvivors` and `GSSimWaterBoxes` when the library is loaded:
-## the same answers, which false (or no library, the web) keeps in script. `zz_native_team`.
-@export var native_team: bool = true
 
 ## Most stand-ins a server keeps at once (people not counted); 0 is no cap. Each costs about 0.2 ms a tick at 64 Hz, so a big
 ## team on a small box is people plus this many. `zz_bot_max`.
