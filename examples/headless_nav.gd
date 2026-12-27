@@ -15,7 +15,7 @@ extends "headless_nav_mend.gd"
 ## game.sh's SUITE_SHARDS for headless_nav_waves names exactly these.
 const WAVE_SHARDS := 6
 const CORE_SECTIONS := 16
-const CORE_CHECKS := 103
+const CORE_CHECKS := 104
 const HOLDS_SECTIONS := 10
 const HOLDS_CHECKS := 40
 
@@ -107,7 +107,7 @@ func _test_nav_commands() -> void:
 	var configure := func(c: ZzConfig) -> void: c.map_ids = PackedStringArray(["zz_high_school"])
 	var game := await _world(configure)
 	var _player := game.add_player(&"u1", "Human")
-	game.start()
+	await _start_and_build(game)
 	var tools: GSNpcNavTools = game.horde.nav_admin.tools
 	var count := game.horde.spawner.nav.data.point_count()
 	_check(tools.run("info", PackedStringArray())["ok"], "nav_info answers")
@@ -122,7 +122,7 @@ func _test_nav_commands() -> void:
 
 	game = await _world(configure)
 	_player = game.add_player(&"u1", "Human")
-	game.start()
+	await _start_and_build(game)
 	tools = game.horde.nav_admin.tools
 	_check(game.horde.nav_from_cache and game.horde.spawner.nav.data.point_count() == count + 1, "the next load reuses the graph and the edit")
 	var checked: Dictionary = tools.run("check", PackedStringArray())
@@ -134,6 +134,17 @@ func _test_nav_commands() -> void:
 	_check(game.horde.spawner.nav.data.point_count() == count, "nav_delete_edits puts the generated graph back")
 	var _gone := DirAccess.remove_absolute(file)
 	_finished()
+
+
+## Starts the round and runs it until the map's graph is in the spawner's hands.
+func _start_and_build(game: ZzGame) -> void:
+	game.start()
+
+	for i in 600:
+		if game.horde.spawner.nav != null:
+			return
+
+		game.simulate(TICK)
 
 
 # The graph built off the frame

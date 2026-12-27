@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0q7npaquqvqa"
 path.bptc="res://.godot/imported/dusk.jpg-0d25b90126a7db98578f39d7d9a3d9ba.bptc.ctex"
+path.astc="res://.godot/imported/dusk.jpg-0d25b90126a7db98578f39d7d9a3d9ba.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sky/dusk.jpg"
-dest_files=["res://.godot/imported/dusk.jpg-0d25b90126a7db98578f39d7d9a3d9ba.bptc.ctex"]
+dest_files=["res://.godot/imported/dusk.jpg-0d25b90126a7db98578f39d7d9a3d9ba.bptc.ctex", "res://.godot/imported/dusk.jpg-0d25b90126a7db98578f39d7d9a3d9ba.astc.ctex"]
 
 [params]
 
