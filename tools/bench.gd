@@ -47,9 +47,6 @@ var _abb_ticks := {}
 ## own ticks (0) and one native batch calling only the due brains (1) through `ZzConfig.native_pacing`; h.brains
 ## is summed per arm (AB lines).
 var _ab_pacing := false
-## --pacing-verify (with --profile): the script pacer runs beside the native one and every answer is compared bit
-## for bit (PARITY pacing line).
-var _pacing_verify := false
 var _abp_us := {}
 var _abp_ticks := {}
 ## --ab-walk (with --profile): every 64 ticks the zombie steer flips between gs-sim's `steer_step` (0, the brain's
@@ -146,8 +143,6 @@ func _read_args() -> void:
 			if not ClassDB.class_has_method(&"GSSimZombieBrains", &"chase"):
 				push_error("bench: --ab-decide needs a gs-sim build with GSSimZombieBrains.chase")
 				get_tree().quit(1)
-		elif arg == "--pacing-verify":
-			_pacing_verify = true
 		elif arg == "--crowd-parity":
 			_crowd_parity = true
 		elif arg.begins_with("--ring="):
@@ -195,10 +190,6 @@ func _print_profile() -> void:
 			float(_abd_us[side]) / 1000.0 / maxf(1.0, _abd_ticks[side]), _abd_ticks[side]])
 	if _ab_store:
 		print(_paired_line("store", "h.brains", _abst_windows))
-	if _pacing_verify:
-		var sp: Node = (_client.get("game") as ZzGame).horde.spawner
-		print("PARITY pacing checked=%d mismatches=%d native=%s" % [sp.get(&"pacing_checked"),
-			sp.get(&"pacing_mismatches"), ClassDB.class_exists(&"GSSimThinkPacer")])
 	if _crowd_parity:
 		print("PARITY crowd compared=%d differ=%d pushes=%d" % [_parity["compared"], _parity["differ"], _parity["pushes"]])
 	_profiler.free()
@@ -573,9 +564,6 @@ func _physics_process(_delta: float) -> void:
 	var pacing_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_pacing else -1
 	if pacing_arm >= 0:
 		(_client.get("game") as ZzGame).horde.config.native_pacing = pacing_arm == 1
-	if _pacing_verify:
-		(_client.get("game") as ZzGame).horde.config.native_pacing = true
-		(_client.get("game") as ZzGame).horde.spawner.set(&"pacing_verify", true)
 	var walk_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_walk else -1
 	if walk_arm >= 0:
 		_ZombieMove._steer_walks = walk_arm

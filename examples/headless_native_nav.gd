@@ -21,7 +21,7 @@ const WALK_SEED := 20261202
 const WALK_CUTS := 40
 const NATIVE := &"GSSimNavBuild"
 ## gs-game's shared NPC rows ([constant GSGameNativeCvars.SWITCHES]) this game relies on.
-const SHARED: Array[String] = ["npc_native_nav", "npc_native_avoid"]
+const SHARED: Array[String] = ["npc_native_nav"]
 ## Two maps of different builds: a city of boxes and a house of floors and stairs. Skipped when maps/ is not linked.
 const MAPS: Array[String] = ["zm_chaos_city", "zs_goth_house"]
 
@@ -40,9 +40,8 @@ func _run() -> void:
 	print("zombiezone native navigation")
 	print("")
 	_entered += 1
-	print("the switches: on by default, each shared row a static that is there")
+	print("the switches: on by default, the shared row a static that is there")
 	_check(GSNpcNavBuilder.native_nav, "GSNpcNavBuilder.native_nav (npc_native_nav) is on by default")
-	_check(GSNpcAiAvoidance.native_avoid, "GSNpcAiAvoidance.native_avoid (npc_native_avoid) is on by default")
 	var missing := PackedStringArray()
 	var found := 0
 	for row: Array in GSGameNativeCvars.SWITCHES:
@@ -52,7 +51,7 @@ func _run() -> void:
 		var script := load(str(row[1])) as Script
 		if script == null or not (script.get(StringName(str(row[2]))) is bool):
 			missing.append(str(row[0]))
-	_check(missing.is_empty() and found == SHARED.size(), "gs-game's npc_native_nav and npc_native_avoid rows name bool statics",
+	_check(missing.is_empty() and found == SHARED.size(), "gs-game's npc_native_nav row names a bool static",
 		"missing %s, %d of %d rows" % [missing, found, SHARED.size()])
 	_finished += 1
 

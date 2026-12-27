@@ -15,7 +15,7 @@ const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd
 ## covers: docs/comment-notes.md). Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 9
-const CHECKS := 30
+const CHECKS := 29
 const NATIVE := &"GSSimZombieBrains"
 const NATIVE_CROWD := &"GSSimCrowdGrid"
 const SEEDS := 60
@@ -124,20 +124,16 @@ func _run() -> void:
 
 func _check_pacing() -> void:
 	_entered += 1
-	print("think pacing: the spawner counts the zombies' ticks natively, the same thoughts as each counting its own")
+	print("think pacing: the spawner counts the zombies' ticks in gs-sim, the same thoughts as each counting its own")
 	_check(ZzConfig.new().native_pacing, "ZzConfig.native_pacing is on by default")
-	var off := _pace_run(false, false)
-	var script := _pace_run(true, false)
-	var counts := [0, 0]
-	var native := _pace_run(true, true, counts)
+	var off := _pace_run(false)
+	var paced := _pace_run(true)
 	var kinds := {}
 	for e: Array in off:
 		kinds[e[0]] = true
-	_check(off.size() > 1000 and kinds.size() >= 6 and script == off and native == off,
-		"script and native pacing log the same thoughts, seconds, staggers, drives, removals and spawns as no pacing",
-		"%d entries, %s; script %s, native %s" % [off.size(), kinds.keys(), _pace_diff(script, off), _pace_diff(native, off)])
-	_check(counts[0] > 1000 and counts[1] == 0, "pacing_verify matched the script pacer call for call",
-		"%d checked, %d differ" % counts)
+	_check(off.size() > 1000 and kinds.size() >= 6 and paced == off,
+		"paced ticks log the same thoughts, seconds, staggers, drives, removals and spawns as no pacing",
+		"%d entries, %s; paced %s" % [off.size(), kinds.keys(), _pace_diff(paced, off)])
 	_finished += 1
 
 
@@ -166,9 +162,8 @@ const PACE_PROBE := "res://examples/zz_paced_probe_brain.gd"
 const PACE_BODY := "res://examples/zz_paced_probe_body"
 
 
-## 1500 ticks of 30 probe zombies (and those they spawn) through a real spawner: [param pacing] off, script, or
-## native with [member GSNpcSpawner.pacing_verify] ([param counts] gets checked and mismatched).
-func _pace_run(pacing: bool, native: bool, counts: Array = []) -> Array:
+## 1500 ticks of 30 probe zombies (and those they spawn) through a real spawner, [param pacing] off or on.
+func _pace_run(pacing: bool) -> Array:
 	_fresh_world()
 	var body := Node3D.new()
 	var packed := PackedScene.new()
@@ -190,17 +185,12 @@ func _pace_run(pacing: bool, native: bool, counts: Array = []) -> Array:
 	spawner.authoritative = true
 	spawner._held[PACE_BODY] = packed
 	spawner.pacing = pacing
-	spawner.pacing_native = native
-	spawner.pacing_verify = native
 	spawner.set_meta(&"pace_log", [])
 	_world.add_child(spawner)
 	for i in 30:
 		spawner.spawn(&"probe", Vector3(i * 1.5 - 22.0, 0, (i % 5) * 3.0 - 6.0))
 	for t in 1500:
 		spawner.tick(0.016)
-	if counts.size() == 2:
-		counts[0] = spawner.pacing_checked
-		counts[1] = spawner.pacing_mismatches
 	var out: Array = spawner.get_meta(&"pace_log", [])
 	spawner.queue_free()
 	return out
