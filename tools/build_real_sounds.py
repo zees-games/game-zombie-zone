@@ -101,7 +101,6 @@ SN = lambda n: whole(P("starninjas-growls", f"monster.{n}.ogg"), "starninjas")
 R1 = lambda n: whole(P("rubberduck-80-1", n + ".ogg"), "rubberduck-1")
 R2 = lambda n: whole(P("rubberduck-80-2", n + ".ogg"), "rubberduck-2")
 FS = lambda i, who: whole(P("freesound", f"{i}.mp3"), who)
-KD = lambda n: whole(P("kenney-digital", n + ".mp3"), "kenney-digital")
 
 add("moan", cut(P("darsycho-moans/darsycho__zombie-moans_0.ogg"), "darsycho", min_len=0.6)
     + [AD(n) for n in (16, 17, 18, 19, 20, 21)]
@@ -123,9 +122,12 @@ add("crawler", [R1("eat_01"), R1("eat_02"), R1("eat_03"), R1("eat_04"), R1("brea
 add("riot", [R1("troll_01"), R1("troll_02"), R1("troll_03"), R1("grunt_04"), R1("grunt_05")])
 add("sleeper", [GH("ghast_cries.1"), GH("ghast_cries.2"), GH("ghast_cries.3"), GH("ghast_hurt.1"), GH("ghast_hurt.3")])
 add("mutant", [R1("monster_01"), R1("monster_02"), R1("monster_03"), R1("monster_04"), OG(6), OG(7), OG(9), OG(10)])
-add("mutant_zap", [KD("zap1"), KD("zap2"), KD("zapTwoTone"), KD("zapThreeToneDown")])
-add("mutant_grab", [KD("phaserUp1"), KD("phaserUp2"), KD("powerUp8"), KD("phaseJump3")])
-add("mutant_throw", [KD("phaserDown1"), KD("phaserDown2"), whole(P("ezduzziteh-boost/boost_0.mp3"), "ezduzziteh")])
+FC = lambda i, who, a=None, b=None: (P("freesound", f"{i}.mp3"), {} if a is None else {"ss": a, "to": b}, who)
+add("mutant_zap", [FC(512471, "michael_grinnell"), FC(189630, "elliott.klein"), FC(398274, "flashtrauma", 0.0, 0.8),
+                   FC(398274, "flashtrauma", 1.1, 2.0)])
+add("mutant_grab", [FC(871766, "harrisonlace", a, a + 1.2) for a in (0.2, 2.6, 5.0, 7.4)])
+add("mutant_throw", [FC(398274, "flashtrauma", 2.1, 3.3), FC(871766, "harrisonlace", 9.2, 10.6),
+                     whole(P("ezduzziteh-boost/boost_0.mp3"), "ezduzziteh")])
 add("gore_bone", [whole(P("zanelittle-bones", f"Deep Break {n}.wav"), "zanelittle") for n in range(1, 11)])
 add("gore_rip", cut(P("eldritch-meat/rippingintomeat_0.mp3"), "eldritch-grim", min_len=0.5, gap=0.2, max_len=3.0, limit=6))
 add("gore_splat", [(f, {"ss": a, "to": b}, "independent.nu")

@@ -85,7 +85,7 @@ enum Kind {
 	EFFECTS,
 	## To one survivor: you were hurt, this much, from there.
 	HURT,
-	## To one survivor: your ammunition was filled.
+	## To one survivor: your ammunition was filled. With player id 0 instead: you were healed.
 	AMMO,
 	## To one survivor: your hit landed on a zombie, this much, there, and whether it killed.
 	HIT,

@@ -1646,7 +1646,7 @@ func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 			if bool(carried["ok"]):
 				carry_received.emit(str(carried["json"]))
 		ZzEvents.Kind.AMMO:
-			ammo_received.emit()
+			ammo_received.emit(ZzEvents.read_player(reader))
 		ZzEvents.Kind.IMPACT:
 			var impact := ZzEvents.read_impact(reader)
 			if bool(impact["ok"]):

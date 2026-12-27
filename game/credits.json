@@ -99,7 +99,7 @@
 		{
 			"category": "sounds",
 			"name": "Recorded zombie, special, Mutant and gore sounds",
-			"author": "OpenGameArt packs by artisticdude, ArcadeParty, saturn91, Darsycho, rubberduck, Ogrebane, StarNinjas, trazzz123, Zane Little, Eldritch Grim, qubodup, EZduzziteh and Kenney; Freesound sounds by OwNathan, ArriGD, JollyGreenZ, perrybassin, GaryQ, jacksonacademyashmore, velcronator and MostyXS",
+			"author": "OpenGameArt packs by artisticdude, ArcadeParty, saturn91, Darsycho, rubberduck, Ogrebane, StarNinjas, trazzz123, Zane Little, Eldritch Grim, qubodup and EZduzziteh; Freesound sounds by OwNathan, ArriGD, JollyGreenZ, perrybassin, GaryQ, jacksonacademyashmore, velcronator, MostyXS, michael_grinnell, elliott.klein, FlashTrauma and harrisonlace",
 			"licence": "CC0"
 		},
 		{
@@ -112,7 +112,7 @@
 		{
 			"category": "sounds",
 			"name": "Other sounds and music",
-			"author": "Kenney",
+			"author": "Freesound authors (tbrook, LukaCafuka, torn.rugged.audio.35, MVMTech, xkeril, Blankened, zmobie, vhschool2019, deleted_user_2104797, Kinoton, newagesoup, denalwa and those of gs-audio's stock), cleytonkauffman, indieteur, faxcorp; the voiced call-outs by Kenney",
 			"licence": "CC0"
 		},
 		{
@@ -163,7 +163,7 @@
 		{
 			"category": "maps",
 			"name": "Toys (barrels, tyres, balls, a bowling set)",
-			"author": "gs-props, drawn in code; sounds by Kenney",
+			"author": "gs-props, drawn in code; sounds listed under Other sounds",
 			"licence": "CC0",
 			"url": "https://github.com/gamespice-platform/props"
 		}

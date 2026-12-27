@@ -9,11 +9,18 @@ const SECONDS_IN := 0.14
 const SECONDS_OUT := 0.2
 ## The aim button is fed to the view model in the frames after its event; the gun's pose is decided after that.
 const AIM_SETTLE := 0.05
+## How often a canted gun asks whether the slide is still on: a slide the server cancels ends inside a prediction replay,
+## which emits no edge.
+const CHECK_SECONDS := 0.2
+
+## The own player's controller, whose state the check reads.
+var controller: GSFpsController = null
 
 var _sliding: bool = false
 var _on: bool = false
 var _model: Node3D = null
 var _tween: Tween = null
+var _watch: Tween = null
 
 
 ## The controller's slide started or ended ([signal GSFpsController.slide_changed]). Nothing here runs per frame.
@@ -21,6 +28,18 @@ var _tween: Tween = null
 func slide(sliding: bool, model: ZeeViewModel) -> void:
 	_sliding = sliding
 	_apply(model)
+	if _watch != null:
+		_watch.kill()
+		_watch = null
+	if sliding and model != null:
+		_watch = model.create_tween().set_loops()
+		_watch.tween_callback(_check).set_delay(CHECK_SECONDS)
+
+
+# hot-script: five times a second while the own player slides, nothing otherwise
+func _check() -> void:
+	if controller == null or controller.state == null or not controller.state.is_sliding():
+		slide(false, _model)
 
 
 ## The aim button changed: an aimed gun is held level, or the cant takes the sights off the aim. Hands [param pressed] back.

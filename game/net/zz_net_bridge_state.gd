@@ -118,7 +118,7 @@ signal gate_received(gate: String)
 signal support_received(index: int)
 signal effects_received(rows: Array)
 signal hurt_received(amount: float, from: Vector3)
-signal ammo_received()
+signal ammo_received(player_id: int)
 ## Your hit landed (see [signal ZzGame.hit_landed]); only ever to the shooter.
 signal hit_received(victim: int, amount: float, point: Vector3, killed: bool, headshot: bool)
 ## Somebody else's hit left blood on a surface here (see [method splat]); the shooter never gets this.

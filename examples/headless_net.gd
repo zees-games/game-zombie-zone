@@ -208,7 +208,7 @@ func _listen() -> void:
 		_heard["gate"] = gate)
 	_client_bridge.armed_received.connect(func(who: int, weapon_id: StringName) -> void:
 		_heard["armed"] = _heard.get("armed", []) + [[who, weapon_id]])
-	_client_bridge.ammo_received.connect(func() -> void:
+	_client_bridge.ammo_received.connect(func(_id: int) -> void:
 		_heard["ammo"] = int(_heard.get("ammo", 0)) + 1)
 	_client_bridge.round_changed.connect(func(n: int, began: bool, won: bool, why: String) -> void:
 		if not began:

@@ -8,6 +8,24 @@ const ZzShotSoundScript := preload("zz_shot_sound.gd")
 const ZzWeaponSounds := preload("zz_weapon_sounds.gd")
 const ZzNpcProfiles := preload("zz_npc_profiles.gd")
 
+## Recorded stand-ins for gs-props' toy sounds: the `sounds/toys/` files and gs-audio's stock recordings.
+const TOY_STOCK := "res://addons/gs_audio/stock/"
+const TOY_FILES := {
+	GSPropBodySounds.BOUNCE: ["toys/bounce_1", "toys/bounce_2"],
+	GSPropBodySounds.RUBBER: ["toys/rubber_1", "toys/rubber_2"],
+	GSPropBodySounds.HORN: ["toys/horn_1"],
+	GSPropBodySounds.BELL: ["toys/bell_1", "toys/bell_2"],
+	GSPropBodySounds.BOING: ["toys/boing_1", "toys/boing_2"],
+	GSPropBodySounds.THUMP: ["weapons/impact_0", "weapons/impact_1"],
+	GSPropBodySounds.KNOCK: ["weapons/impact_wood_0", "weapons/impact_wood_1"],
+	GSPropBodySounds.WOOD: ["weapons/impact_wood_2", "weapons/impact_wood_3"],
+	GSPropBodySounds.METAL: ["weapons/impact_metal_0", "weapons/impact_metal_1"],
+	GSPropBodySounds.PIN: ["weapons/pin_pull_0", "weapons/pin_pull_1"],
+	GSPropBodySounds.CLICK: ["weapons/dry_light_0", "weapons/dry_light_1"],
+	GSPropBodySounds.PUNCH: ["weapons/melee_flesh_3", "weapons/melee_flesh_4"],
+	GSPropBodySounds.WATER: ["water/footstep_water_0", "water/footstep_water_1"],
+}
+
 ## What this game makes a noise about, and the noise, on the client.
 ##
 ## [b]In a horror game the sounds are half the fear.[/b] A crowd is heard before it is seen: idle
@@ -254,12 +272,12 @@ static func sound_catalogue() -> GSAudioCatalogue:
 		fall.cooldown_ms = int(row["cooldown_ms"])
 		c.add(fall)
 
-	# The map's toys: gs-props' stock toy sounds (Kenney, CC0), shipped in the addon, under the
-	# horde in priority.
+	# The map's toys: gs-props' toy ids and ranges with recordings behind them, under the horde in
+	# priority.
 	for row: Dictionary in GSPropBodySounds.rows():
 		var toy := _placed(row["id"], float(row["distance"]), 6.0, 3, 30, float(row["pitch_min"]), float(row["pitch_max"]), "")
-		toy.path = row["path"]
-		toy.variants = row["variants"]
+		toy.variants = _load_toy_files(row["id"])
+		toy.path = toy.variants[0] if not toy.variants.is_empty() else String(row["path"])
 		toy.gain_db = float(row["gain_db"])
 		toy.cooldown_ms = int(row["cooldown_ms"])
 		c.add(toy)
@@ -318,6 +336,13 @@ static func _use_real_voices(c: GSAudioCatalogue) -> void:
 			def.variants = _real_files(pairs[id])
 			if id == CLAW:
 				def.variants.append_array(_real_files(&"bite"))
+
+
+static func _load_toy_files(id: StringName) -> PackedStringArray:
+	var out := PackedStringArray()
+	for file: String in TOY_FILES.get(id, []):
+		out.append(_file(file) if file.begins_with("toys/") else TOY_STOCK + file + ".ogg")
+	return out
 
 
 static func _real_files(event: StringName) -> PackedStringArray:

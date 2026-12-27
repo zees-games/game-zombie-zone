@@ -658,6 +658,7 @@ func _hear_the_world() -> void:
 	game.player_revived.connect(func(id: StringName, by: StringName) -> void:
 		_on_revive(_session(id), _session_of_killer(by)))
 	game.player_rescued.connect(func(id: StringName) -> void: _on_rescue(_session(id)))
+	game.player_healed.connect(func(id: StringName, _by: StringName, _amount: float) -> void: _on_healed(id == &"local"))
 	game.player_biled.connect(func(id: StringName, seconds: float) -> void: _on_bile(_session(id), seconds))
 	ZzHurtView.wire_offline(self, _on_hurt)
 	game.hit_landed.connect(func(id: StringName, victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
@@ -931,6 +932,11 @@ func _on_revive(session_id: int, by: int) -> void:
 			" by %s" % _name_of(by) if by != 0 else ""], Color(0.6, 0.95, 0.6))
 
 
+func _on_healed(mine: bool = true) -> void:
+	if mine and audio != null:
+		var _healed := audio.play(ZzAudio.HEALED)
+
+
 func _on_defib(session_id: int, by: int) -> void:
 	var body := _player_of(session_id)
 
@@ -1141,7 +1147,9 @@ func _on_armed(session_id: int, weapon_id: StringName) -> void:
 		_arm_locally(weapon_id)
 
 
-func _on_ammo() -> void:
+func _on_ammo(player_id: int = 1) -> void:
+	if player_id == 0:
+		return _on_healed()
 	if weapons != null and weapons.arsenal != null:
 		for pool in weapons.arsenal.ammo().pools():
 			var _filled := weapons.arsenal.add_ammo(pool, maxi(weapons.arsenal.ammo().cap(pool), 1))
@@ -1641,7 +1649,7 @@ func _bind_crosshair_console() -> void:
 					return "")
 
 
-## Solo, `bot_difficulty` and every `bot_*` setting at the console, the names a server has.
+## Solo, `bot_difficulty`, every `bot_*` setting and `sv_disasters` at the console, the names a server has.
 ## Connected, the server's console holds them and a local copy would shadow it.
 func _bind_bot_console() -> void:
 	if not _offline or console == null or game == null:
@@ -1650,6 +1658,7 @@ func _bind_bot_console() -> void:
 	if sources.is_empty() or not (sources[0] is GSConsoleLocal):
 		return
 	var _bound := GSBotSettings.of(game).bind_console(sources[0])
+	preload("zz_disasters.gd").bind_local(game.disasters, sources[0] as GSConsoleLocal)
 	var args := OS.get_cmdline_user_args()
 	var index := args.find("--bot_difficulty")
 	if index >= 0 and index + 1 < args.size():

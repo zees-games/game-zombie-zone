@@ -19,7 +19,10 @@ Where a Freesound sound was fetched, the high-quality preview (mp3) was the sour
 | `hurt_1` | [Zombie Pain (tagged CC0 / CC-BY on the page, used as CC0)](https://opengameart.org/content/zombie-pain) | Vinrax | CC-BY 3.0 (credit required; the page also carries a CC0 tag) |
 | `leaper_1`, `leaper_2`, `leaper_3`, `leaper_4`, `leaper_5`, `ram_1`, `ram_2`, `ram_3`, `ram_4`, `ram_5`, `rider_1`, `rider_2`, `rider_3`, `rider_4`, `rider_5`, `rider_6` | [16 Monster Growls](https://opengameart.org/content/16-monster-growls) | StarNinjas | CC0 |
 | `brute_1` | [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) | trazzz123 | CC0 |
-| `mutant_zap_1`, `mutant_zap_2`, `mutant_zap_3`, `mutant_zap_4`, `mutant_grab_1`, `mutant_grab_2`, `mutant_grab_3`, `mutant_grab_4`, `mutant_throw_1`, `mutant_throw_2` | [63 Digital Sound Effects](https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc) | Kenney | CC0 |
+| `mutant_zap_1` | [Electric zap](https://freesound.org/s/512471/) | michael_grinnell | CC0 |
+| `mutant_zap_2` | [Spark](https://freesound.org/s/189630/) | elliott.klein | CC0 |
+| `mutant_zap_3`, `mutant_zap_4`, `mutant_throw_1` | [Electricity](https://freesound.org/s/398274/), cut | FlashTrauma | CC0 |
+| `mutant_grab_1`, `mutant_grab_2`, `mutant_grab_3`, `mutant_grab_4`, `mutant_throw_2` | [ELECArc_Sparking Electricity Bed](https://freesound.org/s/871766/), cut | harrisonlace | CC0 |
 | `mutant_throw_3` | [Boost / thruster](https://opengameart.org/content/boost-or-launch-or-thruster-sound-effect) | EZduzziteh | CC0 |
 | `gore_bone_1`, `gore_bone_2`, `gore_bone_3`, `gore_bone_4`, `gore_bone_5`, `gore_bone_6`, `gore_bone_7`, `gore_bone_8`, `gore_bone_9`, `gore_bone_10` | [Deep Bone Crack/Break](https://opengameart.org/content/deep-bone-crackbreak-sfx) | Zane Little | CC0 |
 | `gore_rip_1` | [Ripping Into Meat](https://opengameart.org/content/ripping-into-meat) | Eldritch Grim | CC0 |

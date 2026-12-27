@@ -3554,13 +3554,11 @@ func _advance_weapons() -> void:
 			shot.attacker = player.entity_id
 			shot.tick = _tick
 			var shot_cost := GSFrameCost.now()
-			_shoot_toys(shot)
 			var def := player.weapons.current_def()
-			var _resolved := ballistics.resolve_shot(shot, def) if ballistics != null else combat.resolve_shot(shot)
+			var _resolved := _resolve_shot(shot, def)
 			GSFrameCost.add(&"zz.weapons.resolve", shot_cost)
 			if progress != null:
 				progress.report_shot(_resolved)
-			_mark_shot(shot)
 
 			if horde != null:
 				var quiet := def != null and def.tags.has(&"silenced")
@@ -3572,6 +3570,29 @@ func _advance_weapons() -> void:
 				_throw(player, spawn)
 	weapon_idle.finish()
 	GSFrameCost.add(&"zz.weapons", cost)
+
+
+# hot-script: once per shot, thin glue: a hitscan shot meets toys and marks now, a flown one when it lands
+func _resolve_shot(shot: GSShot, def: GSWeaponDef) -> GSShot:
+	var flown := ballistics != null and ballistics.flies(shot, def)
+	if not flown:
+		_shoot_toys(shot)
+	var resolved := ballistics.resolve_shot(shot, def) if ballistics != null else combat.resolve_shot(shot)
+	if not flown:
+		_mark_shot(shot)
+	return resolved
+
+
+func _on_bullet_landed(shot: GSShot, end: Vector3, normal: Vector3) -> void:
+	var leg := GSShot.new()
+	leg.origin = shot.origin
+	leg.direction = shot.origin.direction_to(end)
+	leg.max_range = shot.origin.distance_to(end) + 0.05
+	leg.damage = shot.damage
+	leg.weapon_id = shot.weapon_id
+	_shoot_toys(leg)
+	if normal.length_squared() >= 0.25 and not shot_marked.get_connections().is_empty():
+		shot_marked.emit([[end, normal.normalized()]])
 
 
 ## Tells the world where [param shot] left marks (see [signal shot_marked]); nothing on a client or when no one listens.

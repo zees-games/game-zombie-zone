@@ -90,6 +90,9 @@ static func serve(bridge: ZzNetBridge) -> void: # hot-script: runs once per back
 	bridge.game.player_armed.connect(func(id: StringName, weapon_id: StringName) -> void: watch(id, weapon_id, bridge))
 	bridge.game.player_disarmed.connect(func(id: StringName) -> void: bridge.announce_armed(id, &""))
 	bridge.game.grenade_armed.connect(func(id: StringName, on: bool) -> void: armed(bridge, id, on))
+	# Healed (a kit, or pills): the ammunition event with player id 0, to that survivor alone.
+	bridge.game.player_healed.connect(func(id: StringName, _by: StringName, _amount: float) -> void:
+		bridge._tell(bridge.peer_for_player(bridge.session_of(id)), ZzEvents.Kind.AMMO, ZzEvents.write_player(0)))
 
 
 ## The backpack, from a client: [param drop] throws [param weapon_id] out, else it is taken in hand and put first in

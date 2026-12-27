@@ -28,6 +28,7 @@ func _follow_landings() -> void:
 	if player.controller != null and not player.controller.landed.is_connected(_on_landed):
 		player.controller.landed.connect(_on_landed)
 		player.controller.slide_changed.connect(_on_slide_changed)
+		_slide_view.controller = player.controller
 
 
 func _on_slide_changed(sliding: bool) -> void:

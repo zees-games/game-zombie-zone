@@ -377,9 +377,9 @@ Each kit's licence is next to its files. `sounds/CREDITS.md`, `sounds/real/CREDI
 | Oil monster teeth | [Tooth and spike collection](https://blendswap.com/blend/12455) by mStuff | CC0 | `art-src/oil_monster.py` |
 | Cars, street furniture, crates, gravestones, furniture, shop fittings, first-person arms | Kenney: Car Kit, Retro Urban Kit, City Kit (Roads), Survival Kit, Graveyard Kit, Nature Kit, Furniture Kit, Mini Market, Blocky Characters ([kenney.nl](https://kenney.nl)) | CC0 | each kit's licence |
 | Zombie moans | [Darsycho](https://opengameart.org/content/zombie-moans) and [ianzazz](https://opengameart.org/content/zombie-noises-and-moans), OpenGameArt; specials' voices are made from them | CC0 | `sounds/CREDITS.md` |
-| Recorded zombie, special, Mutant and gore sounds | OpenGameArt packs by artisticdude, ArcadeParty, saturn91, Darsycho, rubberduck, Ogrebane, StarNinjas, trazzz123, Zane Little, Eldritch Grim, qubodup, EZduzziteh and Kenney; Freesound sounds by OwNathan, ArriGD, JollyGreenZ, perrybassin, GaryQ, jacksonacademyashmore, velcronator and MostyXS | CC0 | `sounds/real/CREDITS.md` |
+| Recorded zombie, special, Mutant and gore sounds | OpenGameArt packs by artisticdude, ArcadeParty, saturn91, Darsycho, rubberduck, Ogrebane, StarNinjas, trazzz123, Zane Little, Eldritch Grim, qubodup and EZduzziteh; Freesound sounds by OwNathan, ArriGD, JollyGreenZ, perrybassin, GaryQ, jacksonacademyashmore, velcronator, MostyXS, michael_grinnell, elliott.klein, FlashTrauma and harrisonlace | CC0 | `sounds/real/CREDITS.md` |
 | Zombie Pain | [Zombie Pain](https://opengameart.org/content/zombie-pain) by Vinrax | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | `sounds/real/CREDITS.md` |
-| Other sounds and music | Kenney | CC0 | `sounds/CREDITS.md` |
+| Other sounds and music | Freesound authors (tbrook, LukaCafuka, torn.rugged.audio.35, MVMTech, xkeril, Blankened, zmobie, vhschool2019, deleted_user_2104797, Kinoton, newagesoup, denalwa and those of gs-audio's stock), cleytonkauffman, indieteur, faxcorp; the voiced call-outs by Kenney | CC0 | `sounds/CREDITS.md` |
 | Weapons | [zee-gs-weapons](https://github.com/zees-games/zee-gs-weapons) and the recommended [zz-modern-weapons](https://github.com/zees-games/zz-modern-weapons) (Kenney's Blaster, Weapon, Survival and Food Kits; kitbashed guns use parts of Quaternius' [Ultimate Low Poly Guns Pack](https://opengameart.org/content/low-poly-guns-pack)) | CC0 | `assets/low-poly-guns/LICENSE.txt` |
 | Modern weapons | [zz-modern-weapons](https://github.com/zees-games/zz-modern-weapons): M4 by SpatialNeglect (Mateusz Woliński), Sniper by DJMaesen, Ka-Bar knife by vitvitskyi, SMG-M32 by Frostoise, M69 grenade by Riley Lewand, Colt Python by HYQQM, MP5, SPAS 12 and AK-47 by quick_loop, M249 by Kendrick Russell, M14 by Ecler, M79 by denis1.eremin, SCAR-H by notcplkerry, Bren 2 by D_U, Glock 17 by Friendly, Desert Eagle by ELIZION, P90 by TastyTony, AA-12 by Jawa, RPG-7 by Tactical_Beard (Sketchfab) | CC BY 4.0 | that repo's `CREDITS.md` |
 | Modern weapons, public domain | VSS Vintorez by Arms Museum, P35 pistol and shotgun by Virtual Museums of Małopolska (Sketchfab), machete from Poly Haven (Ulan Cabanilla) | CC0 | that repo's `CREDITS.md` |
@@ -388,7 +388,7 @@ Each kit's licence is next to its files. `sounds/CREDITS.md`, `sounds/real/CREDI
 | Glass, water, lines | Drawn in code | none | in code |
 | Footsteps | Kenney, Impact Sounds | CC0 | `addons/gs_audio/stock/CREDITS.md` |
 | Ambience under each map (eight moods) | 51 recordings from OpenGameArt, normalised and looped with ffmpeg | CC0 | `addons/gs_audio/stock/moods/CREDITS.md` |
-| Toys (barrels, tyres, balls, a bowling set) | [gs-props](https://github.com/gamespice-platform/props), drawn in code; sounds by Kenney | CC0 | `addons/gs_props/toys/sounds/CREDITS.md` |
+| Toys (barrels, tyres, balls, a bowling set) | [gs-props](https://github.com/gamespice-platform/props), drawn in code; recorded sounds | CC0 | `sounds/CREDITS.md` |
 
 If you made one of these assets and want it removed, open an issue.
 

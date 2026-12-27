@@ -40,6 +40,19 @@ static func bind_cvars(node: Node, add_cvar: Callable) -> void:
 	node.call(&"set_frequency", often.get_string().to_float())
 
 
+## The same two cvars at an offline game's console, where no server module binds them.
+static func bind_local(node: Node, source: GSConsoleLocal) -> void:
+	if node == null:
+		return
+	source.add_var(&"sv_disasters",
+		"Natural disasters: earthquakes, storms, tornadoes and gales now and then (0 none).",
+		func() -> String: return "1" if node.get(&"enabled") else "0",
+		func(value: String) -> void: node.call(&"set_enabled", value.to_int() != 0))
+	source.add_var(&"sv_disasters_frequency", "How often disasters come: 2 twice as often, 0 never.",
+		func() -> String: return str(node.get(&"frequency")),
+		func(value: String) -> void: node.call(&"set_frequency", value.to_float()))
+
+
 ## The shake beside [param camera], the client's eye.
 # hot-script: one-off disaster and setting events, natural-disasters owns the work
 static func shake(camera: Camera3D, host: Node3D) -> void:
