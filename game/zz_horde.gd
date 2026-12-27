@@ -279,7 +279,7 @@ func _drop_nav_job() -> void:
 
 ## Once a tick: lets a sliced build work for its budget, and takes a finished graph in.
 func _poll_nav() -> void:
-	if _warming != null and _warming.advance():
+	if _warming != null and _warming.advance(config.nav_budget_ms):
 		_warming = _warming.land(sections)
 		_finish_map_build()
 
@@ -311,8 +311,8 @@ func _poll_nav() -> void:
 		_map_nav_pending = false
 		return
 
-	# The stand-ins' search a cached ladder map's links cleared, built on a worker while the round waits (ZzNavWarmThread).
-	_warming = ZzNavWarmThread.begin(spawner.nav) if _map_nav_pending and config.nav_warm_bots and GSPlatform.has_threads() else null
+	# Every search play asks for, built on a worker while the round waits (ZzNavWarmThread).
+	_warming = ZzNavWarmThread.begin(spawner.nav, _mark_narrow) if _map_nav_pending and config.nav_warm_bots and GSPlatform.has_threads() else null
 	if _map_nav_pending and _warming == null:
 		_finish_map_build()
 

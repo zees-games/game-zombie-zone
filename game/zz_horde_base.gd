@@ -163,14 +163,26 @@ func _nav_rules() -> Dictionary:
 	rule["warm_bots"] = config.nav_warm_bots
 	return rule
 
-## Flags the points a brute's body does not fit at, once the map's colliders are in the space.
-func _mark_narrow() -> void:
-	if spawner.nav.has_method(&"mark_narrow"):
+## Flags the points a brute's body does not fit at, once the map's colliders are in the space, up to
+## [param budget_usec] at a time (0 for all of it). True when the graph's points are all flagged.
+# hot-script: once per map load; the loop is zz_nav_narrow.gd
+func _mark_narrow(budget_usec: int = 0) -> bool:
+	var graph := spawner.nav as ZzNavGraph
+
+	if graph == null:
+		return true
+
+	if not graph.narrow_marked:
 		var brute: GSNpcDef = spawner.catalogue.get_npc(ZzNpcs.BRUTE)
 		var radius := float(brute.meta.get("radius", 0.7)) if brute != null else 0.7
 		var fit := float(brute.meta.get("fit_height", brute.meta.get("height", 2.1))) if brute != null else 2.1
-		narrow_points = spawner.nav.mark_narrow(game.get_world_3d().direct_space_state,
-			game.physics.layer_mask(&"world") | game.physics.layer_mask(&"prop"), radius, fit)
+
+		if not graph.mark_narrow_slice(game.get_world_3d().direct_space_state,
+				game.physics.layer_mask(&"world") | game.physics.layer_mask(&"prop"), radius, fit, budget_usec):
+			return false
+
+	narrow_points = graph.narrow_count
+	return true
 
 ## The map's posts the graph joins to the survivors' start (all of them until a graph is applied).
 func usable_posts() -> Array:

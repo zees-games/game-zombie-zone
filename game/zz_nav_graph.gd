@@ -102,6 +102,7 @@ func _init(p_data: GSNpcNavData = null) -> void:
 ## Half the width a smoothed leg must keep clear, in metres: a body is not a line. Smoothing
 ## cut across the corner of a door frame the graph goes round, and whoever followed it (a stand-in
 ## 100 s, a common 124 s) ended on the frame, pushing.
+const _Narrow := preload("zz_nav_narrow.gd")
 const LEG_FLANK := 0.35
 
 
@@ -193,32 +194,23 @@ func _relaxed(base: GSNpcNavFilter) -> GSNpcNavFilter:
 ## Flags every point where a body of [param radius] would overlap [param mask] (furniture packed
 ## into a classroom leaves gaps the graph walks through and a brute cannot). Returns how many.
 func mark_narrow(space: PhysicsDirectSpaceState3D, mask: int, radius: float = 0.7, height: float = 2.1) -> int:
-	var shape := CapsuleShape3D.new()
-	shape.radius = radius
-	shape.height = maxf(height, radius * 2.0 + 0.05)
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = shape
-	query.collision_mask = mask
-	var count := 0
+	_narrow_at = 0
+	var _done := mark_narrow_slice(space, mask, radius, height, 0)
+	return narrow_count
 
-	if data.flags.size() != data.points.size():
-		data.flags.resize(data.points.size())
 
-	var changed := false
+## Whether a whole pass of [method mark_narrow_slice] has been made, and how many points it flagged.
+var narrow_marked: bool = false
+var narrow_count: int = 0
+var _narrow_at: int = 0
+var _narrow_changed: bool = false
 
-	for i in data.points.size():
-		query.transform = Transform3D(Basis.IDENTITY, data.points[i] + Vector3(0.0, 0.12 + shape.height * 0.5, 0.0))
-		var narrow := not space.intersect_shape(query, 1).is_empty()
-		var flags := data.flags[i]
-		var now := (flags | NARROW) if narrow else (flags & ~NARROW)
-		changed = changed or now != flags
-		data.flags[i] = now
-		count += 1 if narrow else 0
 
-	# The flags only change filtered searches: the zombies' plain one stays (its rebuild was seconds on gm_balkans).
-	if changed:
-		_clear_native(true, true)
-	return count
+## [method mark_narrow] a piece at a time: up to [param budget_usec] of queries (0 for all of them), true when the pass
+## is whole. A query a point is 2 to 3 s in one frame on gm_fork.
+# hot-script: forwards to zz_nav_narrow.gd
+func mark_narrow_slice(space: PhysicsDirectSpaceState3D, mask: int, radius: float, height: float, budget_usec: int) -> bool:
+	return _Narrow.slice(self, space, mask, radius, height, budget_usec)
 
 
 ## A drop from [param high] down to [param low]. Both are graph points. A zombie goes down it;
@@ -661,12 +653,17 @@ func warm_bot_search(native: bool = true) -> void:
 ## carries them (the first walk loaded both: a 2.4 s frame on gm_balkans). Main thread where the binding is single
 ## threaded (the web: `ZzNavWarmThread.native_on_workers`).
 func load_bot_native(step: int) -> void:
-	var astar := _native_for(bot_filter)
+	load_native(bot_filter, step)
+
+
+## [method load_bot_native] for [param with]'s search.
+func load_native(with: GSNpcNavFilter, step: int) -> void:
+	var astar := _native_for(with)
 	if step == 0:
 		GSNpcNavNativeSearch.prepare(astar)
 		return
 	var was := filter
-	filter = bot_filter
+	filter = with
 	_bind_line(astar)
 	filter = was
 	_unbind_line()

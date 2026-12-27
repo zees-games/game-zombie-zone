@@ -4,6 +4,7 @@ extends "headless_nav_base.gd"
 
 const IslandProbe := preload("../tools/island_probe.gd")
 const ZzNavWarmThread := preload("../game/zz_nav_warm_thread.gd")
+const ZzNavSearches := preload("../game/zz_nav_searches.gd")
 
 
 ## Every survival map the game has, by its document's file name (the id).
@@ -627,6 +628,7 @@ func _check_ladder_warm(data: GSNpcNavData, low: PackedInt32Array, high: PackedI
 			found += 0 if paths[0].is_empty() else 1
 	_check(same == asked and found > asked / 2, "the worker's search walks every stand-in path the one built on first use does",
 		"%d of %d the same, %d found" % [same, asked, found])
+	_check(ZzNavSearches.missing(warmed).is_empty(), "and every other search play asks for: a brute's, and its way through")
 	var key := warmed._native_key(warmed.bot_filter)
 	var kept: Variant = warmed._native.get(key)
 	warmed.add_drop(high[2], low[0])
@@ -661,7 +663,7 @@ func _check_warm_main_thread(data: GSNpcNavData, low: PackedInt32Array, high: Pa
 		"with workers barred from gs-sim the worker builds the stand-ins' AStar3D and loads nothing native")
 	var ticks := 0
 	var metas: Array[int] = []
-	while warm != null and ticks < 10:
+	while warm != null and ticks < 20:
 		ticks += 1
 		var landed: bool = warm.advance()
 		var held: AStar3D = graph._native.get(graph._native_key(graph.bot_filter))
@@ -669,8 +671,8 @@ func _check_warm_main_thread(data: GSNpcNavData, low: PackedInt32Array, high: Pa
 		if landed:
 			break
 	var sim := GSNpcNavNativeSearch.available() and GSNpcNavLine.native_available()
-	_check(ticks == 3 and metas[0] == 0 and (not sim or metas == [0, 1, 2]),
-		"and the main thread adopts it, then loads the native search and the line walker one tick each%s"
+	_check(ticks == 9 and metas[0] == 0 and (not sim or metas.slice(0, 3) == [0, 1, 2]),
+		"and the main thread adopts it, then loads each native search and line walker one tick each%s"
 			% ("" if sim else " (no gs-sim here: the order only)"),
 		"%d ticks, native pieces held per tick %s (gs-sim %s)" % [ticks, metas, sim])
 	var plain := ZzNavGraph.new()
