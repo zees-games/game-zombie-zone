@@ -1,5 +1,6 @@
 extends GSGameAudio
 
+const ZzPlayer := preload("zz_player.gd")
 const ZzPaths := preload("zz_paths.gd")
 const ZzCues := preload("zz_cues.gd")
 const ZzBodyCues := preload("zz_body_cues.gd")
@@ -432,6 +433,8 @@ func setup() -> GSResult:
 		return ready_now
 
 	var _steps := setup_footsteps(&"concrete")
+	steps.default_gear = &"light"
+	steps.gear_of = _gear_of
 	var _beds := setup_beds(&"amb_night")
 	var _moods := setup_moods(DEFAULT_MOOD, null, &"amb_night")
 	ambient.map_moods = MAP_MOOD
@@ -476,6 +479,12 @@ func on_map_doc(id: StringName, doc: Dictionary) -> void:
 		ambient.on_map(id, doc)
 	on_map(StringName(str(doc.get("ambience", row[0]))), StringName(str(doc.get("surface", row[1]))))
 	var _zones := build_roof_zones(doc, ROOF_MATERIALS, &"amb_indoor")
+
+
+# Asked only as a step plays: what that player has in hand.
+func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible step
+	var who := body as ZzPlayer
+	return GSAudioStock.gear_of_weapon(who.held_id()) if who != null else &""
 
 
 ## Everybody this client knows steps, once a frame: players and bots alike.

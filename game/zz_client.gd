@@ -603,11 +603,13 @@ func _on_roster_changed(session_id: int) -> void:
 		_adopt(game.players.get(ZzNetBridge.player_key(session_id)))
 
 
-func _adopt(candidate: ZzPlayer) -> void:
+func _adopt(candidate: ZzPlayer) -> void:  # hot-script: wiring once per adopted player, not per tick
 	if candidate == null or player == candidate:
 		return
 
 	player = candidate
+	if audio != null and audio.steps != null:
+		audio.steps.local_body = player
 	if gate != null:
 		gate.freeze(player)
 	_build_camera()
