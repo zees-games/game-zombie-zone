@@ -9,7 +9,7 @@ const ZzSimHost := preload("../game/zz_sim_host.gd")
 ## process ends with the client. Fails when a launched solo game ticks its server in the client process.
 
 const SECTIONS := 2
-const CHECKS := 13
+const CHECKS := 14
 const BOTS := 2
 ## The server's boot (map load included) and the join; the host's own limits are the same order.
 const JOIN_LIMIT_SEC := 180.0
@@ -65,9 +65,13 @@ func _test_hosted() -> void:
 	get_tree().root.add_child(client)
 
 	var t0 := Time.get_ticks_msec()
+	var bar_seen := false
 	while client.player == null and Time.get_ticks_msec() - t0 < int(JOIN_LIMIT_SEC * 1000.0):
+		var busy := GSBusyIndicator.current()
+		bar_seen = bar_seen or (busy != null and busy.is_busy())
 		await get_tree().create_timer(0.1).timeout
 	var host: ZzSimHost = client._sim_host
+	_check(bar_seen, "a progress bar is up while the server process boots")
 	_check(host != null and host.up, "a launched solo game ticks its server in a second process, not on this main thread")
 	_check(client.platform != null and not client.platform.offline, "the client is connected, not playing in process")
 	_check(client.game != null and not client.game.authoritative, "the client's world is a mirror")
