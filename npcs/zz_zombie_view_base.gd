@@ -38,7 +38,6 @@ var _core: RefCounted = ClassDB.instantiate(&"GSSimZombieView")
 var _model: Node3D = null
 var _anim: AnimationPlayer = null
 var _skeleton: Skeleton3D = null
-var _legs_gone := 0
 var _mesh: MeshInstance3D = null
 var _bones: Dictionary = {}
 var _shape_bones: Dictionary = {}
@@ -164,8 +163,7 @@ func _settle_gear(dead: bool) -> void:
 
 ## The speed the body is drawn moving at, along the ground: what its ragdoll starts with.
 func drawn_velocity() -> Vector3:
-	var velocity: Vector3 = _core.call(&"read", &"velocity")
-	return velocity
+	return _core.call(&"read", &"velocity")
 
 
 ## Called before a ragdoll copies the body: a bone drawn long only in life (the strangler's tongue) goes back to its own

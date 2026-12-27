@@ -352,7 +352,7 @@ func _test_look_shapes() -> void:
 	var stump := ZzZombieView.new()
 	add_child(stump)
 	stump.build(&"brute", 0)
-	stump._legs_gone = 2
+	stump._core.call(&"set_legs_gone", 2)
 	stump.present(0.08, ZzZombieBody.Anim.IDLE, 0)
 	_check(stump._core.call(&"read", &"want_clip") == &"crawl", "brute: legless and still, it lies in the crawl, not its idle (%s)" % stump._core.call(&"read", &"want_clip"))
 	stump.queue_free()

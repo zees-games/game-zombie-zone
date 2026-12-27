@@ -654,10 +654,6 @@ func _split_snapshots(tick: int, identities: Array[GSNetIdentity]) -> void:
 		at = _add("si_budget", at)
 		var _sent := n._send_to_peer(peer_id, tick, relevant)
 		at = _add("snap_build", at)
-	for identity in identities:
-		for behaviour in identity.behaviours:
-			behaviour.end_snapshot_reads()
-	at = _add("snap_reads", at)
 	n.snapshot_sent.emit(tick, n._peers.size())
 
 

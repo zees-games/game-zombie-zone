@@ -13,6 +13,8 @@ const FLASH := &"flash"
 const SMOKE := &"smoke"
 
 var game = null
+## The native flight: every grenade in the air, one call a tick.
+var _native: RefCounted = ClassDB.instantiate(&"GSSimZombieHazards")
 var rules: GSGrenadeRules = GSGrenadeRules.new()
 
 ## Victims, line of sight, blind ledger and fire pulses as the thrower.
@@ -69,19 +71,7 @@ func tick() -> void:
 	if zones != null:
 		zones.call(&"tick", 1.0 / float(maxi(game.tick_rate, 1)))
 
-	for id: int in _flying.keys():
-		var entry: Dictionary = _flying[id]
-		var g: Object = entry["g"]
-
-		var bounces: int = int(g.get(&"bounces"))
-		var done: bool = bool(g.call(&"step", _trace, maxi(game.tick_rate, 1)))
-
-		if done:
-			_flying.erase(id)
-			_go_off(id, g, entry["def"])
-		elif int(g.get(&"bounces")) != bounces:
-			# The clients fly a plain arc; tell them where it struck and how it left.
-			game.hazards.bounced.emit(id, g.get(&"position"), g.get(&"velocity"))
+	_native.call(&"fly_grenades", self, maxi(game.tick_rate, 1))  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func clear() -> void:
@@ -96,19 +86,6 @@ func clear() -> void:
 ## True when gs-npc has the blind and sight-blocker hooks (API 6).
 func has_senses() -> bool:
 	return GSAddonApi.build_level("gs_npc") >= 6 and game.horde != null and game.horde.senses != null
-
-
-## `{position, normal}` of the first world hit on the segment, or empty.
-func _trace(from: Vector3, to: Vector3) -> Dictionary:
-	var world: World3D = game.get_world_3d()
-
-	if world == null:
-		return {}
-
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.collision_mask = game.world_mask()
-	var hit := world.direct_space_state.intersect_ray(query)
-	return {} if hit.is_empty() else {"position": hit["position"], "normal": hit["normal"]}
 
 
 ## World geometry only, as GSUtilityZones.los_from_ray wants it: true when the ray hits.

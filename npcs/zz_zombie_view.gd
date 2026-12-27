@@ -99,7 +99,7 @@ func sever_limb(limb: StringName, d: Dictionary, impulse: Vector3) -> Vector3:
 	if _skeleton == null or _model == null:
 		return Vector3.INF
 
-	_note_limb(limb)
+	_core.call(&"limb_gone", limb)
 	var joint := GSNpcGibs.sever(_skeleton, _model, "%s/%s" % [body_id, limb], limb, d, impulse)
 	_fade_new_parts(limb, joint)
 	_spray_walls(joint, impulse)
@@ -111,7 +111,7 @@ func stump_limb(limb: StringName, d: Dictionary) -> Vector3:
 	if _skeleton == null or _model == null:
 		return Vector3.INF
 
-	_note_limb(limb)
+	_core.call(&"limb_gone", limb)
 	var joint := GSNpcGibs.sever(_skeleton, _model, "%s/%s" % [body_id, limb], limb, d, Vector3.ZERO, true)
 	_fade_new_parts(limb, joint)
 	return joint
@@ -123,12 +123,6 @@ func _trail(at: Vector3) -> void:
 		var _pool := GSNpcGibs.add_pool(get_tree(), at, 0.2)
 
 
-func _note_limb(limb: StringName) -> void:
-	if String(limb).begins_with("leg"):
-		_legs_gone += 1
-		_core.call(&"set_legs_gone", _legs_gone)
-
-
 ## A wet mark on the body where a shot landed (client only, pooled and capped by GSNpcGore.max_wounds).
 func wound_at(world_point: Vector3, size := 0.09) -> void:
 	if _skeleton != null and kind != &"":
@@ -136,7 +130,6 @@ func wound_at(world_point: Vector3, size := 0.09) -> void:
 
 
 func restore_limbs() -> void:
-	_legs_gone = 0
 	_core.call(&"set_legs_gone", 0)
 	if _skeleton != null:
 		GSNpcGibs.restore(_skeleton, _model)

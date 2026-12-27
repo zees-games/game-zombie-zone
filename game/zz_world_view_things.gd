@@ -31,17 +31,17 @@ func add_turret(id: int, at: Vector3, yaw: float, _seconds: float) -> void:
 	if head != null:
 		head.rotation.y = yaw
 
-	_scene.call(&"add_turret", id, node, head, gun, muzzle, flash, yaw)
+	_scene.call(&"add_turret", id, node, head, gun, muzzle, flash, yaw)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## The server told it fired at [param target]: turn the barrel there, flash, and draw the line.
 func fire_turret(id: int, target: Vector3) -> void:
-	var from: Variant = _scene.call(&"fire_turret", id, target)
+	var from: Variant = _scene.call(&"fire_turret", id, target)  # perf-lint: allow dynamic_call a native class reached by name
 
 	if from != null:
 		_tracer(from, target)
 
 func remove_turret(id: int) -> void:
-	_scene.call(&"remove_turret", id)
+	_scene.call(&"remove_turret", id)  # perf-lint: allow dynamic_call a native class reached by name
 
 func _tracer(from: Vector3, to: Vector3) -> void:
 	var line := MeshInstance3D.new()

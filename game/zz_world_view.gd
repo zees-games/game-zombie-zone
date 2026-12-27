@@ -125,7 +125,7 @@ func add_zombie(key: int, kind: StringName, variant: int, body: Node3D) -> void:
 		if kind == &"sleeper":
 			entry["voice"] = handle
 
-	_views.call(&"add", key, body, view, _core_of(view), kind, entry["voice"], _rng.randf_range(1.0, 9.0))
+	_views.call(&"add", key, body, view, _core_of(view), kind, entry["voice"], _rng.randf_range(1.0, 9.0))  # perf-lint: allow dynamic_call a native class reached by name
 
 ## The native half of a view gs-sim may pose by itself; null for a pack's own view, whose `present` is called.
 func _core_of(view: ZzZombieView) -> RefCounted:
@@ -134,7 +134,7 @@ func _core_of(view: ZzZombieView) -> RefCounted:
 ## What the killcam records: [key, kind, variant, position, yaw, anim, flags] for each zombie
 ## within [param radius] of [param centre].
 func snapshot(centre: Vector3, radius: float) -> Array:
-	return _views.call(&"around", centre, radius)
+	return _views.call(&"around", centre, radius)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## Hides the live zombies and their corpses while a replay draws its own, and shows them again.
 func set_replaying(on: bool) -> void:
@@ -142,7 +142,7 @@ func set_replaying(on: bool) -> void:
 		var body: Node3D = _zombies[key]["body"]
 		if body != null and is_instance_valid(body):
 			body.visible = not on
-	_views.call(&"show_corpses", not on)
+	_views.call(&"show_corpses", not on)  # perf-lint: allow dynamic_call a native class reached by name
 	# The dead lie where they fell, in the replay's frame too: a still, sprawled body at the camera.
 	if ragdolls != null:
 		ragdolls.visible = not on
@@ -156,7 +156,7 @@ func kind_of(key: int) -> StringName:
 func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
 	var entry: Variant = _zombies.get(key)
 	_zombies.erase(key)
-	_views.call(&"remove", key)
+	_views.call(&"remove", key)  # perf-lint: allow dynamic_call a native class reached by name
 
 	if entry == null:
 		if body != null and is_instance_valid(body):
@@ -202,7 +202,7 @@ func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
 	view.get_parent().remove_child(view)
 	add_child(view)
 	view.global_transform = keep
-	_views.call(&"lay", view, _core_of(view), maxf(ragdolls.rules.lifetime, 1.0) if ragdolls != null else CORPSE_SECONDS)
+	_views.call(&"lay", view, _core_of(view), maxf(ragdolls.rules.lifetime, 1.0) if ragdolls != null else CORPSE_SECONDS)  # perf-lint: allow dynamic_call a native class reached by name
 
 	# The server's pick of how it falls (gs-player-char's reactions); a body nobody was told
 	# about drops where it stands.
@@ -343,7 +343,7 @@ func set_loot_price(id: int, price: int) -> void:
 ## Crates that moved on the server: `[id, at, rotation]` each. The pose is eased to a frame at a time,
 ## so ten updates a second are not ten steps.
 func move_loot_many(rows: Array) -> void:
-	_scene.call(&"move_loot", _loot, rows)
+	_scene.call(&"move_loot", _loot, rows)  # perf-lint: allow dynamic_call a native class reached by name
 
 # hot-script: one-off pickup event
 func loot_node(id: int) -> Node3D:
@@ -353,7 +353,7 @@ func loot_node(id: int) -> Node3D:
 func remove_loot(id: int) -> void:
 	var node: Node3D = _loot.get(id)
 	_loot.erase(id)
-	_scene.call(&"drop_loot", id)
+	_scene.call(&"drop_loot", id)  # perf-lint: allow dynamic_call a native class reached by name
 
 	if node != null and is_instance_valid(node):
 		ZzBoxOpenFx.on_box_gone(self, node)
@@ -384,7 +384,7 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 			if kind == ZzHazards.ACID and audio != null:
 				var _splat := audio.at(ZzAudio.SPLAT, at)
 			ZzHazardView.area(node, kind, radius, height)
-			_scene.call(&"grow", id, node, radius)
+			_scene.call(&"grow", id, node, radius)  # perf-lint: allow dynamic_call a native class reached by name
 			return
 		&"fire":
 			colour = Color(1.0, 0.45, 0.08, 0.35)
@@ -393,7 +393,7 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 			colour = Color(0.3, 1.0, 0.45, 0.3)
 		&"ticking":
 			ZzBoxTickTock.hang(self, node, radius)
-			_scene.call(&"grow", id, node, radius)
+			_scene.call(&"grow", id, node, radius)  # perf-lint: allow dynamic_call a native class reached by name
 			return
 		&"flash":
 			var burst := OmniLight3D.new()
@@ -412,13 +412,13 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 				var _glop := audio.at(ZzAudio.SPLAT, at)
 
 	ZzHazardView.pool(node, colour, radius)
-	_scene.call(&"grow", id, node, radius)
+	_scene.call(&"grow", id, node, radius)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func remove_hazard(id: int) -> void:
 	var node: Node3D = _hazards.get(id)
 	_hazards.erase(id)
-	_scene.call(&"settle", id)
+	_scene.call(&"settle", id)  # perf-lint: allow dynamic_call a native class reached by name
 
 	if node != null and is_instance_valid(node) and not ZzHazardView.retire(node):
 		node.queue_free()
@@ -473,18 +473,18 @@ func throw(id: int, kind: StringName, from: Vector3, velocity: Vector3) -> void:
 	node.material_override = _material(colour)
 	add_child(node)
 	node.global_position = from
-	_scene.call(&"throw", id, node, velocity, kind)
+	_scene.call(&"throw", id, node, velocity, kind)  # perf-lint: allow dynamic_call a native class reached by name
 
 	if audio != null and kind != &"shell":
 		var _woosh := audio.at(ZzAudio.WOOSH, from)
 
 ## The server's grenade struck the world: start its arc again from there with the velocity it left with.
 func bounce(id: int, at: Vector3, velocity: Vector3) -> void:
-	_scene.call(&"bounce", id, at, velocity)
+	_scene.call(&"bounce", id, at, velocity)  # perf-lint: allow dynamic_call a native class reached by name
 
 func land(id: int, kind: StringName, at: Vector3) -> void:
 	# A pipe (or a grenade on its fuse) lies where it landed, and a pipe beeps; everything else is gone.
-	var known: bool = _scene.call(&"land", id, at, kind == &"pipe" or kind == &"grenade")
+	var known: bool = _scene.call(&"land", id, at, kind == &"pipe" or kind == &"grenade")  # perf-lint: allow dynamic_call a native class reached by name
 
 	if known and kind == &"rock" and audio != null:
 		var _crack := audio.at(ZzAudio.ROCK, at)
@@ -514,7 +514,7 @@ func blast(at: Vector3, radius: float, kind: StringName) -> void:
 	light.position.y = 1.0
 	node.add_child(light)
 	# A pipe or a grenade lying here goes with it: it is no longer beeping.
-	_scene.call(&"blast", node, light, BLAST_SECONDS * (2.0 if not bile else 1.5))
+	_scene.call(&"blast", node, light, BLAST_SECONDS * (2.0 if not bile else 1.5))  # perf-lint: allow dynamic_call a native class reached by name
 
 	if audio != null:
 		var _boom := audio.at(ZzAudio.SPLAT if bile else ZzAudio.EXPLOSION, at)
@@ -547,7 +547,7 @@ func pin(victim: Node3D, holder: Node3D, kind: StringName, at_lens: bool = false
 		if _lens_view != null:
 			_lens_view.reparent(self, true)
 			var tall := float((_lens_view.call(&"describe") as Dictionary).get("height", 1.6)) if _lens_view.has_method(&"describe") else 1.6
-			_scene.call(&"hold_at_lens", _lens_view, holder, tall)
+			_scene.call(&"hold_at_lens", _lens_view, holder, tall)  # perf-lint: allow dynamic_call a native class reached by name
 
 	if kind != &"choke":
 		return
@@ -580,16 +580,16 @@ func pin(victim: Node3D, holder: Node3D, kind: StringName, at_lens: bool = false
 	knot.mesh = torus
 	knot.material_override = flesh
 	add_child(knot)
-	_scene.call(&"tongue", victim, holder, segments, knot)
+	_scene.call(&"tongue", victim, holder, segments, knot)  # perf-lint: allow dynamic_call a native class reached by name
 
 func unpin(victim: Node3D) -> void:
 	if is_instance_valid(victim):
-		_scene.call(&"cut", victim)
+		_scene.call(&"cut", victim)  # perf-lint: allow dynamic_call a native class reached by name
 
 	if victim != _lens_victim:
 		return
 
-	_scene.call(&"leave_lens")
+	_scene.call(&"leave_lens")  # perf-lint: allow dynamic_call a native class reached by name
 
 	if _lens_view != null and is_instance_valid(_lens_view) and _lens_view.get_parent() == self:
 		if _lens_holder != null and is_instance_valid(_lens_holder):
@@ -640,16 +640,16 @@ func present(delta: float, listener: Vector3) -> void:
 	_refresh_fade()
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var cost := GSFrameCost.now()
-	var gone: PackedInt64Array = _views.call(&"present", delta, listener, camera, lod, audio)
+	var gone: PackedInt64Array = _views.call(&"present", delta, listener, camera, lod, audio)  # perf-lint: allow dynamic_call a native class reached by name
 	for key in gone:
 		_zombies.erase(key)
 	GSFrameCost.add(&"zz.client.zombies", cost)
-	_views.call(&"present_corpses", delta)
-	_scene.call(&"present", delta, camera, self, GRAVITY)
+	_views.call(&"present_corpses", delta)  # perf-lint: allow dynamic_call a native class reached by name
+	_scene.call(&"present", delta, camera, self, GRAVITY)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## A shot landed at [param point]: the nearest zombie within reach gets a wound mark there (client only).
 func wound_near(point: Vector3) -> void:
-	var hit: Variant = _views.call(&"nearest", point, 1.4)
+	var hit: Variant = _views.call(&"nearest", point, 1.4)  # perf-lint: allow dynamic_call a native class reached by name
 	if hit != null:
 		(hit as ZzZombieView).wound_at(point)
 
@@ -692,10 +692,10 @@ func clear() -> void:
 		remove_hazard(id)
 	if _lens_victim != null:
 		unpin(_lens_victim)
-	_scene.call(&"clear")
+	_scene.call(&"clear")  # perf-lint: allow dynamic_call a native class reached by name
 
 func describe() -> Dictionary:
-	var counts: Vector3i = _scene.call(&"counts")
+	var counts: Vector3i = _scene.call(&"counts")  # perf-lint: allow dynamic_call a native class reached by name
 	return {
 		"zombies": _zombies.size(), "corpses": int(_views.call(&"corpse_count")), "loot": _loot.size(),
 		"hazards": _hazards.size(), "turrets": counts.x, "flying": counts.y, "tongues": counts.z,
