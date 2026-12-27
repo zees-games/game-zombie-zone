@@ -14,8 +14,8 @@ extends "headless_nav_mend.gd"
 
 ## game.sh's SUITE_SHARDS for headless_nav_waves names exactly these.
 const WAVE_SHARDS := 6
-const CORE_SECTIONS := 15
-const CORE_CHECKS := 95
+const CORE_SECTIONS := 16
+const CORE_CHECKS := 103
 const HOLDS_SECTIONS := 10
 const HOLDS_CHECKS := 40
 
@@ -69,6 +69,7 @@ func _run() -> void:
 			await _test_spread(&"zz_mall")
 			await _test_repeatable()
 			await _test_async_build()
+			await _test_nav_commands()
 			await _test_mend_gap()
 			await _test_hop_wedge()
 			await _test_ladder_climb()
@@ -88,6 +89,49 @@ func _run() -> void:
 			_report_sections(_sections_entered, _sections_finished, waves_played.size(), 2 * waves_played.size())
 		_:
 			_report_sections(_sections_entered, _sections_finished, CORE_SECTIONS, CORE_CHECKS)
+
+
+# The console's and the editor's nav commands
+
+func _test_nav_commands() -> void:
+	_section("nav commands edit the graph the horde walks, and the edits outlive it")
+
+	if not _linked:
+		for i in 8:
+			_check(true, "skipped without maps/")
+		_finished()
+		return
+
+	var file := "user://nav_edits/zz_high_school.json"
+	var _fresh := DirAccess.remove_absolute(file)
+	var configure := func(c: ZzConfig) -> void: c.map_ids = PackedStringArray(["zz_high_school"])
+	var game := await _world(configure)
+	game.start()
+	var tools: GSNpcNavTools = game.horde.nav_admin.tools
+	var count := game.horde.spawner.nav.data.point_count()
+	_check(tools.run("info", PackedStringArray())["ok"], "nav_info answers")
+	_check(int(game.horde.nav_admin.cache()["bytes"]) > 0, "the graph is saved to disk")
+
+	var at: Vector3 = game.horde.nav_base.points[0] + Vector3(0.0, 4.0, 0.0)
+	var added: Dictionary = tools.run("add", PackedStringArray(["%f,%f,%f" % [at.x, at.y, at.z]]))
+	var saved: Dictionary = tools.run("save", PackedStringArray())
+	_check(added["ok"] and saved["ok"] and game.horde.spawner.nav.data.point_count() == count + 1, "nav_add then nav_save adds a point", str([added["lines"], saved["lines"]]))
+	var rebuilt: Dictionary = tools.run("rebuild", PackedStringArray())
+	_check(rebuilt["ok"] and not game.horde.nav_from_cache and game.horde.spawner.nav.data.point_count() == count + 1, "nav_rebuild builds again and keeps the edit", str(rebuilt["lines"]))
+
+	game = await _world(configure)
+	game.start()
+	tools = game.horde.nav_admin.tools
+	_check(game.horde.nav_from_cache and game.horde.spawner.nav.data.point_count() == count + 1, "the next load reuses the graph and the edit")
+	var checked: Dictionary = tools.run("check", PackedStringArray())
+	_check(checked["ok"] and not checked["lines"].is_empty(), "nav_check reports on the graph", str(checked["lines"]))
+	var deleted: Dictionary = tools.run("delete_cache", PackedStringArray())
+	_check(deleted["ok"] and int(game.horde.nav_admin.cache()["bytes"]) == 0, "nav_delete_cache deletes it", str(deleted["lines"]))
+	var _cleared: Dictionary = tools.run("delete_edits", PackedStringArray())
+	var _resaved: Dictionary = tools.run("save", PackedStringArray())
+	_check(game.horde.spawner.nav.data.point_count() == count, "nav_delete_edits puts the generated graph back")
+	var _gone := DirAccess.remove_absolute(file)
+	_finished()
 
 
 # The graph built off the frame
