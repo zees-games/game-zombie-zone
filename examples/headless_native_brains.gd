@@ -8,7 +8,6 @@ const ZombieMove := preload("../npcs/zz_zombie_brain_move.gd")
 const DecideCases := preload("zz_native_decide_cases.gd")
 const MoveCases := preload("zz_native_move_cases.gd")
 const SteerState := preload("zz_native_steer_state.gd")
-const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd")
 
 ## The zombies' brains in gs-sim ([member ZzConfig.native_brains], on by default) decide as the script over seeded
 ## worlds, to the bit: the commons' chase plan, the spaced heading, the fused steer and the native decide (what each
@@ -357,7 +356,7 @@ func _check_decides() -> void:
 	DecideCases.check(self, SEEDS, PASSES)
 
 
-## Two crowds over the same bodies, one script grid and one native; the brain asks each for its heading.
+## One crowd; the brain's one-call heading against its GDScript blend of the same grid's push.
 func _headings(s: int, heads: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4700 + s
@@ -373,13 +372,11 @@ func _headings(s: int, heads: Dictionary) -> void:
 			elif rng.randf() < 0.7:
 				body.position = Vector3(rng.randf_range(-12, 12), rng.randf_range(-0.5, 1.0), rng.randf_range(-12, 12))
 			body.rotation.y = rng.randf_range(-PI, PI)
-		var script_grid := CrowdGrid.new(4.0)
 		var native_grid: Object = ClassDB.instantiate(NATIVE_CROWD)
 		native_grid.call(&"setup", 4.0)
 		var ids := PackedInt64Array()
 		var at := PackedVector3Array()
 		for brain: Object in commons:
-			var _i := script_grid.add(brain.npc.instance_id, brain.npc.position())
 			ids.append(brain.npc.instance_id)
 			at.append(brain.npc.position())
 		native_grid.call(&"fill", ids, at)
@@ -389,12 +386,9 @@ func _headings(s: int, heads: Dictionary) -> void:
 			if rng.randf() < 0.05:
 				goal = here
 			var spacing: float = [1.1, rng.randf_range(0.3, 3.0)][rng.randi() % 2]
-			h.crowd = script_grid
-			h.crowd_native = false
+			h.crowd = native_grid
 			h.brains_crowd = null
 			var script: Vector3 = brain._spaced_direction(here, goal, spacing)
-			h.crowd = native_grid
-			h.crowd_native = true
 			h.brains_crowd = native_grid
 			var native: Vector3 = brain._spaced_direction(here, goal, spacing)
 			heads["decided"] += 1

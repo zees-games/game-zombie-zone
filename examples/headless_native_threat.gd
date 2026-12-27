@@ -1,6 +1,5 @@
 extends GSGameCheckSuite
 
-const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd")
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzHorde := preload("../game/zz_horde.gd")
 const ZzSightRay := preload("../game/zz_sight_ray.gd")
@@ -105,16 +104,11 @@ func _compare(rng: RandomNumberGenerator, bad: Dictionary, counted: Dictionary) 
 		native.call(&"register", ids[i], height[i], kind[i] | (sit if sitting[i] else 0))
 	grid.call(&"fill", ids, at)
 
-	var script_grid := CrowdGrid.new(GRID)
-	for i in n:
-		var _a := script_grid.add(ids[i], at[i])
-
 	var forgotten := {}
 	for _f in rng.randi_range(0, n / 4):
 		var k := rng.randi() % n
 		forgotten[k] = true
 		grid.call(&"forget", k)
-		script_grid.forget(k)
 		native.call(&"forget", ids[k])
 
 	var scratch := PackedInt32Array()
@@ -123,7 +117,7 @@ func _compare(rng: RandomNumberGenerator, bad: Dictionary, counted: Dictionary) 
 		var eye := feet + Vector3(0.0, 1.6, 0.0)
 		var radius: float = [12.0, 25.0, 40.0][q % 3]
 		var calm_radius: float = [1.5, 3.0, 6.0][(q / 3) % 3]
-		var near := script_grid.near(feet, radius, scratch)
+		var near: PackedInt32Array = grid.call(&"near", feet, radius, scratch)
 		var want := _script_rank(near, at, height, kind, sitting, forgotten, feet, eye, calm_radius)
 		var got: PackedInt32Array = native.call(&"rank", grid, feet, eye, radius, calm_radius)
 		counted["queries"] += 1
@@ -136,7 +130,7 @@ func _compare(rng: RandomNumberGenerator, bad: Dictionary, counted: Dictionary) 
 			bad["calm"] += 1
 		var reach: float = [2.0, 6.0, 15.0][q % 3]
 		var commons := 0
-		for i in script_grid.near(feet, reach, scratch):
+		for i in grid.call(&"near", feet, reach, scratch):
 			if kind[i] == common:
 				commons += 1
 		if commons != int(native.call(&"commons", grid, feet, reach)):
