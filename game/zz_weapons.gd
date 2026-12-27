@@ -51,10 +51,16 @@ static var _shared: GSWeaponCatalogue = null
 ## The rigs' weapon table, built once per pack set so their behaviour scripts load once; [method use_packs] drops it.
 static func shared_catalogue() -> GSWeaponCatalogue:
 	if _shared == null:
-		_shared = ZeeWeaponPack.catalogue()
-		# Built under the loading cover; the first spawn then loads no script.
-		_shared.warm_scripts()
+		_shared = setup_catalogue()
 	return _shared
+
+
+static func setup_catalogue() -> GSWeaponCatalogue:
+	var built := ZeeWeaponPack.catalogue()
+	ZzThrowables.setup_fuse_release(built)
+	# Built under the loading cover; the first spawn then loads no script.
+	built.warm_scripts()
+	return built
 
 
 ## Every weapon from every pack, once.

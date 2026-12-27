@@ -86,6 +86,15 @@ static func _def(table: Dictionary, id: StringName, shown: String, tags: Array[S
 	return def
 
 
+## Gives every grenade with a fuse in [param catalogue] gs-weapon's max hold time, its own fuse: held that long it is let
+## go of, which the behaviour spawns as cooked off, and the trigger still down does nothing until pressed again.
+static func setup_fuse_release(catalogue: GSWeaponCatalogue) -> void:
+	for def in catalogue.weapons:
+		if is_fused(def):
+			var seconds := float(def.charge_ticks) / float(def.authored_tick_rate)
+			def.params = def.params.merged({&"charge_max_hold_sec": seconds}, true)
+
+
 ## Whether [param def] is a grenade that is armed while held: a charged thrown weapon with a fuse.
 # hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
 static func is_fused(def: GSWeaponDef) -> bool:
@@ -142,29 +151,15 @@ static func cycle(arsenal: GSWeaponArsenal, tick: int) -> bool:
 	return moved
 
 
-## The arm rules on a command before the arsenal reads it: an armed grenade keeps the hand (no switching it away),
-## and one held to the end of its fuse is let go of, which the behaviour spawns as cooked off. The trigger then does
-## nothing until it is released.
+## The arm rule on a command before the arsenal reads it: an armed grenade keeps the hand (no switching it away).
+## One held to the end of its fuse is let go of by the arsenal itself ([method setup_fuse_release]).
 # hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
-static func rule_command(player: Object, command: GSWeaponCommand, tick: int) -> GSWeaponCommand:
-	if player.overcooked:
-		if command.is_pressed(GSWeaponCommand.BUTTON_ATTACK):
-			command.set_button(GSWeaponCommand.BUTTON_ATTACK, false)
-		else:
-			player.overcooked = false
+static func rule_command(player: Object, command: GSWeaponCommand) -> GSWeaponCommand:
 	if player.weapons == null:
 		return command
 	var arsenal: GSWeaponArsenal = player.weapons.arsenal
-	var since := arsenal.charging_since()
-	if since < 0:
-		return command
-	var def := arsenal.current_def()
-	if not is_fused(def):
-		return command
-	command.slot = arsenal.current_slot()
-	if tick - since >= arsenal.ticks_for(def, def.charge_ticks):
-		command.set_button(GSWeaponCommand.BUTTON_ATTACK, false)
-		player.overcooked = true
+	if arsenal.charging_since() >= 0 and is_fused(arsenal.current_def()):
+		command.slot = arsenal.current_slot()
 	return command
 
 

@@ -3734,7 +3734,7 @@ func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
 
 	return ZzThrowables.rule_command(player, ZzWeapons.command_for(pending.is_pressed(ZzNetCommand.BUTTON_FIRE),
 		pending.is_pressed(ZzNetCommand.BUTTON_RELOAD), held, pending.yaw, pending.pitch,
-		player.wanted_slot, arsenal, (player.actions & ZzNetCommand.ACT_AIM) != 0), _tick)
+		player.wanted_slot, arsenal, (player.actions & ZzNetCommand.ACT_AIM) != 0))
 
 
 # The tick

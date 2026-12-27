@@ -258,9 +258,8 @@ var downed_default: StringName = &"zz_pistol"
 
 ## The slot a downed survivor is held to on the server's rig, and on the drawn one (0: not picked yet).
 var downed_slot: int = 0
-## A grenade is armed in the hand (pin pulled, rag lit), and one that went off there, until the trigger is let go.
+## A grenade is armed in the hand (pin pulled, rag lit).
 var cooking := false
-var overcooked := false
 var _view_down_slot: int = 0
 
 ## Ticks left of the crawl pose after the last movement, so the gun does not flicker out and in.
