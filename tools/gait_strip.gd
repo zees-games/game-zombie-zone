@@ -158,7 +158,7 @@ func _process(_delta: float) -> bool:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out.get_base_dir()))
 		image.save_png(_out)
 		var probe := _views[0]
-		print("clip ", probe._clip, " length ", probe._anim.current_animation_length if probe._anim != null else -1.0)
+		print("clip ", probe.clip(), " length ", probe._anim.current_animation_length if probe._anim != null else -1.0)
 		print("wrote ", _out)
 		quit()
 		return true

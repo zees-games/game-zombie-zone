@@ -1076,4 +1076,3 @@ npcs/zz_zombie_view_base.gd
 npcs/zz_zombie_view_fade.gd
 npcs/zz_zombie_view.gd
 npcs/zz_zombie_view_hits.gd
-npcs/zz_zombie_view_legs.gd

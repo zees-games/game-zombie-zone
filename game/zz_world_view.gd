@@ -20,27 +20,18 @@ var fade_config: Object = null
 
 var hard_stacks := 0
 
-var _fade_seen := ""
+var _fade_seen: Array = []
 
-## key -> {body, view, last_anim, next_moan, voice_handle}
+## key -> {body, view, kind, voice}
 var _zombies: Dictionary = {}
 
-## [view, body, seconds left]
-var _corpses: Array = []
+## The same zombies and the fallen in gs-sim, which poses and moves the whole crowd in one call a frame.
+var _views: RefCounted = ClassDB.instantiate(&"GSSimZombieViews")
 
 ## id -> node
 var _loot: Dictionary = {}
 
 var _hazards: Dictionary = {}
-
-## id -> {node, velocity}
-var _flying: Dictionary = {}
-
-## [node, seconds left, light]
-var _blasts: Array = []
-
-## victim player node -> {holder: Node3D, segments: [MeshInstance3D], knot: MeshInstance3D}
-var _tongues: Dictionary = {}
 
 ## Pieces a tongue is drawn in, along its sag.
 const TONGUE_SEGMENTS := 10
@@ -124,8 +115,7 @@ func add_zombie(key: int, kind: StringName, variant: int, body: Node3D) -> void:
 	ZzZombieLimbs.bind_view(body, view)
 
 	view.set_fade(_alpha_of(kind))
-	var entry := {"body": body, "view": view, "kind": kind, "last_anim": -1,
-		"next_moan": _rng.randf_range(1.0, 9.0), "voice": 0}
+	var entry := {"body": body, "view": view, "kind": kind, "voice": 0}
 	_zombies[key] = entry
 
 	if kind != &"common" and audio != null:
@@ -135,21 +125,16 @@ func add_zombie(key: int, kind: StringName, variant: int, body: Node3D) -> void:
 		if kind == &"sleeper":
 			entry["voice"] = handle
 
+	_views.call(&"add", key, body, view, _core_of(view), kind, entry["voice"], _rng.randf_range(1.0, 9.0))
+
+## The native half of a view gs-sim may pose by itself; null for a pack's own view, whose `present` is called.
+func _core_of(view: ZzZombieView) -> RefCounted:
+	return view._core if view.get_script() == ZzZombieView else null
+
 ## What the killcam records: [key, kind, variant, position, yaw, anim, flags] for each zombie
 ## within [param radius] of [param centre].
 func snapshot(centre: Vector3, radius: float) -> Array:
-	var rows: Array = []
-	for key: int in _zombies:
-		var entry: Dictionary = _zombies[key]
-		var body: Node3D = entry["body"]
-		var view: ZzZombieView = entry["view"]
-		if body == null or not is_instance_valid(body) or view == null or not is_instance_valid(view):
-			continue
-		var at := body.global_position
-		if at.distance_squared_to(centre) > radius * radius:
-			continue
-		rows.append([key, entry["kind"], view.variant, at, body.global_rotation.y, int(body.get(&"anim")), int(body.get(&"flags"))])
-	return rows
+	return _views.call(&"around", centre, radius)
 
 ## Hides the live zombies and their corpses while a replay draws its own, and shows them again.
 func set_replaying(on: bool) -> void:
@@ -157,10 +142,7 @@ func set_replaying(on: bool) -> void:
 		var body: Node3D = _zombies[key]["body"]
 		if body != null and is_instance_valid(body):
 			body.visible = not on
-	for corpse: Array in _corpses:
-		var view: Node3D = corpse[0]
-		if view != null and is_instance_valid(view):
-			view.visible = not on
+	_views.call(&"show_corpses", not on)
 	# The dead lie where they fell, in the replay's frame too: a still, sprawled body at the camera.
 	if ragdolls != null:
 		ragdolls.visible = not on
@@ -174,6 +156,7 @@ func kind_of(key: int) -> StringName:
 func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
 	var entry: Variant = _zombies.get(key)
 	_zombies.erase(key)
+	_views.call(&"remove", key)
 
 	if entry == null:
 		if body != null and is_instance_valid(body):
@@ -219,7 +202,7 @@ func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
 	view.get_parent().remove_child(view)
 	add_child(view)
 	view.global_transform = keep
-	_corpses.append([view, maxf(ragdolls.rules.lifetime, 1.0) if ragdolls != null else CORPSE_SECONDS])
+	_views.call(&"lay", view, _core_of(view), maxf(ragdolls.rules.lifetime, 1.0) if ragdolls != null else CORPSE_SECONDS)
 
 	# The server's pick of how it falls (gs-player-char's reactions); a body nobody was told
 	# about drops where it stands.
@@ -357,15 +340,10 @@ func set_loot_price(id: int, price: int) -> void:
 		tag.position = Vector3(0.0, 0.7, 0.0)
 		node.add_child(tag)
 
-## Crates that moved on the server: `[id, at, rotation]` each. The pose is eased to in
-## [method _present_loot], so ten updates a second are not ten steps.
+## Crates that moved on the server: `[id, at, rotation]` each. The pose is eased to a frame at a time,
+## so ten updates a second are not ten steps.
 func move_loot_many(rows: Array) -> void:
-	for row: Array in rows:
-		var node: Node3D = _loot.get(int(row[0]))
-		if node == null or not is_instance_valid(node):
-			continue
-		node.set_meta(&"aim_at", row[1])
-		node.set_meta(&"aim_turn", row[2])
+	_scene.call(&"move_loot", _loot, rows)
 
 # hot-script: one-off pickup event
 func loot_node(id: int) -> Node3D:
@@ -375,6 +353,7 @@ func loot_node(id: int) -> Node3D:
 func remove_loot(id: int) -> void:
 	var node: Node3D = _loot.get(id)
 	_loot.erase(id)
+	_scene.call(&"drop_loot", id)
 
 	if node != null and is_instance_valid(node):
 		ZzBoxOpenFx.on_box_gone(self, node)
@@ -395,9 +374,8 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 	node.name = "Hazard_%d" % id
 	add_child(node)
 	node.global_position = at + Vector3(0.0, 0.03, 0.0)
-	node.set_meta(&"radius", radius)
-	node.set_meta(&"age", 0.0)
 	node.set_meta(&"life", seconds)
+	_hazards[id] = node
 
 	var colour := Color(0.45, 0.85, 0.12, 0.55)
 
@@ -406,7 +384,7 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 			if kind == ZzHazards.ACID and audio != null:
 				var _splat := audio.at(ZzAudio.SPLAT, at)
 			ZzHazardView.area(node, kind, radius, height)
-			_hazards[id] = node
+			_scene.call(&"grow", id, node, radius)
 			return
 		&"fire":
 			colour = Color(1.0, 0.45, 0.08, 0.35)
@@ -415,7 +393,7 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 			colour = Color(0.3, 1.0, 0.45, 0.3)
 		&"ticking":
 			ZzBoxTickTock.hang(self, node, radius)
-			_hazards[id] = node
+			_scene.call(&"grow", id, node, radius)
 			return
 		&"flash":
 			var burst := OmniLight3D.new()
@@ -424,11 +402,9 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 			burst.light_energy = 16.0
 			burst.position.y = 1.2
 			node.add_child(burst)
-			_hazards[id] = node
 			return
 		&"smoke":
 			_attach_cloud(node, ZzGrenadeFx.SMOKE, at, radius, seconds)
-			_hazards[id] = node
 			return
 		&"goo", &"goo_trail":
 			colour = Color(0.02, 0.02, 0.04, 0.85)
@@ -436,12 +412,13 @@ func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: 
 				var _glop := audio.at(ZzAudio.SPLAT, at)
 
 	ZzHazardView.pool(node, colour, radius)
-	_hazards[id] = node
+	_scene.call(&"grow", id, node, radius)
 
 
 func remove_hazard(id: int) -> void:
 	var node: Node3D = _hazards.get(id)
 	_hazards.erase(id)
+	_scene.call(&"settle", id)
 
 	if node != null and is_instance_valid(node) and not ZzHazardView.retire(node):
 		node.queue_free()
@@ -496,58 +473,24 @@ func throw(id: int, kind: StringName, from: Vector3, velocity: Vector3) -> void:
 	node.material_override = _material(colour)
 	add_child(node)
 	node.global_position = from
-	_flying[id] = {"node": node, "velocity": velocity, "kind": kind, "beep": 0.0}
+	_scene.call(&"throw", id, node, velocity, kind)
 
 	if audio != null and kind != &"shell":
 		var _woosh := audio.at(ZzAudio.WOOSH, from)
 
 ## The server's grenade struck the world: start its arc again from there with the velocity it left with.
 func bounce(id: int, at: Vector3, velocity: Vector3) -> void:
-	var entry: Variant = _flying.get(id)
-
-	if entry == null or bool((entry as Dictionary).get("landed", false)):
-		return
-
-	var node: Node3D = (entry as Dictionary)["node"]
-
-	if node != null and is_instance_valid(node):
-		node.global_position = at
-
-	(entry as Dictionary)["velocity"] = velocity
+	_scene.call(&"bounce", id, at, velocity)
 
 func land(id: int, kind: StringName, at: Vector3) -> void:
-	var entry: Variant = _flying.get(id)
+	# A pipe (or a grenade on its fuse) lies where it landed, and a pipe beeps; everything else is gone.
+	var known: bool = _scene.call(&"land", id, at, kind == &"pipe" or kind == &"grenade")
 
-	if entry == null:
-		return
-
-	# A pipe (or a grenade on its fuse) lies where it landed, and a pipe beeps; everything else
-	# is gone.
-	if kind == &"pipe" or kind == &"grenade":
-		var node: Node3D = (entry as Dictionary)["node"]
-		node.global_position = at
-		(entry as Dictionary)["velocity"] = Vector3.ZERO
-		(entry as Dictionary)["landed"] = true
-		return
-
-	_flying.erase(id)
-	var node: Node3D = (entry as Dictionary)["node"]
-
-	if node != null and is_instance_valid(node):
-		node.queue_free()
-
-	if kind == &"rock" and audio != null:
+	if known and kind == &"rock" and audio != null:
 		var _crack := audio.at(ZzAudio.ROCK, at)
 
 ## An explosion's flash, its fire and its noise.
 func blast(at: Vector3, radius: float, kind: StringName) -> void:
-	# A pipe that went off is no longer beeping.
-	for id: int in _flying.keys():
-		var entry: Dictionary = _flying[id]
-		if (entry["kind"] == &"pipe" or entry["kind"] == &"grenade") and (entry["node"] as Node3D).global_position.distance_to(at) < 1.5:
-			(entry["node"] as Node3D).queue_free()
-			_flying.erase(id)
-
 	var node := Node3D.new()
 	node.name = "Blast"
 	add_child(node)
@@ -570,7 +513,8 @@ func blast(at: Vector3, radius: float, kind: StringName) -> void:
 	light.light_energy = 0.0 if bile else 6.0
 	light.position.y = 1.0
 	node.add_child(light)
-	_blasts.append([node, BLAST_SECONDS * (2.0 if not bile else 1.5), light])
+	# A pipe or a grenade lying here goes with it: it is no longer beeping.
+	_scene.call(&"blast", node, light, BLAST_SECONDS * (2.0 if not bile else 1.5))
 
 	if audio != null:
 		var _boom := audio.at(ZzAudio.SPLAT if bile else ZzAudio.EXPLOSION, at)
@@ -602,6 +546,8 @@ func pin(victim: Node3D, holder: Node3D, kind: StringName, at_lens: bool = false
 		_lens_view = holder.get_node_or_null(^"View") as Node3D
 		if _lens_view != null:
 			_lens_view.reparent(self, true)
+			var tall := float((_lens_view.call(&"describe") as Dictionary).get("height", 1.6)) if _lens_view.has_method(&"describe") else 1.6
+			_scene.call(&"hold_at_lens", _lens_view, holder, tall)
 
 	if kind != &"choke":
 		return
@@ -634,21 +580,16 @@ func pin(victim: Node3D, holder: Node3D, kind: StringName, at_lens: bool = false
 	knot.mesh = torus
 	knot.material_override = flesh
 	add_child(knot)
-	_tongues[victim] = {"holder": holder, "segments": segments, "knot": knot}
+	_scene.call(&"tongue", victim, holder, segments, knot)
 
 func unpin(victim: Node3D) -> void:
-	var entry: Variant = _tongues.get(victim)
-	_tongues.erase(victim)
-
-	if entry != null:
-		for piece: Node in (entry as Dictionary)["segments"]:
-			if is_instance_valid(piece):
-				piece.queue_free()
-		if is_instance_valid((entry as Dictionary)["knot"]):
-			((entry as Dictionary)["knot"] as Node).queue_free()
+	if is_instance_valid(victim):
+		_scene.call(&"cut", victim)
 
 	if victim != _lens_victim:
 		return
+
+	_scene.call(&"leave_lens")
 
 	if _lens_view != null and is_instance_valid(_lens_view) and _lens_view.get_parent() == self:
 		if _lens_holder != null and is_instance_valid(_lens_holder):
@@ -680,13 +621,13 @@ func _refresh_fade() -> void:
 	if fade_config == null:
 		return
 
-	var sig := "%d|%s|%s|%s|%s" % [hard_stacks, fade_config.get(&"mutant_fade"), fade_config.get(&"mutant_min_alpha"),
+	var now := [hard_stacks, fade_config.get(&"mutant_fade"), fade_config.get(&"mutant_min_alpha"),
 		fade_config.get(&"mutant_fade_per_stack"), fade_config.get(&"common_fade")]
 
-	if sig == _fade_seen:
+	if now == _fade_seen:
 		return
 
-	_fade_seen = sig
+	_fade_seen = now
 
 	for key: Variant in _zombies:
 		var entry: Dictionary = _zombies[key]
@@ -697,251 +638,20 @@ func _refresh_fade() -> void:
 
 func present(delta: float, listener: Vector3) -> void:
 	_refresh_fade()
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var cost := GSFrameCost.now()
-	_present_zombies(delta, listener)
+	var gone: PackedInt64Array = _views.call(&"present", delta, listener, camera, lod, audio)
+	for key in gone:
+		_zombies.erase(key)
 	GSFrameCost.add(&"zz.client.zombies", cost)
-	_present_corpses(delta)
-	_present_loot(delta)
-	_present_hazards(delta)
-	_present_turrets(delta)
-	_present_flying(delta)
-	_present_blasts(delta)
-	_present_tongues()
-	_present_lens_holder()
+	_views.call(&"present_corpses", delta)
+	_scene.call(&"present", delta, camera, self, GRAVITY)
 
 ## A shot landed at [param point]: the nearest zombie within reach gets a wound mark there (client only).
 func wound_near(point: Vector3) -> void:
-	var best: ZzZombieView = null
-	var best_d := 1.4
-	for key: int in _zombies.keys():
-		var view: ZzZombieView = (_zombies[key] as Dictionary).get("view")
-		if view == null or not is_instance_valid(view) or not view.is_inside_tree():
-			continue
-		var d := (view.global_position + Vector3(0.0, 1.0, 0.0)).distance_to(point)
-		if d < best_d:
-			best_d = d
-			best = view
-	if best != null:
-		best.wound_at(point)
-
-func _present_zombies(delta: float, listener: Vector3) -> void:
-	lod.code_views(get_viewport().get_camera_3d() if is_inside_tree() else null, _zombies)
-	for key: int in _zombies.keys():
-		var entry: Dictionary = _zombies[key]
-		var body: Node3D = entry["body"]
-		var view: ZzZombieView = entry["view"]
-
-		if body == null or not is_instance_valid(body) or view == null or not is_instance_valid(view):
-			_zombies.erase(key)
-			continue
-
-		var anim := int(body.get(&"anim"))
-		var flags := int(body.get(&"flags"))
-
-		# Hit: a flinch over whatever it is doing, from the health the snapshot carries.
-		var health := float(body.get(&"health"))
-		var was := float(entry.get("health", health))
-		entry["health"] = health
-		if health < was - 0.5 and health > 0.0:
-			view.flinch_from(int(body.get(&"hit_code")), int(health))
-
-		view.present(delta, anim, flags)
-
-		if audio == null:
-			continue
-
-		var at := body.global_position
-		var last := int(entry["last_anim"])
-		entry["last_anim"] = anim
-
-		if int(entry["voice"]) != 0:
-			audio.move(int(entry["voice"]), at)
-
-		# Further than this nobody is listening; the audio layer would cull it anyway, and not asking saves forty calls a frame.
-		if at.distance_to(listener) > 45.0:
-			continue
-
-		if anim != last:
-			match anim:
-				ZzZombieBody.Anim.RAGE:
-					var kind: StringName = entry["kind"]
-					var _s := audio.cue_at(&"common", &"rage", at) if kind == &"common" else audio.special_voice(kind, at)
-				ZzZombieBody.Anim.ATTACK, ZzZombieBody.Anim.PIN:
-					var _c := audio.cue_at(entry["kind"], &"attack", at)
-				ZzZombieBody.Anim.THROW when entry["kind"] == &"mutant":
-					var _t := audio.cue_at(&"mutant", &"throw", at)
-				ZzZombieBody.Anim.FLY when entry["kind"] == &"mutant" and last != ZzZombieBody.Anim.CHARGE_UP:
-					var _j := audio.cue_at(&"mutant", &"jet", at)
-				ZzZombieBody.Anim.LEAP, ZzZombieBody.Anim.CHARGE, ZzZombieBody.Anim.VOMIT, \
-						ZzZombieBody.Anim.SPIT, ZzZombieBody.Anim.TONGUE, ZzZombieBody.Anim.THROW, \
-						ZzZombieBody.Anim.SCREAM, ZzZombieBody.Anim.GRAB:
-					var _v := audio.special_voice(entry["kind"], at)
-
-		entry["next_moan"] = float(entry["next_moan"]) - delta
-
-		if float(entry["next_moan"]) <= 0.0:
-			entry["next_moan"] = _rng.randf_range(4.0, 14.0)
-
-			if entry["kind"] == &"common":
-				var _m := audio.cue_at(&"common", &"idle", at, 0.8)
-
-func _present_corpses(delta: float) -> void:
-	var kept: Array = []
-
-	for corpse: Array in _corpses:
-		var view: ZzZombieView = corpse[0]
-		corpse[1] = float(corpse[1]) - delta
-
-		if view == null or not is_instance_valid(view):
-			continue
-
-		if not ZzPackViews.death_played_out(view):
-			view.present(delta, ZzZombieBody.Anim.DEAD, 0)
-
-		if float(corpse[1]) < 1.0:
-			view.position.y -= delta * 0.6
-
-		if float(corpse[1]) <= 0.0:
-			view.queue_free()
-			continue
-
-		kept.append(corpse)
-
-	_corpses = kept
-
-func _present_loot(delta: float) -> void:
-	for id: int in _loot:
-		var node: Node3D = _loot[id]
-		if node.has_meta(&"aim_at"):
-			var k := clampf(delta * 14.0, 0.0, 1.0)
-			node.global_position = node.global_position.lerp(node.get_meta(&"aim_at"), k)
-			var turned: Node3D = node.get_meta(&"turn", node)
-			turned.quaternion = turned.quaternion.slerp(node.get_meta(&"aim_turn"), k)
-
-func _present_hazards(delta: float) -> void:
-	for id: int in _hazards:
-		var node: Node3D = _hazards[id]
-		var age := float(node.get_meta(&"age")) + delta
-		node.set_meta(&"age", age)
-		var pool := node.get_node_or_null(^"Pool") as Node3D
-
-		if pool != null:
-			var radius := float(node.get_meta(&"radius")) * clampf(age, 0.2, 1.0)
-			pool.scale = Vector3(radius, 1.0, radius)
-
-func _present_flying(delta: float) -> void:
-	for id: int in _flying.keys():
-		var entry: Dictionary = _flying[id]
-		var node: Node3D = entry["node"]
-
-		if node == null or not is_instance_valid(node):
-			_flying.erase(id)
-			continue
-
-		if bool(entry.get("landed", false)):
-			# A pipe on the ground: a blink and a beep, faster as it goes.
-			if entry["kind"] == &"pipe":
-				entry["beep"] = float(entry["beep"]) + delta
-				node.visible = fmod(float(entry["beep"]) * 3.0, 1.0) < 0.6
-			continue
-
-		var velocity: Vector3 = entry["velocity"]
-		# A rocket flies straight; everything else falls as the server's does.
-		if entry["kind"] != &"rocket":
-			velocity.y -= GRAVITY * delta
-		entry["velocity"] = velocity
-		node.global_position += velocity * delta
-
-func _present_blasts(delta: float) -> void:
-	var kept: Array = []
-
-	for b: Array in _blasts:
-		b[1] = float(b[1]) - delta
-		var light: OmniLight3D = b[2]
-
-		if is_instance_valid(light):
-			light.light_energy = maxf(light.light_energy - delta * 12.0, 0.0)
-
-		if float(b[1]) <= 0.0:
-			if is_instance_valid(b[0]):
-				(b[0] as Node).queue_free()
-			continue
-
-		kept.append(b)
-
-	_blasts = kept
-
-func _present_tongues() -> void:
-	for victim: Node3D in _tongues.keys():
-		var entry: Dictionary = _tongues[victim]
-		var holder: Node3D = entry["holder"]
-
-		if not is_instance_valid(victim) or not is_instance_valid(holder):
-			unpin(victim)
-			continue
-
-		var view := holder.get_node_or_null(^"View")
-		var from: Vector3 = view.call(&"mouth") if view != null and view.has_method(&"mouth") else holder.global_position + Vector3(0.0, 1.7, 0.0)
-		var to := victim.global_position + Vector3(0.0, 1.15, 0.0)
-		var length := from.distance_to(to)
-
-		if length < 0.05:
-			continue
-
-		# A tongue sags between the two, more the slacker it is (a short one is pulled tight).
-		var sag := clampf(length * 0.06, 0.05, 0.9)
-		var points: Array[Vector3] = []
-		var count: int = (entry["segments"] as Array).size()
-
-		for i in count + 1:
-			var f := float(i) / float(count)
-			points.append(from.lerp(to, f) + Vector3.DOWN * sag * 4.0 * f * (1.0 - f))
-
-		for i in count:
-			var piece: MeshInstance3D = entry["segments"][i]
-			_stretch(piece, points[i], points[i + 1])
-
-		var knot: MeshInstance3D = entry["knot"]
-		knot.global_position = to + Vector3.DOWN * 0.1
-
-## Lays a unit-tall cylinder from [param a] to [param b].
-static func _stretch(piece: MeshInstance3D, a: Vector3, b: Vector3) -> void:
-	var length := a.distance_to(b)
-
-	if length < 0.001:
-		return
-
-	var up := (b - a) / length
-	var side := up.cross(Vector3.FORWARD) if absf(up.dot(Vector3.FORWARD)) < 0.95 else up.cross(Vector3.RIGHT)
-	piece.global_transform = Transform3D(Basis(side.normalized(), up, side.normalized().cross(up)).scaled(Vector3(1.0, length * 1.08, 1.0)), (a + b) * 0.5)
-
-## The holder at the lens, put where the victim can see it: a step in front, facing them.
-func _present_lens_holder() -> void:
-	if _lens_holder == null:
-		return
-
-	if not is_instance_valid(_lens_holder) or _lens_view == null or not is_instance_valid(_lens_view) \
-			or _lens_view.get_parent() != self:
-		_lens_holder = null
-		return
-
-	var view := _lens_view
-	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
-
-	if view == null or camera == null:
-		return
-
-	var forward := -camera.global_basis.z
-	forward.y = 0.0
-
-	if forward.length() < 0.01:
-		return
-
-	forward = forward.normalized()
-	var tall := float((view.call(&"describe") as Dictionary).get("height", 1.6)) if view.has_method(&"describe") else 1.6
-	var at := camera.global_position + forward * 1.15 + Vector3.DOWN * tall * 0.82
-	view.global_position = at
-	view.look_at(Vector3(camera.global_position.x, at.y, camera.global_position.z), Vector3.UP)
+	var hit: Variant = _views.call(&"nearest", point, 1.4)
+	if hit != null:
+		(hit as ZzZombieView).wound_at(point)
 
 
 # Making things
@@ -980,20 +690,13 @@ func clear() -> void:
 		remove_loot(id)
 	for id: int in _hazards.keys():
 		remove_hazard(id)
-	for id: int in _turrets.keys():
-		remove_turret(id)
-	for id: int in _flying.keys():
-		var node: Node = (_flying[id] as Dictionary)["node"]
-		if is_instance_valid(node):
-			node.queue_free()
-	_flying.clear()
-	for victim: Node3D in _tongues.keys():
-		unpin(victim)
 	if _lens_victim != null:
 		unpin(_lens_victim)
+	_scene.call(&"clear")
 
 func describe() -> Dictionary:
+	var counts: Vector3i = _scene.call(&"counts")
 	return {
-		"zombies": _zombies.size(), "corpses": _corpses.size(), "loot": _loot.size(),
-		"hazards": _hazards.size(), "turrets": _turrets.size(), "flying": _flying.size(), "tongues": _tongues.size(),
+		"zombies": _zombies.size(), "corpses": int(_views.call(&"corpse_count")), "loot": _loot.size(),
+		"hazards": _hazards.size(), "turrets": counts.x, "flying": counts.y, "tongues": counts.z,
 	}

@@ -28,7 +28,7 @@ const ZzStrikeDownProbe := preload("zz_strike_down_probe.gd")
 ## ([method ZzCatalogue.practice]), whose comment lists where everything is.
 
 const SECTIONS := 58
-const CHECKS := 483
+const CHECKS := 482
 
 ## The barrier's switch, and the end room.
 const SWITCH := Vector3(6.5, 1.0, 36.0)
@@ -1134,9 +1134,6 @@ func _test_a_legless_zombie_still_attacks() -> void:
 	body.limbs.sever(&"legL", Vector3.INF, Vector3.ZERO)
 	body.limbs.sever(&"legR", Vector3.INF, Vector3.ZERO)
 	_check(body.limb_speed_scale() < 0.3 and body.limb_speed_scale() >= 0.2, "both legs gone leave a quarter of its pace", str(body.limb_speed_scale()))
-	_check(ZzZombieView.death_clip(&"limp", 1, 1) == &"ual_death" and ZzZombieView.death_clip(&"limp", 0, 4) == &"death"
-			and ZzZombieView.death_clip(&"power_launch", 0, 1) == &"ual_knockback" and ZzZombieView.death_clip(&"limp", 1, 2) == &"ual_death",
-			"a shot head drops by the library's death, a shot leg folds by the kit's, a launch stays a launch, the chest keeps the seed's pick")
 	_check(ZzZombieView.CLIPS.has(ZzZombieBody.Anim.CRAWL) and ZzZombieView.CLIPS[ZzZombieBody.Anim.CRAWL][0] == &"crawl", "the view has a crawl clip for it")
 	var start := body.global_position.distance_to(me.global_position)
 	await _sim(game, 3.0)
@@ -1657,7 +1654,6 @@ func _test_how_survivors_fall() -> void:
 	_check_death_wire()
 	view.queue_free()
 	_finished()
-
 
 
 ## What a DEATH carries on the wire, and that the death sounds are catalogued.

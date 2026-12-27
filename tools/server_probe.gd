@@ -634,10 +634,6 @@ func _split_snapshots(tick: int, identities: Array[GSNetIdentity]) -> void:
 	var at := Time.get_ticks_usec()
 	n.interest._prepare(identities, context)
 	n._last_snapshot_tick = tick
-	for identity in identities:
-		for behaviour in identity.behaviours:
-			behaviour.begin_snapshot_reads(int(context["now_ms"]), false)
-	at = _add("snap_reads", at)
 	for peer_id in n._peers:
 		n.budget.begin_tick(peer_id)
 		var observer := n._observer_for(peer_id)

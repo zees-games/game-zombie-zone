@@ -106,23 +106,6 @@ static var LOOKS := {
 	&"common": {"body": &"", "height": 1.75, "girth": 1.0, "hunch": 0.1},
 }
 
-## Which clip an animation state plays, and how fast.
-const GAIT_SHAMBLE := &"shamble"
-const GAIT_RUN := &"run"
-## A look's `gait` key overrides these: below `shamble_below` m/s the body shambles (the walk clip
-## at its real speed, stiff and dragging), from `run_from` it runs; between, it keeps what it did.
-const GAIT := {"shamble_below": 2.7, "run_from": 3.1}
-## The shamble's numbers, radians unless said; a look's `shamble` key overrides any (stoop, head, arms/hang,
-## swing, drag, trail, sway/hip, cadence, lurch).
-## The anims played on both feet, whose ankles [method _ground_feet] keeps out of the floor.
-const STANDING_ANIMS: Array[int] = [ZzZombieBody.Anim.IDLE, ZzZombieBody.Anim.WALK, ZzZombieBody.Anim.RUN,
-	ZzZombieBody.Anim.ATTACK, ZzZombieBody.Anim.STAGGER, ZzZombieBody.Anim.VOMIT, ZzZombieBody.Anim.SPIT,
-	ZzZombieBody.Anim.CHARGE, ZzZombieBody.Anim.CARRY, ZzZombieBody.Anim.THROW, ZzZombieBody.Anim.CRY,
-	ZzZombieBody.Anim.RAGE, ZzZombieBody.Anim.SHAMBLE, ZzZombieBody.Anim.SCREAM, ZzZombieBody.Anim.GRAB,
-	ZzZombieBody.Anim.BLOCK, ZzZombieBody.Anim.CHARGE_UP, ZzZombieBody.Anim.ZAP]
-
-const SHAMBLE := {"stoop": 0.2, "head": 0.3, "arms": -0.4, "hang": -1.2, "swing": 0.4, "drag": 0.15,
-	"trail": 0.5, "sway": 0.14, "hip": 0.12, "cadence": 1.0, "lurch": 0.3}
 
 const CLIPS := {
 	ZzZombieBody.Anim.IDLE: [&"idle", 1.0],
@@ -152,19 +135,10 @@ const CLIPS := {
 	ZzZombieBody.Anim.STRIKE_DOWN: [&"attack", 1.25],
 }
 
-## A swing's length in seconds (the brain's windup plus recover) and the fraction of it at which the
-## blow lands, so the overlay's strike frame is the brain's damage frame.
-const SWING_PERIOD := 0.87
-const HIT_AT := 0.37
-
 
 ## Clips that loop; the rest play once and hold their last frame.
 const LOOPING: Array[StringName] = [&"idle", &"walk", &"run", &"run_arms", &"crawl", &"attack_idle", &"jump_idle", &"attack_run", &"attack_idle_stand", &"ual_idle", &"ual_zombie_idle", &"ual_zombie_walk", &"ual_sprint", &"ual_jog", &"ual_crouch_walk"]
 
-## Real clips (Universal Animation Library, CC0, baked by gs-player-char) a body plays in place
-## of the made one when they are in the library; absent, the made clip plays as before.
-const UAL_FOR := {&"idle": &"ual_zombie_idle", &"walk": &"ual_zombie_walk", &"run_arms": &"ual_sprint",
-	&"attack": &"ual_zombie_scratch", &"hit": &"ual_hit_chest"}
 ## The made swings on standing legs (their own leg keys squat as if on a chair), by the clip each replaces.
 const STAND_FOR := {&"attack": &"attack_stand", &"attack_idle": &"attack_idle_stand"}
 ## Real clips whose own legs are bent (Zombie_Idle: knees at 118 degrees at the source; Idle: a brute's at 157, a spitter's at 149), so a zombie that stopped
@@ -172,11 +146,5 @@ const STAND_FOR := {&"attack": &"attack_stand", &"attack_idle": &"attack_idle_st
 ## `ual_idle` is what the long-handed mutants stand on, and its knees are bent too.
 const STAND_UPRIGHT: Array[StringName] = [&"ual_zombie_idle", &"ual_idle"]
 const LOWER_BODY: Array[String] = ["UpperLeg", "LowerLeg", "Foot", "Toes", "Body"]
-## Under this ground speed (m/s for a 1.75 m body, more for a taller one) a run is the jog; the clips' own ground speeds, for the playback rate.
-const JOG_BELOW := 4.2
-const JOG_NATURAL := 3.6
-## A jogging body keeps the jog up to this many times JOG_BELOW, so one at the edge does not flicker between two clips.
-const JOG_KEEP := 1.1
-const CROUCH_NATURAL := 1.4
 ## How many times a clip's leg and head keys are averaged with their neighbours.
 const SMOOTH_PASSES := 2

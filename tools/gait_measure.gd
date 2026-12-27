@@ -107,11 +107,6 @@ func _measure(kind: StringName, speed: float, variant: int) -> void:
 	for i in 210:
 		view.rotation.y += _turn * STEP
 		view.global_position += -view.global_basis.z * speed * STEP
-		var held: Variant = view.get(&"_bone_prev")
-
-		if held is Dictionary:
-			(held as Dictionary).clear()
-
 		view.call(&"present", STEP, ZzZombieBody.Anim.RUN, 0)
 		advance_own(view)
 		var now: Array = []
@@ -165,17 +160,17 @@ func _built(kind: StringName, variant: int) -> Node3D:
 
 
 func _report(view: Node3D, kind: StringName, speed: float, slides: Array[float], own: Array[float], seen: Dictionary) -> void:
-	var current: Variant = view.get(&"_clip")
+	var current: Variant = (view as ZzZombieView).clip() if view is ZzZombieView else view.get(&"_clip")
 	var clip: StringName = current if current is StringName else &""
 	slides.sort()
 	own.sort()
 	print("gait %-10s %4.1f m/s clip %-18s slide med %5.2f p90 %5.2f m/s (n %3d) sole %6.2f m air %3.0f%% own %5.2f bob %.2f m jump %5.1f m/s rate %.2f" % [
 		kind, speed, clip, _at(slides, 0.5), _at(slides, 0.9), slides.size(), seen["sunk"],
 		100.0 * float(seen["air"]), _at(own, 0.5), seen["bob"], seen["jump"], float(view.get(&"_rate")) if view.get(&"_rate") != null else -1.0])
-	if view is ZzZombieView and not (view as ZzZombieView)._leg_chains().is_empty():
+	if view is ZzZombieView and not GaitSoles.legs(view).is_empty():
 		var body := view as ZzZombieView
-		var leg := float(body._legs[0][4]) * (seen["skeleton"] as Skeleton3D).global_basis.get_scale().y
-		print("gait %-10s %4.1f m/s leg %.2f m split %.2f m (%.2f legs) cycle %.2f m" % [kind, speed, leg, seen["split"], float(seen["split"]) / leg, body._cycle_metres()])
+		var leg := float(GaitSoles.legs(body)[0][4]) * (seen["skeleton"] as Skeleton3D).global_basis.get_scale().y
+		print("gait %-10s %4.1f m/s leg %.2f m split %.2f m (%.2f legs) cycle %.2f m" % [kind, speed, leg, seen["split"], float(seen["split"]) / leg, float(body._core.call(&"read", &"cycle_metres"))])
 
 
 static func _fastest(before: PackedVector3Array, now: PackedVector3Array) -> float:
