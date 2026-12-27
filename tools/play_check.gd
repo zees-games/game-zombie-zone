@@ -1,10 +1,8 @@
 extends Node
 
-## Plays maps in the real simulation with a team of stand-ins and reports what stops them being playable:
-## survivor spawns inside geometry or over nothing, items with no floor or cut off from the horde graph,
-## stand-ins or zombies falling, stand-ins standing still. One `PLAY` line per map, exit 1 on a FAIL.
+## Plays maps in the real simulation with stand-ins and reports what stops them being playable (bad spawns, unreachable
+## items, falling or idle characters). One `PLAY` line per map, exit 1 on a FAIL. Add `-d` and `--profile` for function times.
 ## `godot --headless --path . res://tools/play_check.tscn -- --maps=a,b [--seconds=90] [--map-budget=150]`
-## Add `-d` before `--path` and `--profile` after `--` for the functions the ticks spend their time in.
 
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzGame := preload("../game/zz_game.gd")

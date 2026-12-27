@@ -213,11 +213,9 @@ func _release(horde) -> void:
 		refused_spawns += horde.refused_wave
 		horde.refused_wave = 0
 
-	# What is queued counts against the room: without it each tick took the room again while the
-	# last tick's were still queued, the spawner refused the extra, and the wave's 'sent' fell
-	# back by what it owed again (thirty-six on the ballpark).
-	# And a wave may have only part of the cap up at once, growing to all of it by the last, on
-	# a curve: slow through the middle waves (where holds were lost), a wall at the end.
+	# What is queued counts against the room, or each tick takes it again, the spawner refuses the extra and 'sent'
+	# falls back by what it owed (36 on the ballpark). A wave may have only part of the cap up at once, growing to all
+	# of it by the last on a curve: slow through the middle waves (where holds were lost), a wall at the end.
 	horde.wave_index = waves.index
 	ZzWeapons.wave = waves.index
 	var ramp := clampf(float(waves.index - 1) / maxf(float(waves.count - 1), 1.0), 0.0, 1.0)

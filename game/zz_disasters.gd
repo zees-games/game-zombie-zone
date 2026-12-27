@@ -1,9 +1,8 @@
 extends Node
 
-## Natural disasters in Zombie Zone: the natural-disasters addon's manager, director and camera shake, wired to
-## this game's damage, survivors and controller. Off unless [code]sv_disasters[/code] (start menu) is on.
-## Loaded by path: a build without the addon plays without it. Only the authority's director rolls; clients
-## replay what gs-sim's GSSimZzBallistics ([code]serve_world[/code]) sends them.
+## Natural disasters: the addon's manager, director and camera shake, wired to this game. Off unless
+## [code]sv_disasters[/code] is on. Loaded by path, so a build without the addon plays without it. Only the authority's
+## director rolls; clients replay what gs-sim's GSSimZzBallistics ([code]serve_world[/code]) sends them.
 
 const DIR := "res://addons/natural_disasters/runtime/"
 const START_OPTIONS := "res://addons/gs_game/runtime/gs_game_start_options.gd"

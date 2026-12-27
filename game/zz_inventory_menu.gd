@@ -163,7 +163,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# --- What there is ---------------------------------------------------------
+# What there is.
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick
@@ -251,7 +251,7 @@ func _picture_of(id: StringName) -> Texture2D:
 	return made if made != null else ZzWeaponIcons.shared.menu_texture(id)
 
 
-# --- Drawing ---------------------------------------------------------------
+# Drawing.
 
 
 func _build_head(column: VBoxContainer) -> void:
@@ -516,7 +516,7 @@ func _button(key: String, text: String, chosen: bool) -> Button:
 	return button
 
 
-# --- Asking ----------------------------------------------------------------
+# Asking.
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick
@@ -602,7 +602,7 @@ func _on_popup(action: int) -> void:
 	_act(action, _popup_for)
 
 
-# --- Dragging --------------------------------------------------------------
+# Dragging.
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick

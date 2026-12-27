@@ -1,8 +1,6 @@
 extends RefCounted
 
-## What picking a thing up sounds like: recorded handling from gs-audio's stock, chosen by
-## what was picked up. One-off events only, nothing per tick.
-##
+## What picking a thing up sounds like: gs-audio's recorded handling, chosen by what was picked up. One-off events.
 ## Own guns and ammunition are heard where the server hands them over (`armed`, `ammo`);
 ## everything else when the loot leaves the floor with a taker.
 

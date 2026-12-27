@@ -1,8 +1,7 @@
 extends RefCounted
 ## Every search graph a horde walks, built off the main thread from a copy of a `ZzNavGraph` and handed back to it.
-## [method ZzNavGraph.find_path] builds a missing one where it is asked, which is seconds of frozen play each on
-## gm_fork (668,886 points), so `ZzNavWarmThread` builds them while the round waits and `ZzNavPlanThread` rebuilds
-## the ones its links clear.
+## [method ZzNavGraph.find_path] builds a missing one in place (seconds frozen on gm_fork, 668,886 points), so
+## `ZzNavWarmThread` builds them while the round waits and `ZzNavPlanThread` rebuilds the ones its links clear.
 
 
 ## The filters play searches with: the stand-ins', the zombies', a brute's, a brute's with no way through.

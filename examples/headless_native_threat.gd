@@ -6,10 +6,8 @@ const ZzHorde := preload("../game/zz_horde.gd")
 const ZzSightRay := preload("../game/zz_sight_ray.gd")
 const ZzWatchCull := preload("../game/zz_watch_cull.gd")
 
-## The stand-ins' look at the crowd in gs-sim ([member ZzConfig.native_threat], on by default) answers as `zz_bots.gd`'s
-## script `_threat` ranking and `_crowd_within` count over seeded crowds (the reference below is that code, on plain arrays),
-## its one-call pick picks what the script's ray walk picks past a wall and smoke, and the watch's living ids are
-## `all_npcs()`'s.
+## gs-sim's look at the crowd ([member ZzConfig.native_threat]) answers as the script `_threat` ranking and
+## `_crowd_within` count in `zz_bots.gd` (the reference below), picks past a wall and smoke, and watches `all_npcs()`.
 ## Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 5

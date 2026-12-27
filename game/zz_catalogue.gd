@@ -4,9 +4,8 @@ const ZzMapDoc := preload("zz_map_doc.gd")
 const ZzPaths := preload("zz_paths.gd")
 const ZzPracticeStreet := preload("zz_practice_street.gd")
 
-## Every map this server can play, and which one is next.
-## [b]Two sources; the built-in one is a floor.[/b] Documents are read from [member ZzConfig.map_directory]
-## (`maps/`, a link to zombie-zone-maps; a directory in a pack); with none, [method practice] plays.
+## Every map this server can play, and which one is next. [b]Two sources; the built-in one is a floor.[/b] Documents
+## come from [member ZzConfig.map_directory] (`maps/`, zombie-zone-maps); with none, [method practice] plays.
 ## [b]A server reads documents; a client never does.[/b] The map travels in its own event ([ZzMapDoc]).
 
 const CHANNEL := "zz.catalogue"
@@ -636,9 +635,8 @@ func in_rotation(id: StringName) -> bool:
 	return def != null and def.in_rotation
 
 
-## What the ballot, a nomination and the next-map draw may offer: [method playable] less the
-## maps maps.yml leaves out. A map left out stays [i]playable[/i] (an admin's `zz_map` and the
-## map menu load it). With no file, or a file that leaves nothing, it is [method playable].
+## What the ballot, a nomination and the next-map draw may offer: [method playable] less the maps maps.yml leaves
+## out (still playable through `zz_map` and the map menu). With no file, or one that leaves nothing, all playable.
 # hot-script: runs for a ballot or the next map, never per tick
 func rotating(allowed: PackedStringArray) -> Array[StringName]:
 	var every := playable(allowed)

@@ -1,7 +1,6 @@
 # Survivor pain grunts
 
-All CC0 1.0, from freesound.org. Cut from the preview files: peak normalised, high-passed at 70 Hz,
-silence trimmed, levelled to about -17 dB mean, limited, mono ogg.
+All CC0 1.0, from freesound.org. Cut from the preview files: peak normalised, high-passed at 70 Hz, silence trimmed, levelled to about -17 dB mean, limited, mono ogg.
 
 | File | Freesound sound | Author |
 | --- | --- | --- |

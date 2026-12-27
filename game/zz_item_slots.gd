@@ -1,16 +1,8 @@
 extends RefCounted
 
-## The number keys. 1 melee, 2 sidearm, 3 the primary and heavy guns, 4 every grenade, and 5 to 9 the carried
-## supplies (med kit, pain pills), each on a slot the player chooses.
-##
-## A weapon's own slot number (its def's: 1 to 5) is what goes on the wire, so keys 3 and 4 are a client matter.
-## A supply in hand is client state too: primary fire uses it and aim hands one to the friend looked at, with the
-## same action bits the G, P, K and N keys send.
-##
-## [b]The contract for an inventory menu:[/b] [member assigned] is `{slot (5..9): item id}`, one slot per item;
-## change it through [method assign], which saves it. Counts are [method count]. A weapon moved off its own key
-## is in [member moved] (`{weapon id: key 1..4}`), changed through [method move]. The wire still carries the
-## def's slot: which key asks for a weapon is this client's own.
+## The number keys: 1 melee, 2 sidearm, 3 primary and heavy guns, 4 every grenade, 5 to 9 supplies (med kit, pills).
+## A weapon's own slot number (its def's, 1 to 5) goes on the wire, so keys 3 and 4 are a client matter. A supply in
+## hand is client state: primary fire uses it, aim hands it to the friend looked at, with the G, P, K and N bits.
 
 const ZzThrowables := preload("zz_throwables.gd")
 const ZzPlayer := preload("zz_player.gd")
@@ -27,8 +19,11 @@ const WEAPON_KEYS := 4
 
 signal held_changed(item: StringName)
 
+## The inventory menu's contract: `{slot (5..9): item id}`, one slot per item; change it through [method assign],
+## which saves it. Counts are [method count].
 var assigned: Dictionary[int, StringName] = {5: MEDKIT, 6: PILLS}
-## Weapons on a key other than their own.
+## Weapons on a key other than their own (`{weapon id: key 1..4}`), changed through [method move]. The wire still
+## carries the def's slot: which key asks for a weapon is this client's own.
 var moved: Dictionary[StringName, int] = {}
 ## The item in the hand, or &"".
 var held: StringName = &"":

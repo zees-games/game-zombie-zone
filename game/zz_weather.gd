@@ -1,9 +1,8 @@
 extends RefCounted
 
-## Weather, snow cover and wind (sv_weather*, sv_wind*, cl_weather_particles, cl_snow_cover, cl_wind_volume): the
-## settings and the wiring. The weather itself (the roll, what goes over the wire, the wind on the bullets and what is
-## drawn and heard) is gs-sim's GSSimMatchWeather, kept by the game as [code]weather[/code]. There is no script
-## version: without the library's class the weather is off.
+## Weather, snow cover and wind (sv_weather*, sv_wind*, cl_weather_particles, cl_snow_cover, cl_wind_volume):
+## settings and wiring. The weather itself is gs-sim's GSSimMatchWeather, kept by the game as [code]weather[/code].
+## There is no script version: without the library's class the weather is off.
 
 const ZzMap := preload("zz_map.gd")
 const NATIVE := &"GSSimMatchWeather"

@@ -166,8 +166,7 @@ func _on_fitting_resync(weapon_id: StringName, code: int) -> void:
 		_inventory.refresh()
 
 
-# --- The inventory (I) -------------------------------------------------------
-# The names say "fitting" still: it began as the attachment screen, and the callers ask the same questions of it.
+# The inventory (I). The names say "fitting" still: it began as the attachment screen, and callers ask the same of it.
 
 
 func _build_inventory() -> void:

@@ -1,9 +1,8 @@
 extends Node3D
 
-## A box opening where it lay, on every client: the gold chest, its lid swinging up off the glow,
-## then gone. The loot box it stands in for is already removed when the event arrives, so the
-## world view leaves where that one was in its `gone_at` meta; a box opened with none near (a
-## trader, a bonus) stands in front of whoever opened it.
+## A box opening where it lay, on every client: the gold chest, its lid swinging up off the glow, then gone.
+## The loot box is already removed when the event arrives, so the world view leaves its place in `gone_at` meta;
+## a box opened with none near (a trader, a bonus) stands in front of whoever opened it.
 
 const ZzBoxCrate := preload("zz_box_crate.gd")
 

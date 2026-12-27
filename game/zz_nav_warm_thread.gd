@@ -1,8 +1,7 @@
 extends RefCounted
 ## Builds every search a landed graph is walked with ([method ZzNavSearches.filters]) on a worker, from
-## [method ZzNavSearches.twin], while the graph stays the main thread's; play waits for it
-## ([method ZzHorde.nav_blocks_play]). Before that it marks the brutes' narrow points a slice a tick.
-## `zz_nav_warm_bots` 0 builds each on first use.
+## [method ZzNavSearches.twin]; play waits for it ([method ZzHorde.nav_blocks_play]). First it marks the brutes'
+## narrow points a slice a tick. `zz_nav_warm_bots` 0 builds each on first use.
 
 const _Self := preload("zz_nav_warm_thread.gd")
 const _Searches := preload("zz_nav_searches.gd")
