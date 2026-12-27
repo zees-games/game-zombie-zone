@@ -1239,6 +1239,7 @@ func _on_carry_json(json: String) -> void:
 	var state: Variant = JSON.parse_string(json)
 	if not state is Dictionary:
 		return
+	_carry_state = state
 	if hud != null:
 		hud.set_carry(state)
 	var _moved := _mirror.sync(game.config)
@@ -1424,15 +1425,7 @@ func _build_hud() -> void:
 	_bestiary_menu.picked.connect(_bestiary_pick)
 	_bestiary_menu.close_requested.connect(close_bestiary)
 	hud.add_child(_bestiary_menu)
-	_attach_menu = GSWeaponAttachMenu.new()
-	_attach_menu.name = "AttachMenu"
-	_attach_menu.hide()
-	_attach_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-	_attach_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_attach_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_attach_menu.requested.connect(_fit_requested)
-	_attach_menu.closed.connect(close_fitting)
-	hud.add_child(_attach_menu)
+	_build_inventory()
 	_build_tag_sweep()
 
 

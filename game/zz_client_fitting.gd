@@ -1,5 +1,7 @@
 extends "zz_client_board.gd"
 
+const ZzNetHands := preload("net/zz_net_hands.gd")
+
 ## The shop and fitting screens of [zz_client.gd], split off so each file stays a size the
 ## efficiency gate allows.
 
@@ -161,24 +163,32 @@ func _on_fitting_resync(weapon_id: StringName, code: int) -> void:
 
 	var _now := ZzFittings.apply_to(weapons.arsenal, saved)
 	if is_fitting_open():
-		_attach_menu.show_fitting(fitting)
+		_inventory.refresh()
+
+
+# --- The inventory (I) -------------------------------------------------------
+# The names say "fitting" still: it began as the attachment screen, and the callers ask the same questions of it.
+
+
+func _build_inventory() -> void:
+	_inventory = ZzInventoryMenu.new()
+	_inventory.state_fn = _inventory_state
+	_inventory.fitting_fn = _fitting_of
+	_inventory.avatar_fn = _avatar_look
+	_inventory.equip_requested.connect(_gear.bind(false))
+	_inventory.drop_requested.connect(_gear.bind(true))
+	_inventory.assign_requested.connect(_assign_item)
+	_inventory.fit_requested.connect(_fit_requested)
+	_inventory.close_requested.connect(close_fitting)
+	hud.add_child(_inventory)
 
 
 func is_fitting_open() -> bool:
-	return _attach_menu != null and _attach_menu.visible
+	return _inventory != null and _inventory.visible
 
 
-## Opens the fitting screen for the gun in hand, or says why not.
 func open_fitting() -> void:
-	if _attach_menu == null or is_fitting_open() or is_shop_open() or weapons == null:
-		return
-
-	var held := weapons.arsenal.current()
-	var base := ZzWeapons.def_of(held.id()) if held != null else null
-	var catalogue := ZzPacks.attachment_catalogue()
-
-	if base == null or base.mounts.is_empty() or catalogue.choices_for(base).values().all(func(list: Array) -> bool: return list.is_empty()):
-		game.notice.emit("Nothing fits this weapon.")
+	if _inventory == null or is_fitting_open() or is_shop_open() or is_bestiary_open() or weapons == null or player == null:
 		return
 
 	_using = false
@@ -187,35 +197,85 @@ func open_fitting() -> void:
 	_suspend_input(true)
 	platform.hold_pointer(&"fitting")
 	_chat_shown(false)
-	_attach_menu.open(catalogue, base, weapons.arsenal.fitting_at(weapons.arsenal.current_slot()))
+	_inventory.open()
 
 
 func close_fitting() -> void:
 	if not is_fitting_open():
 		return
-	_attach_menu.hide()
+	_inventory.close()
 	_chat_shown(true)
 	_suspend_input(false)
 	platform.release_pointer(&"fitting")
 
 
-## A row pressed: the new fitting is saved, worn here at once and sent to the authority.
-func _fit_requested(mount: StringName, id: StringName) -> void:
-	var held := weapons.arsenal.current() if weapons != null else null
-	var base := ZzWeapons.def_of(held.id()) if held != null else null
+## What the inventory shows: the server's CARRY document plus what only this side knows. Empty closes it.
+func _inventory_state() -> Dictionary:
+	if player == null or weapons == null or (game.spectate != null and game.spectate.is_spectating(player.player_id)):
+		return {}
+	var carried := _carry_state
+	if _offline or bridge == null:
+		var asked: Variant = JSON.parse_string(game.carry.state_json(player))
+		carried = asked if asked is Dictionary else {}
+	var out := carried.duplicate()
+	var current := weapons.arsenal.current()
+	out["held"] = String(_items.held) if _items.held != &"" else (String(current.id()) if current != null else "")
+	out["counts"] = {"medkit": ZzItemSlots.count(player, ZzItemSlots.MEDKIT), "pills": ZzItemSlots.count(player, ZzItemSlots.PILLS)}
+	out["assigned"] = _items.assigned.duplicate()
+	return out
+
+
+## The fitting [param weapon_id] wears: the saved one, or what the CARRY code says.
+func _fitting_of(weapon_id: StringName, code: int) -> GSWeaponFitting:
+	var saved := _saved_fittings()
+	if saved.has(weapon_id):
+		return saved[weapon_id]
+	var base := ZzWeapons.def_of(weapon_id)
+	return ZzPacks.attachment_catalogue().decode(base, code) if base != null else GSWeaponFitting.new()
+
+
+func _avatar_look() -> Array:  # perf-lint: allow untyped_array atlas, colour and seed
+	return [str(player.call("_atlas")), game.side_colour(ZzGame.SURVIVORS), hash(player.player_id)]
+
+
+## Takes [param weapon_id] in hand, or throws it out; the server decides.
+func _gear(weapon_id: StringName, drop: bool) -> void:
+	var def := ZzWeapons.def_of(weapon_id)
+	if def == null or player == null:
+		return
+	if bridge != null and not _offline:
+		ZzNetHands.ask_gear(bridge, weapon_id, drop)
+	elif not game.weapon_layer.gear(player, weapon_id, drop):
+		return
+	if not drop:
+		_items.held = &""
+		# Or the next command switches straight back.
+		_slot = def.slot
+
+
+func _assign_item(item: StringName, slot: int) -> void:
+	_items.assign(item, slot)
+
+
+## An attachment pressed for a carried weapon: the new fitting is saved, worn here at once and sent to the authority.
+func _fit_requested(weapon_id: StringName, mount: StringName, id: StringName) -> void:
+	var base := ZzWeapons.def_of(weapon_id) if weapons != null else null
 
 	if base == null:
 		return
 
 	var catalogue := ZzPacks.attachment_catalogue()
-	var toggled := catalogue.toggle(base, weapons.arsenal.fitting_at(weapons.arsenal.current_slot()), mount, id)
+	var saved := _saved_fittings()
+	var now: GSWeaponFitting = saved.get(base.id)
+	if now == null:
+		now = GSWeaponFitting.new()
+	var toggled := catalogue.toggle(base, now.duplicate_fitting(), mount, id)
 
 	if not toggled.ok:
 		game.notice.emit(toggled.error.message)
 		return
 
 	var fitting := toggled.value as GSWeaponFitting
-	var saved := _saved_fittings()
 	saved[base.id] = fitting
 
 	if settings != null and settings.settings != null:
@@ -224,8 +284,6 @@ func _fit_requested(mount: StringName, id: StringName) -> void:
 
 	var _now := ZzFittings.apply_to(weapons.arsenal, saved)
 	_send_fitting(fitting)
-	if is_fitting_open():
-		_attach_menu.show_fitting(fitting)
 
 
 func _shop_buy(item_id: String) -> void:
