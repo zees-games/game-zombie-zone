@@ -209,6 +209,8 @@ var _box_key: bool = false
 var _slot: int = 0
 ## Keys 5 to 9 and what is in the hand from them.
 var _items := ZzItemSlots.new()
+## gs-sim's hands rules: the supply keys here.
+var _hands: RefCounted = preload("zz_hands.gd").create()
 var _wheel: GSWeaponWheel
 
 ## Box types' colours, offline from the catalogue, connected from the file the server also has.

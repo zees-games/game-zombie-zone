@@ -254,6 +254,8 @@ static var _slots: Dictionary = {}
 ## every other machine and for everybody else. Its magazine is what the HUD counts, so it is
 ## corrected from the server's (see [method correct_view_rig]).
 var view_rig: ZeeWeaponRig = null
+## gs-sim's hands rules for the drawn gun, built on its first tick.
+var _view_hands: RefCounted = null
 
 ## The downed rules (`sv_downed_*`) and the default pistol a downed survivor falls back to, set by the game.
 var downed_rules: GSDownedRules = null

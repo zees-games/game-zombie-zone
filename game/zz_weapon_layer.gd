@@ -32,7 +32,6 @@ var _aim_sent: Dictionary = {}
 var _drop_up: Dictionary = {}
 ## Each survivor's use key, by entity id (kept here, not as a meta on the game read and written per tick).
 var _use_keys: Dictionary[int, GSWeaponUseKey] = {}
-var _use_held: Dictionary[int, bool] = {}
 var game = null
 
 
@@ -266,7 +265,7 @@ func use_key(player, held: bool, delta: float) -> bool: # hot-script: only while
 		_use_keys[player.entity_id] = key
 	if player.cooking:
 		return false
-	return ZzThrowables.use_drop(drops, key, player, held, delta, _use_held)
+	return game.hands.use_drop(drops, key, player, held, delta)
 
 
 ## Lets traced shots and splash push dropped weapons about (the trace is built after this layer).

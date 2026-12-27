@@ -67,12 +67,3 @@ static func shove_off(game: ZzGame, player: ZzPlayer) -> void:
 
 			if game.progress != null:
 				game.progress.on_saved(player.player_id)
-
-
-## A held bot taps shove until it is free. True when a shove is all it can do.
-# hot-script: game rule, two compares per bot
-static func bot_hold(game: ZzGame, player: ZzPlayer) -> bool:
-	if player.pin_kind != ZzPins.HOLD and player.pin_kind != ZzPins.GRAB:
-		return false
-	player.shove_held = (game.current_tick() % 8) < 2
-	return player.pin_kind == ZzPins.HOLD

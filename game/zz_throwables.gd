@@ -92,24 +92,25 @@ static func _def(table: Dictionary, id: StringName, shown: String, tags: Array[S
 	return def
 
 
-## Gives every grenade with a fuse in [param catalogue] gs-weapon's max hold time, its own fuse: held that long it is let
-## go of, which the behaviour spawns as cooked off, and the trigger still down does nothing until pressed again.
+## Gives every grenade with a fuse in [param catalogue] its own fuse as the longest it is held (GSSimZzHands reads it):
+## held that long it is let go of, which the behaviour spawns as cooked off, and the trigger still down does nothing
+## until pressed again.
 static func setup_fuse_release(catalogue: GSWeaponCatalogue) -> void:
 	for def in catalogue.weapons:
 		if is_fused(def):
 			var seconds := float(def.charge_ticks) / float(def.authored_tick_rate)
-			def.params = def.params.merged({&"charge_max_hold_sec": seconds}, true)
+			def.params = def.params.merged({&"zz_overcook_sec": seconds}, true)
 
 
 ## Whether [param def] is a grenade that is armed while held: a charged thrown weapon with a fuse.
-# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
+# hot-script: one-off pickup, key press, drop or blast events
 static func is_fused(def: GSWeaponDef) -> bool:
 	return def != null and def.fire_mode == GSWeaponDef.Fire.CHARGE and def.tags.has(&"thrown") \
 		and int(def.params.get(&"fuse_ticks", 0)) > 0 # perf-lint: allow dynamic_call a typed Dictionary read, only with a charge weapon
 
 
 ## Whether [param arsenal] has a grenade armed right now.
-# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
+# hot-script: one-off pickup, key press, drop or blast events
 static func cooking(arsenal: GSWeaponArsenal) -> bool:
 	return arsenal != null and arsenal.charging_since() >= 0 and is_fused(arsenal.current_def())
 
@@ -157,26 +158,6 @@ static func cycle(arsenal: GSWeaponArsenal, tick: int) -> bool:
 	return moved
 
 
-## The arm rule on a command before the arsenal reads it: an armed grenade keeps the hand (no switching it away).
-## One held to the end of its fuse is let go of by the arsenal itself ([method setup_fuse_release]).
-# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
-static func rule_command(player: Object, command: GSWeaponCommand) -> GSWeaponCommand:
-	if player.weapons == null:
-		return command
-	var arsenal: GSWeaponArsenal = player.weapons.arsenal
-	if arsenal.charging_since() >= 0 and is_fused(arsenal.current_def()):
-		command.slot = arsenal.current_slot()
-	return command
-
-
-## The player's weapon tick, telling the game when it armed a grenade or put one away.
-# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
-static func simulate(game: Object, player: Object, command: GSWeaponCommand, tick: int) -> GSWeaponOutcome:
-	var out: GSWeaponOutcome = player.weapons.simulate_tick(command, tick)
-	watch(game, player)
-	return out
-
-
 ## [method give] for a rig: a grenade goes in beside the ones already held.
 # hot-script: one-off pickup, key press, drop or blast events
 static func rig_give(rig: ZeeWeaponRig, id: StringName) -> GSResult:
@@ -187,15 +168,6 @@ static func rig_give(rig: ZeeWeaponRig, id: StringName) -> GSResult:
 	var out := rig.give(id, true)
 	narrow(rig.arsenal, before)
 	return out
-
-
-## Tells the game when a grenade is armed or put away. Call after the player's weapon tick.
-# hot-script: per command, a few reads of the GDScript gs-weapon arsenal, no native twin yet
-static func watch(game: Object, player: Object) -> void:
-	var now := cooking(player.weapons.arsenal)
-	if now != player.cooking:
-		player.cooking = now
-		game.grenade_armed.emit(player.player_id, now)
 
 
 ## A grenade that went off in the hand instead of being thrown. Returns false for an ordinary throw.
@@ -236,26 +208,3 @@ static func drop_armed(game: Object, player: Object) -> void:
 	var _taken := arsenal.take(arsenal.current_slot())
 	player.cooking = false
 	game.grenade_armed.emit(player.player_id, false)
-
-
-## [method GSWeaponUseKey.step] for [param player], a grenade picked up joining the ones carried instead of swapping one
-## out. [param holding] remembers who has Use down, so the tap that lands on release is widened too.
-# hot-script: a single lookup, only while Use is held or let go of
-static func use_drop(drops: GSWeaponDrops, key: GSWeaponUseKey, player: Object, held: bool, delta: float,
-		holding: Dictionary[int, bool]) -> bool:
-	var arsenal: GSWeaponArsenal = player.weapons.arsenal
-	var id: int = player.entity_id
-	var before := 0
-	if held or holding.has(id):
-		if held:
-			holding[id] = true
-		else:
-			var _gone := holding.erase(id)
-		var found: Dictionary = drops.prompt_for(arsenal, player.eye_position(), player.aim_direction(), player.class_def) # perf-lint: allow untyped_array the addon's prompt
-		var def: GSWeaponDef = arsenal.catalogue.get_def(StringName(str(found.get("weapon", "")))) # perf-lint: allow all only while Use is down
-		if def != null and def.slot == SLOT:
-			before = widen(arsenal)
-	var used := key.step(drops, arsenal, player.eye_position(), player.aim_direction(), id, held, delta, player.class_def)
-	if before > 0:
-		narrow(arsenal, before)
-	return used

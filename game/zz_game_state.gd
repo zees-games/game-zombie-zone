@@ -270,9 +270,11 @@ var disasters: Node = null
 ## Weather and wind (gs-sim's GSSimMatchWeather, wired by [code]zz_weather.gd[/code]); null without gs-weather or gs-sim.
 var weather: Node = null
 
-## Simulated bullets (see zz_ballistics.gd); null without gs-weapon's ballistics rules.
+## Simulated bullets and the per-shot hooks (see zz_ballistics.gd); hitscan without gs-weapon's ballistics rules.
 const ZzBallistics := preload("zz_ballistics.gd")
 var ballistics: ZzBallistics = null
+## gs-sim's hands rules, every survivor's (grenades, the use key, a held bot), built in the game's _ready.
+var hands: RefCounted = null
 ## Server only. The sentry turrets a box deployed.
 var turrets: ZzTurrets = null
 var loot: ZzLoot = null

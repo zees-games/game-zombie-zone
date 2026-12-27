@@ -1725,7 +1725,7 @@ func _present_flashlights() -> void:
 
 ## The hands' bits for this tick, from the held keys.
 func _actions() -> int:
-	var out := ZzClientKit.supply_bits(self, _fire_held(true))
+	var out: int = _hands.supply_bits(self, _fire_held(true))
 	if _using:
 		out |= ZzNetCommand.ACT_USE
 	if _healing:

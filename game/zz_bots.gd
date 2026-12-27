@@ -1,7 +1,5 @@
 extends "zz_bots_loot.gd"
 
-const ZzGrab := preload("zz_grab.gd")
-
 ## id -> {persona, behaviour} of every stand-in that has one, for suites and probes.
 func describe_personas() -> Dictionary:
 	var out := {}
@@ -17,6 +15,9 @@ var _shared_leader: Variant = null
 
 ## The caches that have loot on them this drive, or null when not worked out yet.
 var _stocked_caches: Variant = null
+
+## Sprint and slide of the whole team's commands (gs-sim's `GSSimZzGait`).
+var _gait: RefCounted = preload("zz_native.gd").create(&"GSSimZzGait")
 
 func _take_roster() -> void:
 	_roster = game.survivors()
@@ -81,10 +82,8 @@ func _drive_each() -> void:
 		_aiming = false
 
 		var memory := _memory(player)
-		var aim: GSBotAim = memory["aim"]
-		aim.view_from(command.yaw, command.pitch)
-		var last_now := float(memory["now"])
-		_dt = clampf(game.now() - last_now, 0.0, 0.25) if not is_nan(last_now) else 0.0
+		(memory["aim"] as GSBotAim).view_from(command.yaw, command.pitch)
+		_dt = clampf(game.now() - float(memory["now"]), 0.0, 0.25) if not is_nan(float(memory["now"])) else 0.0
 		memory["now"] = game.now()
 
 		if game.phase != game.Phase.IDLE:
@@ -93,12 +92,14 @@ func _drive_each() -> void:
 			_watch_idle(player, command, memory)
 
 		memory["last_command"] = command
+		memory["aiming"] = _aiming
 		player.controller.apply_command(command)
+	_gait.drive(_roster, _state)
 
 func _decide(player, command: GSFpsCommand) -> void:
 	var memory := _memory(player)
 
-	if (player.is_pinned() and (ZzGrab.bot_hold(game, player) or player.pin_kind != &"grab")) or _shock_still(player, memory):
+	if (player.is_pinned() and (game.hands.bot_hold(game, player) or player.pin_kind != &"grab")) or _shock_still(player, memory):
 		return
 
 	# Grabbed by the ankle: shoot what holds you.

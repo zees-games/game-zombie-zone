@@ -1,6 +1,7 @@
 extends "zz_game_services.gd"
 
 const ZzGrab := preload("zz_grab.gd")
+const ZzHands := preload("zz_hands.gd")
 const ZzMovementCvars := preload("zz_movement_cvars.gd")
 const ZzSightRay := preload("zz_sight_ray.gd")
 const ZzCapsScript := preload("zz_caps.gd")
@@ -62,6 +63,7 @@ func reload_personas() -> void:
 
 
 func _ready() -> void:
+	hands = ZzHands.create()
 	if config == null:
 		config = ZzConfig.new()
 
@@ -3518,7 +3520,7 @@ func _disarm(player: ZzPlayer) -> void:
 # hot-script: order only, gs-weapon's bullet world does the flying
 func _advance_fire() -> void:
 	_advance_weapons()
-	if ballistics != null: ballistics.step(float(_tick))
+	if ballistics != null: ballistics.native.step(float(_tick))
 
 
 ## Everybody's guns. Down, you still shoot; pinned or busy, you do not.
@@ -3548,14 +3550,14 @@ func _advance_weapons() -> void:
 		weapon_layer.knife_input(player, command)
 		if weapon_idle.took(player, command, _tick):
 			continue
-		var outcome := ZzThrowables.simulate(self, player, command, _tick)
+		var outcome: GSWeaponOutcome = hands.simulate(self, player, command, _tick)
 
 		for shot in outcome.shots:
 			shot.attacker = player.entity_id
 			shot.tick = _tick
 			var shot_cost := GSFrameCost.now()
 			var def := player.weapons.current_def()
-			var _resolved := _resolve_shot(shot, def)
+			var _resolved: GSShot = ballistics.native.resolve_shot(self, shot, def)
 			GSFrameCost.add(&"zz.weapons.resolve", shot_cost)
 			if progress != null:
 				progress.report_shot(_resolved)
@@ -3570,29 +3572,6 @@ func _advance_weapons() -> void:
 				_throw(player, spawn)
 	weapon_idle.finish()
 	GSFrameCost.add(&"zz.weapons", cost)
-
-
-# hot-script: once per shot, thin glue: a hitscan shot meets toys and marks now, a flown one when it lands
-func _resolve_shot(shot: GSShot, def: GSWeaponDef) -> GSShot:
-	var flown := ballistics != null and ballistics.flies(shot, def)
-	if not flown:
-		_shoot_toys(shot)
-	var resolved := ballistics.resolve_shot(shot, def) if ballistics != null else combat.resolve_shot(shot)
-	if not flown:
-		_mark_shot(shot)
-	return resolved
-
-
-func _on_bullet_landed(shot: GSShot, end: Vector3, normal: Vector3) -> void:
-	var leg := GSShot.new()
-	leg.origin = shot.origin
-	leg.direction = shot.origin.direction_to(end)
-	leg.max_range = shot.origin.distance_to(end) + 0.05
-	leg.damage = shot.damage
-	leg.weapon_id = shot.weapon_id
-	_shoot_toys(leg)
-	if normal.length_squared() >= 0.25 and not shot_marked.get_connections().is_empty():
-		shot_marked.emit([[end, normal.normalized()]])
 
 
 ## Tells the world where [param shot] left marks (see [signal shot_marked]); nothing on a client or when no one listens.
@@ -3753,9 +3732,9 @@ func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
 	if pending == null:
 		return ZzWeapons.command_for(false, false, held, 0.0, 0.0, player.wanted_slot, arsenal, false)
 
-	return ZzThrowables.rule_command(player, ZzWeapons.command_for(pending.is_pressed(ZzNetCommand.BUTTON_FIRE),
+	return ZzWeapons.command_for(pending.is_pressed(ZzNetCommand.BUTTON_FIRE),
 		pending.is_pressed(ZzNetCommand.BUTTON_RELOAD), held, pending.yaw, pending.pitch,
-		player.wanted_slot, arsenal, (player.actions & ZzNetCommand.ACT_AIM) != 0))
+		player.wanted_slot, arsenal, (player.actions & ZzNetCommand.ACT_AIM) != 0)
 
 
 # The tick

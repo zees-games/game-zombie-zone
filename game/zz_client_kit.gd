@@ -5,7 +5,6 @@ extends RefCounted
 const State := preload("zz_client_state.gd")
 const ZzBindings := preload("zz_bindings.gd")
 const ZzNetBridge := preload("net/zz_net_bridge.gd")
-const ZzNetCommand := preload("net/zz_net_command.gd")
 const ZzPlayer := preload("zz_player.gd")
 const ZzGrenadeHand := preload("zz_grenade_hand.gd")
 const ZzHandsSounds := preload("zz_hands_sounds.gd")
@@ -86,22 +85,3 @@ static func slot_key(client: State, event: InputEvent) -> bool: # hot-script: a 
 		client._slot = to
 		return true
 	return false
-
-
-## The action bits of the supply in the hand: the trigger uses it, aim hands one to the friend looked at.
-static func supply_bits(client: State, fire: bool) -> int: # hot-script: a few reads of client state, only with a supply held
-	var item: StringName = client._items.held
-	if item == &"":
-		return 0
-	if client.player != null and ZzItemSlots.count(client.player, item) <= 0:
-		# The last one is gone: back to the gun, with the trigger let go of.
-		client._items.held = &""
-		client._firing = false
-		return 0
-	var kit := item == ZzItemSlots.MEDKIT
-	var out := 0
-	if fire:
-		out |= ZzNetCommand.ACT_HEAL if kit else ZzNetCommand.ACT_PILLS
-	if client._aiming:
-		out |= ZzNetCommand.ACT_GIVE_KIT if kit else ZzNetCommand.ACT_GIVE_PILLS
-	return out

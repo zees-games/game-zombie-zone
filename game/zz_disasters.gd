@@ -7,12 +7,16 @@ extends Node
 
 const DIR := "res://addons/natural_disasters/runtime/"
 const START_OPTIONS := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+const ZzNative := preload("zz_native.gd")
+const ZzPlayer := preload("zz_player.gd")
 
 var game: Variant = null
 var manager: Variant = null
 var director: Variant = null
 var enabled := false
 var frequency := 1.0
+## gs-sim's GSSimZzDisasters: the players, damage and push the manager calls while a disaster runs.
+var _native: RefCounted = null
 
 
 ## Puts the disasters under [param host] (a ZzGame) and keeps them as its [code]disasters[/code].
@@ -77,9 +81,13 @@ func _ready() -> void:
 	manager.authority = game.authoritative
 	# The world the disasters raycast and throw things about in is the game, where the map is built.
 	manager.world = GSNodeRef.of_path(^"../..")
-	manager.players_fn = _survivors
-	manager.damage_fn = _damage
-	manager.player_push_fn = _push
+	_native = ZzNative.create(&"GSSimZzDisasters") as RefCounted
+	if _native != null:
+		_native.call(&"configure", game, GSDamage, ZzPlayer.Life.DEAD, game.BY_HAZARD,
+			GSFpsState.Mode.GROUND, GSFpsState.Mode.AIR)
+		manager.players_fn = Callable(_native, &"players")
+		manager.damage_fn = Callable(_native, &"damage")
+		manager.player_push_fn = Callable(_native, &"push")
 	add_child(manager)
 
 	director = (load(DIR + "gs_disaster_director.gd") as GDScript).new()
@@ -116,29 +124,3 @@ func _on_world_rebuilt() -> void:
 	manager.forget_bounds()
 	if manager.authority:
 		director.round_started()
-
-
-# hot-script: one-off disaster and setting events, natural-disasters owns the work
-func _survivors() -> Array:  # perf-lint: allow untyped_array the players_fn contract of GSDisasterManager
-	return game.survivors().filter(func(player: Variant) -> bool: return player.is_alive())
-
-
-# hot-script: one-off disaster and setting events, natural-disasters owns the work
-func _damage(target: Object, amount: float, _at: Vector3, event: Variant) -> void:
-	if game.combat == null or target.get(&"entity_id") == null:  # perf-lint: allow all a rare disaster event, or once per camera
-		return
-	var hit := GSDamage.make(0, int(target.get(&"entity_id")), amount, game.combat.damage_type(&"blast"))  # perf-lint: allow all a rare disaster event, or once per camera
-	hit.tick = game.current_tick()
-	hit.weapon_id = StringName(event.kind)  # perf-lint: allow all a rare disaster event
-	hit.context = {"why": game.BY_HAZARD}  # perf-lint: allow all a rare disaster event, or once per camera
-	var _applied: Variant = game.combat.apply_damage(hit)  # perf-lint: allow all a rare disaster event, or once per camera
-
-
-# hot-script: one-off disaster and setting events, natural-disasters owns the work
-func _push(player: Node3D, dv: Vector3, _event: Variant) -> void:
-	var controller: Variant = player.get(&"controller")  # perf-lint: allow all a rare disaster event, or once per camera
-	if controller == null or player.call(&"is_pinned"):  # perf-lint: allow all a rare disaster event, or once per camera
-		return
-	controller.state.velocity += dv
-	if dv.y > 0.0 and controller.state.velocity.y > 1.0 and controller.state.mode == GSFpsState.Mode.GROUND:
-		controller.motor.set_mode(controller.state, GSFpsState.Mode.AIR)

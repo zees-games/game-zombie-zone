@@ -102,11 +102,11 @@ static func hear(bridge: Node, kind: int, reader: GSNetReader) -> void:
 		var origin := ZzEvents._read_pos(reader)
 		var velocity := reader.read_vector3_range(-BULLET_SPEED, BULLET_SPEED, 16)
 		if reader.ok() and game.ballistics != null:
-			game.ballistics.mirror(id, weapon_id, origin, velocity, owner_id)
+			game.ballistics.native.mirror(id, weapon_id, origin, velocity, owner_id)
 	elif part == BULLET_END:
 		var id := reader.read_varint()
 		if reader.ok() and game.ballistics != null:
-			game.ballistics.end_mirror(id)
+			game.ballistics.native.end_mirror(id)
 	elif part == WEATHER:
 		var raw := reader.read_bytes(DISASTER_BYTES)
 		if reader.ok() and game.weather != null:

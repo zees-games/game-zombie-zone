@@ -345,6 +345,12 @@ func is_held() -> bool:
 	return is_holstered() or (is_pinned() and pin_kind != &"grab") or using != &"" or (box_out and carried_count > 0)
 
 
+## gs-sim's hands for the drawn gun. Loaded here: zz_hands.gd reads scripts that preload this one.
+func _load_view_hands() -> RefCounted:
+	if _view_hands == null:
+		_view_hands = (load("res://game/zz_hands.gd") as GDScript).call(&"create")
+	return _view_hands
+
 ## One tick of [member view_rig] from the client's own buttons, by the same rule the server's rig
 ## follows (`ZzWeapons.command_for`). [param delta] is the tick's simulated length.
 func drive_view_rig(fire: bool, reload: bool, slot: int, tick: int, delta: float, aim: bool = false) -> GSWeaponOutcome:
@@ -363,7 +369,7 @@ func drive_view_rig(fire: bool, reload: bool, slot: int, tick: int, delta: float
 
 	var command := ZzWeapons.command_for(fire, reload, is_held(), state.yaw if state != null else 0.0,
 		state.pitch if state != null else 0.0, slot, view_rig.arsenal, aim)
-	var outcome := view_rig.simulate_tick(command, tick)
+	var outcome: GSWeaponOutcome = _load_view_hands().drive(view_rig, command, tick)
 	var arsenal := view_rig.arsenal
 
 	if command.is_pressed(GSWeaponCommand.BUTTON_ATTACK) or command.is_pressed(GSWeaponCommand.BUTTON_RELOAD) \
