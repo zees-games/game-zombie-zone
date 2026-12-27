@@ -393,6 +393,7 @@ func _breather() -> void:
 ## Every cache the map has gets ammunition, a medkit or pills, a throwable, and a gun from the
 ## tier the wave has reached. What was left on a cache from last time is cleared first, so a
 ## cache is never a pile.
+# hot-script: cache restock between waves, an event
 func restock() -> int:
 	var loot = game.loot
 

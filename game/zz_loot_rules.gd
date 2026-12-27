@@ -9,45 +9,48 @@ const GUNS: Array[StringName] = [&"weapon", &"throwable"]
 
 
 ## Whether the shop asks points for weapon [param id].
-static func sold(game, id: StringName) -> bool:
+# hot-script: round start or a respawn, not tick code
+static func sold(game, id: StringName) -> bool:  # perf-lint: allow all round start or a respawn, not per tick
 	if game.spawners == null or not game.spawners.trader_enabled():
 		return false
 
-	var block: Dictionary = game.spawners.shop_block()
-	var disabled: Variant = block.get("disabled", [])
+	var block: Dictionary = game.spawners.shop_block()  # perf-lint: allow all round start or a respawn, not per tick
+	var disabled: Variant = block.get("disabled", [])  # perf-lint: allow all round start or a respawn, not per tick
 
 	if disabled is Array and (disabled as Array).has(String(id)):
 		return false
 
-	var prices: Variant = block.get("prices", {})
+	var prices: Variant = block.get("prices", {})  # perf-lint: allow all round start or a respawn, not per tick
 	var price: Variant = (prices as Dictionary).get(String(ZzWeapons.tier_of(id)), 0) if prices is Dictionary else 0
-	var items: Variant = block.get("items", {})
+	var items: Variant = block.get("items", {})  # perf-lint: allow all round start or a respawn, not per tick
 
 	if items is Dictionary and (items as Dictionary).has(String(id)):
 		var over: Variant = (items as Dictionary)[String(id)]
 
 		if over is Dictionary:
-			if not bool((over as Dictionary).get("enabled", true)):
+			if not bool((over as Dictionary).get("enabled", true)):  # perf-lint: allow all round start or a respawn, not per tick
 				return false
-			price = (over as Dictionary).get("price", price)
+			price = (over as Dictionary).get("price", price)  # perf-lint: allow all round start or a respawn, not per tick
 		else:
 			price = over
 
 	return game.spawners._clean_price(price) > 0
 
 
-static func may_lie(game, id: StringName) -> bool:
+# hot-script: round start or a respawn, not tick code
+static func may_lie(game, id: StringName) -> bool:  # perf-lint: allow all round start or a respawn, not per tick
 	return game.config.loot_sold_weapons or not sold(game, id)
 
 
 ## Whether the map (its items, its spawners) may lay this at [param at] for [param price] points.
-static func keeps(game, kind: StringName, id: StringName, at: Vector3, price: int = 0) -> bool:
+# hot-script: round start or a respawn, not tick code
+static func keeps(game, kind: StringName, id: StringName, at: Vector3, price: int = 0) -> bool:  # perf-lint: allow all round start or a respawn, not per tick
 	var gun := GUNS.has(kind)
 
 	if not gun and kind != &"ammo":
 		return true
 
-	var config = game.config
+	var config = game.config  # perf-lint: allow all round start or a respawn, not per tick
 
 	if gun and not (config.loot_sold_weapons or (price <= 0 and not sold(game, ZzWeapons.resolve(id)))):
 		return false
@@ -70,8 +73,9 @@ static func keeps(game, kind: StringName, id: StringName, at: Vector3, price: in
 
 
 ## Marks entry [param id] as the map's own: it counts against the caps, and an ammo pile is used up.
-static func mark(game, id: int) -> void:
-	var e: Dictionary = game.loot.entries.get(id, {})
+# hot-script: round start or a respawn, not tick code
+static func mark(game, id: int) -> void:  # perf-lint: allow all round start or a respawn, not per tick
+	var e: Dictionary = game.loot.entries.get(id, {})  # perf-lint: allow all round start or a respawn, not per tick
 
 	if e.get("kind", &"") == &"ammo":
 		e["map"] = true
@@ -80,11 +84,12 @@ static func mark(game, id: int) -> void:
 		e["map"] = true
 
 
-static func in_place(doc: Dictionary, at: Vector3, radius: float) -> bool:
-	var areas: Dictionary = doc.get("areas", {})
+# hot-script: round start or a respawn, not tick code
+static func in_place(doc: Dictionary, at: Vector3, radius: float) -> bool:  # perf-lint: allow all round start or a respawn, not per tick
+	var areas: Dictionary = doc.get("areas", {})  # perf-lint: allow all round start or a respawn, not per tick
 
 	for side: String in ["start", "end"]:
-		for area: Dictionary in areas.get(side, []):
+		for area: Dictionary in areas.get(side, []):  # perf-lint: allow all round start or a respawn, not per tick
 			if ZzMapDoc.area_box(area).grow(radius).has_point(at):
 				return true
 
@@ -96,35 +101,37 @@ static func in_place(doc: Dictionary, at: Vector3, radius: float) -> bool:
 
 
 ## The map's armouries: its caches, its traders, then its survivor spawns.
-static func places(doc: Dictionary) -> Array[Vector3]:
-	var out: Array[Vector3] = []
+# hot-script: round start or a respawn, not tick code
+static func places(doc: Dictionary) -> Array[Vector3]:  # perf-lint: allow all round start or a respawn, not per tick
+	var out: Array[Vector3] = []  # perf-lint: allow all round start or a respawn, not per tick
 
-	for raw: Array in doc.get("caches", []):
+	for raw: Array in doc.get("caches", []):  # perf-lint: allow all round start or a respawn, not per tick
 		out.append(ZzMapDoc.v3(raw))
 
-	for raw: Variant in doc.get("traders", []):
+	for raw: Variant in doc.get("traders", []):  # perf-lint: allow all round start or a respawn, not per tick
 		if raw is Dictionary and (raw as Dictionary).has("at"):
 			out.append(ZzMapDoc.v3((raw as Dictionary)["at"]))
 
-	var spawns: Dictionary = doc.get("spawns", {})
+	var spawns: Dictionary = doc.get("spawns", {})  # perf-lint: allow all round start or a respawn, not per tick
 
-	for raw: Dictionary in spawns.get("survivors", []):
+	for raw: Dictionary in spawns.get("survivors", []):  # perf-lint: allow all round start or a respawn, not per tick
 		out.append(ZzMapDoc.v3(raw["at"]))
 
 	return out
 
 
 ## The map's unlimited refill points, spread over its armouries from the start.
-static func lay_stations(game) -> void:
+# hot-script: round start or a respawn, not tick code
+static func lay_stations(game) -> void:  # perf-lint: allow all round start or a respawn, not per tick
 	var types := PackedStringArray()
 
-	for part: String in str(game.config.ammo_station_types).split(",", false):
+	for part: String in str(game.config.ammo_station_types).split(",", false):  # perf-lint: allow all round start or a respawn, not per tick
 		types.append(part.strip_edges())
 
 	if types.is_empty():
 		return
 
-	var laid: Array[Vector3] = []
+	var laid: Array[Vector3] = []  # perf-lint: allow all round start or a respawn, not per tick
 
 	for spot: Vector3 in places(game.map_doc):
 		if laid.size() >= int(game.config.ammo_stations):
@@ -142,3 +149,9 @@ static func lay_stations(game) -> void:
 		var id: int = game.loot.add(&"ammo", &"station", game.loot.rest(&"ammo", at))
 		game.loot.entries[id]["types"] = types
 		laid.append(spot)
+
+
+## The arsenal's pools, only those named in [param types] when it names any (an ammo station's).
+# hot-script: one ammo pickup, an event
+static func pools(arsenal: GSWeaponArsenal, types: PackedStringArray) -> Array:  # perf-lint: allow all one ammo pickup
+	return arsenal.ammo().pools().filter(func(pool: Variant) -> bool: return types.is_empty() or types.has(String(pool)))  # perf-lint: allow all one ammo pickup

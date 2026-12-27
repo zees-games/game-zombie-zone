@@ -152,6 +152,7 @@ func _shut(rolled: Variant) -> bool:
 	return "kind" in rolled and rolled["kind"] == ZzLoot.BOX and not game.config.boxes_enabled
 
 
+# hot-script: a shelf being stocked, an event
 func _stock(id: StringName, slot: int) -> void:
 	if not _present:
 		return

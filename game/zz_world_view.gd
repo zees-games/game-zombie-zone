@@ -258,6 +258,7 @@ func zombie_count() -> int:
 
 # Loot
 
+# hot-script: builds one node when an item appears
 func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colour: Color = Color(0.8, 0.6, 0.25)) -> void:
 	remove_loot(id)
 	var node := Node3D.new()
@@ -268,13 +269,7 @@ func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colo
 	match kind:
 		&"weapon", &"throwable":
 			ZzLateArt.lay_down(node, item, _box(Vector3(0.6, 0.12, 0.2), Color(0.3, 0.3, 0.32)))
-		&"ammo" when item == &"station":
-			var cabinet := _box(Vector3(0.8, 0.9, 0.45), Color(0.24, 0.3, 0.2))
-			cabinet.position.y = 0.45
-			node.add_child(cabinet)
-			var band := _box(Vector3(0.82, 0.12, 0.47), Color(0.85, 0.66, 0.12))
-			band.position.y = 0.68
-			node.add_child(band)
+		&"ammo" when item == &"station": preload("zz_station_art.gd").draw(node, _box)
 		&"ammo":
 			for i in 3:
 				var crate := _box(Vector3(0.35, 0.22, 0.25), Color(0.32, 0.38, 0.22))

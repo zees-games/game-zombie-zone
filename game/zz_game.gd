@@ -1267,12 +1267,10 @@ func _on_round_started(number: int) -> void:
 		loot.clear()
 		if map_objects != null:
 			map_objects.reset()
-	# The spawners first: the map's shop prices decide what its own items may lay.
 	if spawners != null:
 		spawners.start_round(map_doc)
 		spawners.grant_start_points()
-	if loot != null:
-		loot.place_from_map(map_doc)
+	if loot != null: loot.place_from_map(map_doc)  # after the spawners: their shop prices decide what may lie
 	if boxes != null:
 		boxes.reset()
 

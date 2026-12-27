@@ -67,6 +67,7 @@ func clear() -> void:
 
 
 ## Lays out what the map left lying about. A weapon or a box with no id is drawn at random.
+# hot-script: round start, runs once
 func place_from_map(doc: Dictionary) -> void:
 	_rng.seed = hash(str(doc.get("id", ""))) ^ int(game.round_number)
 
@@ -253,6 +254,7 @@ func use_seconds(id: int) -> float:
 
 
 ## [param player] uses entry [param id].
+# hot-script: one E press by a player, game rules
 func use(id: int, player) -> void:
 	if not entries.has(id):
 		return
@@ -322,11 +324,8 @@ static func give_ammo(player, fraction: float = 1.0, types: PackedStringArray = 
 	var arsenal: GSWeaponArsenal = player.weapons.arsenal
 	var total := 0
 
-	for pool in arsenal.ammo().pools():
-		if not types.is_empty() and not types.has(String(pool)):
-			continue
+	for pool in ZzLootRules.pools(arsenal, types):
 		total += arsenal.add_ammo(pool, maxi(ceili(arsenal.ammo().cap(pool) * fraction), 1))
-
 	return total
 
 
