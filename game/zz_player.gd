@@ -720,19 +720,18 @@ func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool 
 		_present_held()
 		if own_legs and figure.held != null:
 			figure.held.visible = false
-		var velocity := controller.state.velocity
+		var state := controller.state
 
 		# A body nobody simulates here (another player's) shows its crawl from the speed it is drawn at.
-		if is_down() and Vector2(velocity.x, velocity.z).length() > CRAWL_SPEED_MIN:
+		if is_down() and Vector2(state.velocity.x, state.velocity.z).length() > CRAWL_SPEED_MIN:
 			_seen_moving_until = Time.get_ticks_msec() + 250
 
 		# Down is on the floor, crawling: the person's crawl clip (the zombies' own, same rig),
 		# slowed to the crawling pace. It used to be the standing figure tipped onto its back,
 		# which slid along the ground lying flat (the first play test, 1:44).
-		var state := controller.state
 		var down := is_down()
 		_motion["on_floor"] = state.mode == GSFpsState.Mode.GROUND
-		_motion["vertical"] = velocity.y
+		_motion["vertical"] = state.velocity.y
 		_motion["crouched"] = state.crouch_fraction > 0.5
 		_motion["sliding"] = state.is_sliding() and not down
 		_motion["downed"] = down
@@ -741,7 +740,7 @@ func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool 
 		# The view's pitch bends the figure's spine and gun arm (gs-player-char people.md).
 		_motion["aim"] = deg_to_rad(state.pitch)
 		figure.set_motion(_motion)
-		figure.pose(at, deg_to_rad(state.yaw), Vector2(velocity.x, velocity.z).length(), batch)
+		figure.pose(at, deg_to_rad(state.yaw), Vector2(state.velocity.x, state.velocity.z).length(), batch)
 		figure.show_defib(using == &"defib")
 		figure.show_box(carried_count, use_fraction if using == &"deploy" else 0.0, box_out)
 

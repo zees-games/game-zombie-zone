@@ -9,9 +9,11 @@ extends RefCounted
 const ZzAudio := preload("zz_audio.gd")
 const ZzLoot := preload("zz_loot.gd")
 const ZzWeapons := preload("zz_weapons.gd")
+const ZzWorldView := preload("zz_world_view.gd")
 
 
 ## The catalogue ids layered for a taken [param kind]; [param own] picks the local rig's gear.
+# hot-script: one-off pickup event
 static func layers(kind: StringName, item: StringName, own: bool) -> Array[StringName]:
 	match kind:
 		ZzLoot.WEAPON:
@@ -19,38 +21,41 @@ static func layers(kind: StringName, item: StringName, own: bool) -> Array[Strin
 		ZzLoot.AMMO:
 			return ammo(own)
 		ZzLoot.THROWABLE:
-			return [_gear(&"melee", own)]
+			return [_gear(&"melee", own)]  # perf-lint: allow alloc one-off pickup
 		ZzLoot.MEDKIT:
-			return [_gear(&"tactical", own)]
+			return [_gear(&"tactical", own)]  # perf-lint: allow alloc one-off pickup
 		ZzLoot.PILLS:
-			return [_gear(&"light", own)]
+			return [_gear(&"light", own)]  # perf-lint: allow alloc one-off pickup
 		ZzLoot.DEFIB, ZzLoot.BACKPACK:
-			return [_gear(&"tactical", own), _gear(&"heavy", own)]
+			return [_gear(&"tactical", own), _gear(&"heavy", own)]  # perf-lint: allow alloc one-off pickup
 		ZzLoot.BOMB:
-			return [_gear(&"heavy", own)]
+			return [_gear(&"heavy", own)]  # perf-lint: allow alloc one-off pickup
 		_:
 			# A box has its own sounds.
-			return []
+			return []  # perf-lint: allow alloc one-off pickup
 
 
+# hot-script: one-off pickup event
 static func weapon(item: StringName, own: bool) -> Array[StringName]:
 	match ZzWeapons.tier_of(item):
 		&"sidearm":
-			return [_gear(&"pistol", own), &"weapon_equip_light"]
+			return [_gear(&"pistol", own), &"weapon_equip_light"]  # perf-lint: allow alloc one-off pickup
 		&"melee":
-			return [_gear(&"melee", own)]
+			return [_gear(&"melee", own)]  # perf-lint: allow alloc one-off pickup
 		&"thrown":
-			return [_gear(&"light", own)]
+			return [_gear(&"light", own)]  # perf-lint: allow alloc one-off pickup
 		&"heavy":
-			return [_gear(&"heavy", own), &"weapon_equip_heavy"]
+			return [_gear(&"heavy", own), &"weapon_equip_heavy"]  # perf-lint: allow alloc one-off pickup
 		_:
-			return [_gear(&"rifle", own), &"weapon_equip"]
+			return [_gear(&"rifle", own), &"weapon_equip"]  # perf-lint: allow alloc one-off pickup
 
 
+# hot-script: one-off pickup event
 static func ammo(own: bool) -> Array[StringName]:
-	return [_gear(&"pistol", own), &"weapon_reload_in"]
+	return [_gear(&"pistol", own), &"weapon_reload_in"]  # perf-lint: allow alloc one-off pickup
 
 
+# hot-script: one-off pickup event
 static func play(audio: ZzAudio, ids: Array[StringName], at: Vector3) -> void:
 	if audio == null:
 		return
@@ -59,19 +64,22 @@ static func play(audio: ZzAudio, ids: Array[StringName], at: Vector3) -> void:
 		var _heard := audio.at(id, at)
 
 
-## A piece of loot is about to be removed; [param by] is the taker's session, 0 for nobody.
-static func taken(audio: ZzAudio, node: Node3D, by: int, watch_id: int) -> void:
-	if audio == null or by == 0 or node == null or not is_instance_valid(node):
-		return
+## Takes a piece of loot off the floor, with its sound when somebody took it: [param by] is the taker's session, 0 for nobody.
+# hot-script: one-off pickup event
+static func taken(audio: ZzAudio, view: ZzWorldView, id: int, by: int, watch_id: int) -> void:
+	var node := view.loot_node(id)
 
-	var kind: StringName = node.get_meta(&"kind", &"")
-	var own := by == watch_id
+	if audio != null and by != 0 and node != null and is_instance_valid(node):
+		var kind: StringName = node.get_meta(&"kind", &"")
+		var own := by == watch_id
 
-	if own and (kind == ZzLoot.WEAPON or kind == ZzLoot.AMMO or kind == ZzLoot.THROWABLE):
-		return
+		# Own guns and ammunition have been heard already, from the server's hand-over.
+		if not (own and (kind == ZzLoot.WEAPON or kind == ZzLoot.AMMO or kind == ZzLoot.THROWABLE)):
+			play(audio, layers(kind, node.get_meta(&"item", &""), own), node.global_position)
 
-	play(audio, layers(kind, node.get_meta(&"item", &""), own), node.global_position)
+	view.remove_loot(id)
 
 
+# hot-script: one-off pickup event
 static func _gear(gear_class: StringName, own: bool) -> StringName:
-	return StringName("gear_%s%s" % [gear_class, "_own" if own else ""])
+	return StringName("gear_%s%s" % [gear_class, "_own" if own else ""])  # perf-lint: allow all one-off pickup

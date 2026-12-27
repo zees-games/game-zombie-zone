@@ -367,6 +367,7 @@ func move_loot_many(rows: Array) -> void:
 		node.set_meta(&"aim_at", row[1])
 		node.set_meta(&"aim_turn", row[2])
 
+# hot-script: one-off pickup event
 func loot_node(id: int) -> Node3D:
 	return _loot.get(id)
 

@@ -553,9 +553,7 @@ func _build_netcode() -> GSResult:
 	bridge.loot_added.connect(func(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
 		world_view.add_loot(id, kind, item, at, _box_colours.get(item, Color(0.8, 0.6, 0.25))))
 	bridge.loot_priced.connect(world_view.set_loot_price)
-	bridge.loot_removed.connect(func(id: int, by: int) -> void:
-		ZzPickupSounds.taken(audio, world_view.loot_node(id), by, _watch_id)
-		world_view.remove_loot(id))
+	bridge.loot_removed.connect(func(id: int, by: int) -> void: ZzPickupSounds.taken(audio, world_view, id, by, _watch_id))
 	bridge.loot_moved.connect(world_view.move_loot_many)
 	bridge.hazard_added.connect(world_view.add_hazard)
 	preload("zz_sky_view.gd").see(world_view, bridge.sky_shot)
