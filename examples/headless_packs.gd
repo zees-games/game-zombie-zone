@@ -98,13 +98,13 @@ func _box_profiles() -> void:
 	print("box profiles (cfg/game/game-zombie-zone/box)")
 	var text := FileAccess.get_file_as_string("res://boxes/boxes.json")
 	var floor_boxes := ZzBoxes.new(null)
-	_check(floor_boxes.load_text(text).ok and floor_boxes.types.size() == 32, "boxes.json is the floor: thirty-two types")
+	_check(floor_boxes.load_text(text).ok and floor_boxes.types.size() == 34, "boxes.json is the floor: thirty-four types")
 	var doc: Dictionary = JSON.parse_string(text)
 	var stale := 0
 	for box: Dictionary in doc["boxes"]:
 		if FileAccess.get_file_as_string("%s/%s.yml" % [ZzBoxProfiles.DIR, box["id"]]) != ZzBoxProfiles.yaml_of(box):
 			stale += 1
-	_check(stale == 0 and DirAccess.get_files_at(ZzBoxProfiles.DIR).size() == 32, "the shipped files are what tools/export_box_profiles.gd writes", "%d stale" % stale)
+	_check(stale == 0 and DirAccess.get_files_at(ZzBoxProfiles.DIR).size() == 34, "the shipped files are what tools/export_box_profiles.gd writes", "%d stale" % stale)
 	var shipped := ZzBoxes.new(null)
 	var _l := shipped.load_text(text)
 	var applied := shipped.overlay_profiles(ZzBoxProfiles.make_set(PackedStringArray(["res://cfg"])))
@@ -114,7 +114,7 @@ func _box_profiles() -> void:
 		var b: Dictionary = shipped.types.get(id, {})
 		if _same(b, a):
 			same += 1
-	_check(applied == 32 and same == 32, "with the shipped files every type reads as its json", "%d applied, %d same" % [applied, same])
+	_check(applied == 34 and same == 34, "with the shipped files every type reads as its json", "%d applied, %d same" % [applied, same])
 	var base := "user://zz_box_cfg/server/game/game-zombie-zone/box"
 	DirAccess.make_dir_recursive_absolute(base)
 	var f := FileAccess.open(base + "/acid.yml", FileAccess.WRITE)

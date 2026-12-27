@@ -1,0 +1,31 @@
+title: "Windfall Box"
+colour: "#e0b83a"
+polarity: "positive"
+impact: "game"
+radius: 0
+stacks: false
+max_stacks: 1
+duration:
+  mode: "seconds"
+  min: 30
+  max: 90
+drop:
+  common: 1
+  special: 2
+  brute: 2
+  map: 0.5
+params:
+  chance:
+    - 2
+    - 3
+  count:
+    - 1.5
+    - 2
+outcomes:
+  - id: "windfall"
+    title: "Windfall!"
+    weight: 1
+    message: "{name} opened it: the dead are dropping far more."
+    actions:
+      - do: "effect"
+        name: "windfall"

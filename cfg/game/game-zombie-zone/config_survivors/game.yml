@@ -240,6 +240,46 @@
 # Damage per second of a burning zombie; a brute takes half (`zz_hazard_burn_dps`). [0.0..]
 # hazard_burn_dps: 18.0
 
+# --- Items
+# Whether a weapon the shop sells may lie on the ground (a map's own, a spawner's, a cache's, a trader shelf'...
+# loot_sold_weapons: false
+# A map's ammo and weapons lie only in or near safe areas, caches, traders and survivor spawns.
+# loot_sensible_places: true
+# Metres from such a place that still count.
+# loot_place_radius: 4.0
+# The most ammo piles a map lays at its start (0: no limit), and what one gives, as a share of every pool's c...
+# loot_ammo_piles: 2
+# loot_ammo_fraction: 0.5
+# The most weapons and throwables a map lays at its start (0: no limit).
+# loot_weapons: 4
+# Ammo stations per map (0: none), the ammo types they refill (never used up) and the share of a pool's cap p...
+# ammo_stations: 2
+# ammo_station_types: "darts_light,shells"
+# ammo_station_fraction: 1.0
+# A common's chance to drop (times `drop_multiplier`), how many items, the share of a pool its ammo gives, an...
+# drop_common_chance: 0.2
+# drop_common_min: 1
+# drop_common_max: 1
+# drop_common_ammo_fraction: 0.2
+# drop_common_ammo_weight: 1.0
+# drop_common_health_weight: 0.0
+# The same for a mutant (every special and the brute), which may also drop a weapon, a box or a backpack.
+# drop_mutant_chance: 1.0
+# drop_mutant_min: 1
+# drop_mutant_max: 5
+# drop_mutant_ammo_fraction: 0.35
+# drop_mutant_ammo_weight: 1.0
+# drop_mutant_health_weight: 1.0
+# drop_mutant_weapon_weight: 0.35
+# drop_mutant_box_weight: 0.15
+# drop_mutant_backpack_weight: 0.1
+# Whether a mutant may drop a weapon the shop sells (off: only unpriced ones; a map's guns are `loot_sold_wea...
+# drop_mutant_sold_weapons: false
+# Every drop chance is multiplied by this; the most drops lying (0: no limit) and the seconds one lies (0: fo...
+# drop_multiplier: 1.0
+# drop_max_lying: 40
+# drop_despawn_seconds: 90.0
+
 # --- Boxes
 # The top of each drop chance's range (-1: exactly the value above).
 # box_drop_common_max: -1.0
@@ -264,14 +304,3 @@
 # box_chaos_extreme_max: -1.0
 # box_chaos_double: 0.04
 # box_chaos_double_max: -1.0
-
-# What lies on the ground (game/zz_loot_rules.gd).
-# loot_sold_weapons: false
-# loot_sensible_places: true
-# loot_place_radius: 4.0
-# loot_ammo_piles: 2
-# loot_ammo_fraction: 0.5
-# loot_weapons: 4
-# ammo_stations: 2
-# ammo_station_types: darts_light,shells
-# ammo_station_fraction: 1.0

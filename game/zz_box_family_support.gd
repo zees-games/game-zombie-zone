@@ -16,4 +16,6 @@ const HANDLERS := {
 	"more-wishes": preload("zz_box_more_wishes.gd"),
 	"real-life": preload("zz_box_real_life.gd"),
 	"lifeline": preload("zz_box_speed.gd"),
+	"windfall": preload("zz_box_windfall.gd"),
+	"famine": preload("zz_box_windfall.gd"),
 }

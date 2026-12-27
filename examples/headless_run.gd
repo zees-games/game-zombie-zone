@@ -614,7 +614,7 @@ func _test_zombie_loot() -> void:
 
 ## Zombies drop ammunition and health by default, a mutant more than a common, and the settings are honoured.
 func _test_zombie_drops() -> void:
-	_section("zombies drop ammo and health: commons a little, mutants more, all configurable")
+	_section("commons drop ammo, mutants one to five of everything, all configurable")
 	var game := await _team(1, _quiet)
 	var told: Array = []
 	game.loot.added.connect(func(_id: int, kind: StringName, _item: StringName, _at: Vector3) -> void:
@@ -635,22 +635,19 @@ func _test_zombie_drops() -> void:
 				got["ammo" if game.loot.kind_of(id) == ZzLoot.AMMO else "health"] += 1
 		return got
 	var commons: Dictionary = count.call(ZzNpcs.COMMON, 600)
-	_check(commons["ammo"] > 0 and commons["health"] > 0 and commons["all"] < 600 * 0.4,
-		"600 commons drop some ammo and some health, a small amount", str(commons))
+	_check(commons["ammo"] == commons["all"] and commons["all"] > 0 and commons["all"] < 600 * 0.3,
+		"600 commons drop only ammo, about one in five", str(commons))
 	var richer := 0
 	for kind in mutants:
 		var got: Dictionary = count.call(kind, 600)
 		if got["all"] > commons["all"] * 1.5 and got["ammo"] > 0 and got["health"] > 0:
 			richer += 1
 	_check(richer == mutants.size(), "every mutant type drops more than a common, ammo and health both", "%d of %d" % [richer, mutants.size()])
-	var riot: Dictionary = count.call(ZzNpcs.RIOT, 600)
-	var crawler: Dictionary = count.call(ZzNpcs.CRAWLER, 600)
-	_check(riot["all"] > crawler["all"] * 1.5, "each type has its own ratio (riot over crawler)", "%d vs %d" % [riot["all"], crawler["all"]])
 	_check(drops.item_weights(ZzNpcs.RIOT)[&"ammo"] > drops.item_weights(ZzNpcs.STRANGLER)[&"ammo"]
 		and drops.item_weights(ZzNpcs.STRANGLER)[&"pills"] > drops.item_weights(ZzNpcs.RIOT)[&"pills"],
 		"per-category weights differ per type (riot ammo-heavy, strangler health-heavy)")
 	# A real kill through the game lays loot when the odds are certain.
-	drops.config["classes"]["common"]["chance"] = 1.0
+	game.config.drop_common_chance = 1.0
 	var before := told.size()
 	var me := game.survivors()[0]
 	me.place_at(STREET, 0.0)
@@ -663,6 +660,7 @@ func _test_zombie_drops() -> void:
 	var tripled: Dictionary = count.call(ZzNpcs.COMMON, 100)
 	_check(tripled["all"] >= 290, "the global multiplier scales the drops", str(tripled))
 	drops.config["multiplier"] = 1.0
+	game.config.drop_common_health_weight = 1.0
 	drops.config["types"]["common"] = {"min": 2, "max": 2, "categories": {"ammo": 0.0}, "items": {"medkit": 1.0}}
 	var only_health: Dictionary = count.call(ZzNpcs.COMMON, 50)
 	_check(only_health["ammo"] == 0 and only_health["all"] == 100, "a per-type override sets the amount (2) and zeroes a category", str(only_health))

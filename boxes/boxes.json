@@ -1709,6 +1709,96 @@
      ]
     }
    ]
+  },
+  {
+   "id": "windfall",
+   "title": "Windfall Box",
+   "colour": "#e0b83a",
+   "polarity": "positive",
+   "impact": "game",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "chance": [
+     2,
+     3
+    ],
+    "count": [
+     1.5,
+     2
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 30,
+    "max": 90
+   },
+   "drop": {
+    "common": 1,
+    "special": 2,
+    "brute": 2,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "windfall",
+     "title": "Windfall!",
+     "weight": 1,
+     "message": "{name} opened it: the dead are dropping far more.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "windfall"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "famine",
+   "title": "Famine Box",
+   "colour": "#6b5a3a",
+   "polarity": "negative",
+   "impact": "game",
+   "radius": 0,
+   "stacks": false,
+   "max_stacks": 1,
+   "params": {
+    "chance": [
+     0.25,
+     0.5
+    ],
+    "count": [
+     0.5,
+     0.5
+    ]
+   },
+   "duration": {
+    "mode": "seconds",
+    "min": 30,
+    "max": 90
+   },
+   "drop": {
+    "common": 1,
+    "special": 2,
+    "brute": 2,
+    "map": 0.5
+   },
+   "outcomes": [
+    {
+     "id": "famine",
+     "title": "Famine!",
+     "weight": 1,
+     "message": "{name} opened it: the dead are dropping next to nothing.",
+     "actions": [
+      {
+       "do": "effect",
+       "name": "famine"
+      }
+     ]
+    }
+   ]
   }
  ]
 }
