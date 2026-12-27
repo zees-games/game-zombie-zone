@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1trtlttl32dx"
 path.bptc="res://.godot/imported/cloudy.jpg-86d25fe5e73219f159b708bf060cf1ed.bptc.ctex"
+path.astc="res://.godot/imported/cloudy.jpg-86d25fe5e73219f159b708bf060cf1ed.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sky/cloudy.jpg"
-dest_files=["res://.godot/imported/cloudy.jpg-86d25fe5e73219f159b708bf060cf1ed.bptc.ctex"]
+dest_files=["res://.godot/imported/cloudy.jpg-86d25fe5e73219f159b708bf060cf1ed.bptc.ctex", "res://.godot/imported/cloudy.jpg-86d25fe5e73219f159b708bf060cf1ed.astc.ctex"]
 
 [params]
 

@@ -195,6 +195,14 @@ var nav_async: bool = false
 
 var _nav_job: ZzNavJob = null
 
+## The `nav_*` verbs on this horde.
+var nav_admin := preload("zz_nav_admin.gd").new(self)
+## The graph as built, before the manual edits; where it is cached and whether it was read from there.
+var nav_base: GSNpcNavData = null
+var nav_cache_path := ""
+var nav_from_cache := false
+
+
 var _map_nav_pending: bool = false
 
 var _nav_started: int = 0
@@ -315,7 +323,7 @@ func _poll_nav() -> void:
 	_warming = ZzNavWarmThread.begin(spawner.nav, _mark_narrow) if _map_nav_pending and config.nav_warm_bots and GSPlatform.has_threads() else null
 	if _map_nav_pending and _warming == null:
 		_finish_map_build()
-
+# hot-script: rules runs once when a nav build lands, not per tick
 func _apply_nav(graph: GSNpcNavData, job: ZzNavJob) -> GSResult:
 	nav = graph
 	sections[&"nav_cache_read"] = snappedf(job.cache_ms, 0.1)
@@ -325,6 +333,14 @@ func _apply_nav(graph: GSNpcNavData, job: ZzNavJob) -> GSResult:
 	var ready_graph: ZzNavGraph = job.graph as ZzNavGraph if job.graph != null and (job.graph as ZzNavGraph).data == nav else null
 	ZzNavPruneThread.on_main(game, nav, job, _required_spots, PRUNE_VERSION)
 	lap = ZzLaps.lap(sections, &"nav_prune", lap)
+	nav_base = nav
+	nav_cache_path = job.cache_path
+	nav_from_cache = job.from_cache
+	# The admin's manual edits, replayed; without any this is the built graph itself and the threaded search stands.
+	nav = nav_admin.tools.applied(nav)
+	if ready_graph != null and ready_graph.data != nav:
+		ready_graph = null
+	lap = ZzLaps.lap(sections, &"nav_edits", lap)
 	# Built once (on the job's thread when it can): the spawner's set_nav_data would build a plain graph only to be replaced.
 	var graph_built := ready_graph
 	if graph_built == null:

@@ -23,7 +23,10 @@ static func describe_maps(world: ZzGame) -> Dictionary[String, Variant]:
 	return {"maps": ids, "current": str(world.map_doc.get("id", ""))}
 
 
+# hot-script: runs once at module start
+# hot-script: menu the navigation editor and its setup, run on a key or a request
 static func start(module: Variant, world: ZzGame) -> void:
+	preload("zz_nav_admin.gd").add_commands(module)
 	var rt := world.ensure_runtime()
 	var admin_permit := Callable()
 	if module.server != null and module.server.admins != null:
@@ -66,7 +69,9 @@ static func start(module: Variant, world: ZzGame) -> void:
 		return
 	# Flagged admins edit from a client unless the owner sets sv_workbench_remote 0.
 	if module.net != null:
-		var _served := workbench.serve_remote(module.net)
+		var served := workbench.serve_remote(module.net)
+		if served != null:
+			served.nav_fn = preload("zz_nav_admin.gd").remote.bind(module)  # perf-lint: allow all runs once at module start
 	if world.config_binder != null:
 		world.config_binder.attach(rt)
 	if world.flashlight_binder != null:
