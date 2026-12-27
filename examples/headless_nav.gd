@@ -106,6 +106,7 @@ func _test_nav_commands() -> void:
 	var _fresh := DirAccess.remove_absolute(file)
 	var configure := func(c: ZzConfig) -> void: c.map_ids = PackedStringArray(["zz_high_school"])
 	var game := await _world(configure)
+	var _player := game.add_player(&"u1", "Human")
 	game.start()
 	var tools: GSNpcNavTools = game.horde.nav_admin.tools
 	var count := game.horde.spawner.nav.data.point_count()
@@ -120,6 +121,7 @@ func _test_nav_commands() -> void:
 	_check(rebuilt["ok"] and not game.horde.nav_from_cache and game.horde.spawner.nav.data.point_count() == count + 1, "nav_rebuild builds again and keeps the edit", str(rebuilt["lines"]))
 
 	game = await _world(configure)
+	_player = game.add_player(&"u1", "Human")
 	game.start()
 	tools = game.horde.nav_admin.tools
 	_check(game.horde.nav_from_cache and game.horde.spawner.nav.data.point_count() == count + 1, "the next load reuses the graph and the edit")
