@@ -194,7 +194,7 @@ var _bestiary_menu: PanelContainer = null
 ## one dictionary for the session, which the local arsenal's watcher holds by reference.
 var _inventory: ZzInventoryMenu = null
 ## The last CARRY document the server sent (online; offline it is asked of the game).
-var _carry_state: Dictionary = {}
+var _carry_state: Dictionary = {}  # perf-lint: allow all inventory UI, only while the menu is open
 var _fittings: Dictionary = {}
 var _fittings_read: bool = false
 var _healing: bool = false

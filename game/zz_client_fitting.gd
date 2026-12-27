@@ -210,22 +210,24 @@ func close_fitting() -> void:
 
 
 ## What the inventory shows: the server's CARRY document plus what only this side knows. Empty closes it.
-func _inventory_state() -> Dictionary:
+# hot-script: inventory UI, runs on open, change or a click, never per tick
+func _inventory_state() -> Dictionary:  # perf-lint: allow all inventory UI, only while the menu is open
 	if player == null or weapons == null or (game.spectate != null and game.spectate.is_spectating(player.player_id)):
-		return {}
+		return {}  # perf-lint: allow all inventory UI, only while the menu is open
 	var carried := _carry_state
 	if _offline or bridge == null:
 		var asked: Variant = JSON.parse_string(game.carry.state_json(player))
 		carried = asked if asked is Dictionary else {}
-	var out := carried.duplicate()
+	var out := carried.duplicate()  # perf-lint: allow all inventory UI, only while the menu is open
 	var current := weapons.arsenal.current()
 	out["held"] = String(_items.held) if _items.held != &"" else (String(current.id()) if current != null else "")
-	out["counts"] = {"medkit": ZzItemSlots.count(player, ZzItemSlots.MEDKIT), "pills": ZzItemSlots.count(player, ZzItemSlots.PILLS)}
-	out["assigned"] = _items.assigned.duplicate()
+	out["counts"] = {"medkit": ZzItemSlots.count(player, ZzItemSlots.MEDKIT), "pills": ZzItemSlots.count(player, ZzItemSlots.PILLS)}  # perf-lint: allow all inventory UI, only while the menu is open
+	out["assigned"] = _items.assigned.duplicate()  # perf-lint: allow all inventory UI, only while the menu is open
 	return out
 
 
 ## The fitting [param weapon_id] wears: the saved one, or what the CARRY code says.
+# hot-script: inventory UI, runs on open, change or a click, never per tick
 func _fitting_of(weapon_id: StringName, code: int) -> GSWeaponFitting:
 	var saved := _saved_fittings()
 	if saved.has(weapon_id):
@@ -234,11 +236,13 @@ func _fitting_of(weapon_id: StringName, code: int) -> GSWeaponFitting:
 	return ZzPacks.attachment_catalogue().decode(base, code) if base != null else GSWeaponFitting.new()
 
 
+# hot-script: inventory UI, runs on open, change or a click, never per tick
 func _avatar_look() -> Array:  # perf-lint: allow untyped_array atlas, colour and seed
-	return [str(player.call("_atlas")), game.side_colour(ZzGame.SURVIVORS), hash(player.player_id)]
+	return [str(player.call("_atlas")), game.side_colour(ZzGame.SURVIVORS), hash(player.player_id)]  # perf-lint: allow all inventory UI, only while the menu is open
 
 
 ## Takes [param weapon_id] in hand, or throws it out; the server decides.
+# hot-script: inventory UI, runs on open, change or a click, never per tick
 func _gear(weapon_id: StringName, drop: bool) -> void:
 	var def := ZzWeapons.def_of(weapon_id)
 	if def == null or player == null:
@@ -253,6 +257,7 @@ func _gear(weapon_id: StringName, drop: bool) -> void:
 		_slot = def.slot
 
 
+# hot-script: inventory UI, runs on open, change or a click, never per tick
 func _assign_item(item: StringName, slot: int) -> void:
 	_items.assign(item, slot)
 

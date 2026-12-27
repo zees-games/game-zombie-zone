@@ -44,6 +44,7 @@ func _init() -> void:
 	set_process(false)
 
 
+# hot-script: inventory UI, runs on open, change or a click, never per tick
 func _view(at: Vector2i, turnable: bool) -> SubViewport:
 	var view := SubViewport.new()
 	view.size = at
@@ -81,6 +82,7 @@ func _view(at: Vector2i, turnable: bool) -> SubViewport:
 	return view
 
 
+# hot-script: inventory UI, runs on open, change or a click, never per tick
 func set_live(on: bool) -> void:
 	_live = on
 	for view: SubViewport in [_avatar_view, _gun_view] as Array[SubViewport]:
@@ -90,8 +92,9 @@ func set_live(on: bool) -> void:
 
 
 ## Shows [param id] (empty for empty hands) wearing [param fitting], on an avatar of [param atlas] in [param colour]. Nothing is redone when nothing changed.
+# hot-script: inventory UI, runs on open, change or a click, never per tick
 func show_weapon(id: StringName, fitting: GSWeaponFitting, atlas: String, colour: Color, look_seed: int) -> void:
-	var key := "%s|%s|%s|%s|%d" % [String(id), fitting.key() if fitting != null else "", atlas, colour.to_html(), look_seed]
+	var key := "%s|%s|%s|%s|%d" % [String(id), fitting.key() if fitting != null else "", atlas, colour.to_html(), look_seed]  # perf-lint: allow all inventory UI, only while the menu is open
 	if key == _key:
 		return
 	_key = key
@@ -121,6 +124,7 @@ func _process(_delta: float) -> void:
 		_figure.pose(Vector3.ZERO, _turn, 0.0)
 
 
+# hot-script: inventory UI, runs on open, change or a click, never per tick
 func _dress() -> void:
 	if _atlas != "":
 		if _figure == null or _figure.atlas != _atlas or not _figure.team_colour.is_equal_approx(_colour):
@@ -147,7 +151,7 @@ func _dress() -> void:
 	_gun.add_child(model)
 	_gun_view.add_child(_gun)
 	Dress.ensure_sockets(model, art)
-	var _parts := Dress.apply(model, _fitting, art.model_forward, {})
+	var _parts := Dress.apply(model, _fitting, art.model_forward, {})  # perf-lint: allow all inventory UI, only while the menu is open
 
 	# Room left on both ends for what a muzzle or a sight adds.
 	var aspect := float(GUN_SIZE.y) / float(GUN_SIZE.x)
