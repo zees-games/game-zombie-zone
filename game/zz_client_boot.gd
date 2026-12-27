@@ -7,6 +7,7 @@ extends "zz_client_state.gd"
 
 ## Runs the sim host part of startup. True when this process is the solo game's server (no client
 ## is built then); otherwise the host, when one was wanted and came up, is in [member _sim_host].
+# hot-script: boot only, decides once where the server runs
 func _sim_host_first() -> bool:
 	# The server a hosted solo game started runs this same main scene: an export takes no scene path.
 	if ZzSimHost.is_server_child():

@@ -13,6 +13,7 @@ func _server_script() -> String:
 	return SERVER_SCRIPT
 
 
+# hot-script: launch time only, names the anchor node
 func _anchor_name() -> String:
 	return ANCHOR
 

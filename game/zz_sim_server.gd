@@ -59,7 +59,8 @@ func _setup(server: GSServer) -> bool:
 
 # hot-script: boot log only, runs once
 func _ready_note() -> String:
-	return "map=%s bots=%d" % [String(world.map.doc.get("id", "?")) if world.map != null else "?", int(ZzSimHost.arg("--bots"))]
+	var id: String = String(world.map.doc.get("id", "?")) if world.map != null else "?"  # perf-lint: allow dynamic_call (boot log, runs once)
+	return "map=%s bots=%d" % [id, int(ZzSimHost.arg("--bots"))]  # perf-lint: allow string_build (boot log, runs once)
 
 
 ## `--bench_crowd=N`: tools/bench.gd's crowd, kept here where the horde is (the bench client only draws it).
