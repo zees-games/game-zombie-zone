@@ -176,6 +176,7 @@ func _build_inventory() -> void:
 	_inventory.fitting_fn = _fitting_of
 	_inventory.avatar_fn = _avatar_look
 	_inventory.equip_requested.connect(_gear.bind(false))
+	weapon_wanted.connect(_gear.bind(false))
 	_inventory.drop_requested.connect(_gear.bind(true))
 	_inventory.assign_requested.connect(_assign_item)
 	_inventory.fit_requested.connect(_fit_requested)
@@ -223,6 +224,7 @@ func _inventory_state() -> Dictionary:  # perf-lint: allow all inventory UI, onl
 	out["held"] = String(_items.held) if _items.held != &"" else (String(current.id()) if current != null else "")
 	out["counts"] = {"medkit": ZzItemSlots.count(player, ZzItemSlots.MEDKIT), "pills": ZzItemSlots.count(player, ZzItemSlots.PILLS)}  # perf-lint: allow all inventory UI, only while the menu is open
 	out["assigned"] = _items.assigned.duplicate()  # perf-lint: allow all inventory UI, only while the menu is open
+	out["moved"] = _items.moved.duplicate()  # perf-lint: allow all inventory UI, only while the menu is open
 	return out
 
 
@@ -245,7 +247,7 @@ func _avatar_look() -> Array:  # perf-lint: allow untyped_array atlas, colour an
 # hot-script: inventory UI, runs on open, change or a click, never per tick
 func _gear(weapon_id: StringName, drop: bool) -> void:
 	var def := ZzWeapons.def_of(weapon_id)
-	if def == null or player == null:
+	if player == null or (def == null and not (drop and ZzItemSlots.ITEMS.has(weapon_id))):
 		return
 	if bridge != null and not _offline:
 		ZzNetHands.ask_gear(bridge, weapon_id, drop)
@@ -259,7 +261,10 @@ func _gear(weapon_id: StringName, drop: bool) -> void:
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick
 func _assign_item(item: StringName, slot: int) -> void:
-	_items.assign(item, slot)
+	if ZzItemSlots.ITEMS.has(item):
+		_items.assign(item, slot)
+	elif weapons != null:
+		_items.move(item, slot, weapons.arsenal)
 
 
 ## An attachment pressed for a carried weapon: the new fitting is saved, worn here at once and sent to the authority.

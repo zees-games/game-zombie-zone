@@ -772,7 +772,7 @@ func _draw_stamina() -> void:
 ## The row of slots: one picture each, from the weapon's own model (the first time it is asked for), else the
 ## sprite sheet's; a slot of several shows the one in hand. Rebuilt only when a weapon, count, key or selection changes.
 func _draw_loadout(arsenal: GSWeaponArsenal) -> void:
-	var sig := (hash(items.held) + hash(items.assigned) * 7 if items != null else 0) + hash(arsenal.current_slot()) + player.medkits * 1009 + player.pills * 100003 + int(_heal_fraction * 1000.0) * 31
+	var sig := (hash(items.held) + hash(items.assigned) * 7 + hash(items.moved) * 17 if items != null else 0) + hash(arsenal.current_slot()) + player.medkits * 1009 + player.pills * 100003 + int(_heal_fraction * 1000.0) * 31
 	sig = sig * 31 + hash(_kit_keys[0]) * 7 + hash(_kit_keys[1]) * 13
 	for key in arsenal.slots():
 		var held: Array[GSWeaponSlot] = arsenal.weapons_in(key)
@@ -814,7 +814,7 @@ var _build_loadout_rows: Callable = func(arsenal: GSWeaponArsenal) -> Array:
 		var title := ZzWeapons.title_of(def.id)
 		if held.size() > 1:
 			title = "%s +%d" % [title, held.size() - 1]
-		rows.append({"key": str(ZzItemSlots.key_of(key)), "icon": picture, "name": title, "text": line,
+		rows.append({"key": str(ZzItemSlots.key_of(key) if items == null else items.key_for(def.id, key)), "icon": picture, "name": title, "text": line,
 			"selected": key == arsenal.current_slot() and (items == null or items.held == &""), "low": low})
 	ZzHudKit.append(rows, player, items, _kit_keys, _heal_fraction)
 	return rows

@@ -1,6 +1,6 @@
 extends PanelContainer
 
-## The inventory (I) in the console look: the weight you carry, the number-key slots, the backpack (picture, exact kg and share of the load per thing), your avatar and the chosen weapon, and what fits on it. Drag a weapon onto its slot to take it in hand, the med kit or pills onto 5 to 9, a row onto a row to reorder; right click for the actions. It only shows and asks: the client sends, and the server decides ([ZzWeaponLayer.gear], `ask_fit`).
+## The inventory (I) in the console look: the weight you carry, the number-key slots, the backpack (picture, exact kg and share of the load per thing), your avatar and the chosen weapon, and what fits on it. Drag a weapon onto its slot to take it in hand or onto another of 1 to 4 to move it there, the med kit or pills onto 5 to 9, a row onto a row to reorder; right click for the actions. It only shows and asks: the client sends, and the server decides ([ZzWeaponLayer.gear], `ask_fit`).
 
 signal equip_requested(weapon_id: StringName)
 signal drop_requested(weapon_id: StringName)
@@ -94,7 +94,7 @@ func _init() -> void:
 	right.add_child(_actions)
 	_fits = _column(right, "ATTACHMENTS", 476.0, true)
 
-	column.add_child(GSEditorStyle.text("Drag a weapon to its key, the med kit or pills to 5-9, a row to reorder. Right click for actions. I or Esc closes.", _look.text_faint, _look.font_size - 2))
+	column.add_child(GSEditorStyle.text("Drag a weapon to a key 1-4, the med kit or pills to 5-9, a row to reorder. Right click for actions. I or Esc closes.", _look.text_faint, _look.font_size - 2))
 
 	_popup = PopupMenu.new()
 	_popup.id_pressed.connect(_on_popup)
@@ -229,7 +229,10 @@ func _key_of(id: StringName) -> int:
 				return slot
 		return 0
 	var row := _row_of(id)
-	return ZzItemSlots.key_of(int(row[1])) if not row.is_empty() else 0
+	if row.is_empty():
+		return 0
+	var moved: Dictionary = _state.get("moved", {})  # perf-lint: allow all inventory UI, only while the menu is open
+	return moved.get(id, ZzItemSlots.key_of(int(row[1])))
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick
@@ -338,7 +341,7 @@ func _draw_total() -> void:
 	_total.text = "%.2f kg" % total  # perf-lint: allow all inventory UI, only while the menu is open
 	_load.visible = bool(_state.get("on", false)) and limit > 0.0
 	if _load.visible:
-		# What the limit counts is the server's figure: the kits are outside it.
+		# What the limit counts is the server's figure, kits included.
 		var counted := float(_state.get("w", 0.0))
 		_total.text += "   load %.1f / %.1f kg" % [counted, limit]  # perf-lint: allow all inventory UI, only while the menu is open
 		_load.max_value = limit
@@ -546,10 +549,13 @@ func _actions_of(id: StringName) -> Array:  # perf-lint: allow all inventory UI,
 				out.append([slot, "Key %d" % slot])  # perf-lint: allow all inventory UI, only while the menu is open
 		if _key_of(id) > 0:
 			out.append([2, "Take off key"])  # perf-lint: allow all inventory UI, only while the menu is open
+		if _count(id) > 0:
+			out.append([1, "Drop"])  # perf-lint: allow all inventory UI, only while the menu is open
 		return out
 	if StringName(str(_state.get("held", ""))) != id:  # perf-lint: allow all inventory UI, only while the menu is open
 		out.append([0, "Equip"])  # perf-lint: allow all inventory UI, only while the menu is open
-	if _key_of(id) != KEPT_KEY:
+	var row := _row_of(id)
+	if row.is_empty() or int(row[1]) != KEPT_KEY:
 		out.append([1, "Drop"])  # perf-lint: allow all inventory UI, only while the menu is open
 	return out
 
@@ -619,7 +625,7 @@ func _can_drop(_at: Vector2, data: Variant, on: String) -> bool:
 	if on.begins_with("row:"):
 		return StringName(on.substr(4)) != id  # perf-lint: allow all inventory UI, only while the menu is open
 	var slot := int(on.substr(5))
-	return slot >= ZzItemSlots.FIRST if ITEM_NAMES.has(id) else slot == _key_of(id)
+	return slot >= ZzItemSlots.FIRST if ITEM_NAMES.has(id) else slot <= ZzItemSlots.WEAPON_KEYS
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick
@@ -637,7 +643,7 @@ func _drop(_at: Vector2, data: Variant, on: String) -> void:
 		for one in carried:
 			_order.append(String(one))
 		_save_order()
-	elif ITEM_NAMES.has(id):
+	elif ITEM_NAMES.has(id) or int(on.substr(5)) != _key_of(id):
 		assign_requested.emit(id, int(on.substr(5)))
 	else:
 		equip_requested.emit(id)

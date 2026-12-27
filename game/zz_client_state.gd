@@ -20,6 +20,7 @@ const ZzBlood := preload("zz_blood.gd")
 const ZzBreakFx := preload("zz_break_fx.gd")
 const ZzServices := preload("zz_services.gd")
 const ZzNetBridge := preload("net/zz_net_bridge.gd")
+const ZzSupplyView := preload("zz_supply_view.gd")
 const ZzNetCommand := preload("net/zz_net_command.gd")
 const ZzConfig := preload("zz_config.gd")
 const ZzGame := preload("zz_game.gd")
@@ -65,6 +66,9 @@ const CHASE_UP := 0.6
 
 ## How many stand-ins an offline map gets beside you.
 @export_range(0, 12, 1, "or_greater") var offline_bots: int = 3
+
+## A number key named a weapon that was moved to it: bring it up.
+signal weapon_wanted(id: StringName)
 
 var game: ZzGame = null
 ## Maps dropped on the window or the executable, named by --map-path=, or picked from the settings menu (gs-map's GSMapImport).
@@ -115,6 +119,8 @@ var break_fx: ZzBreakFx = null
 ## Your own gun, drawn. Never decides anything: every shot is the server's.
 var weapons: ZeeWeaponRig = null
 var view_model: ZeeViewModel = null
+## The supply in your hands, drawn instead of the gun (zz_supply_view.gd).
+var supply_view: ZzSupplyView = null
 var defib_hands: Node3D = null
 var _defib_sound: bool = false
 ## Survivors other than this one heard charging a defibrillator now, by player key.

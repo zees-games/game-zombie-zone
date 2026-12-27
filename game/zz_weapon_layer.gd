@@ -2,6 +2,8 @@ extends RefCounted
 
 const ZzWeapons := preload("zz_weapons.gd")
 const ZzThrowables := preload("zz_throwables.gd")
+const ZzItemSlots := preload("zz_item_slots.gd")
+const ZzLoot := preload("zz_loot.gd")
 const ZzPickupPanel := preload("zz_pickup_panel.gd")
 
 ## Weapons lying in the world, thrown with the drop key (Q) or left by the dead: gs-weapon's
@@ -198,7 +200,10 @@ func drop_key(player, pressed: bool, delta: float) -> bool:
 
 ## The backpack's two commands: [param drop] throws [param weapon_id] out, else it comes to hand and to the
 ## front of its slot. Whoever asks selects that slot too, or their next command switches away again.
+## A kit ([constant ZzItemSlots.ITEMS]) can only be dropped.
 func gear(player: Object, weapon_id: StringName, drop: bool) -> bool: # hot-script: a backpack command
+	if drop and ZzItemSlots.ITEMS.has(weapon_id):
+		return _drop_kit(player, weapon_id)
 	if not _free(player) or player.cooking:
 		return false
 	var arsenal: GSWeaponArsenal = player.weapons.arsenal
@@ -219,6 +224,19 @@ func gear(player: Object, weapon_id: StringName, drop: bool) -> bool: # hot-scri
 		return drops.throw(arsenal, player.eye_position(), player.aim_direction(), player.entity_id,
 			player.class_def, player.controller.state.velocity) != 0
 	return false
+
+
+## Puts one med kit or bottle of pills on the floor, where E picks it up like any other.
+func _drop_kit(player: Object, item: StringName) -> bool: # hot-script: a backpack command
+	var kit := item == ZzItemSlots.MEDKIT
+	if not _free(player) or game.loot == null or player.using != &"" or ZzItemSlots.count(player, item) <= 0:
+		return false
+	if kit:
+		player.medkits -= 1
+	else:
+		player.pills -= 1
+	var _laid: int = game.loot.add(ZzLoot.MEDKIT if kit else ZzLoot.PILLS, item, player.global_position, game.config.drop_despawn_seconds)
+	return true
 
 
 ## Forgets a hold in progress: call on death, respawn and disconnect.

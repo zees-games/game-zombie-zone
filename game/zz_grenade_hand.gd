@@ -1,9 +1,13 @@
 extends RefCounted
 
-## What shows that somebody holds an armed grenade: the pin coming out, and a molotov's burning rag until it leaves
-## the hand. Presentation only, built when the server says so and freed when it says otherwise.
+## What shows that somebody holds an armed grenade: the pin coming out, a lighter and a burning rag for a molotov, a
+## lit fuse for a pipe bomb, the last two until it leaves the hand. Presentation only, built when the server says so and freed when it says otherwise.
 
 const ZzThrowables := preload("zz_throwables.gd")
+const ZzPaths := preload("zz_paths.gd")
+
+const LIGHTER := "res://sounds/throw/lighter_strike.ogg"
+const FUSE := "res://sounds/throw/fuse_burn.ogg"
 
 const FLAME := "ZzGrenadeFlame"
 ## Where the hand is, on a body and in the first-person view.
@@ -20,15 +24,28 @@ static func show_on(holder: Node3D, weapon_id: StringName, armed: bool, at: Vect
 		old.queue_free()
 	if not armed:
 		return
+	match weapon_id:
+		ZzThrowables.MOLOTOV:
+			holder.add_child(_voice(load(ZzPaths.rebase(LIGHTER)) as AudioStream, at)) # perf-lint: allow all once per molotov lit
+			holder.add_child(_flame(at))
+		ZzThrowables.PIPE:
+			# Under the FLAME node, so the hiss stops as the bomb leaves the hand.
+			var lit := Node3D.new()
+			lit.name = FLAME
+			lit.add_child(_voice(load(ZzPaths.rebase(FUSE)) as AudioStream, at)) # perf-lint: allow all once per fuse lit
+			holder.add_child(lit)
+		_:
+			holder.add_child(_voice(GSWeaponSound.pick(&"pin_pull", randi()), at))
+
+
+static func _voice(stream: AudioStream, at: Vector3) -> AudioStreamPlayer3D: # hot-script: once per grenade armed
 	var voice := AudioStreamPlayer3D.new()
-	voice.stream = GSWeaponSound.pick(&"pin_pull", randi())
+	voice.stream = stream
 	voice.position = at
 	voice.max_distance = 24.0
 	voice.autoplay = true
 	voice.finished.connect(voice.queue_free)
-	holder.add_child(voice)
-	if weapon_id == ZzThrowables.MOLOTOV:
-		holder.add_child(_flame(at))
+	return voice
 
 
 static func _flame(at: Vector3) -> Node3D: # hot-script: built once per lit molotov

@@ -18,5 +18,9 @@
 # weight_backpack_tiers: "4,8,14"
 # Shop price of backpack tier 1, 2, 3...
 # weight_backpack_prices: "300,600,1000"
+# Kilograms of one med kit, counted in the carry limit. 0: weightless.
+# weight_medkit: 1.5
+# Kilograms of one bottle of pills, counted in the carry limit. 0: weightless.
+# weight_pills: 0.2
 # What an active box effect does to carrying, `effect=weight_factor[/limit_factor[/limit_add]]`, comma separa...
 # weight_modifiers: "hard=1.15,angry=1.1/0.9,depression=1/0.75"

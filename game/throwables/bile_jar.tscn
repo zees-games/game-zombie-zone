@@ -1,0 +1,48 @@
+[gd_scene load_steps=7 format=3]
+
+[sub_resource type="StandardMaterial3D" id="goo"]
+albedo_color = Color(0.36, 0.46, 0.06, 0.92)
+transparency = 1
+roughness = 0.18
+emission_enabled = true
+emission = Color(0.2, 0.28, 0.02, 1)
+emission_energy_multiplier = 0.25
+
+[sub_resource type="StandardMaterial3D" id="lid"]
+albedo_color = Color(0.3, 0.27, 0.22, 1)
+metallic = 0.75
+roughness = 0.45
+
+[sub_resource type="CylinderMesh" id="body"]
+top_radius = 0.047
+bottom_radius = 0.047
+height = 0.12
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="neck"]
+top_radius = 0.034
+bottom_radius = 0.047
+height = 0.02
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="cap"]
+top_radius = 0.038
+bottom_radius = 0.038
+height = 0.022
+radial_segments = 16
+
+[node name="BileJar" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+mesh = SubResource("body")
+surface_material_override/0 = SubResource("goo")
+
+[node name="Neck" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("neck")
+surface_material_override/0 = SubResource("goo")
+
+[node name="Cap" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.091, 0)
+mesh = SubResource("cap")
+surface_material_override/0 = SubResource("lid")

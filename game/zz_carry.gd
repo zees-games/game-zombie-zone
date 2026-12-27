@@ -6,9 +6,8 @@ extends RefCounted
 ## per slot like the server, because the weights it shows come from the server's CARRY event.
 
 const ZzClasses := preload("zz_classes.gd")
-
-## Kilograms of one of each kit item, for the backpack view; not counted against the carry limit.
-const ITEM_WEIGHT := {"medkit": 1.5, "pills": 0.2}
+const ZzConfig := preload("zz_config.gd")
+const ZzPlayerState := preload("zz_player_state.gd")
 const ZzPacks := preload("zz_packs.gd")
 const MODIFIER_PREFIX := "fx_"
 ## Weight by tier (kilograms, the scale of the packs' ymls) when no yml names the weapon.
@@ -19,8 +18,17 @@ var carry := GSWeaponCarry.new()
 ## A client's copy: stows several per slot, never refuses on weight.
 var mirror: bool = false
 
+## Where the kit weights are read (`zz_weight_medkit`, `zz_weight_pills`); set by [method configured].
+var kits: ZzConfig = null
+
 var _signature: String = ""
 var _prices := PackedInt32Array()
+
+
+## Takes the live config the kit weights are read from.
+func configured(config: ZzConfig) -> RefCounted:
+	kits = config
+	return self
 
 
 ## Follows [param config] (and, on the server, [param boxes]); cheap to call every tick.
@@ -113,6 +121,32 @@ static func default_weight(def: GSWeaponDef) -> float:
 
 # What a player carries
 
+## Weapons and kits together, against [param arsenal]'s limit.
+func loaded(player: ZzPlayerState, arsenal: GSWeaponArsenal) -> float:
+	if not carry.enabled or kits == null:
+		return arsenal.carried_weight()
+	return arsenal.carried_weight() + player.medkits * maxf(kits.weight_medkit, 0.0) + player.pills * maxf(kits.weight_pills, 0.0)
+
+
+## Whether one more [param item] ("medkit" or "pills") stays within the limit.
+# hot-script: runs only when a kit is picked up or bought
+func kit_fits(player: ZzPlayerState, item: String) -> bool:
+	var arsenal: GSWeaponArsenal = player.weapons.arsenal if player.weapons != null else null
+	if arsenal == null or not carry.enabled or kits == null:
+		return true
+	var extra := maxf(kits.weight_medkit if item == "medkit" else kits.weight_pills, 0.0)
+	return loaded(player, arsenal) + extra <= arsenal.capacity() + 0.001
+
+
+## Kilograms of one of each kit item, for the backpack view.
+func describe_kits() -> Dictionary[String, float]:
+	var out: Dictionary[String, float] = {}
+	if kits != null:
+		out["medkit"] = kits.weight_medkit
+		out["pills"] = kits.weight_pills
+	return out
+
+
 ## The owner's view, for the CARRY event and the HUD: weight, limit, backpack and the weapons by slot (in hand first).
 func state_json(player: Object) -> String: # hot-script: runs only when the carried load changes
 	var rig: Object = player.get(&"weapons")
@@ -130,10 +164,10 @@ func state_json(player: Object) -> String: # hot-script: runs only when the carr
 			guns.append([String(w.id()), slot, snappedf(carry.weight_of(w.def) if carry.enabled else w.def.weight, 0.01), fit]) # perf-lint: allow all the owner's document, sent only when the load changes
 		slots[str(slot)] = ids
 	if not carry.enabled:
-		return JSON.stringify({"on": false, "guns": guns, "iw": ITEM_WEIGHT}) # perf-lint: allow all the owner's document, sent only when the load changes
+		return JSON.stringify({"on": false, "guns": guns, "iw": describe_kits()}) # perf-lint: allow all the owner's document, sent only when the load changes
 	return JSON.stringify({
-		"guns": guns, "iw": ITEM_WEIGHT,
-		"on": true, "w": snappedf(arsenal.carried_weight(), 0.1), "l": snappedf(arsenal.capacity(), 0.1),
-		"tier": arsenal.backpack_tier, "max": carry.max_backpack_tier(), "scale": snappedf(arsenal.speed_scale(), 0.01),
+		"guns": guns, "iw": describe_kits(),
+		"on": true, "w": snappedf(loaded(player, arsenal), 0.1), "l": snappedf(arsenal.capacity(), 0.1),
+		"tier": arsenal.backpack_tier, "max": carry.max_backpack_tier(), "scale": snappedf(carry.speed_scale(loaded(player, arsenal), arsenal.capacity()), 0.01),
 		"cur": arsenal.current_slot(), "slots": slots,
 	})

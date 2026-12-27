@@ -85,8 +85,14 @@ var pinned_by: int = 0
 var pin_kind: StringName = &""
 
 ## What they carry besides weapons.
-var medkits: int = 0
-var pills: int = 0
+var medkits: int = 0: # Kits weigh: a change re-weighs.
+	set(v):
+		carry_dirty = carry_dirty or v != medkits
+		medkits = v
+var pills: int = 0:
+	set(v):
+		carry_dirty = carry_dirty or v != pills
+		pills = v
 ## Charges left in the defibrillator they carry (0: none), the time it is next ready (server), and
 ## the time until which they cannot be hurt after being shocked back (server).
 var defibs: int = 0

@@ -11,6 +11,7 @@ const ZzGrenadeHand := preload("zz_grenade_hand.gd")
 const ZzHandsSounds := preload("zz_hands_sounds.gd")
 const ZzItemSlots := preload("zz_item_slots.gd")
 const ZzThrowables := preload("zz_throwables.gd")
+const ZzSupplyView := preload("zz_supply_view.gd")
 
 
 ## Hears who armed a grenade: the world's own word offline, the server's connected. Once, after either is up.
@@ -35,6 +36,28 @@ static func armed(client: State, session_id: int, on: bool) -> void: # hot-scrip
 		ZzGrenadeHand.show_on(client.camera, own.id if own != null else &"", on, ZzGrenadeHand.VIEW)
 
 
+## Makes the view of the supply in the hand, under the camera, following what the slots say is held and seen
+## when [param gun] is; gives [param gun] back to be added.
+static func with_supplies(client: State, gun: ZeeViewModel) -> ZeeViewModel: # hot-script: once, with the view model
+	if client.supply_view == null or not is_instance_valid(client.supply_view):
+		client.supply_view = ZzSupplyView.new()
+		client.camera.add_child(client.supply_view)
+		client._items.held_changed.connect(client.supply_view.show_item)
+	client.supply_view.replace(gun, client._items.held)
+	return gun
+
+
+# hot-script: a key press
+static func _moved_key(client: State, number: int, arsenal: GSWeaponArsenal) -> void:
+	var id := client._items.pick(number, arsenal)
+	if id == &"":
+		return
+	var held := arsenal.current()
+	if held == null or held.id() != id or client._items.held != &"":
+		client.weapon_wanted.emit(id)
+	client._items.held = &""
+
+
 ## A number key pressed: a weapon slot (a second press goes on through what is in it), or a supply to hold.
 static func slot_key(client: State, event: InputEvent) -> bool: # hot-script: a key press
 	for i in range(ZzBindings.SLOTS.size()):
@@ -49,6 +72,10 @@ static func slot_key(client: State, event: InputEvent) -> bool: # hot-script: a 
 			if item != &"" and client.player != null and ZzItemSlots.count(client.player, item) > 0:
 				client._items.held = item
 				client._firing = false
+			return true
+		# A moved weapon makes keys name weapons, not slots: brought up as the inventory does it.
+		if arsenal != null and not client._items.moved.is_empty():
+			_moved_key(client, i + 1, arsenal)
 			return true
 		var to := ZzItemSlots.slot_for(i + 1, client._slot, arsenal)
 		if to == client._slot and client._items.held == &"" and arsenal != null and arsenal.weapons_in(to).size() > 1:

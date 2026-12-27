@@ -1175,7 +1175,7 @@ func _arm_locally(weapon_id: StringName) -> void:
 		view_model = ZeeViewModel.new()
 		view_model.name = "ViewModel"
 		view_model.feel_rules = game.feel_rules
-		camera.add_child(view_model)
+		camera.add_child(ZzClientKit.with_supplies(self, view_model))
 		_take_held_hands(view_model)
 
 		weapons = ZeeWeaponRig.new()

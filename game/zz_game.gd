@@ -3451,7 +3451,7 @@ func fit_weapon(player: ZzPlayer, weapon_id: StringName, fitting: GSWeaponFittin
 func _wire_carry(player: ZzPlayer) -> void:
 	var arsenal := player.weapons.arsenal
 	carry.tune_catalogue(arsenal.catalogue)
-	arsenal.carry = carry.carry
+	arsenal.carry = carry.configured(config).carry
 	player.carry_dirty = true
 	var mark := _mark_carry_dirty.bind(player)
 
@@ -3495,9 +3495,9 @@ func _carry_update() -> void:
 						var _laid := loot.add(ZzLoot.WEAPON, dropped, player.global_position, 120.0)
 			if player.controller != null and player.controller.motor != null:
 				player.controller.motor.load_fraction = (
-					arsenal.carried_weight() / maxf(arsenal.capacity(), 0.1) if carry.carry.enabled else 0.0
+					carry.loaded(player, arsenal) / maxf(arsenal.capacity(), 0.1) if carry.carry.enabled else 0.0
 				)
-			var scale := arsenal.speed_scale()
+			var scale := carry.carry.speed_scale(carry.loaded(player, arsenal), arsenal.capacity())
 			if not is_equal_approx(scale, player.carry_scale):
 				player.carry_scale = scale
 				if player.controller != null:

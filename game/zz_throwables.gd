@@ -1,7 +1,7 @@
 extends RefCounted
 
-## Grenades in the hand: every type shares the thrown slot (def slot 5, key 4), the molotov and pipe bomb this game
-## adds to the catalogue, and the armed grenade (pin pulled or rag lit while the trigger is held; the fuse runs in the
+## Grenades in the hand: every type shares the thrown slot (def slot 5, key 4), the molotov, pipe bomb and bile jar
+## this game adds to the catalogue, and the armed grenade (pin pulled or rag lit while the trigger is held; the fuse runs in the
 ## hand). No `class_name`.
 
 const ZzPackList := preload("zz_packs.gd")
@@ -12,6 +12,7 @@ const SELF := "res://game/zz_throwables.gd"
 const SOURCE := &"zz_throwables"
 const MOLOTOV := &"zz_molotov"
 const PIPE := &"zz_pipe_bomb"
+const BILE := &"zz_bile_jar"
 const SLOT := 5
 const TICK_RATE := 64
 ## The most grenades of different types one survivor holds when `weapons.thrown_capacity` is 0 (unlimited).
@@ -28,6 +29,7 @@ static func art_rows() -> Dictionary: # perf-lint: allow untyped_array catalogue
 	return { # perf-lint: allow alloc built at registration
 		MOLOTOV: {"model": "res://game/throwables/molotov.tscn", "motion": "thrown", "world_scale": 1.0}, # perf-lint: allow alloc built at registration
 		PIPE: {"model": "res://game/throwables/pipe_bomb.tscn", "motion": "thrown", "world_scale": 1.0}, # perf-lint: allow alloc built at registration
+		BILE: {"model": "res://game/throwables/bile_jar.tscn", "motion": "thrown", "world_scale": 1.0}, # perf-lint: allow alloc built at registration
 	}
 
 
@@ -39,6 +41,10 @@ static func pack_defs(table: Dictionary) -> Array[GSWeaponDef]: # perf-lint: all
 		float(ZzPackList.cfg("weapons.molotov_burn_limit", 7.0)), 14.0, 3.5, 10.0))
 	out.append(_def(table, PIPE, "Pipe Bomb", [&"thrown", &"pipe_bomb", &"explosive"], &"zz_pipe_ammo", # perf-lint: allow alloc built at registration
 		float(ZzPackList.cfg("weapons.pipe_fuse_limit", 6.0)), 15.0, 5.0, 320.0))
+	# No fuse: it breaks where it lands and is never armed in the hand. The charge is only the wind-up.
+	var jar := _def(table, BILE, "Bile Jar", [&"thrown", &"bile"], &"zz_bile_ammo", 1.0, 14.0, 4.0, 0.0) # perf-lint: allow alloc built at registration
+	var _fuse := jar.params.erase(&"fuse_ticks")
+	out.append(jar)
 	return out
 
 

@@ -27,8 +27,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## A downed survivor's pool, and how fast it bleeds away a second.
 @export_range(10.0, 2000.0, 10.0, "or_greater") var downed_health: float = 300.0
 
-## Metres per second a downed survivor crawls at (`zz_down_crawl_speed`, also the file key
-## `downed_crawl_speed`). 0 keeps them where they fell, as downs were before crawling. A run was 6.2, so the default is a fifth of it: enough to reach a friend, never to escape the horde.
+## Metres per second a downed survivor crawls at (`zz_down_crawl_speed`, also the file key `downed_crawl_speed`). 0 keeps them where they fell, as downs were before crawling. A run was 6.2, so the default is a fifth of it: enough to reach a friend, never to escape the horde.
 @export_range(0.0, 6.0, 0.1, "or_greater") var downed_crawl_speed: float = 1.4
 @export_range(0.0, 100.0, 0.1, "or_greater") var downed_bleed_per_second: float = 3.0
 
@@ -109,8 +108,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 ## Temporary health a bottle of pills gives.
 @export_range(1.0, 100.0, 1.0, "or_greater") var pills_health: float = 50.0
 
-## The defibrillator: held E at a dead teammate's body shocks them back (a downed one is picked up
-## by hand as ever). Each key is also a cvar, `zz_defib_*`; see the README.
+## The defibrillator: held E at a dead teammate's body shocks them back (a downed one is picked up by hand as ever). Each key is also a cvar, `zz_defib_*`; see the README.
 ## Whether each survivor starts a map holding one (0 or 1).
 @export_range(0, 1, 1) var start_defibs: int = 0
 ## Seconds E is held at the body, and the metres from it.
@@ -178,16 +176,14 @@ const ZzConfigText := preload("zz_config_text.gd")
 @export_range(1.0, 15.0, 0.1, "or_greater") var common_run_speed: float = 6.3
 @export_range(0.2, 5.0, 0.1, "or_greater") var common_walk_speed: float = 1.1
 
-## How fast a common chases (`zz_common_speed_*`). Scaling on: it starts at `common_speed_base`, gains
-## `common_speed_per_hard_stack` per Hard Box stack and stops at `common_speed_max`; `angry_runner_fraction` of the crowd
+## How fast a common chases (`zz_common_speed_*`). Scaling on: it starts at `common_speed_base`, gains `common_speed_per_hard_stack` per Hard Box stack and stops at `common_speed_max`; `angry_runner_fraction` of the crowd
 ## runs at `common_run_speed` while an Angry Box lasts. Scaling off (`zz_common_speed_scaling 0`): every common runs.
 @export var common_speed_scaling: bool = true
 @export_range(0.5, 15.0, 0.1, "or_greater") var common_speed_base: float = 2.2
 @export_range(0.0, 5.0, 0.05, "or_greater") var common_speed_per_hard_stack: float = 0.8
 @export_range(0.5, 15.0, 0.1, "or_greater") var common_speed_max: float = 6.3
 
-## `zz_mutant_fade*`: mutants (every kind but a common) draw more transparent as Hard Box stacks
-## rise, `mutant_fade_per_stack` of alpha per stack, never below `mutant_min_alpha`. Drawing only;
+## `zz_mutant_fade*`: mutants (every kind but a common) draw more transparent as Hard Box stacks rise, `mutant_fade_per_stack` of alpha per stack, never below `mutant_min_alpha`. Drawing only;
 ## 0 on `mutant_fade` restores the solid look. `common_fade` 1 fades commons the same way.
 @export_range(0, 1) var mutant_fade: int = 1
 @export_range(0.05, 1.0, 0.01) var mutant_min_alpha: float = 0.25
@@ -294,8 +290,7 @@ const ZzConfigText := preload("zz_config_text.gd")
 @export_range(0.0, 1.0, 0.001) var box_drop_common: float = 0.04
 @export_range(0.0, 1.0, 0.01) var box_drop_special: float = 0.3
 @export_range(0.0, 1.0, 0.01) var box_drop_brute: float = 1.0
-## Seconds of holding E to open a box lying on the ground when nobody can carry one
-## ([member box_carry] 0), and how long an unopened one lies there.
+## Seconds of holding E to open a box lying on the ground when nobody can carry one ([member box_carry] 0), and how long an unopened one lies there.
 @export_range(0.0, 10.0, 0.1, "or_greater") var box_open_seconds: float = 0.8
 @export_range(5.0, 1200.0, 5.0, "or_greater") var box_lifetime: float = 150.0
 
@@ -459,6 +454,11 @@ const ZzConfigText := preload("zz_config_text.gd")
 
 ## Shop price of backpack tier 1, 2, 3...
 @export var weight_backpack_prices: String = "300,600,1000"
+
+## Kilograms of one med kit, counted in the carry limit. 0: weightless.
+@export_range(0.0, 1000.0, 0.1, "or_greater") var weight_medkit: float = 1.5
+## Kilograms of one bottle of pills, counted in the carry limit. 0: weightless.
+@export_range(0.0, 1000.0, 0.1, "or_greater") var weight_pills: float = 0.2
 
 ## What an active box effect does to carrying, `effect=weight_factor[/limit_factor[/limit_add]]`, comma separated, once per stack. Any effect name works (hard, angry, a later Great Depression box).
 @export var weight_modifiers: String = "hard=1.15,angry=1.1/0.9,depression=1/0.75"

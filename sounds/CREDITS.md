@@ -11,6 +11,7 @@ Every file here is CC0 (public domain dedication) or derived from a CC0 file, ex
 | `explosion_1.ogg`, `explosion_2.ogg`, `woosh.ogg`, `rock_hit.ogg`, `punch_1.ogg`, `punch_2.ogg`, `punch_heavy.ogg`, `riot_clank.ogg`, `weapon_shot.ogg`, `weapon_swing.ogg`, `weapon_launch.ogg`, `weapon_beam.ogg`, `weapon_throw.ogg`, `ui_deny.ogg` | recordings from gs-audio's `stock/weapons/`, level-matched by `tools/build_stings.py`; authors and URLs in gs-audio `stock/CREDITS.md` | Freesound and OpenGameArt authors | CC0 |
 | `slime_1.ogg`, `slime_2.ogg` | `real/gore_splat_1`, `real/gore_splat_2` (see `real/CREDITS.md`) | qubodup (Independent.nu) | CC0 |
 | `box/*.ogg` | synthesised by `tools/build_box_sounds.py`, all but `tick_tock_boom.ogg` (see `box/CREDITS.md`) | this repository | CC0 |
+| `throw/lighter_strike.ogg`, `throw/fuse_burn.ogg` | synthesised by `tools/build_throw_sounds.py` | this repository | CC0 |
 | `call_medic.ogg`, `call_cover_me.ogg`, `call_look_out.ogg` | Kenney Voiceover Pack | Kenney | CC0 |
 | `music_horde.ogg` | [Ambient Horror Track 01](https://opengameart.org/content/ambient-horror-track-01), loop seam cross-faded (2 s) and set to -17 LUFS with ffmpeg | cleytonkauffman | CC0 |
 | `music_brute.ogg` | [Darkest Hour](https://opengameart.org/content/darkest-hour), loop seam cross-faded (2 s) and set to -17 LUFS with ffmpeg | indieteur | CC0 |

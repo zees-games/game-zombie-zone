@@ -91,9 +91,9 @@ func _bind(add: Callable, name: String, value: String, help: String, flags: int,
 
 ## Puts one medkit in the slot; false (and the reason said) when it is full.
 func add_medkit(player, say: bool = true) -> bool:
-	if medkits_full(player):
+	if medkits_full(player) or not game.carry.kit_fits(player, "medkit"):
 		if say:
-			game.refused.emit(player.player_id, "Your medkits are full.")
+			game.refused.emit(player.player_id, "Your medkits are full." if medkits_full(player) else "Too heavy to carry.")
 		return false
 
 	player.medkits += 1
@@ -101,9 +101,9 @@ func add_medkit(player, say: bool = true) -> bool:
 
 
 func add_pills(player, say: bool = true) -> bool:
-	if pills_full(player):
+	if pills_full(player) or not game.carry.kit_fits(player, "pills"):
 		if say:
-			game.refused.emit(player.player_id, "Your pills are full.")
+			game.refused.emit(player.player_id, "Your pills are full." if pills_full(player) else "Too heavy to carry.")
 		return false
 
 	player.pills += 1
