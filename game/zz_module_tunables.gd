@@ -242,6 +242,12 @@ func _add_tunables_survivors(world: ZzGame) -> void:
 		func(value: float) -> void: config.special_interval_max = value)
 
 
+## Disasters (sv_disasters*) and weather and wind (sv_weather*, sv_wind*).
+func _bind_sky_cvars(world: ZzGame) -> void:
+	preload("zz_disasters.gd").bind_cvars(world.disasters, add_cvar)
+	preload("zz_weather.gd").bind_cvars(world.weather, add_cvar)
+
+
 ## The movement, body, toy, water, ambience and view rules' cvars, replicated where a client predicts or draws under them.
 func _bind_rule_cvars(world: ZzGame) -> void:
 	# gs-player-controller's mp_forceview (the player's choice, or one held) and mp_solidplayers
@@ -307,7 +313,7 @@ func _bind_rule_cvars(world: ZzGame) -> void:
 		var _zones: Array = world.combat.resolver.hit_groups.bind_cvars(add_cvar, "zz", GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
 	# Spread, recoil, sprint and stamina: the server's shot, and a client's prediction and view, read the same numbers.
 	world.combat_feel.bind_cvars(add_cvar)
-	preload("zz_disasters.gd").bind_cvars(world.disasters, add_cvar)
+	_bind_sky_cvars(world)
 
 	# Water: how survivors wade, swim and drown, and how the horde wades (see ZzWaterRules). The
 	# movement ones are REPLICATED, because a client predicts its own swim.

@@ -32,8 +32,9 @@ var _along: Dictionary[int, Vector3] = {}
 var _firing: GSShot = null
 
 
-## Call once the combat manager is built, before the rule cvars are bound.
+## Call once the combat manager is built, before the rule cvars are bound. Brings the weather, whose wind moves these.
 static func attach(game: Node) -> void:
+	preload("zz_weather.gd").attach(game as Node3D)
 	var feel := game.get(&"combat_feel") as GSGameCombatFeel
 	var flight := feel.ballistics as GSWeaponBallisticsRules
 	if flight == null:

@@ -267,6 +267,8 @@ var hazards: ZzHazards = null
 var sky: ZzSkySystems = null
 ## natural-disasters, wired ([code]zz_disasters.gd[/code]); null without the addon.
 var disasters: Node = null
+## Weather and wind (gs-sim's GSSimMatchWeather, wired by [code]zz_weather.gd[/code]); null without gs-weather or gs-sim.
+var weather: Node = null
 
 ## Simulated bullets (see zz_ballistics.gd); null without gs-weapon's ballistics rules.
 const ZzBallistics := preload("zz_ballistics.gd")

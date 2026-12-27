@@ -3,11 +3,12 @@ extends RefCounted
 const ZzEvents := preload("zz_events.gd")
 
 ## The one world message of [ZzEvents]' wire (Kind.WORLD): a 2 bit part, then that part's body. A disaster
-## record is the natural-disasters addon's dictionary as bytes.
+## record is the natural-disasters addon's dictionary as bytes, a weather one GSSimMatchWeather's snapshot.
 
 const DISASTER := 0
 const BULLET := 1
 const BULLET_END := 2
+const WEATHER := 3
 const DISASTER_BYTES := 1024
 const BULLET_SPEED := 1500.0
 
@@ -62,6 +63,19 @@ static func write_disaster(msg: Dictionary) -> PackedByteArray:  # perf-lint: al
 static func serve(bridge: Node) -> void:
 	preload("zz_events_sky.gd").serve(bridge)
 	_serve_bullets(bridge)
+	var net: Variant = bridge
+	var weather: Variant = net.game.weather
+	if weather != null:
+		weather.changed.connect(func(snapshot: PackedByteArray) -> void:
+			var w := ZzEvents._w()
+			w.write_uint(WEATHER, 2)
+			w.write_bytes(snapshot)
+			net._broadcast(ZzEvents.Kind.WORLD, w.to_bytes()))
+		net.peer_admitted.connect(func(peer_id: int) -> void:
+			var w := ZzEvents._w()
+			w.write_uint(WEATHER, 2)
+			w.write_bytes(weather.snapshot())
+			net._tell(peer_id, ZzEvents.Kind.WORLD, w.to_bytes()))
 	var game: Variant = bridge.get(&"game")  # perf-lint: allow all signal hookup at serve, or one decode per event
 	var disasters: Variant = game.disasters
 	if disasters == null or disasters.manager == null:
@@ -93,6 +107,10 @@ static func hear(bridge: Node, kind: int, reader: GSNetReader) -> void:
 		var id := reader.read_varint()
 		if reader.ok() and game.ballistics != null:
 			game.ballistics.end_mirror(id)
+	elif part == WEATHER:
+		var raw := reader.read_bytes(DISASTER_BYTES)
+		if reader.ok() and game.weather != null:
+			game.weather.hear(raw)
 	elif part == DISASTER:
 		var raw := reader.read_bytes(DISASTER_BYTES)
 		if not reader.ok() or game.disasters == null or game.disasters.manager == null:

@@ -1632,10 +1632,8 @@ func _bind_crosshair_console() -> void:
 				"1 draws the held weapon in the first-person arms (default 1)",
 				func() -> String: return "1" if cl_viewarms_held else "0",
 				func(v: String) -> void: cl_viewarms_held = v.to_int() != 0)
-	if console != null:
-		var scope_sources: Array = console.sources()
-		if not scope_sources.is_empty() and scope_sources[0] is GSConsoleLocal:
-			ScopePrefs.bind_cvars(scope_sources[0])
+			ScopePrefs.bind_cvars(held_sources[0])
+			preload("zz_weather.gd").bind_client_cvars(held_sources[0])
 	if console != null and hud != null:
 		var _bound := game.combat_feel.bind_console(console, hud.crosshair())
 		var sources: Array = console.sources()
