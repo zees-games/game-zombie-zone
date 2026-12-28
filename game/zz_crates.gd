@@ -205,15 +205,17 @@ func _between(low: float, high: float) -> float:
 	return _rng.randf_range(low, maxf(low, high))
 
 
+## Finds the bombs whose time is up.
+var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
+
+
 func _tick_bombs() -> void:
 	var now: float = game.now()
-	for id: int in _bombs.keys():
+	for id: int in _timers.call(&"keys_due", _bombs, "at_time", now):  # perf-lint: allow dynamic_call a native class reached by name
 		# An earlier one's blast may have ended the round and cleared this one.
 		if not _bombs.has(id):
 			continue
 		var live: Bomb = _bombs[id]
-		if now < live.at_time:
-			continue
 		var at: Vector3 = game.loot.position_of(id)
 		game.loot.remove(id)
 		game.explode(at, live.radius, live.damage, live.owner, &"box", 1.0)

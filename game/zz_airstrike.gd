@@ -44,6 +44,10 @@ func clear() -> void:
 	_runs.clear()
 
 
+## Finds what has landed (and the planes whose pass is over).
+var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
+
+
 func tick(_delta: float) -> void:
 	if _runs.is_empty():
 		return
@@ -63,10 +67,10 @@ func tick(_delta: float) -> void:
 
 		var falling: Array = run["falling"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 
-		for i in range(falling.size() - 1, -1, -1):
-			if now >= float(falling[i]["at_time"]):
-				_impact(run, falling[i])
-				falling.remove_at(i)
+		var due: PackedInt32Array = _timers.call(&"rows_due", falling, "at_time", "", now)  # perf-lint: allow dynamic_call a native class reached by name
+		for k in range(due.size() - 1, -1, -1):
+			_impact(run, falling[due[k]])
+			falling.remove_at(due[k])
 
 		if not live and falling.is_empty():
 			var _gone := _runs.erase(id)
@@ -74,9 +78,9 @@ func tick(_delta: float) -> void:
 
 ## Sends every plane that has finished its pass on another one.
 func _fly(run: Dictionary, now: float) -> void:  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
-	for plane: Dictionary in run["planes"]:
-		if now < float(plane["start"]) + float(plane["seconds"]):
-			continue
+	var planes: Array = run["planes"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
+	for at: int in _timers.call(&"rows_due", planes, "start", "seconds", now):  # perf-lint: allow dynamic_call a native class reached by name
+		var plane: Dictionary = planes[at]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 
 		var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
 		var over := field.around(run["center"], float(run["radius"]))

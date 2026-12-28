@@ -192,18 +192,28 @@ func loot_ids() -> Array:
 	return ids
 
 
+## Finds the slots due to be stocked again.
+var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
+
+
 func tick() -> void:
 	spawner.tick(game.now())
 	_follow_window()
 
-	var i := 0
-	while i < _restock.size():
-		var r: Dictionary = _restock[i]
-		if game.now() >= float(r["at"]):
-			_restock.remove_at(i)
-			_stock(r["site"], int(r["slot"]))
-		else:
-			i += 1
+	if _restock.is_empty():
+		return
+
+	var due: PackedInt32Array = _timers.call(&"rows_due", _restock, "at", "", game.now())  # perf-lint: allow dynamic_call a native class reached by name
+	if due.is_empty():
+		return
+
+	var rows: Array = []
+	for at in due:
+		rows.append(_restock[at])
+	for k in range(due.size() - 1, -1, -1):
+		_restock.remove_at(due[k])
+	for r: Dictionary in rows:
+		_stock(r["site"], int(r["slot"]))
 
 
 ## The `game: shop:` block of the map's spawner config (operator keys: docs/operators.md).
