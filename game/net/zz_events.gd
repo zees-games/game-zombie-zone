@@ -221,6 +221,22 @@ static func ask_name(ask: int) -> String:
 	return String(names[ask]) if ask >= 0 and ask < names.size() else "?"
 
 
+static var _codec: Object = null
+
+
+## `GSSimZzEvents`, which writes the frequent events (shots, hits, thrown things, movers, pushed crates) and reads them.
+static func codec() -> Object:
+	if _codec == null:
+		_codec = preload("../zz_native.gd").create(&"GSSimZzEvents")
+		_codec.call(&"configure", WORLD_EXTENT, PackedInt64Array([Kind.LOOT_MOVED, Kind.TURRET_FIRE, Kind.THROW,
+			Kind.BOUNCE, Kind.LANDED, Kind.BLAST, Kind.MOVER, Kind.HURT, Kind.HIT, Kind.SPLAT, Kind.IMPACT]))  # perf-lint: allow dynamic_call a native class reached by name
+	return _codec
+
+
+static func _read(kind: Kind, r: GSNetReader) -> Dictionary:
+	return codec().call(&"read", kind, r.get(&"_bytes"), r.get(&"_bit_pos"), r.get(&"_end_bits"))  # perf-lint: allow dynamic_call a native class reached by name
+
+
 static func _w() -> GSNetWriter:
 	return GSNetWriter.new()
 
@@ -755,28 +771,11 @@ static func read_weapon_settled(r: GSNetReader) -> Dictionary:
 
 ## The most crates one LOOT_MOVED carries (the cap on awake crates is 256).
 static func write_loot_moved(batch: Array) -> PackedByteArray:
-	var w := _w()
-	var n := batch.size()
-	w.write_varint(n)
-	for i in n:
-		var row: Array = batch[i]
-		w.write_varint(int(row[0]))
-		_pos(w, row[1])
-		w.write_quaternion(row[2], 9)
-	return w.to_bytes()
+	return codec().call(&"write_loot_moved", batch)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_loot_moved(r: GSNetReader) -> Dictionary:
-	var n := r.read_varint()
-	var rows: Array = []
-	for i in n:
-		if not r.ok():
-			break
-		var id := r.read_varint()
-		var at := _read_pos(r)
-		var turn := r.read_quaternion(9)
-		rows.append([id, at, turn])
-	return {"rows": rows, "ok": r.ok()}
+	return _read(Kind.LOOT_MOVED, r)
 
 
 static func write_loot_gone(id: int, by: int) -> PackedByteArray:
@@ -869,16 +868,11 @@ static func read_turret(r: GSNetReader) -> Dictionary:
 
 
 static func write_turret_fire(id: int, target: Vector3) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(id)
-	_pos(w, target)
-	return w.to_bytes()
+	return codec().call(&"write_turret_fire", id, target)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_turret_fire(r: GSNetReader) -> Dictionary:
-	var id := r.read_varint()
-	var target := _read_pos(r)
-	return {"id": id, "target": target, "ok": r.ok()}
+	return _read(Kind.TURRET_FIRE, r)
 
 
 static func write_id(id: int) -> PackedByteArray:
@@ -893,65 +887,35 @@ static func read_id(r: GSNetReader) -> Dictionary:
 
 
 static func write_throw(id: int, kind: StringName, from: Vector3, velocity: Vector3) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(id)
-	w.write_string(String(kind), ID_BYTES)
-	_pos(w, from)
-	w.write_vector3_range(velocity, -SPEED_MAX, SPEED_MAX, SPEED_BITS)
-	return w.to_bytes()
+	return codec().call(&"write_throw", id, kind, from, velocity)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_throw(r: GSNetReader) -> Dictionary:
-	var id := r.read_varint()
-	var kind := r.read_string(ID_BYTES)
-	var from := _read_pos(r)
-	var velocity := r.read_vector3_range(-SPEED_MAX, SPEED_MAX, SPEED_BITS)
-	return {"id": id, "kind": StringName(kind), "from": from, "velocity": velocity, "ok": r.ok()}
+	return _read(Kind.THROW, r)
 
 
 static func write_bounce(id: int, at: Vector3, velocity: Vector3) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(id)
-	_pos(w, at)
-	w.write_vector3_range(velocity, -SPEED_MAX, SPEED_MAX, SPEED_BITS)
-	return w.to_bytes()
+	return codec().call(&"write_bounce", id, at, velocity)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_bounce(r: GSNetReader) -> Dictionary:
-	var id := r.read_varint()
-	var at := _read_pos(r)
-	var velocity := r.read_vector3_range(-SPEED_MAX, SPEED_MAX, SPEED_BITS)
-	return {"id": id, "at": at, "velocity": velocity, "ok": r.ok()}
+	return _read(Kind.BOUNCE, r)
 
 
 static func write_landed(id: int, kind: StringName, at: Vector3) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(id)
-	w.write_string(String(kind), ID_BYTES)
-	_pos(w, at)
-	return w.to_bytes()
+	return codec().call(&"write_landed", id, kind, at)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_landed(r: GSNetReader) -> Dictionary:
-	var id := r.read_varint()
-	var kind := r.read_string(ID_BYTES)
-	var at := _read_pos(r)
-	return {"id": id, "kind": StringName(kind), "at": at, "ok": r.ok()}
+	return _read(Kind.LANDED, r)
 
 
 static func write_blast(at: Vector3, radius: float, kind: StringName) -> PackedByteArray:
-	var w := _w()
-	_pos(w, at)
-	w.write_float_range(clampf(radius, 0.0, 64.0), 0.0, 64.0, 12)
-	w.write_string(String(kind), ID_BYTES)
-	return w.to_bytes()
+	return codec().call(&"write_blast", at, radius, kind)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_blast(r: GSNetReader) -> Dictionary:
-	var at := _read_pos(r)
-	var radius := r.read_float_range(0.0, 64.0, 12)
-	var kind := r.read_string(ID_BYTES)
-	return {"at": at, "radius": radius, "kind": StringName(kind), "ok": r.ok()}
+	return _read(Kind.BLAST, r)
 
 
 static func write_bile(player_id: int, seconds: float) -> PackedByteArray:
@@ -984,24 +948,11 @@ static func read_objective(r: GSNetReader) -> Dictionary:
 
 
 static func write_mover(state: Array, index: int) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(index)
-	w.write_varint(int(state[0]))
-	w.write_uint(clampi(int(state[1]), 0, 1000), 10)
-	w.write_uint(clampi(int(state[2]) + 1, 0, 2), 2)
-	w.write_uint(int(state[3]), 1)
-	w.write_uint(int(state[4]), 1)
-	return w.to_bytes()
+	return codec().call(&"write_mover", state, index)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_mover(r: GSNetReader) -> Dictionary:
-	var index := r.read_varint()
-	var start := r.read_varint()
-	var from := r.read_uint(10)
-	var dir := r.read_uint(2) - 1
-	var locked := r.read_uint(1)
-	var side := r.read_uint(1)
-	return {"index": index, "start": start, "from": from, "dir": dir, "locked": locked != 0, "side": 1.0 if side != 0 else -1.0, "ok": r.ok()}
+	return _read(Kind.MOVER, r)
 
 
 ## [param mover] is the copy's mover index in the MOVER stream, -1 for a copy that does not move.
@@ -1085,16 +1036,11 @@ static func read_barricade(r: GSNetReader) -> Dictionary:
 
 ## You were hurt: how much, from where. For the red edge of the screen that says which way.
 static func write_hurt(amount: float, from: Vector3) -> PackedByteArray:
-	var w := _w()
-	w.write_float_range(clampf(amount, 0.0, 500.0), 0.0, 500.0, 12)
-	_pos(w, from)
-	return w.to_bytes()
+	return codec().call(&"write_hurt", amount, from)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_hurt(r: GSNetReader) -> Dictionary:
-	var amount := r.read_float_range(0.0, 500.0, 12)
-	var from := _read_pos(r)
-	return {"amount": amount, "from": from, "ok": r.ok()}
+	return _read(Kind.HURT, r)
 
 
 ## Your hit landed: on which zombie (its entity serial, which only groups hits on one body: a
@@ -1102,85 +1048,27 @@ static func read_hurt(r: GSNetReader) -> Dictionary:
 ## much, where, and whether it was a kill or a head. For the shooter's hit marker and damage
 ## numbers, which are drawn from this and never from the local prediction.
 static func write_hit(victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> PackedByteArray:
-	var w := _w()
-	w.write_uint(clampi(victim % GSEntity.STRIDE, 0, 0xFFFFFFFF), 32)
-	w.write_float_range(clampf(amount, 0.0, 1000.0), 0.0, 1000.0, 14)
-	_pos(w, point)
-	w.write_uint((1 if killed else 0) | (2 if headshot else 0), 2)
-	return w.to_bytes()
+	return codec().call(&"write_hit", victim, amount, point, killed, headshot)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_hit(r: GSNetReader) -> Dictionary:
-	var victim := r.read_uint(32)
-	var amount := r.read_float_range(0.0, 1000.0, 14)
-	var point := _read_pos(r)
-	var flags := r.read_uint(2)
-	return {"victim": victim, "amount": amount, "point": point, "killed": flags & 1 != 0,
-		"headshot": flags & 2 != 0, "ok": r.ok()}
-
-
-## The octahedral normal's bits per axis: 6 gives about 2 degrees, plenty for a blood decal.
-## 63 levels (not 64), so 0 sits on a level and an axis normal round-trips exactly.
-const NORMAL_BITS := 6
-const NORMAL_TOP := (1 << NORMAL_BITS) - 2
+	return _read(Kind.HIT, r)
 
 
 static func write_splat(point: Vector3, normal: Vector3) -> PackedByteArray:
-	var w := _w()
-	_put_surface(w, point, normal)
-	return w.to_bytes()
+	return codec().call(&"write_splat", point, normal)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-static func _put_surface(w: GSNetWriter, point: Vector3, normal: Vector3) -> void:
-	_pos(w, point)
-	var n := normal.normalized() if normal.length_squared() > 0.0001 else Vector3.UP
-	var o := Vector2(n.x, n.z) / (absf(n.x) + absf(n.y) + absf(n.z))
-	if n.y < 0.0:
-		o = Vector2((1.0 - absf(o.y)) * _sign(o.x), (1.0 - absf(o.x)) * _sign(o.y))
-	w.write_uint(clampi(roundi((o.x * 0.5 + 0.5) * NORMAL_TOP), 0, NORMAL_TOP), NORMAL_BITS)
-	w.write_uint(clampi(roundi((o.y * 0.5 + 0.5) * NORMAL_TOP), 0, NORMAL_TOP), NORMAL_BITS)
-
-
-static func _sign(v: float) -> float:
-	return -1.0 if v < 0.0 else 1.0
 
 
 static func read_splat(r: GSNetReader) -> Dictionary:
-	var s := _get_surface(r)
-	s["ok"] = r.ok()
-	return s
-
-
-static func _get_surface(r: GSNetReader) -> Dictionary:
-	var point := _read_pos(r)
-	var x := float(r.read_uint(NORMAL_BITS)) / NORMAL_TOP * 2.0 - 1.0
-	var z := float(r.read_uint(NORMAL_BITS)) / NORMAL_TOP * 2.0 - 1.0
-	var y := 1.0 - absf(x) - absf(z)
-	if y < 0.0:
-		var ox := x
-		x = (1.0 - absf(z)) * _sign(ox)
-		z = (1.0 - absf(ox)) * _sign(z)
-	var n := Vector3(x, y, z)
-	return {"point": point, "normal": n.normalized() if n.length_squared() > 0.0001 else Vector3.UP}
-
-
-const IMPACT_MAX := 12
+	return _read(Kind.SPLAT, r)
 
 
 ## A shot's marks: a count, then a point and an octahedral normal for each (SPLAT's encoding).
 static func write_impact(marks: Array) -> PackedByteArray:
-	var w := _w()
-	var count := mini(marks.size(), IMPACT_MAX)
-	w.write_uint(count, 4)
-	for i in count:
-		_put_surface(w, marks[i][0], marks[i][1])
-	return w.to_bytes()
+	return codec().call(&"write_impact", marks)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 static func read_impact(r: GSNetReader) -> Dictionary:
-	var count := mini(r.read_uint(4), IMPACT_MAX)
-	var marks: Array = []
-	for i in count:
-		var s := _get_surface(r)
-		marks.append([s["point"], s["normal"]])
-	return {"marks": marks, "ok": r.ok()}
+	return _read(Kind.IMPACT, r)

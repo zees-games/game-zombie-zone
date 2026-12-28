@@ -1284,6 +1284,9 @@ func _on_event(message: GSNetMessage) -> void:
 	if event == null or game == null or net == null or net.is_server:
 		return
 
+	if bool(ZzEvents.codec().call(&"hear", self, event.kind, event.body)):  # perf-lint: allow dynamic_call a native class reached by name
+		return
+
 	var reader := event.reader()
 
 	match event.kind:
@@ -1476,10 +1479,6 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 				loot_added.emit(int(loot["id"]), loot["kind"], loot["item"], loot["at"])
 				if int(loot["price"]) > 0:
 					loot_priced.emit(int(loot["id"]), int(loot["price"]))
-		ZzEvents.Kind.LOOT_MOVED:
-			var moved := ZzEvents.read_loot_moved(reader)
-			if bool(moved["ok"]):
-				loot_moved.emit(moved["rows"])
 		ZzEvents.Kind.LOOT_GONE:
 			var taken := ZzEvents.read_loot_gone(reader)
 			if bool(taken["ok"]):
@@ -1518,30 +1517,10 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 			var tu := ZzEvents.read_turret(reader)
 			if bool(tu["ok"]):
 				turret_added.emit(int(tu["id"]), tu["at"], float(tu["yaw"]), float(tu["seconds"]))
-		ZzEvents.Kind.TURRET_FIRE:
-			var tf := ZzEvents.read_turret_fire(reader)
-			if bool(tf["ok"]):
-				turret_fired.emit(int(tf["id"]), tf["target"])
 		ZzEvents.Kind.TURRET_GONE:
 			var tg := ZzEvents.read_id(reader)
 			if bool(tg["ok"]):
 				turret_removed.emit(int(tg["id"]))
-		ZzEvents.Kind.THROW:
-			var t := ZzEvents.read_throw(reader)
-			if bool(t["ok"]):
-				thrown.emit(int(t["id"]), t["kind"], t["from"], t["velocity"])
-		ZzEvents.Kind.BOUNCE:
-			var bn := ZzEvents.read_bounce(reader)
-			if bool(bn["ok"]):
-				bounced.emit(int(bn["id"]), bn["at"], bn["velocity"])
-		ZzEvents.Kind.LANDED:
-			var l := ZzEvents.read_landed(reader)
-			if bool(l["ok"]):
-				landed.emit(int(l["id"]), l["kind"], l["at"])
-		ZzEvents.Kind.BLAST:
-			var b := ZzEvents.read_blast(reader)
-			if bool(b["ok"]):
-				blast_received.emit(b["at"], float(b["radius"]), b["kind"])
 		ZzEvents.Kind.BILE:
 			var bile := ZzEvents.read_bile(reader)
 			if bool(bile["ok"]):
@@ -1569,10 +1548,6 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 			if bool(g["ok"]):
 				game.map.open_gate(str(g["gate"]))
 				gate_received.emit(str(g["gate"]))
-		ZzEvents.Kind.MOVER:
-			var mv := ZzEvents.read_mover(reader)
-			if bool(mv["ok"]) and game.map != null:
-				game.map.apply_mover_state(int(mv["index"]), int(mv["start"]), int(mv["from"]), int(mv["dir"]), bool(mv["locked"]), float(mv["side"]))
 		ZzEvents.Kind.COPY:
 			var cp := ZzEvents.read_copy(reader)
 			if bool(cp["ok"]) and game.map != null:
@@ -1615,10 +1590,6 @@ func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 			var fx := ZzEvents.read_effects(reader)
 			if bool(fx["ok"]):
 				effects_received.emit(fx["effects"])
-		ZzEvents.Kind.HURT:
-			var hurt := ZzEvents.read_hurt(reader)
-			if bool(hurt["ok"]):
-				hurt_received.emit(float(hurt["amount"]), hurt["from"])
 		ZzEvents.Kind.NAV:
 			var building := ZzEvents.read_nav(reader)
 
@@ -1639,19 +1610,6 @@ func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 				carry_received.emit(str(carried["json"]))
 		ZzEvents.Kind.AMMO:
 			ammo_received.emit(ZzEvents.read_player(reader))
-		ZzEvents.Kind.IMPACT:
-			var impact := ZzEvents.read_impact(reader)
-			if bool(impact["ok"]):
-				impact_received.emit(impact["marks"])
-		ZzEvents.Kind.SPLAT:
-			var splat := ZzEvents.read_splat(reader)
-			if bool(splat["ok"]):
-				splat_received.emit(splat["point"], splat["normal"])
-		ZzEvents.Kind.HIT:
-			var hit := ZzEvents.read_hit(reader)
-			if bool(hit["ok"]):
-				hit_received.emit(int(hit["victim"]), float(hit["amount"]), hit["point"],
-					bool(hit["killed"]), bool(hit["headshot"]))
 
 
 # Zombies
