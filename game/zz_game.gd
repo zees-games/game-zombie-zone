@@ -3274,46 +3274,7 @@ func _advance_weapons() -> void:
 		return
 	var cost := GSFrameCost.now()
 	_carry_update()
-	weapon_idle.begin()
-	# gs-sim builds the commands and leaves out the dead, the watchers and the idle bots.
-	var turns: Array = ZzWeapons.turn().call(&"turns", players, ui_holders.values(), _tick, config.bot_weapon_idle_every)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
-
-	for at in range(0, turns.size(), 2):
-		var player: ZzPlayer = turns[at]
-
-		# A shot fired earlier in this walk may have killed them.
-		if not player.is_alive():
-			continue
-
-		var command: GSWeaponCommand = turns[at + 1]
-
-		if player.is_bot and not player.weapons.arsenal.idle_posture.is_valid():
-			player.weapons.arsenal.idle_posture = GSWeaponPlayerBridge.posture_for.bind(player)
-
-		weapon_layer.knife_input(player, command)
-		if weapon_idle.took(player, command):
-			continue
-		var outcome: GSWeaponOutcome = hands.simulate(self, player, command, _tick)
-
-		for shot in outcome.shots:
-			shot.attacker = player.entity_id
-			shot.tick = _tick
-			var shot_cost := GSFrameCost.now()
-			var def := player.weapons.current_def()
-			var _resolved: GSShot = ballistics.native.resolve_shot(self, shot, def)
-			GSFrameCost.add(&"zz.weapons.resolve", shot_cost)
-			if progress != null:
-				progress.report_shot(_resolved)
-
-			if horde != null:
-				var quiet := def != null and def.tags.has(&"silenced")
-				horde.sounds.emit(GSNpcAiSounds.Kind.COMBAT, shot.origin,
-					config.gunfire_radius * (0.35 if quiet else 1.0), horde.now(), 0.5, player.player_id)
-
-		if authoritative and hazards != null:
-			for spawn in outcome.spawns:
-				_throw(player, spawn)
-	weapon_idle.finish(_tick)
+	arms.step(self, ui_holders.values(), _tick)
 	GSFrameCost.add(&"zz.weapons", cost)
 
 
@@ -3565,8 +3526,8 @@ func set_prop_force_override(text: String) -> bool:
 ## A loose barrel going fast hurts the survivor it runs into (once per cooldown), as the original supports' barrels did.
 ## The sight and first-hit rays behind [method clear_between] and [method ray_hit].
 var sight_rays := ZzSightRay.new()
-## The idle weapon ticks joined to gs-sim's batch.
-var weapon_idle := preload("zz_weapon_idle_lane.gd").new()
+## The server's weapon tick, walked in gs-sim.
+var arms := preload("zz_arms.gd").new()
 ## The team, water and sentry questions asked of gs-sim.
 var survivors_lane := preload("zz_survivors_lane.gd").new()
 

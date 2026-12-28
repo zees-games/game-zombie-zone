@@ -716,8 +716,6 @@ game/zz_footing.gd::out_of_map::dynamic_call	1
 game/zz_game.gd::<members>::untyped_array	1
 game/zz_game.gd::_adjust_damage::dynamic_call	1
 game/zz_game.gd::_advance_objectives::untyped_array	1
-game/zz_game.gd::_advance_weapons::dynamic_call	1
-game/zz_game.gd::_advance_weapons::emit_in_loop	1
 game/zz_game.gd::_apply_gravity::singleton_lookup	1
 game/zz_game.gd::_apply_map_setting::string_build	1
 game/zz_game.gd::_apply_map_setting::untyped_array	1

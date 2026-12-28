@@ -1,7 +1,7 @@
 extends "zz_suite.gd"
 
 const ZzWeapons := preload("../game/zz_weapons.gd")
-const IdleLane := preload("../game/zz_weapon_idle_lane.gd")
+const ZzArms := preload("../game/zz_arms.gd")
 
 ## The idle weapon ticks joined to gs-sim's `GSSimRigIdle` keep the same
 ## weapon state as a plain tick over a seeded stream of commands and postures.
@@ -88,7 +88,7 @@ func _test_parity(game: ZzGame) -> void:
 	var a := game.survivors()[0]
 	var b := game.survivors()[1]
 	_check(var_to_str(a.weapons.snapshot()) == var_to_str(b.weapons.snapshot()), "the two start with the same weapon state")
-	var lane := IdleLane.new()
+	var lane := ZzArms.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 14444
 	var first_bad := -1
@@ -105,11 +105,9 @@ func _test_parity(game: ZzGame) -> void:
 			command.set_button(GSWeaponCommand.BUTTON_ATTACK, rng.randf() < 0.7)
 			command.set_button(GSWeaponCommand.BUTTON_RELOAD, rng.randf() < 0.03)
 			command.slot = rng.randi_range(1, 4) if rng.randf() < 0.04 else 0
-		lane.begin()
 		var by_lane := command.duplicate_command()
-		if not lane.took(a, by_lane):
+		if not lane.idle(a, by_lane, tick + t):
 			var _out := a.weapons.simulate_tick(by_lane, tick + t)
-		lane.finish(tick + t)
 		var _plain := b.weapons.simulate_tick(command, tick + t)
 		if first_bad < 0 and (var_to_str(a.weapons.snapshot()) != var_to_str(b.weapons.snapshot())
 				or a.weapons.arsenal.spread_now() != b.weapons.arsenal.spread_now()):
@@ -124,8 +122,8 @@ func _test_parity(game: ZzGame) -> void:
 func _test_wiring() -> void:
 	_section("the game's weapon pass takes idle ticks through the lane")
 	var game := await _pair()
-	var taken := game.weapon_idle.taken
+	var taken := game.arms.taken
 	_check(taken > 0, "idle ticks are taken", "%d" % taken)
-	_check(game.weapon_idle.joined * 2 > taken,
-		"and most joined the batch (a weapon's timed phases take the row lane)", "%d of %d" % [game.weapon_idle.joined, taken])
+	_check(game.arms.joined * 2 > taken,
+		"and most joined the batch (a weapon's timed phases take the row lane)", "%d of %d" % [game.arms.joined, taken])
 	_finished()

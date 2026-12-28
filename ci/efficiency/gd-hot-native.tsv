@@ -755,7 +755,6 @@ game/zz_game.gd::_advance_phase::hot_gdscript	27
 game/zz_game.gd::_advance_toys::hot_gdscript	6
 game/zz_game.gd::_advance_use::hot_gdscript	28
 game/zz_game.gd::_advance_water::hot_gdscript	3
-game/zz_game.gd::_advance_weapons::hot_gdscript	40
 game/zz_game.gd::_advance_world::hot_gdscript	35
 game/zz_game.gd::_anybody_left_start::hot_gdscript	2
 game/zz_game.gd::_apply_body_mask::hot_gdscript	10
