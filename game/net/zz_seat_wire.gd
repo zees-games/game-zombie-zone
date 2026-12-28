@@ -86,7 +86,32 @@ const COMMANDS: Array[Array] = [
 	["wanted_slot", "copy", "last_slot"],
 ]
 
+## A command onto the behaviour, for gs-sim's [code]GSSimNetPlayerWork[/code]: `[target, op, source, bits]`.
+const INPUTS: Array[Array] = [
+	["last_move", "copy", "move"],
+	["last_slot", "copy", "slot"],
+]
+
+## And onto its player.
+const SEAT_INPUTS: Array[Array] = [
+	["input_move", "copy", "move"],
+	["wanted_slot", "copy", "slot"],
+	["actions", "copy", "actions"],
+	["shove_held", "pressed", "move", GSFpsCommand.BUTTON_USER_1],
+]
+
 static var _wire: Object = null
+static var _work: RefCounted = null
+
+
+## A player's input and tick, one object for every behaviour, or null without the library.
+static func work() -> RefCounted:
+	if _work == null:
+		_work = GSNativeHooks.make(&"GSSimNetPlayerWork", "players take no input and do not tick")
+		if _work != null:
+			_work.setup(INPUTS, SEAT_INPUTS, &"step_controller", true, false, false)
+
+	return _work
 
 
 static func wire() -> Object:
