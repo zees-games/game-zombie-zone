@@ -1951,12 +1951,12 @@ func clear_spot(at: Vector3) -> Vector3:
 
 func _fits(space: PhysicsDirectSpaceState3D, mask: int, feet: Vector3) -> bool:
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.36
-	capsule.height = 1.7
+	capsule.radius = ZzBody.BODY_RADIUS
+	capsule.height = ZzBody.BODY_HEIGHT
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.collision_mask = mask
-	query.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0.0, 0.95, 0.0))
+	query.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0.0, ZzBody.BODY_HEIGHT * 0.5 + 0.08, 0.0))
 	if not space.intersect_shape(query, 1).is_empty():
 		return false
 	var down := PhysicsRayQueryParameters3D.create(feet + Vector3(0.0, 0.5, 0.0), feet + Vector3(0.0, -0.6, 0.0), mask)

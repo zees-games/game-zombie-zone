@@ -20,6 +20,7 @@ const ZzLampBudget := preload("zz_lamp_budget.gd")
 const ZzFixtures := preload("zz_fixtures.gd")
 
 const ZzPaths := preload("zz_paths.gd")
+const ZzBody := preload("zz_player_state.gd")
 
 const ZzMechanics := preload("zz_mechanics.gd")
 
