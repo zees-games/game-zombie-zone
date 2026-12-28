@@ -4,13 +4,11 @@ extends RefCounted
 ## has fallen out of the map, and what is done about it. The game applies the actions; the watch
 ## is also what tools/stuck_meter.gd and the long run read, so "stuck" means one thing.
 
-const ZzNpcs := preload("zz_npcs.gd")
+const ZzNative := preload("zz_native.gd")
 const ZzUnstick := preload("zz_unstick.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const WAVE := &"wave"
 const WATCH_HOOKS: PackedStringArray = ["report", "forget", "advance"]
-## A survivor this close to a zombie is a fight, not a snag.
-const FIGHT := 3.0
 
 var watch: GSSpawnWatch
 var cull: GSSpawnCull
@@ -18,8 +16,8 @@ var cull: GSSpawnCull
 var removed: Dictionary = {}
 var _horde: Object
 var _watched: Dictionary = {}
-## A `GSSimSpawnWatch` asked only for the living ids; null without the library.
-var _native_ids: Object = null
+## A `GSSimSpawnWatch` asked only for the living ids.
+var _living_of: Object = ZzNative.create(&"GSSimSpawnWatch")
 ## The kinds of the zombies sampled this tick.
 var _kinds: Array[StringName] = []
 
@@ -45,29 +43,36 @@ func _init(p_horde: Object, kill_y: float) -> void:
 	cull.despawn_fn = _despawn
 
 
-## Once a horde tick: tells the watch who lives and where they are, and applies what the cull decides.
+## Once a horde tick: tells the watch who lives and where they are, and applies what the cull decides. The watch says whose
+## sample is due (a thirtieth of the horde a tick); only those are asked where they are and whether they walk.
 func tick(delta: float) -> void:
-	var here := PackedVector3Array()
-
-	for id: StringName in _horde.survivor_ids():
-		here.append(_horde.survivor_position(id))
-
+	var here: PackedVector3Array = _horde.tables.alive_places(_horde._survivors)  # perf-lint: allow dynamic_call a native class reached by name
 	watch.set_players(here)
 
 	# Asked each tick, as a mod may put its own watch in its place: one with its own report() or advance() is told of each.
-	if not GSNativeHooks.overridden(watch, GSSpawnWatch, WATCH_HOOKS, "zz.watch"):
-		var _culled := cull.apply(cull.process(_watch_rows(here, delta)))
+	if GSNativeHooks.overridden(watch, GSSpawnWatch, WATCH_HOOKS, "zz.watch"):
+		_tell_each(here, delta)
 		return
 
+	var due := watch.open(_living(), delta)
+
+	for id: int in watch.gone():
+		cull.forget(id)
+
+	var seen: Array = _horde.tables.watched(_horde, due, here)  # perf-lint: allow dynamic_call a native class reached by name
+	_kinds.assign(seen[2])
+	var _culled := cull.apply(cull.process(watch.judge(seen[0], seen[1], _kinds)))
+
+
+## The same for a mod's own watch, which is told of every zombie.
+func _tell_each(here: PackedVector3Array, delta: float) -> void:
+	var ids := _living()
+	var state: Array = _horde.tables.watched(_horde, ids, here)  # perf-lint: allow dynamic_call a native class reached by name
 	var seen := {}
 
-	for npc: GSNpcInstance in _horde.spawner.all_npcs():
-		if not npc.is_alive():
-			continue
-
-		seen[npc.instance_id] = true
-		var kind := &"special" if ZzNpcs.is_special(npc.def.id) else &"common"
-		watch.report(npc.instance_id, npc.position(), kind, walks(npc, here))
+	for i in ids.size():
+		seen[ids[i]] = true
+		watch.report(ids[i], state[0][i], state[2][i], state[1][i] == 1)
 
 	for id: int in _watched.keys():
 		if not seen.has(id):
@@ -78,92 +83,16 @@ func tick(delta: float) -> void:
 	var _applied := cull.apply(cull.process(watch.advance(delta)))
 
 
-## The same with the watch's rows in GameSpice Sim: it says whose sample is due (a thirtieth of the horde a tick), and only
-## those are asked where they are and whether they walk.
-func _watch_rows(here: PackedVector3Array, delta: float) -> Array[GSSpawnVerdict]:
-	var spawner: GSNpcSpawner = _horde.spawner
-	var ids := _living(spawner)
-	var at := PackedVector3Array()
-	var goals := PackedByteArray()
-	var wanted: PackedInt64Array = watch.open(ids, delta)
-
-	for id: int in watch.gone():
-		cull.forget(id)
-
-	_kinds.clear()
-
-	for id in wanted:
-		var npc := spawner.get_npc(id)
-		at.append(npc.position())
-		goals.append(int(walks(npc, here)))
-		_kinds.append(&"special" if ZzNpcs.is_special(npc.def.id) else &"common")
-
-	return watch.judge(at, goals, _kinds)
+## The ids of the horde's living zombies.
+func _living() -> PackedInt64Array:
+	return _living_of.living(_horde.spawner)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-# native-twin: GSSimSpawnWatch.living
-## The ids of [param spawner]'s living zombies: one native call for a stock spawner.
-func _living(spawner: GSNpcSpawner) -> PackedInt64Array:
-	if _native_ids == null and ClassDB.class_exists(&"GSSimSpawnWatch"):
-		_native_ids = ClassDB.instantiate(&"GSSimSpawnWatch")
-
-	if spawner.get_script() == GSNpcSpawner and _native_ids != null and _native_ids.has_method(&"living"):  # perf-lint: allow dynamic_call once a tick for the whole horde
-		var got: Variant = _native_ids.call(&"living", spawner)  # perf-lint: allow dynamic_call one call for the whole horde
-
-		if got != null:
-			return got
-
-	var ids := PackedInt64Array()
-
-	for npc in spawner.all_npcs():
-		ids.append(npc.instance_id)
-
-	return ids
-
-
-## Whether [param npc] has somewhere to go and is going: chasing, investigating or luring on a
-## path it has not finished. Idle, at the boards, swinging, staggered, held up behind a shut gate
-## or within [constant FIGHT] of a survivor it is not.
+## Whether [param npc] has somewhere to go and is going (tools/stuck_meter.gd asks it too). Idle, at the boards, swinging,
+## staggered, held up behind a shut gate or in a fight it is not.
+# native-twin: GSSimZzHorde.walks
 func walks(npc: GSNpcInstance, survivors: Variant) -> bool:
-	var brain = npc.brain
-
-	if brain == null:
-		return false
-
-	var state: StringName = brain.get(&"state")
-
-	# A special's brain names its walking states approach and retreat, never chase.
-	if state != &"chase" and state != &"investigate" and state != &"lure" and state != &"approach" and state != &"retreat":
-		return false
-
-	# At its place round a lure it stands by design.
-	if state == &"lure" and brain.has_method(&"at_lure") and brain.at_lure():
-		return false
-
-	# With no way to go (a shut gate between it and who it chases) it waits, which is the rule's
-	# doing and not a snag: only a mover with a path it does not follow is stuck.
-	var path: GSNpcPath = brain.get(&"path")
-
-	if path == null or path.partial or path.points.is_empty() or path.current(Vector3.INF) == Vector3.INF:
-		return false
-
-	# At the boards, even between two blows or in the hop the body takes there.
-	var b := npc.node
-
-	if b != null and _horde.barricade_in_way(npc.position(), b.get(&"wish")) != "":
-		return false
-
-	if bool(brain.get(&"bashing")) or brain.has_method(&"staggered") and brain.staggered() \
-			or brain.has_method(&"swinging") and brain.swinging():
-		return false
-
-	var at := npc.position()
-
-	for spot: Vector3 in survivors:
-		if spot.distance_to(at) < FIGHT:
-			return false
-
-	return true
+	return _horde.tables.walks(_horde, npc, PackedVector3Array(survivors))  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## A wave's overtime tidy: [param npcs] go through the cull as lost ("far"), so they are counted
