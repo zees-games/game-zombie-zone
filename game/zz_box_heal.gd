@@ -16,23 +16,5 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 	data["next"] = boxes.game.now()
 
 
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all box framework is untyped; box event
-	var data: Dictionary = fx["data"]  # perf-lint: allow all box framework is untyped; box event
-	var now: float = boxes.game.now()
-
-	if int(data["left"]) <= 0 or now < float(data["next"]):
-		return
-
-	var player = boxes.game.player_by_id(StringName(str(fx["who"])))  # perf-lint: allow all box framework is untyped; box event
-
-	if player != null and player.is_down():
-		boxes.game.stand_up(player)
-
-	if player != null and player.is_up():
-		var _healed: float = player.heal_real(player.health.max_health)
-
-	data["left"] = int(data["left"]) - 1
-	data["next"] = now + boxes.number(StringName(str(fx["box"])), "pulse_delay", 0.5, 1.5)  # perf-lint: allow all box framework is untyped; box event
-
-	if int(data["left"]) <= 0:
-		fx["until"] = now
+func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
+	_box_rules.call(&"heal", boxes, fx)
