@@ -129,25 +129,12 @@ const NATIVE_THREAT := &"GSSimBotThreat"
 var threat_native: Object = null
 
 ## gs-sim's `GSSimZombieBrains`, null until the first [method _pick_crowd]:
-## the commons' chase plan off a survivor table fed once a tick ([code]_feed_brains[/code]).
+## the survivor table, chase rules, ladders and barricades the brains (`GSSimZzBrains`) think over, fed once a tick
+## ([code]_feed_brains[/code]).
 const NATIVE_BRAINS := &"GSSimZombieBrains"
 var brains_native: Object = null
-## What the brains' think glue asks (swing clock, stuck watchdog, think rate, the commons' kind machine): gs-sim's
-## `GSSimZombieThink` from the first [method _pick_crowd] on. Never null.
-const NATIVE_THINK := &"GSSimZombieThink"
-var think_core: Object = preload("../npcs/zz_think_core.gd").new()
-var think_native: bool = false
-
-## What a brain asks while the brains think in [method tick] (null outside it; a tool or suite that calls a
-## brain by hand gets them from [method ZzHorde.brains_ready]): [member brains_native], and the native crowd for the spaced heading when it is on too.
-var brains_now: Object = null
-var brains_crowd: Variant = null
-## [member brains_now], for the steer.
-var brains_steer: Object = null
-## The native brains [method set_barricades] last handed the barricades to, so a new one gets them too.
-var _barricades_native: Object = null
-## The bash reach it was handed with: so a changed one hands them over again.
-var _barricades_reach: float = 0.0
+## The bash reach the native brains last had the barricades with: a changed one hands them over again.
+var _barricades_reach: float = -1.0
 const GRID := 4.0
 
 ## Metres a side of the native barricade grid, so a zombie asks only about the ones beside it.

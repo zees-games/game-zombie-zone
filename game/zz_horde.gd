@@ -692,7 +692,6 @@ func tick(delta: float, ticks: int = 1) -> void:
 	_advance_bile()
 	monster_host.tick()
 	spawner.tick(delta)
-	ZzBrainsFeed.clear(self)
 
 	_tick_bodies(step, ticks)
 
@@ -772,23 +771,9 @@ func survivor_ids() -> Array[StringName]:
 	out.assign(tables.alive_ids(_survivors))  # perf-lint: allow dynamic_call a native class reached by name
 	return out
 
-## The native brains' survivor table and chase rules for this tick, off [code]_survivors[/code] and the boxes: what
-## `zz_common_brain.gd`'s `_chase_decide` reads instead of quarry, survivor_position, survivor_is and common_chase_speed.
+## The native brains' survivors, chase rules, ladders and barricades for this tick.
 func _feed_brains() -> void:
 	ZzBrainsFeed.feed(self)
-
-## The native brains with this moment's survivors, rules and barricades: the ones [method tick] fed while the brains
-## think, else fed here for a tool or suite that calls a brain by hand.
-func brains_ready() -> Object:
-	if brains_now != null:
-		return brains_now
-
-	if brains_native == null:
-		brains_native = ClassDB.instantiate(NATIVE_BRAINS)
-
-	ZzBrainsFeed.feed(self)
-	ZzBrainsFeed.clear(self)
-	return brains_native
 
 ## Where zombies that fell out of the map last stood on its floor, newest last (a few kept), for
 ## a tool or a console asking how they got there.
@@ -1613,7 +1598,7 @@ func barricade_in_way(at: Vector3, wish: Vector3) -> String:
 	if brains_native == null:
 		brains_native = ClassDB.instantiate(NATIVE_BRAINS)
 
-	if _barricades_native != brains_native or _barricades_reach != config.bash_reach:
+	if _barricades_reach != config.bash_reach:
 		ZzBrainsFeed.push_barricades(self)
 
 	return brains_native.barricade_in_way(at, wish)

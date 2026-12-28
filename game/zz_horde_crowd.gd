@@ -40,12 +40,8 @@ func _pick_crowd() -> void:
 	if spawner != null:
 		spawner.set(&"pacing", true)
 
-	if not think_native:
-		think_native = true
-		think_core = ClassDB.instantiate(NATIVE_THINK)
 	if brains_native == null:
 		brains_native = ClassDB.instantiate(NATIVE_BRAINS)
-		ZzBrainsFeed.push_barricades(self)
 
 	var threat := crowd_native and ClassDB.class_exists(NATIVE_THREAT)
 

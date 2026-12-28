@@ -264,7 +264,7 @@ func _test_hop_wedge() -> void:
 	watched.set(&"_watch_for", 2.0)
 	hop_body.set(&"wish", Vector3(3.0, 0.0, 0.0))
 	hop_body.call(&"leap", Vector3(0.0, 7.0, 0.0))
-	watched.call(&"_unstick_watch", 0.1)
+	(watched.call(&"mind") as Object).call(&"unstick_watch", watched, 0.1)
 	_check(is_equal_approx(float(watched.get(&"_watch_for")), 2.0), "a hop pauses the unstick watchdog instead of restarting it",
 		"watched %.2f s at %s" % [float(watched.get(&"_watch_for")), watched.get(&"_watch_at")])
 
