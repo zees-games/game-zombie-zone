@@ -4,7 +4,6 @@ extends "shot.gd"
 ## once per run, every frame timed. Prints one BENCH line (wall, physics, script, render, GPU, draws) so runs compare.
 ## `tools/bench.sh --zz-map-ids=zm_abandoned_mall --zombies=56`.
 
-const _ZombieMove := preload("../npcs/zz_zombie_brain_move.gd")
 const _SimHost := preload("../game/zz_sim_host.gd")
 const Probes := preload("bench_probes.gd")
 
@@ -23,29 +22,6 @@ var _profiler: Node = null
 ## --ab-reuse=N (with --profile): every 64 ticks every brain's `path_reuse_thoughts` flips between 0 and N, and
 ## h.brains/h.bodies are summed per arm, so both arms run in one process on one box (AB lines).
 var _ab_reuse := -1
-## --brains-verify (with --profile): every native chase choice, barricade check, nearest survivor and spaced heading is
-## also worked out in script and the pairs that differ counted (PARITY brains line); the script's answers are kept.
-var _brains_verify := false
-## --ab-walk (with --profile): every 64 ticks the zombie steer flips between gs-sim's `steer_step` (0, the brain's
-## watch read through Object.get) and `steer_walk` (1, the watch passed in); h.brains is summed per arm (AB lines).
-var _ab_walk := false
-var _abw_us := {}
-var _abw_ticks := {}
-## --ab-move (with --profile): every 64 ticks the zombie move flips between the script's path step plus `steer_walk`
-## (0) and gs-sim's `walk` (1, the path step and the steer in one call); h.brains is summed per arm (AB lines).
-var _ab_move := false
-var _abm_us := {}
-var _abm_ticks := {}
-## --ab-decide (with --profile): every 64 ticks the commons' chase choice, barricade check and nearest survivor flip
-## between the script (0) and gs-sim's `chase`, `barricade_in_way` and `nearest` (1); h.brains is summed per arm.
-var _ab_decide := false
-var _abd_us := {}
-var _abd_ticks := {}
-## --ab-store (with --profile): every 64 ticks the zombie move flips between gs-sim's by-value `walk`/`steer_walk`
-## (0, the turn and watch handed across each call) and the native store's `walk_stored`/`steer_stored`/`face_stored`
-## (1); h.brains is summed per 64-tick window and the pairs' difference printed (AB store line).
-var _ab_store := false
-var _abst_windows := {}
 var _ab_us := {}
 var _ab_ticks := {}
 var _ticks := 0
@@ -85,34 +61,12 @@ func _read_args() -> void:
 			_profile = true
 		elif arg.begins_with("--ab-reuse="):
 			_ab_reuse = arg.trim_prefix("--ab-reuse=").to_int()
-		elif arg == "--brains-verify":
-			_brains_verify = true
-		elif arg == "--ab-walk":
-			_ab_walk = true
-			if not ClassDB.class_has_method(&"GSSimZombieBrains", &"steer_walk"):
-				push_error("bench: --ab-walk needs a gs-sim build with GSSimZombieBrains.steer_walk")
-				get_tree().quit(1)
-		elif arg == "--ab-move":
-			_ab_move = true
-			if not ClassDB.class_has_method(&"GSSimZombieBrains", &"walk"):
-				push_error("bench: --ab-move needs a gs-sim build with GSSimZombieBrains.walk")
-				get_tree().quit(1)
-		elif arg == "--ab-store":
-			_ab_store = true
-			if not ClassDB.class_has_method(&"GSSimZombieBrains", &"walk_stored"):
-				push_error("bench: --ab-store needs a gs-sim build with GSSimZombieBrains.walk_stored")
-				get_tree().quit(1)
-		elif arg == "--ab-decide":
-			_ab_decide = true
-			if not ClassDB.class_has_method(&"GSSimZombieBrains", &"chase"):
-				push_error("bench: --ab-decide needs a gs-sim build with GSSimZombieBrains.chase")
-				get_tree().quit(1)
 		elif arg.begins_with("--ring="):
 			var r := arg.trim_prefix("--ring=").split(",")
 			_ring = Vector2(r[0].to_float(), r[1].to_float())
 
 
-## The PROFILE, AB and PARITY lines of a --profile run, then the profiler freed.
+## The PROFILE and AB lines of a --profile run, then the profiler freed.
 func _print_profile() -> void:
 	var parts: Dictionary = _profiler.get(&"_parts")
 	for part: String in parts:
@@ -120,21 +74,6 @@ func _print_profile() -> void:
 	for arm: int in _ab_ticks:
 		print("AB reuse=%d h.brains %.3f h.bodies %.3f ms/tick over %d ticks" % [arm, float(_ab_us[arm].x) / 1000.0 / maxf(1.0, _ab_ticks[arm]),
 			float(_ab_us[arm].y) / 1000.0 / maxf(1.0, _ab_ticks[arm]), _ab_ticks[arm]])
-	if _brains_verify:
-		var horde: Node = (_client.get("game") as ZzGame).horde
-		print("PARITY brains decided=%d mismatches=%d native=%s" % [horde.get(&"brains_decided"),
-			horde.get(&"brains_mismatches"), ClassDB.class_exists(&"GSSimZombieBrains")])
-	for side: int in _abw_ticks:
-		print("AB walk=%d h.brains %.3f ms/tick over %d ticks" % [side,
-			float(_abw_us[side]) / 1000.0 / maxf(1.0, _abw_ticks[side]), _abw_ticks[side]])
-	for side: int in _abm_ticks:
-		print("AB move=%d h.brains %.3f ms/tick over %d ticks" % [side,
-			float(_abm_us[side]) / 1000.0 / maxf(1.0, _abm_ticks[side]), _abm_ticks[side]])
-	for side: int in _abd_ticks:
-		print("AB decide=%d h.brains %.3f ms/tick over %d ticks" % [side,
-			float(_abd_us[side]) / 1000.0 / maxf(1.0, _abd_ticks[side]), _abd_ticks[side]])
-	if _ab_store:
-		print(_paired_line("store", "h.brains", _abst_windows))
 	_profiler.free()
 
 
@@ -491,62 +430,12 @@ func _physics_process(_delta: float) -> void:
 		for npc: GSNpcInstance in (_client.get("game") as ZzGame).horde.spawner.all_npcs():
 			if npc.brain != null:
 				npc.brain.set(&"path_reuse_thoughts", arm)
-	if _brains_verify:
-		(_client.get("game") as ZzGame).horde.brains_verify = true
-	var walk_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_walk else -1
-	if walk_arm >= 0:
-		_ZombieMove._steer_walks = walk_arm
-	var move_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_move else -1
-	if move_arm >= 0:
-		_ZombieMove._walks = move_arm
-	var decide_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_decide else -1
-	if decide_arm >= 0:
-		_ZombieMove._decides = decide_arm
-	var store_window := Engine.get_physics_frames() >> 6
-	if _ab_store:
-		_ZombieMove._stores = store_window & 1
 	_profiler.call(&"_profiled_step")
 	_ticks += 1
-	if walk_arm >= 0 and _recording:
-		_abw_us[walk_arm] = int(_abw_us.get(walk_arm, 0)) + int((_profiler.get(&"_tick_parts") as Dictionary).get("h.brains", 0))
-		_abw_ticks[walk_arm] = int(_abw_ticks.get(walk_arm, 0)) + 1
-	if move_arm >= 0 and _recording:
-		_abm_us[move_arm] = int(_abm_us.get(move_arm, 0)) + int((_profiler.get(&"_tick_parts") as Dictionary).get("h.brains", 0))
-		_abm_ticks[move_arm] = int(_abm_ticks.get(move_arm, 0)) + 1
-	if _ab_store and _recording:
-		_abst_windows[store_window] = _abst_windows.get(store_window, Vector2.ZERO) + Vector2(
-			float((_profiler.get(&"_tick_parts") as Dictionary).get("h.brains", 0)), 1.0)
-	if decide_arm >= 0 and _recording:
-		_abd_us[decide_arm] = int(_abd_us.get(decide_arm, 0)) + int((_profiler.get(&"_tick_parts") as Dictionary).get("h.brains", 0))
-		_abd_ticks[decide_arm] = int(_abd_ticks.get(decide_arm, 0)) + 1
 	if arm >= 0 and _recording:
 		var tick_parts: Dictionary = _profiler.get(&"_tick_parts")
 		_ab_us[arm] = _ab_us.get(arm, Vector2i.ZERO) + Vector2i(int(tick_parts.get("h.brains", 0)), int(tick_parts.get("h.bodies", 0)))
 		_ab_ticks[arm] = int(_ab_ticks.get(arm, 0)) + 1
-
-
-## A paired A/B over 64-tick windows: window `w` ran arm `w & 1`, so each odd window and the one before it are a pair. Each
-## arm's mean, then the pairs' mean difference (arm 1 minus arm 0) and its standard error; a gain inside about two errors is
-## noise. [param windows] maps a window to Vector2(summed microseconds, ticks).
-static func _paired_line(name: String, part: String, windows: Dictionary) -> String:
-	var arm_sum: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
-	var diffs := PackedFloat64Array()
-	for w: int in windows:
-		var cur: Vector2 = windows[w]
-		arm_sum[w & 1] += cur
-		if w & 1 == 1 and windows.has(w - 1) and cur.y > 0.0 and windows[w - 1].y > 0.0:
-			diffs.append((cur.x / cur.y - windows[w - 1].x / windows[w - 1].y) / 1000.0)
-	var mean := 0.0
-	for d in diffs:
-		mean += d
-	mean /= maxf(1.0, diffs.size())
-	var sq := 0.0
-	for d in diffs:
-		sq += (d - mean) * (d - mean)
-	var se := sqrt(sq / maxf(1.0, diffs.size() - 1)) / sqrt(maxf(1.0, diffs.size()))
-	return "AB %s=0 %s %.3f =1 %.3f ms/tick over %d+%d ticks; paired diff %+.3f +- %.3f ms (%d pairs)" % [name, part,
-		arm_sum[0].x / 1000.0 / maxf(1.0, arm_sum[0].y), arm_sum[1].x / 1000.0 / maxf(1.0, arm_sum[1].y),
-		int(arm_sum[0].y), int(arm_sum[1].y), mean, se, diffs.size()]
 
 
 func _alive(game: ZzGame) -> int:

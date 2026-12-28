@@ -1113,7 +1113,6 @@ game/zz_horde.gd::bile::hot_gdscript	1
 game/zz_horde.gd::bile_at::hot_gdscript	4
 game/zz_horde.gd::bile_on::hot_gdscript	12
 game/zz_horde.gd::blast::hot_gdscript	4
-game/zz_horde.gd::brains_tally::hot_gdscript	3
 game/zz_horde.gd::common_chase_speed::hot_gdscript	1
 game/zz_horde.gd::commons::hot_gdscript	1
 game/zz_horde.gd::count::hot_gdscript	1

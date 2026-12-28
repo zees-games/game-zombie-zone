@@ -1,20 +1,18 @@
 extends RefCounted
 ## The native brains' per-tick feed from the horde: its survivor table and chase rules, what `zz_common_brain.gd`'s
-## `_chase_plan` reads instead of quarry, survivor_position, survivor_is and common_chase_speed.
+## `_chase_decide` is answered from.
 
 const ZzNpcs := preload("zz_npcs.gd")
 const ZzHordeState := preload("zz_horde_state.gd")
 
 
-## Sets [code]brains_now[/code], [code]brains_crowd[/code], [code]brains_steer[/code] and [code]brains_barred[/code] on [param h] (a `ZzHorde`) for
+## Sets [code]brains_now[/code], [code]brains_crowd[/code] and [code]brains_steer[/code] on [param h] (a `ZzHorde`) for
 ## this tick, off its `_survivors` and the boxes, and hands the native brains the table and the rules.
 static func feed(h: Object) -> void:
 	var native: Object = h.brains_native
 	h.brains_now = native
 	h.brains_crowd = h.crowd if native != null and h.crowd_native else null
 	h.brains_steer = native
-	h.brains_barred = native if native != null and h._barricades_native == native \
-			and h._barricades_reach == h.config.bash_reach else null
 
 	if native == null:
 		return
@@ -39,11 +37,10 @@ static func clear(h: Object) -> void:
 	h.brains_now = null
 	h.brains_crowd = null
 	h.brains_steer = null
-	h.brains_barred = null
 
 
-## Hands [param h]'s native brains its intact barricades and their cells' size and reach, so the brains ask it
-## ([code]brains_barred[/code]) instead of [code]barricade_in_way[/code].
+## Hands [param h]'s native brains its intact barricades and their cells' size and reach, which
+## [code]barricade_in_way[/code] answers from.
 static func push_barricades(h: Object) -> void:
 	var native: Object = h.brains_native
 	var config: Object = h.config

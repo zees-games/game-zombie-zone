@@ -39,7 +39,6 @@ func setup(p_game: Object, p_config: ZzConfig) -> GSResult:
 	spawner.deferred_paths = true
 	var forced := forced_npc_workers()
 	if forced >= 0:
-		spawner.sense_workers = forced
 		spawner.path_workers = forced
 		spawner.think_workers = forced
 	# Every zombie's own seed (`npc.seed`, what the brains draw their idle, pace and wander from)
@@ -774,16 +773,22 @@ func survivor_ids() -> Array[StringName]:
 	return out
 
 ## The native brains' survivor table and chase rules for this tick, off [code]_survivors[/code] and the boxes: what
-## `zz_common_brain.gd`'s `_chase_plan` reads instead of quarry, survivor_position, survivor_is and common_chase_speed.
+## `zz_common_brain.gd`'s `_chase_decide` reads instead of quarry, survivor_position, survivor_is and common_chase_speed.
 func _feed_brains() -> void:
 	ZzBrainsFeed.feed(self)
 
-## One native answer checked against the script ([member brains_verify]).
-func brains_tally(same: bool) -> void:
-	brains_decided += 1
+## The native brains with this moment's survivors, rules and barricades: the ones [method tick] fed while the brains
+## think, else fed here for a tool or suite that calls a brain by hand.
+func brains_ready() -> Object:
+	if brains_now != null:
+		return brains_now
 
-	if not same:
-		brains_mismatches += 1
+	if brains_native == null:
+		brains_native = ClassDB.instantiate(NATIVE_BRAINS)
+
+	ZzBrainsFeed.feed(self)
+	ZzBrainsFeed.clear(self)
+	return brains_native
 
 ## Where zombies that fell out of the map last stood on its floor, newest last (a few kept), for
 ## a tool or a console asking how they got there.
@@ -1591,54 +1596,27 @@ func dawn(far: float = 30.0) -> int:
 ## Called by the game whenever one breaks or is mended.
 func set_barricades(bounds: Dictionary) -> void:
 	barricades.clear()
-	_barricade_cells.clear()
 
 	for id: String in bounds:
 		var box: AABB = bounds[id]
 		barricades[id] = {"bounds": box, "centre": box.get_center()}
-		var grown := box.grow(config.bash_reach + 0.5)
-		for cx in range(floori(grown.position.x / BARRICADE_CELL), floori(grown.end.x / BARRICADE_CELL) + 1):
-			for cz in range(floori(grown.position.z / BARRICADE_CELL), floori(grown.end.z / BARRICADE_CELL) + 1):
-				var key := Vector2i(cx, cz)
-				if not _barricade_cells.has(key):
-					_barricade_cells[key] = []
-				(_barricade_cells[key] as Array).append(id)
+
 	ZzBrainsFeed.push_barricades(self)
 
 ## The intact barricade a zombie at [param at] wanting to go [param wish] is pressed against,
 ## or "". Against its face (within `zz_bash_reach` of its box, horizontally) and heading
-## into it, not along it or away.
+## into it, not along it or away. gs-sim's own barricade table answers.
 func barricade_in_way(at: Vector3, wish: Vector3) -> String:
-	if _barricade_cells.is_empty():
+	if barricades.is_empty():
 		return ""
 
-	var ids: Variant = _barricade_cells.get(Vector2i(floori(at.x / BARRICADE_CELL), floori(at.z / BARRICADE_CELL)))
+	if brains_native == null:
+		brains_native = ClassDB.instantiate(NATIVE_BRAINS)
 
-	if ids == null:
-		return ""
+	if _barricades_native != brains_native or _barricades_reach != config.bash_reach:
+		ZzBrainsFeed.push_barricades(self)
 
-	for id: String in ids:
-		var entry: Dictionary = barricades[id]
-		var box: AABB = entry["bounds"]
-		var dx := maxf(maxf(box.position.x - at.x, at.x - box.end.x), 0.0)
-		var dz := maxf(maxf(box.position.z - at.z, at.z - box.end.z), 0.0)
-
-		if dx * dx + dz * dz > config.bash_reach * config.bash_reach or at.y > box.end.y or at.y + 1.8 < box.position.y:
-			continue
-
-		# Toward the nearest point of the boards, not their middle: a zombie in the corner of a
-		# four-metre window, pressed along it by the crowd, wished away from the middle and never
-		# bashed (the ballpark's tunnels: a wave's last few stood there until its overtime).
-		var toward := Vector3(clampf(at.x, box.position.x, box.end.x) - at.x, 0.0, clampf(at.z, box.position.z, box.end.z) - at.z)
-
-		if toward.length_squared() < 0.0001:
-			toward = (entry["centre"] as Vector3) - at
-			toward.y = 0.0
-
-		if wish.dot(toward) > 0.0:
-			return id
-
-	return ""
+	return brains_native.barricade_in_way(at, wish)
 
 func barricade_centre(id: String) -> Vector3:
 	var entry: Variant = barricades.get(id)

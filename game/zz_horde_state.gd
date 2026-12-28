@@ -138,28 +138,19 @@ const NATIVE_THINK := &"GSSimZombieThink"
 var think_core: Object = preload("../npcs/zz_think_core.gd").new()
 var think_native: bool = false
 
-## What a brain asks while the brains think in [method tick] (null outside it, so a tool or suite that calls a brain
-## by hand gets the script): [member brains_native], and the native crowd for the spaced heading when it is on too.
+## What a brain asks while the brains think in [method tick] (null outside it; a tool or suite that calls a
+## brain by hand gets them from [method ZzHorde.brains_ready]): [member brains_native], and the native crowd for the spaced heading when it is on too.
 var brains_now: Object = null
 var brains_crowd: Variant = null
-## [member brains_now] while its library steers too ([code]steer_step[/code]; an older one only plans), else null.
+## [member brains_now], for the steer.
 var brains_steer: Object = null
-## [member brains_now] while it holds this map's barricades ([code]set_barricades[/code]; an older library has none),
-## else null: what [code]_bash_if_barred[/code] asks instead of [method barricade_in_way].
-var brains_barred: Object = null
 ## The native brains [method set_barricades] last handed the barricades to, so a new one gets them too.
 var _barricades_native: Object = null
-## The bash reach it was handed with: the script reads the config's each time, so a changed one leaves it to the script.
+## The bash reach it was handed with: so a changed one hands them over again.
 var _barricades_reach: float = 0.0
-## Re-run the script beside every native answer and count; the script's answer is the one used (bench
-## `--brains-verify`, `headless_native_brains`).
-var brains_verify: bool = false
-var brains_decided: int = 0
-var brains_mismatches: int = 0
 const GRID := 4.0
 
-## Grid cell -> barricade ids near it, so a zombie asks only about the ones beside it.
-var _barricade_cells: Dictionary = {}
+## Metres a side of the native barricade grid, so a zombie asks only about the ones beside it.
 const BARRICADE_CELL := 4.0
 
 ## Multipliers boxes stack: how often mobs come, how hard specials are, how big mobs are.

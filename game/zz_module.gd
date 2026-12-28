@@ -236,7 +236,7 @@ func _game_tick(_tick: int, delta: float) -> void:
 	_keep_the_round_full()
 	_note_pings()
 
-## The horde's sense workers and level of detail follow the cvars (gs-game's GSGameNpcLod).
+## The horde's path and think workers and level of detail follow the cvars (gs-game's GSGameNpcLod).
 func _follow_npc_threads() -> void:
 	var world := game as ZzGame
 	if world == null or world.horde == null or world.horde.spawner == null:
@@ -244,7 +244,6 @@ func _follow_npc_threads() -> void:
 	if server != null and server.config != null and server.config.has_method(&"npc_workers"):
 		var forced := world.horde.forced_npc_workers()
 		var workers := forced if forced >= 0 else int(server.config.call(&"npc_workers"))
-		world.horde.spawner.sense_workers = workers
 		world.horde.spawner.path_workers = workers
 		world.horde.spawner.think_workers = workers
 	if npc_lod == null or npc_lod.spawner != world.horde.spawner:

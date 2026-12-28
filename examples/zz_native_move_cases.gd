@@ -1,5 +1,5 @@
 extends RefCounted
-## `headless_native_brains`' move section: one body among seeded boxes, slopes and ledges, its move in the open by
+## The horde bodies suite's move section: one body among seeded boxes, slopes and ledges, its move in the open by
 ## gs-sim's `GSSimZombieBody` against `_cheap_move`: the same answer and the same place to the bit.
 
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")

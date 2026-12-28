@@ -24,7 +24,9 @@ const STUCK_SECONDS := 1.2
 ## Hops that have not freed it before it is stepped along instead.
 const HOPS_BEFORE_NUDGE := 2
 
-## [method _chase_plan]'s first value: chasing the forced survivor, its own target, nobody, or one it has no place for.
+## What a brain may override of its chase; gs-sim plans it whole for every other.
+const CHASE_HOOKS: PackedStringArray = ["quarry", "survivor_at", "_chase_speed", "strikes_down"]
+## [method _chase_decide]'s first value: chasing the forced survivor, its own target, nobody, or one it has no place for.
 ## The same codes as gs-sim's `GSSimZombieBrains`.
 const PLAN_FORCED := 0.0
 const PLAN_TARGET := 1.0
@@ -310,117 +312,38 @@ func _chase_speed() -> float:
 	return float(h.call(&"common_chase_speed", runner_roll)) if h != null else npc.def.move_speed
 
 
-## This tick's chase as [code][code, dropped, at.x, at.y, at.z, speed, gap, reach][/code]: whom ([code]PLAN_*[/code]), whether
-## [member forced] is spent, where, how fast, how far, how near a swing lands. In gs-sim's `GSSimZombieBrains` while the horde
-## has one; the script otherwise, and beside it under `brains_verify`, whose answer is used.
-func _chase_plan(b: ZzZombieBody) -> PackedFloat64Array:
-	var h := horde()
-	var native: Object = h.get(&"brains_now") if h != null else null
-
-	if native == null:
-		return _chase_plan_script(b)
-
-	var plan: PackedFloat64Array = native.call(&"plan_chase", forced, npc.target_id if npc.has_target() else &"",
-		pace, runner_roll, tune(&"reach", 1.55), b.has_flag(ZzZombieBody.FLAG_BURNING), b.kind == &"crawler",
-		npc.position())
-
-	if bool(h.get(&"brains_verify")):
-		var script := _chase_plan_script(b)
-		h.call(&"brains_tally", script == plan)
-		return script
-
-	return plan
+## Whether this brain's class overrides one of [constant CHASE_HOOKS]; asked once.
+var _chase_hooked: bool = GSNativeHooks.overridden(self, preload("zz_common_brain.gd"), CHASE_HOOKS, "the chase")
 
 
-## [method _chase_plan] in script: [method quarry], [method survivor_at], [method _chase_speed] and
-## [method strikes_down] as they were, without spending [member forced] (the caller does).
-func _chase_plan_script(b: ZzZombieBody) -> PackedFloat64Array:
-	var h := horde()
-	var plan := PackedFloat64Array([PLAN_NOBODY, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-	var target: StringName = &""
-
-	if forced != &"" and h != null and bool(h.call(&"survivor_alive", forced)):
-		plan[0] = PLAN_FORCED
-		target = forced
-	else:
-		plan[1] = 1.0 if forced != &"" else 0.0
-
-		if npc != null and npc.has_target() and npc.target_id != &"":
-			plan[0] = PLAN_TARGET
-			target = npc.target_id
-
-	if target == &"":
-		return plan
-
-	var at := survivor_at(target)
-
-	if at == Vector3.INF:
-		plan[0] = PLAN_LOST
-		return plan
-
-	var speed := _chase_speed() * pace
-
-	if b.has_flag(ZzZombieBody.FLAG_BURNING):
-		speed *= 1.2
-
-	var reach := tune(&"reach", 1.55)
-
-	if strikes_down(target):
-		reach = minf(reach, 1.1)
-
-	plan[2] = at.x
-	plan[3] = at.y
-	plan[4] = at.z
-	plan[5] = speed
-	plan[6] = flat_distance(npc.position(), at)
-	plan[7] = reach
-	return plan
-
-
-## This tick's chase choice: [method _chase_plan]'s eight values, the act ([code]ACT_*[/code]) and 1 when it must ask
-## [method claim_attack_slot] first. gs-sim's `chase` while the brains decide natively ([code]_decides[/code]), else
-## the script's; under `brains_verify` both, and the script's answer is used.
+## This tick's chase choice from gs-sim: [code][code, dropped, at.x, at.y, at.z, speed, gap, reach, act, ask][/code]: whom
+## ([code]PLAN_*[/code]), whether [member forced] is spent, where, how fast, how far, how near a swing lands, the act
+## ([code]ACT_*[/code]) and 1 when it must ask [method claim_attack_slot] first. Close enough to matter, only the slot
+## holders go in and the rest hold the ring; a forced zombie (a mob, bile) skips the queue, a mob is supposed to swamp
+## you. Only a brain that overrides one of [constant CHASE_HOOKS] has its hooks asked, and hands the answers in.
 func _chase_decide(b: ZzZombieBody) -> PackedFloat64Array:
 	var h := horde()
-	var native: Object = h.get(&"brains_now") if h != null else null
 
-	if native == null or not _decides_with(native):
-		return _chase_choice(_chase_plan(b))
+	if h == null:
+		return PackedFloat64Array([PLAN_NOBODY, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, ACT_NONE, 0.0])
 
+	var brains: Object = h.call(&"brains_ready")
 	var flags := (1 if b.has_flag(ZzZombieBody.FLAG_BURNING) else 0) | (2 if b.kind == &"crawler" else 0) \
 			| (4 if swinging() else 0)
-	var out: PackedFloat64Array = native.call(&"chase", forced, npc.target_id if npc.has_target() else &"", pace,
-		runner_roll, tune(&"reach", 1.55), ring, flags, npc.position())
 
-	if bool(h.get(&"brains_verify")):
-		var script := _chase_choice(_chase_plan_script(b))
-		h.call(&"brains_tally", script == out)
-		return script
+	if _chase_hooked:
+		var had := forced
+		var who := quarry()
+		var dropped := had != &"" and forced == &""
 
-	return out
+		if who == &"":
+			return PackedFloat64Array([PLAN_NOBODY, 1.0 if dropped else 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, ACT_NONE, 0.0])
 
+		return brains.call(&"chase_from", PLAN_FORCED if who == forced else PLAN_TARGET, dropped, survivor_at(who),
+			_chase_speed() * pace, tune(&"reach", 1.55), ring, flags | (8 if strikes_down(who) else 0), npc.position())
 
-## [param plan] with the script's choice after it, as [method _chase_decide] answers. Close enough to matter, only
-## the slot holders go in and the rest hold the ring; a forced zombie (a mob, bile) skips the queue, a mob is
-## supposed to swamp you ([member forced] outlives the plan only when it is the one chased).
-func _chase_choice(plan: PackedFloat64Array) -> PackedFloat64Array:
-	var out := plan.duplicate()
-	out.append(ACT_NONE)
-	out.append(0.0)
-
-	if plan[0] < 0.0:
-		return out
-
-	out[9] = 1.0 if plan[0] != PLAN_FORCED and plan[6] <= ring + 3.0 else 0.0
-
-	if plan[6] <= plan[7] and absf(npc.position().y - plan[3]) < 1.6:
-		out[8] = ACT_HIT
-	elif not swinging():
-		out[8] = ACT_CHASE
-	else:
-		out[8] = ACT_SLOW
-
-	return out
+	return brains.call(&"chase", forced, npc.target_id if npc.has_target() else &"", pace, runner_roll,
+		tune(&"reach", 1.55), ring, flags, npc.position())
 
 
 ## One tick of the fight. False when there is nobody to fight.

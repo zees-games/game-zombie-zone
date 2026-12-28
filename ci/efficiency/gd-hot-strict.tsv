@@ -268,13 +268,10 @@ npcs/zz_zombie_brain.gd::swing_at::unported_gdscript	10
 npcs/zz_zombie_brain.gd::swinging::unported_gdscript	1
 npcs/zz_zombie_brain_move.gd::_spaced_direction::unported_gdscript	12
 npcs/zz_zombie_brain_move.gd::_steer_from::unported_gdscript	32
-npcs/zz_zombie_brain_move.gd::_steer_rest::unported_gdscript	14
 npcs/zz_zombie_brain_move.gd::_steer_stored::unported_gdscript	15
 npcs/zz_zombie_brain_move.gd::_store_in::unported_gdscript	13
 npcs/zz_zombie_brain_move.gd::_store_put::unported_gdscript	17
 npcs/zz_zombie_brain_move.gd::_unstore::unported_gdscript	16
-npcs/zz_zombie_brain_move.gd::_verify_steer::unported_gdscript	32
-npcs/zz_zombie_brain_move.gd::_verify_stored_walk::unported_gdscript	14
 npcs/zz_zombie_brain_move.gd::_walk_apply::unported_gdscript	20
 npcs/zz_zombie_brain_move.gd::_walk_native::unported_gdscript	33
 npcs/zz_zombie_brain_move.gd::_walk_pack::unported_gdscript	41

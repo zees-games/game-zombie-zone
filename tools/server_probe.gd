@@ -52,7 +52,7 @@ var _relevance := true
 ## sv_threads_net (on) and sv_worker_threads, [method GSServerConfig.net_snapshot_workers]. It was 0, an inline
 ## build no server runs (zz-snapcost, PH, n=32: net_snapshot 9.18 ms a tick inline, 3.98 on the server's 8 workers).
 var _workers := GSServerConfig.new().net_snapshot_workers()
-## --npc-workers=N: GSNpcSpawner.sense_workers, path_workers and think_workers (what sv_threads_npc sets on a server);
+## --npc-workers=N: GSNpcSpawner.path_workers and think_workers (what sv_threads_npc sets on a server);
 ## deferred_paths is on at every N, as on a server.
 var _npc_workers := 0
 ## --net=field=value (repeatable): any GSNetConfig field.
@@ -477,7 +477,6 @@ func _tick_horde_npcs(h, delta: float, at: int) -> int:
 	sp._now += delta
 	sp._ticks += 1
 	sp.deferred_paths = true  # as ZzHorde.setup sets it in every game
-	sp.sense_workers = _npc_workers
 	sp.path_workers = _npc_workers
 	sp.think_workers = _npc_workers
 	if _lod == null and not _cvars.is_empty():

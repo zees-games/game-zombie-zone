@@ -1,7 +1,7 @@
 extends "res://addons/gs_npc_ai/runtime/gs_npc_ai_brain.gd"
 ## The movement half of every zombie's mind (`zz_zombie_brain.gd` extends this): the horde it reports to, the body it
 ## moves, and the steering overrides (a wish written for the body, the crowd's spacing, and the native brains' steer
-## step with its `brains_verify` check). Split out so each half stays a size a reader can hold.
+## step). Split out so each half stays a size a reader can hold.
 
 const ZzZombieBody := preload("zz_zombie_body.gd")
 const CHANNEL := "zz.zombie_brain"
@@ -10,21 +10,9 @@ const CHANNEL := "zz.zombie_brain"
 const HORDE_META := &"zz_horde"
 
 var _horde: Object = null
-## Whether the horde's gs-sim has [code]steer_walk[/code] (-1 until asked; one library a process).
-static var _steer_walks: int = -1
-## Whether the horde's gs-sim has [code]walk[/code], the whole move in one call (-1 until asked; 0 also turns it off,
-## as `tools/bench.gd --ab-move` does).
-static var _walks: int = -1
-## Whether the horde's gs-sim decides too: [code]chase[/code] (the commons' whole chase choice), [code]nearest[/code]
-## and [code]barricade_in_way[/code] (-1 until asked; 0 also turns them off, as `tools/bench.gd --ab-decide` does).
-static var _decides: int = -1
 ## What [method _walk] hands gs-sim, kept so a move fills them in place rather than building them.
 var _walk_s := PackedFloat64Array()
 var _walk_n := PackedInt64Array()
-## Whether the horde's gs-sim keeps each zombie's turn and progress watch in its own store between thinks
-## ([code]GSSimZombieBrains.store_put[/code], then [code]walk_stored[/code], [code]steer_stored[/code] and [code]face_stored[/code]):
-## -1 until asked; 0 also turns it off, as `tools/bench.gd --ab-store` does.
-static var _stores: int = -1
 ## The native brains holding this brain's turn and watch; null while the character's and this brain's members are
 ## the truth. Whatever script reads them takes them back first ([method _unstore]).
 var _stored_in: Object = null
@@ -34,14 +22,6 @@ var _stored_char: GSNpcAiCharacter = null
 var _store_s := PackedFloat64Array()
 var _walk_stored_s := PackedFloat64Array()
 var _walk_stored_n := PackedInt64Array()
-
-## Whether [param native] (the horde's brains this tick) answers the decide calls ([member _decides]).
-static func _decides_with(native: Object) -> bool:
-	if _decides < 0:
-		_decides = 1 if native.has_method(&"chase") else 0
-
-	return _decides == 1
-
 
 ## The horde this zombie belongs to. Duck-typed: see `zz_horde.gd`.
 func horde() -> Object:
@@ -80,8 +60,7 @@ func face(direction: Vector3) -> void:
 	if _stored_in != null:
 		var h := horde()
 		var b := body()
-		if _stores == 1 and h != null and b != null and h.get(&"brains_steer") == _stored_in \
-				and not bool(h.get(&"brains_verify")) and character == _stored_char and context != null \
+		if h != null and b != null and h.get(&"brains_steer") == _stored_in and character == _stored_char and context != null \
 				and context.delta > 0.0 and npc != null and npc.is_alive():
 			_stored_in.face_stored(get_instance_id(), b, direction, _facing_at_tick, context.delta, true)
 			return
@@ -97,16 +76,9 @@ func _watch_progress(here: Vector3, goal: Vector3) -> void:
 
 
 ## Whether this brain's turn and watch live in [param brains]' store for this move: put there on the first ask, and taken
-## back while the store is off ([member _stores]), under [code]brains_verify[/code], for another library or character, or a
+## back for another library or character, or a
 ## brain whose spawner is not the horde's (the stored walk paths by the horde spawner's repath tuning).
 func _store_in(h: Object, brains: Object) -> bool:
-	if _stores < 0:
-		_stores = 1 if brains.has_method(&"walk_stored") else 0
-
-	if _stores != 1 or bool(h.get(&"brains_verify")):
-		_unstore()
-		return false
-
 	if _stored_in == brains and _stored_char == character:
 		return true
 
@@ -184,8 +156,8 @@ func neighbours(radius: float) -> Array:
 
 
 ## [method steer_with_spacing]'s heading (seek, crowd push, blend) in one call to gs-sim's
-## `GSSimCrowdGrid.spaced_direction` while the horde's brains and crowd are both native; the script otherwise,
-## and beside it under the horde's `brains_verify`, whose answer is then the one used.
+## `GSSimCrowdGrid.spaced_direction` on the horde's crowd; gs-npc-ai's own (native too) with no horde or a zombie the
+## crowd does not hold.
 func _spaced_direction(here: Vector3, goal: Vector3, spacing: float) -> Vector3:
 	var h := horde()
 	var grid: Variant = h.get(&"brains_crowd") if h != null and npc != null and npc.is_alive() else null
@@ -195,15 +167,7 @@ func _spaced_direction(here: Vector3, goal: Vector3, spacing: float) -> Vector3:
 
 	var native: Vector3 = grid.spaced_direction(npc.instance_id, here, goal, spacing, npc.facing())
 
-	if native == Vector3.INF:
-		return super(here, goal, spacing)
-
-	if bool(h.get(&"brains_verify")):
-		var script := super(here, goal, spacing)
-		h.call(&"brains_tally", script == native)
-		return script
-
-	return native
+	return native if native != Vector3.INF else super(here, goal, spacing)
 
 
 ## Spacing straight off the horde's crowd grid: the same push as [method neighbours] fed to
@@ -224,8 +188,8 @@ func separation(here: Vector3, spacing: float, right: Vector3) -> Vector3:
 
 
 ## gs-npc-ai's steer in one native call: the whole move ([code]GSSimZombieBrains.walk[/code], path then steer) when
-## the path is not due, else everything after the path ([code]steer_walk[/code], else [code]steer_step[/code]). The
-## script ([method _steer_rest]) is the fallback, and under [code]brains_verify[/code] each native answer is checked.
+## the path is not due, else everything after the path ([code]steer_walk[/code]). A zombie the horde's crowd does not
+## hold, or one steering by an avoidance node, takes gs-npc-ai's own native steer.
 func steer_with_spacing(to: Vector3, speed: float, delta: float, spacing: float = 1.6) -> void:
 	var h := horde()
 	var b := body()
@@ -241,17 +205,14 @@ func steer_with_spacing(to: Vector3, speed: float, delta: float, spacing: float 
 		super(to, speed, delta, spacing)
 		return
 
-	if _walks < 0:
-		_walks = 1 if (brains as Object).has_method(&"walk") else 0
-
-	if _walks == 1 and _walk_native(h, b, brains, grid, to, speed, delta, spacing):
+	if _walk_native(h, b, brains, grid, to, speed, delta, spacing):
 		return
 
 	_steer_from(h, b, brains, grid, _steer_goal(to), to, speed, delta, spacing)
 
 
-## The steer after [method _steer_goal] for [param goal]: [code]steer_walk[/code] (or [code]steer_step[/code]), or the
-## script.
+## The steer after [method _steer_goal] for [param goal]: [code]steer_stored[/code], or
+## [code]steer_walk[/code] with the watch handed in.
 func _steer_from(h: Object, b: ZzZombieBody, brains: Object, grid: Object, goal: Vector3, to: Vector3, speed: float,
 		delta: float, spacing: float) -> void:
 	if goal == Vector3.INF:
@@ -259,32 +220,18 @@ func _steer_from(h: Object, b: ZzZombieBody, brains: Object, grid: Object, goal:
 		return
 
 	var now := _world_now()
-	var verify := bool(h.get(&"brains_verify"))
-
-	if _steer_walks < 0:
-		_steer_walks = 1 if brains.has_method(&"steer_walk") else 0
-
-	if _steer_walks == 1 and _store_in(h, brains) and _steer_stored(brains, grid, b, goal, to, speed, delta, spacing, now):
+	if _store_in(h, brains) and _steer_stored(brains, grid, b, goal, to, speed, delta, spacing, now):
 		return
 
-	var out: PackedFloat64Array
-	if _steer_walks == 1:
-		# The brain's watch handed in and its writes made here: six fewer member calls across the boundary.
-		out = brains.steer_walk(grid, npc.instance_id, character, b, goal, to, spacing, speed, context.delta,
-			not verify, _facing_at_tick, _progress_at, now - _progress_since, stuck_seconds)
-	else:
-		out = brains.steer_step(grid, npc.instance_id, self, character, b, goal, to,
-			spacing, speed, context.delta, now, not verify)
+	# The brain's watch handed in and its writes made here: six fewer member calls across the boundary.
+	var out: PackedFloat64Array = brains.steer_walk(grid, npc.instance_id, character, b, goal, to, spacing, speed,
+		context.delta, true, _facing_at_tick, _progress_at, now - _progress_since, stuck_seconds)
 
 	if out[0] < 0.0:
-		_steer_rest(goal, to, speed, delta, spacing)
+		super.steer_with_spacing(to, speed, delta, spacing)
 		return
 
-	if verify:
-		_verify_steer(h, b, out, goal, to, speed, delta, spacing, now)
-		return
-
-	if _steer_walks == 1 and out[0] == 1.0:
+	if out[0] == 1.0:
 		_cruise_to = goal
 		_cruise_dest = to
 		if out[1] == 1.0:
@@ -318,10 +265,9 @@ func _walk_native(h: Object, b: ZzZombieBody, brains: Object, grid: Object, to: 
 		if stored:
 			return true
 
-	var verify := bool(h.get(&"brains_verify"))
 	_walk_pack(sp, to, speed, spacing, now)
 
-	var out: PackedFloat64Array = brains.walk(grid, npc.instance_id, b, p.points, _walk_s, _walk_n, not verify)
+	var out: PackedFloat64Array = brains.walk(grid, npc.instance_id, b, p.points, _walk_s, _walk_n, true)
 
 	if out[0] < 0.0:
 		# Due a repath (or no answer): path_toward as _asked_goal asks it, then the steer as before.
@@ -330,18 +276,6 @@ func _walk_native(h: Object, b: ZzZombieBody, brains: Object, grid: Object, to: 
 		return true
 
 	var goal := Vector3(out[20], out[21], out[22])
-
-	if verify:
-		_verify_stored_walk(h, b, brains, grid, p, out)
-		var index0 := p.index
-		var asked := _as_goal(sp.path_toward(npc, p, to))
-		var same := asked == goal and p.index == int(out[19]) and _waypoint == goal
-		if not same:
-			GSLog.debug(CHANNEL, "native walk differs from the script's", {"native": str([goal, int(out[19])]),
-				"script": str([asked, p.index, _waypoint]), "was": index0})
-		h.call(&"brains_tally", same)
-		_verify_steer(h, b, out, asked if asked != Vector3.INF else to, to, speed, delta, spacing, now)
-		return true
 
 	_walk_apply(p, b, out, goal, to, now)
 	return true
@@ -492,7 +426,8 @@ func _steer_stored(brains: Object, grid: Object, b: ZzZombieBody, goal: Vector3,
 		return false
 
 	if out[0] < 0.0:
-		_steer_rest(goal, to, speed, delta, spacing)
+		_unstore()
+		super.steer_with_spacing(to, speed, delta, spacing)
 		return true
 
 	if out[0] == 1.0:
@@ -502,90 +437,3 @@ func _steer_stored(brains: Object, grid: Object, b: ZzZombieBody, goal: Vector3,
 	if out[1] == 2.0 and rough:
 		path.call(&"go_rough", now, 4.0)
 	return true
-
-
-## [code]brains_verify[/code] with the store on: the stored walk, asked of a fresh entry put from the members the
-## by-value [code]walk[/code] was handed and without applying, must answer [param out] to the bit.
-func _verify_stored_walk(h: Object, b: ZzZombieBody, brains: Object, grid: Object, p: GSNpcPath,
-		out: PackedFloat64Array) -> void:
-	if _stores != 1 or not brains.has_method(&"walk_stored") or director != h.get(&"spawner"):
-		return
-
-	if not _store_put(brains):
-		h.call(&"brains_tally", false)
-		return
-
-	_walk_stored_pack(p, Vector3(_walk_s[0], _walk_s[1], _walk_s[2]), _walk_s[4], _walk_s[3], _walk_s[6])
-	var stored: PackedFloat64Array = brains.walk_stored(grid, npc.instance_id, get_instance_id(), b, p.points,
-		_walk_stored_s, _walk_stored_n, false)
-	var _back: PackedFloat64Array = brains.store_take(get_instance_id(), true)
-	var same := stored == out
-
-	if not same:
-		GSLog.debug(CHANNEL, "native stored walk differs from the by-value walk", {"stored": str(stored),
-			"walk": str(out)})
-	h.call(&"brains_tally", same)
-
-
-## gs-npc-ai's [code]steer_with_spacing[/code] after its [code]_steer_goal[/code], as the script runs it.
-func _steer_rest(goal: Vector3, to: Vector3, speed: float, delta: float, spacing: float) -> void:
-	var here := npc.position()
-	var direction := _spaced_direction(here, goal, spacing)
-
-	if direction.length() < 0.001:
-		return
-
-	var av := _avoider()
-	if av != null:
-		var tier := scheduler.tier_of(self) if scheduler != null and is_instance_valid(scheduler) else 0
-		var safe: Vector3 = av.steer(npc.instance_id, npc, direction.normalized() * speed, tier)
-		if safe.length() > 0.001:
-			direction = safe.normalized()
-
-	steer_toward(here + direction * 4.0, speed, delta)
-	_cruise_to = goal
-	_cruise_dest = to
-	_watch_progress(here, to)
-
-
-## [code]brains_verify[/code]: the script steers, and the native answer [param out] (asked without applying) is
-## tallied against what it wrote: the wish, the turn state, the body's transform, the cruise and the watch.
-func _verify_steer(h: Object, b: ZzZombieBody, out: PackedFloat64Array, goal: Vector3, to: Vector3,
-		speed: float, delta: float, spacing: float, now: float) -> void:
-	var t0 := b.global_transform
-	# Set back as it is, so the script's look_at starts where the native one's below does: a Node3D whose transform was
-	# just set has no cached scale, and look_at keeps its scale through get_scale, an ulp off the cached one.
-	b.global_transform = t0
-	var wish0 := b.wish
-	var at0 := _progress_at
-	var since0 := _progress_since
-	_steer_rest(goal, to, speed, delta, spacing)
-	var t1 := b.global_transform
-	var want := t0
-	var same := true
-
-	if out[0] == 0.0:
-		same = b.wish == wish0 and t1 == t0 and _progress_at == at0 and _progress_since == since0
-	else:
-		if out[6] == 1.0:
-			b.global_transform = t0
-			b.look_at(Vector3(out[7], out[8], out[9]), Vector3.UP)
-			want = b.global_transform
-			b.global_transform = t1
-		var wish := Vector3(out[3], out[4], out[5]) if out[2] == 1.0 else wish0
-		same = (b.wish == wish and t1 == want
-			and character._peak_turn == out[10] and character._over_amt == out[11]
-			and character._turns == int(out[12])
-			and character._over_axis == Vector3(out[13], out[14], out[15])
-			and _cruise_to == goal and _cruise_dest == to)
-		if out[1] == 1.0:
-			same = same and _progress_at == Vector3(out[16], out[17], out[18]) and _progress_since == now
-		elif out[1] == 0.0:
-			same = same and _progress_at == at0 and _progress_since == since0
-
-	if not same:
-		GSLog.debug(CHANNEL, "native steer differs from the script's", {"native": str(out), "wish": str(b.wish),
-			"turn": str([character._peak_turn, character._over_amt, character._turns, character._over_axis]),
-			"progress": str([_progress_at, _progress_since]), "xf": str(t1), "want": str(want), "cruise": str(_cruise_to), "goal": str(goal)})
-
-	h.call(&"brains_tally", same)
