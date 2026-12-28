@@ -26,12 +26,6 @@ func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:  # p
 	boxes.game.hazard_damage(player, float(fx["data"]["dps"]) * delta, 0, ZzHazards.BOX_FIRE)
 
 
-func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
+func on_tick(boxes, fx: Dictionary, delta: float) -> void:
 	super(boxes, fx, delta)
-
-	if boxes.game.horde == null:
-		return
-
-	for spot: Vector4 in (fx["data"] as Dictionary).get("spots", []):
-		for npc: GSNpcInstance in boxes.game.horde.zombies_near(Vector3(spot.x, spot.y, spot.z), spot.w):
-			boxes.game.hazards.ignite(npc)
+	_box_rules.call(&"ignite", boxes, fx)
