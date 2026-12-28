@@ -13,22 +13,8 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 	data["revive"] = maxf(boxes.number(box, "revive_speed", 2.0), 0.01)
 
 
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all box framework is untyped; box event
-	var player = boxes.game.player_by_id(StringName(str(fx["who"])))  # perf-lint: allow all box framework is untyped; box event
-
-	if player == null or player.controller == null or not player.is_alive():
-		return
-
-	var data: Dictionary = fx["data"]  # perf-lint: allow all box framework is untyped; box event
-	var id: StringName = data["move"]
-
-	if id != &"" and not player.controller.has_modifier(id):
-		var _on: bool = player.controller.add_modifier(id)
-
-	# Once per revive: `use_started` tells one from the next.
-	if player.using == &"revive" and float(data.get("sped", -1.0)) != player.use_started:
-		data["sped"] = player.use_started
-		player.use_needs /= float(data["revive"])
+func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
+	_box_rules.call(&"upgrade", boxes, fx)
 
 
 func on_end(boxes, fx: Dictionary) -> void:  # perf-lint: allow all box framework is untyped; box event
