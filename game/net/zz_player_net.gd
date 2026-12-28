@@ -2,6 +2,7 @@ extends GSNetBehaviour
 
 const ZzNetCommand := preload("zz_net_command.gd")
 const ZzPlayer := preload("../zz_player.gd")
+const ZzSeatWire := preload("zz_seat_wire.gd")
 
 ## What a networked survivor replicates: the movement state, health, weapons, and the state of the body (up, down or held, borrowed health, the use bar).
 ## [b]The movement half is gs-player-controller's own table[/b] ([GSFpsNetSync.state_specs]); listing the fields here would be a second copy to drift. [b]The game fields are not derivable from it[/b]: health, sitting a round out and the beacon are the server's decisions.
@@ -68,8 +69,8 @@ var net_status: int = 0
 ## The flash's length in tenths of a second.
 var net_stun: int = 0
 
-const PIN_KINDS: Array[StringName] = [&"", &"pounce", &"choke", &"carry", &"ride", &"grab", &"eat", &"hold"]
-const USES: Array[StringName] = [&"", &"revive", &"heal", &"loot", &"objective", &"repair", &"deploy", &"defib", &"pills"]
+const PIN_KINDS := ZzSeatWire.PIN_KINDS
+const USES := ZzSeatWire.USES
 
 ## Points this match for the player, for everybody's Tab board. A varint: points have no upper limit.
 var net_points: int = 0
@@ -105,7 +106,7 @@ var net_flashlight: bool = false
 var net_flash: int = 0
 
 ## `ZzPlayer.warps`, four bits of it: how many times the server has put this player
-## somewhere rather than moved them there. See [method _forget_the_path].
+## somewhere rather than moved them there.
 var net_warp: int = 0
 
 ## The last [member net_warp] this mirror acted on.
@@ -212,166 +213,31 @@ func _net_simulate(tick: int, delta: float) -> void:
 		return
 
 	if identity != null and identity.is_authoritative:
+		# The game's tick ends by reading every survivor at once.
 		if bridge != null:
 			bridge.ensure_game_ticked(tick)
-	else:
-		# The prediction: the controller's own tick, with the same modifiers the server's —
-		# down, held, limping, slowed — which travel in the movement state.
-		player.controller.apply_command(last_move.duplicate_command())
-		player.step_controller(tick, delta)
+		return
 
+	# The prediction: the controller's own tick, with the same modifiers the server's —
+	# down, held, limping, slowed — which travel in the movement state.
+	player.controller.apply_command(last_move.duplicate_command())
+	player.step_controller(tick, delta)
 	pull()
 
 
-## Authority only: what the simulation left this player as.
+## What the simulation left this player as.
 func pull() -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.pull(player.controller.state, self)
-
-	if player.health != null:
-		net_health = player.health.health
-		net_max_health = player.health.max_health
-
-	net_life = player.life
-	net_incaps = clampi(player.incaps, 0, 15)
-	net_temp = player.temp_health
-	net_pin = maxi(PIN_KINDS.find(player.pin_kind), 0)
-	net_use = player.use_fraction
-	net_helped = player.helped_fraction
-	net_using = maxi(USES.find(player.using), 0)
-	net_kits = maxi(player.medkits, 0)
-	net_pills = maxi(player.pills, 0)
-	net_defibs = maxi(player.defibs, 0)
-	net_carry = clampi(player.carried_count, 0, 7) | (clampi(player.carried_index, 0, 63) << 3) | (512 if player.box_out else 0)
-	net_status = (1 if player.biled else 0) | (2 if player.burning else 0) | (4 if player.box_blind else 0) | (clampi(player.goo_stacks, 0, 3) << 3) | (32 if player.flashed else 0) | (64 if player.zapped else 0) | (128 if player.plagued else 0)
-	net_stun = clampi(roundi(player.flash_sec * 10.0), 1, 63) if player.flashed else 0
-	net_flash = clampi(roundi(player.flash_strength * 31.0), 1, 31) if player.flashed else 0
-	net_points = maxi(player.points, 0)
-	net_ping = clampi(player.ping_ms, 0, 1023)
-	net_watching = player.watching
-	net_blind = player.blinded
-	net_beacon = player.beacon
-	net_flashlight = player.flashlight
-	net_warp = player.warps & 0xF
-
-	# [b]After the arsenal has simulated, which on this end it has: the whole world ticks
-	# before anything is pulled.[/b] A prop has no rig and leaves these at zero, and zero is a
-	# carrier holding nothing, which is true.
-	if player.weapons != null:
-		ZeeWeaponNet.pull(player.weapons, self)
+	ZzSeatWire.pull(self)
 
 
 ## The server's answer, adopted wholesale. On the owner it is the rewind half of
-## reconciliation and the predictor replays every unacknowledged command on top.
+## reconciliation and the predictor replays every unacknowledged command on top. The node of a predicted entity is
+## not moved: the predictor reads it as what the client is showing.
 func _net_state_applied(tick: int) -> void:
-	if player == null:
-		return
-
-	last_state_tick = tick
-	_forget_the_path()
-	GSFpsNetSync.push(self, player.controller.state)
-	_adopt()
-
-	# NOT the node, on a predicted entity: `receive_snapshot` calls this BEFORE the predictor reconciles, and reconcile reads the node as what the client is showing.
-	# Moving it here makes the measured error the whole replay distance. Two games in this family shipped that line.
-	if identity == null or not identity.is_predicted():
-		player.global_position = player.controller.state.position
-
-
-## A teleport is not a movement, so the interpolator must not draw one: a round start moves everybody across the map in one tick, and a watcher saw them fly there.
-## The server counts the times it PUT this player somewhere (`ZzPlayer.place_at`); a mirror that sees the count change drops the interpolator's track before the new snapshot is added, so the body appears in its corner one render delay early.
-## Not on the predicted entity: nothing interpolates that.
-func _forget_the_path() -> void:
-	if identity == null or identity.is_authoritative or identity.is_predicted():
-		_seen_warp = net_warp
-		return
-
-	if _seen_warp >= 0 and net_warp != _seen_warp and bridge != null:
-		var manager: Variant = bridge.get(&"net")
-		if manager is GSNetManager and (manager as GSNetManager).interpolator != null:
-			(manager as GSNetManager).interpolator.forget(identity.net_id)
-
-	_seen_warp = net_warp
+	ZzSeatWire.applied(self, tick)
 
 
 ## Every frame on a remote player. Without this the interpolator's work sits in a property
 ## nothing reads and a remote player moves in snapshot-sized steps.
 func _net_interpolated(_tick: int) -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.push(self, player.controller.state)
-	player.global_position = player.controller.state.position
-
-
-## The game half of a snapshot, on a mirror: what the server decided about this player.
-func _adopt() -> void:
-	if player == null or identity == null or identity.is_authoritative:
-		return
-
-	if player.health != null:
-		player.health.max_health = maxf(net_max_health, 1.0)
-		player.health.health = net_health
-		player.health.alive = net_health > 0.0
-
-	var was_down := player.is_down()
-	player.life = net_life
-	player.incaps = net_incaps
-	player.temp_health = net_temp
-	player.pin_kind = PIN_KINDS[clampi(net_pin, 0, PIN_KINDS.size() - 1)]
-	player.pinned_by = 1 if net_pin > 0 else 0
-	player.use_fraction = net_use
-	player.helped_fraction = net_helped
-	player.using = USES[clampi(net_using, 0, USES.size() - 1)]
-	player.medkits = net_kits
-	player.pills = net_pills
-	player.defibs = net_defibs
-	player.carried_count = net_carry & 7
-	player.carried_index = (net_carry >> 3) & 63
-	player.box_out = (net_carry & 512) != 0
-	player.biled = (net_status & 1) != 0
-	player.burning = (net_status & 2) != 0
-	player.box_blind = (net_status & 4) != 0
-	player.flashed = (net_status & 32) != 0
-	player.flash_strength = net_flash / 31.0 if net_flash > 0 else 1.0
-	player.goo_stacks = (net_status >> 3) & 3
-	player.zapped = (net_status & 64) != 0
-	player.plagued = (net_status & 128) != 0
-	player.flash_sec = net_stun / 10.0 if net_stun > 0 else 4.0
-	player.points = net_points
-	player.ping_ms = net_ping
-	player.watching = net_watching
-	player.blinded = net_blind
-	player.beacon = net_beacon
-	player.flashlight = net_flashlight
-
-	if was_down != player.is_down():
-		player.fit_hitboxes()
-
-	_apply_weapons()
-
-	# The owner's own counts (owner_only), put onto the gun it draws once that has gone quiet.
-	if player.view_rig != null:
-		var _corrected := player.correct_view_rig(net_magazine, net_reserve, net_slot, net_reloading or net_switching)
-
-
-## What a watcher does with somebody else's weapon state. [b]A counter, never an event per shot[/b]: an RPC per shot needs a reliable channel, costs a packet per shot per watcher and desyncs from the state it belongs with.
-## [b]No world model goes to `ZeeWeaponNet.apply`[/b], the figure being built lazily and absent on a server; the answer is written onto the player (slot, switch, uses) and `ZzPlayer.present_body` hands it to the figure when drawn.
-## The same counter also says `weapon_used`, which is the report.
-func _apply_weapons() -> void:
-	var answer := ZeeWeaponNet.apply(self, null, _seen_fire_seq)
-	_seen_fire_seq = int(answer["seq"])
-
-	player.mirrored = true
-	player.mirror_slot = net_slot
-	player.mirror_fitted = net_fitted
-	player.mirror_switching = net_switching
-	player.mirror_reloading = net_reloading
-	player.mirror_fired += int(answer["fired"])
-	if int(answer["fired"]) > 0:
-		player.mirror_fire_kind = int(answer["kind"])
-
-	if int(answer["fired"]) > 0:
-		weapon_used.emit(int(answer["fired"]), int(answer["kind"]))
+	ZzSeatWire.interpolated(self)

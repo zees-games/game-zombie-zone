@@ -22,6 +22,11 @@ const ZzUnstick := preload("../game/zz_unstick.gd")
 ## and gravity are one move a tick.
 
 
+## Seconds from a swing's start to its hit, and from the hit until it is over; `GSSimZzBrains` keeps the same two. For a kind
+## with a swing of its own (`_advance_swing`).
+const SWING_WINDUP := 0.32
+const SWING_RECOVER := 0.55
+
 ## The drive's attack button (the player's fire).
 const DRIVE_ATTACK := 1
 

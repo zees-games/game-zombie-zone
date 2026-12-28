@@ -657,20 +657,13 @@ func ensure_game_ticked(tick: int) -> void:
 
 	_game_ticked_for = tick
 
-	for session_id in _behaviours:
-		var behaviour: ZzPlayerNet = _behaviours[session_id]
-
-		# Only what a peer sent. A bot has no peer and is driven by the game itself, and an
-		# empty command applied over the top of that would stand it still.
-		if behaviour.player != null and behaviour.identity != null \
-				and behaviour.identity.owner_peer_id > 0:
-			behaviour.player.controller.apply_command(behaviour.last_move.duplicate_command())
-			behaviour.player.wanted_slot = behaviour.last_slot
-
+	ZzSeatWire.commands(_behaviours)
 	game.tick_once(tick)
 
-	# The toys where the physics left them, before the snapshot.
-	_mirrors.pull_toys(_toy_nets)
+	# Everything as the tick left it, before the snapshot: the toys, the zombies and the survivors.
+	ZzToyNet.mirror().call(&"pull_list", _toy_nets)  # perf-lint: allow dynamic_call a native class reached by name
+	ZzToyNet.mirror().call(&"pull_all", _zombie_nets)  # perf-lint: allow dynamic_call a native class reached by name
+	ZzSeatWire.pull_all(_behaviours)
 
 # The client tick
 
