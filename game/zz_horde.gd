@@ -449,18 +449,11 @@ func _keep_out_of_safe_rooms() -> int:
 
 ## The graph's point at each survivor's feet, for "can a zombie from there reach anybody".
 func _survivor_nodes() -> PackedInt32Array:
-	var out := PackedInt32Array()
-
 	if spawner.nav == null or spawner.nav.data == null:
-		return out
+		return PackedInt32Array()
 
-	for id in survivor_ids():
-		var index := spawner.nav.data.nearest_point(survivor_position(id), 3.0)
-
-		if index >= 0:
-			out.append(index)
-
-	return out
+	var places: PackedVector3Array = tables.alive_places(_survivors)
+	return spawner.nav.data.nearest_points(places, 3.0)
 
 ## Whether a zombie at [param p] could walk to any survivor. A graph cut by a shut gate is two
 ## pieces, and a mob spawned in the other one presses against the gate for the whole hold-out:
@@ -470,13 +463,8 @@ func _reaches_somebody(p: Vector3, nodes: PackedInt32Array) -> bool:
 	if nodes.is_empty():
 		return true
 
-	var index := spawner.nav.data.nearest_point(p, 3.0)
-
-	for node in nodes:
-		if spawner.nav.connected(index, node):
-			return true
-
-	return false
+	var from := PackedInt32Array([spawner.nav.data.nearest_point(p, 3.0)])
+	return spawner.nav.reaching(from, nodes)[0] == 1
 
 ## Opens a gate: the graph is built again without it.
 func open_gate(gate: String) -> void:
