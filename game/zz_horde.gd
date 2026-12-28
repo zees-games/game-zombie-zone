@@ -1208,6 +1208,9 @@ func is_biled(id: StringName) -> bool:
 	return _bile.has(id)
 
 
+var _horde_rules: Object = preload("zz_native.gd").create(&"GSSimZzHordeRules")
+
+
 # --- Mobs -----------------------------------------------------------------------------------
 
 func _mob_size() -> int:
@@ -1220,16 +1223,7 @@ func _mob_size() -> int:
 	return maxi(int(round(size * mob_size_scale)), 1)
 
 func _advance_mobs() -> void:
-	if _time < _next_mob:
-		return
-
-	var interval := _rng.randf_range(config.mob_interval_min, config.mob_interval_max)
-
-	if survival:
-		interval *= clampf(1.0 / maxf(intensity, 0.01), 0.35, 1.0) * 0.6
-
-	_next_mob = _time + interval / maxf(mob_rate_scale, 0.05)
-	spawn_mob(_mob_size())
+	_horde_rules.call(&"mobs", self)
 
 ## A mob of [param size] commons that knows where the team is, out of sight, a few at a time.
 ## [param target] chooses whom they all go for; empty spreads them over the team.
@@ -1608,19 +1602,11 @@ func specials_alive() -> int:
 	return n
 
 func _advance_specials() -> void:
-	if _time < _next_special:
-		return
+	_horde_rules.call(&"specials", self)
 
-	var interval := _rng.randf_range(config.special_interval_min, config.special_interval_max)
 
-	if survival:
-		interval *= clampf(1.0 / sqrt(maxf(intensity, 0.01)), 0.4, 1.0)
-
-	_next_special = _time + interval / maxf(special_rate_scale, 0.05)
-
-	if specials_alive() >= config.specials_cap(_survivor_count()) + box_special_extra:
-		return
-
+## One is due.
+func _send_special() -> void:
 	var kinds := _allowed_specials()
 	var packed := ZzPackList.specials(wave_index)
 
@@ -1678,16 +1664,11 @@ func spawn_special(kind: StringName, at: Vector3 = Vector3.INF, owner: StringNam
 	return npc
 
 func _advance_brute() -> void:
-	if _time < _next_brute:
-		return
+	_horde_rules.call(&"brute", self)
 
-	var gap := _rng.randf_range(config.brute_interval_min, config.brute_interval_max)
 
-	if survival:
-		gap *= 0.6
-
-	_next_brute = _time + maxf(gap, 30.0)
-
+## One is due.
+func _send_brute() -> void:
 	var bosses := ZzPackList.bosses(wave_index)
 
 	# An installed boss takes some of the brute's turns (it never adds to them), and only one
@@ -1773,11 +1754,7 @@ func panicking() -> bool:
 	return _time < _panic_until
 
 func _advance_panic() -> void:
-	if _time >= _panic_until or _time < _next_panic_mob:
-		return
-
-	_next_panic_mob = _time + _rng.randf_range(10.0, 16.0) / maxf(mob_rate_scale, 0.05)
-	spawn_mob(maxi(int(_mob_size() * 0.7), 4))
+	_horde_rules.call(&"panic", self)
 
 
 # --- Shoves, blasts, health ---------------------------------------------------------------------
