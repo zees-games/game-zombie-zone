@@ -45,22 +45,14 @@ func _body() -> Node:
 	return _pack_body
 
 
+## The pack brain's movement on this body is `GSSimZzPackBrain`'s. The native callers go to it without coming
+## through here; these are for the scripts that call them.
 func steer_toward(to: Vector3, speed: float, _delta: float) -> void:
-	if npc == null or not npc.is_alive():
-		return
-	var direction := to - npc.position()
-	direction.y = 0.0
-	if direction.length() < 0.001 or npc.node == null:
-		return
-	direction = direction.normalized()
-	npc.node.set(&"wish", direction * speed)
-	face(direction)
+	_pack_mind.call(&"steer_toward", self, to, speed)
 
 
 func halt() -> void:
-	_cruise_on = false
-	if npc != null and npc.node != null:
-		npc.node.set(&"wish", Vector3.ZERO)
+	_pack_mind.call(&"halt", self)
 
 
 ## `GSSimZzPackBrain` does what surrounds the pack's own think: 0 the thought is over, 2 that brain thinks too.
@@ -74,11 +66,7 @@ func _npc_think(delta: float) -> void:
 
 ## The horde's shove or blast: knocked back, and it does not act for the length.
 func stagger(direction: Vector3, seconds: float, strength: float = 4.0) -> void:
-	if npc == null or npc.node == null:
-		return
-	_stagger_until = maxf(_stagger_until, (context.now if context != null else 0.0) + minf(seconds, 1.5))
-	npc.node.call(&"shove", Vector3(direction.x, 0.0, direction.z).normalized() * strength)
-	npc.node.set(&"anim", 4)
+	_pack_mind.call(&"stagger", self, direction, seconds, strength)
 
 
 func force_target(id: StringName) -> void:
@@ -94,17 +82,7 @@ func lure_to(at: Vector3) -> void:
 
 
 func _enter_leap(_c: GSNpcAiContext) -> void:
-	var p: Dictionary = cfg.get("pounce", {})
-	_hit_victims.clear()
-	_landed = false
-	var to := target_position(npc.position())
-	_locked_target = to
-	var flat := Vector3(to.x - npc.position().x, 0.0, to.z - npc.position().z)
-	_locked_dir = flat.normalized() if flat.length() > 0.01 else -npc.node.global_transform.basis.z
-	var t := maxf(flat.length() / maxf(_f(p, "speed", 17.0), 1.0), 0.25)
-	var up := clampf(((to.y - npc.position().y) + 10.0 * t * t) / t, 3.0, 14.0)
-	_set_action(Pose.Anim.LEAP)
-	npc.node.call(&"leap", _locked_dir * (flat.length() / t) + Vector3(0.0, up, 0.0))
+	_pack_mind.call(&"enter_leap", self)
 
 
 func _tick_leap(_c: GSNpcAiContext) -> void:
