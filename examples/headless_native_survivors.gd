@@ -108,6 +108,7 @@ func _test_near(game: ZzGame) -> void:
 	_check(player.after_move == null, "new water takes the lane off until the game shares it again")
 	var lane := AfterMove.new()
 	lane.use_water(water)
+	var after: Object = ClassDB.instantiate(&"GSSimZzAfterMove")
 	var tunables := player.controller.tunables
 	var ladder := player.ladder
 	ladder.volumes = ladders
@@ -117,7 +118,7 @@ func _test_near(game: ZzGame) -> void:
 	var left_out := 0
 	for i in 4000:
 		var feet := Vector3(rng.randf_range(-12, 12), rng.randf_range(-4, 5), rng.randf_range(-12, 12))
-		var near := lane.near(null, feet, tunables, player.swim, ladder)
+		var near := int(after.call(&"near", lane, null, feet, tunables, player.swim, ladder))
 		var wet := player.level_at(feet, feet + Vector3.UP * tunables.stand_height) != ZzPlayer.WaterLevel.NONE
 		var climbs := ladder.touching(feet, tunables.radius, tunables.stand_height).size != Vector3.ZERO
 		if (wet and not near & AfterMove.WATER) or (climbs and not near & AfterMove.LADDERS):
@@ -131,7 +132,7 @@ func _test_near(game: ZzGame) -> void:
 	mod.source_code = "extends \"res://game/zz_mechanics.gd\"\nfunc push_at(_f: Vector3, _h: float) -> Vector3:\n\treturn Vector3.UP\n"
 	var compiled := mod.reload() == OK
 	var own: Object = mod.new()
-	_check(compiled and lane.near(own, Vector3(50, 0, 50), tunables, player.swim, ladder) == AfterMove.ALL, "mechanics with a push_at of their own are asked everywhere")
+	_check(compiled and int(after.call(&"near", lane, own, Vector3(50, 0, 50), tunables, player.swim, ladder)) == AfterMove.ALL, "mechanics with a push_at of their own are asked everywhere")
 	if own is Node:
 		(own as Node).free()
 	_finished()

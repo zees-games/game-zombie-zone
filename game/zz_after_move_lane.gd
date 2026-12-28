@@ -1,8 +1,8 @@
 extends RefCounted
 
 ## Which of a map's push, gravity, ladder and water volumes a survivor is near after a move, in one call of gs-sim's
-## `GSSimVolumes.near_bits`, so `ZzPlayer._on_simulated` asks the exact rules of those only. The
-## script rules still give every answer.
+## `GSSimVolumes.near_bits`, so `GSSimZzAfterMove` asks the exact rules of those only. This reads the
+## map's boxes once; the question each tick is native.
 
 const NATIVE := &"GSSimVolumes"
 ## What [method near] says is near.
@@ -10,12 +10,8 @@ const FORCES := 1
 const LADDERS := 2
 const WATER := 4
 const ALL := 7
-## Room past every box, in metres: more than float rounding.
-const PAD := 0.1
-## No survivor's eyes are higher, whatever its class stands.
-const MIN_HEIGHT := 1.9
 ## A script that says one of these itself is asked every tick.
-const PLAYER_HOOKS: PackedStringArray = ["_volume_forces", "level_at", "eye_position"]
+const PLAYER_HOOKS: PackedStringArray = ["level_at", "eye_position"]
 const MECHANICS_HOOKS: PackedStringArray = ["push_at", "gravity_at", "ladder_boxes", "volume_toggles"]
 
 var _set: Object = ClassDB.instantiate(NATIVE)
@@ -34,6 +30,8 @@ var _scripted := false
 static func fits(player: Node, swim: GSFpsSwimMode, ladder: GSFpsLadderMode) -> bool:
 	if swim.get_script() != GSFpsSwimMode or ladder.get_script() != GSFpsLadderMode:
 		return false
+	if player.has_method(&"_volume_forces"):
+		return false
 	return not GSNativeHooks.overridden(player, preload("zz_player.gd"), PLAYER_HOOKS, "map volumes after a move")
 
 
@@ -51,19 +49,6 @@ func use_water(boxes: Array[AABB]) -> void:
 # hot-script: only marks the lane, once per map
 func forget() -> void:
 	_mechanics_id = -1
-
-
-## The kinds of volume near a body with its feet at [param at], of [param mechanics] (null: none) and [param ladders].
-# native-twin: GSSimVolumes.near_bits
-func near(mechanics: Object, at: Vector3, t: GSFpsTunables, swim: GSFpsSwimMode, ladder: GSFpsLadderMode) -> int:
-	var id := mechanics.get_instance_id() if mechanics != null else 0
-	if id != _mechanics_id or ladder.volumes.size() != _ladder_count or _toggles.size() != _toggle_count:
-		_read(mechanics, id, ladder.volumes)
-	if _scripted:
-		return ALL
-	var side := t.radius + ladder.reach + PAD
-	var up := maxf(maxf(t.stand_height, swim.waist), MIN_HEIGHT) + PAD
-	return _set.call(&"near_bits", at, Vector3(side, up, side), Vector3(side, PAD, side))  # perf-lint: allow dynamic_call a native class reached by name, one call for every box
 
 
 # hot-script: runs once per map or player, not per tick

@@ -11,7 +11,7 @@ func _ready() -> void:
 	controller.admin_abilities = true
 	controller.extra_modes = [swim, ladder]
 	add_child(controller)
-	controller.simulated.connect(_on_simulated)
+	_connect_after_move()
 	controller.before_fn = _before_tick
 
 	if samples_input:
@@ -48,95 +48,25 @@ func _before_tick(tick: int) -> void:
 		mech.pose_at(tick)
 
 
-## What the ground does to somebody standing on it: a lift or a swinging door carries them, in
-## the state, because the next tick starts from `state.position`.
-func _ride(tick: int, state: GSFpsState, mech: Object) -> void:
-	if mech == null or state.mode != GSFpsState.Mode.GROUND or state.ground_id == 0:
+## The survivor after a move is GameSpice Sim's `GSSimZzAfterMove.step`: the ride, the map's push and
+## gravity, the downed root, water, ladders and wading, once per simulated tick, a replay's included.
+## A script may replace one stock rule by declaring `_ride(tick, state, mechanics)`,
+## `_volume_forces(state, mechanics)` or `_downed_tick(state)`, or all of it with `_on_simulated(tick, state)`.
+func _connect_after_move() -> void:
+	if has_method(&"_on_simulated"):
+		controller.simulated.connect(Callable(self, &"_on_simulated"))
 		return
 
-	var moved: Vector3 = mech.carry(state.ground_id, state.position, tick)
-
-	if moved != Vector3.ZERO:
-		state.position += moved
-		global_position = state.position
-
-
-## A map's push and gravity volumes, in the state so a replayed tick gives the server's answer. A push lifts the velocity along
-## its direction to its speed (standing in it adds no more), a gravity volume scales the fall that tick's gravity took.
-func _volume_forces(state: GSFpsState, mech: Object) -> void:
-	if mech == null or state.mode == GSFpsState.Mode.NOCLIP:
+	if not ClassDB.class_exists(&"GSSimZzAfterMove"):
 		return
 
-	var tunables := controller.tunables
-	var push: Vector3 = mech.push_at(state.position, tunables.stand_height)
-
-	if push != Vector3.ZERO:
-		var dir := push.normalized()
-		var along := state.velocity.dot(dir)
-
-		if along < push.length():
-			state.velocity += dir * (push.length() - along)
-
-			if state.velocity.y > 0.0 and state.mode == GSFpsState.Mode.GROUND:
-				controller.motor.set_mode(state, GSFpsState.Mode.AIR)
-
-	var scale: float = mech.gravity_at(state.position, tunables.stand_height)
-
-	if scale != 1.0 and state.mode == GSFpsState.Mode.AIR:
-		state.velocity.y += tunables.gravity * (1.0 - scale) / float(maxi(tick_rate, 1))
-
-
-## Once per simulated tick, after the move, a replay's included: into the water at the waist,
-## and the wading slowdown while the feet are wet and the waist is not.
-func _on_simulated(tick: int, state: GSFpsState) -> void:
-	if controller.motor == null:
-		return
-
-	# The map's mechanics once per tick for the ride, the volumes and the ladders (was a Callable call each).
-	var mech: Object = mechanics_fn.call() if mechanics_fn.is_valid() else null
-	_ride(tick, state, mech)
-	if mech != null:
-		ladder.volumes = mech.ladder_boxes()
-	# Without the lane every volume is asked, as if all were near.
-	var near: int = after_move.near(mech, state.position, controller.tunables, swim, ladder) if after_move != null else AfterMove.ALL
-	if near & AfterMove.FORCES:
-		_volume_forces(state, mech)
-	_downed_tick(state)
-	if near & AfterMove.WATER:
-		swim.update(controller.motor, state)
-	var cmd := controller.current_command
-	if cmd != null and near & AfterMove.LADDERS:
-		var view := GSFpsMotor._view_basis(state.yaw, 0.0)
-		var intent: Vector3 = view.right * cmd.move.x + view.forward * cmd.move.y
-		ladder.wish = Vector3(intent.x, 0.0, intent.z).normalized()
-	ladder.update(controller.motor, state)
-	water_level = level_at(state.position, eye_position()) if near & AfterMove.WATER else WaterLevel.NONE
-	submerged = water_level == WaterLevel.EYES
-	# Waist-deep water too shallow to float in is waded too (GSFpsSwimMode.has_room_to_float).
-	var wading := water_level != WaterLevel.NONE and state.mode != swim.mode_id
-	var has := controller.motor.has_modifier(state, ZzController.WADING)
-
-	if wading and not has:
-		var _on := controller.motor.add_modifier(state, ZzController.WADING)
-	elif not wading and has:
-		var _off := controller.motor.remove_modifier(state, ZzController.WADING)
-
-
-## A downed survivor who may not crawl with what they hold is rooted (BUSY: no move, no jump), on
-## every end that simulates them; the modifier is taken off again once they may, or are up.
-func _downed_tick(state: GSFpsState) -> void:
-	var speed := Vector2(state.velocity.x, state.velocity.z).length()
-	_crawl_ticks = CRAWL_HOLD_TICKS if is_down() and speed > CRAWL_SPEED_MIN else maxi(_crawl_ticks - 1, 0)
-	var root := is_down() and not can_crawl_now()
-	var has := controller.motor.has_modifier(state, ZzController.BUSY)
-
-	if root and not has:
-		_rooted = controller.motor.add_modifier(state, ZzController.BUSY)
-	elif _rooted and not root:
-		_rooted = false
-
-		if has:
-			var _free := controller.motor.remove_modifier(state, ZzController.BUSY)
+	_after_step = ClassDB.instantiate(&"GSSimZzAfterMove")
+	_after_step.call(&"bind", self, [
+		Life.DOWN, CRAWL_SPEED_MIN, CRAWL_HOLD_TICKS, WaterLevel.NONE, WaterLevel.EYES, ZzController.WADING, ZzController.BUSY,
+		swim.get_script() != GSFpsSwimMode, ladder.get_script() != GSFpsLadderMode,
+		has_method(&"_ride"), has_method(&"_volume_forces"), has_method(&"_downed_tick"),
+	])
+	controller.simulated.connect(Callable(_after_step, &"step"))
 
 
 ## One tick of breath, from the level the last tick ended at. Returns the damage owed, in health

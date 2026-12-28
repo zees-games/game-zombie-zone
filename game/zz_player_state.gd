@@ -264,6 +264,8 @@ var _view_down_slot: int = 0
 ## Ticks left of the crawl pose after the last movement, so the gun does not flicker out and in.
 var _crawl_ticks: int = 0
 var _rooted: bool = false
+## `GSSimZzAfterMove` for this survivor.
+var _after_step: Object = null
 var _seen_moving_until: int = 0
 const CRAWL_HOLD_TICKS := 15
 const CRAWL_SPEED_MIN := 0.15
