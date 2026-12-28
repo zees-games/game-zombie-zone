@@ -43,15 +43,18 @@ class Maimed:
 class Watching:
 	extends ZzHorde
 	var looked: Array[int] = []
-	## Runs the script loop, for the comparison.
-	var plain := false
-
-	func _begin_bodies(now: Array[GSNpcInstance], step: float, ticks: int, speed: float) -> bool:
-		return not plain and super(now, step, ticks, speed)
 
 	func _rescue_if_stuck(npc: GSNpcInstance) -> void:
 		looked.append(npc.instance_id)
 		var _action := stuck.observe(npc.instance_id, 5.0, _time, 50)
+
+
+## Says the pace itself, so every body is ticked by its script: the comparison.
+class Scripted:
+	extends Watching
+
+	func _body_pace(npc: GSNpcInstance, b: ZzZombieBody, speed: float) -> float:
+		return super(npc, b, speed)
 
 
 class OwnPace:
@@ -119,7 +122,7 @@ func _run() -> void:
 	print("the library has the loop")
 	var there := ClassDB.class_exists(ZzHordeBodies.NATIVE_BODIES)
 	_check(there or OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the class is there where it is required",
-		"loaded" if there else "not in this library: script against script")
+		"loaded" if there else "not in this library")
 	_finished += 1
 
 	_entered += 1
@@ -142,7 +145,7 @@ func _run() -> void:
 	var own := _horde(OwnPace.new(), Game.new())
 	_fill(own, rng, true)
 	own._tick_bodies(1.0 / 64.0, 1)
-	_check(own.bodies_native == null, "is left to the script loop")
+	_check(own.bodies_scripted, "has every body ticked by its script")
 	_check((own.spawner.all_npcs()[0].node as ZzZombieBody).speed_scale == 0.25, "which asks it")
 	_finished += 1
 
@@ -200,8 +203,7 @@ func _pair(s: int, seen: Dictionary) -> void:
 		game.map.water_boxes = [AABB(Vector3(-20, -1, -20), Vector3(18, 1.6, 40)), AABB(Vector3(4, -1, -20), Vector3(9, 4, 40))]
 	var hordes: Array[Watching] = []
 	for native: bool in [true, false]:
-		var h: Watching = _horde(Watching.new(), game)
-		h.plain = not native
+		var h: Watching = _horde(Watching.new() if native else Scripted.new(), game)
 		var same := RandomNumberGenerator.new()
 		same.seed = 900 + s
 		_fill(h, same, native)
@@ -248,7 +250,7 @@ func _pair(s: int, seen: Dictionary) -> void:
 				seen["differ"] += 1
 				if seen["differ"] <= 4:
 					print("  differ: seed %d tick %d body %d\n    native %s\n    script %s" % [s, t, id, _state(n), _state(b)])
-	seen["native"] += int(hordes[0].bodies_native != null)
+	seen["native"] += int(not hordes[0].bodies_scripted and hordes[1].bodies_scripted)
 	for h in hordes:
 		h.free()
 

@@ -110,6 +110,8 @@ var barricades: Dictionary = {}
 ## gs-sim's `GSSimCrowdGrid`, made by [method _pick_crowd]'s first call or here when the library is loaded.
 const NATIVE_CROWD := &"GSSimCrowdGrid"
 var crowd: Variant = _new_crowd()
+## gs-sim's `GSSimZzHorde`: the survivor facts, the living zombies behind [member crowd] and the searches over both.
+var tables: Object = preload("zz_native.gd").create(&"GSSimZzHorde")
 ## Whether [member crowd] is there (false only without the library).
 var crowd_native: bool = crowd != null
 
@@ -154,8 +156,6 @@ var _barricades_reach: float = 0.0
 var brains_verify: bool = false
 var brains_decided: int = 0
 var brains_mismatches: int = 0
-var _crowd_npcs: Array[GSNpcInstance] = []
-var _near_scratch := PackedInt32Array()
 const GRID := 4.0
 
 ## Grid cell -> barricade ids near it, so a zombie asks only about the ones beside it.
@@ -203,11 +203,6 @@ var _world: Node3D = null
 var _by_entity: Dictionary = {}
 var _candidates: Array = []
 var _survivors: Dictionary = {}
-## Per survivor id, the [member _survivors] facts and the perception candidate, refilled in place each tick
-## (nothing holds either past the tick). A new nine-key dictionary and Candidate per survivor per tick
-## was most of _rebuild_candidates' 2.9 ms on PH with 100 survivors.
-var _facts_of: Dictionary = {}
-var _cand_of: Dictionary = {}
 var _doc: Dictionary = {}
 ## The server-only `hulls/<id>.nav.json` of a map whose boxes the wire budget cut ([method ZzMap.read_nav_extra]).
 var _nav_extra: Dictionary = {}
@@ -257,13 +252,7 @@ var _rng := RandomNumberGenerator.new()
 
 ## Whether a living zombie stands inside [param zone]: `zombies_near`'s answer for the zone, without its list.
 func any_zombie_in(zone: AABB) -> bool:
-	for i in crowd.near(zone.get_center(), zone.size.length() * 0.5, _near_scratch):
-		var npc := _crowd_npcs[i]
-
-		if npc.is_alive() and zone.has_point(npc.position()):
-			return true
-
-	return false
+	return tables.any_in(crowd, zone)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## The share of commons running now: an Angry Box's, plus a Horde Box's rush.
 func runner_fraction() -> float:
