@@ -8,8 +8,7 @@ const ZzNpcs := preload("zz_npcs.gd")
 const ZzUnstick := preload("zz_unstick.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 const WAVE := &"wave"
-## gs-spawn's watch with its rows in GameSpice Sim; a gs-spawn before it has no such file.
-const ROWS := "res://addons/gs_spawn/core/gs_spawn_watch_rows.gd"
+const WATCH_HOOKS: PackedStringArray = ["report", "forget", "advance"]
 ## A survivor this close to a zombie is a fight, not a snag.
 const FIGHT := 3.0
 
@@ -40,12 +39,7 @@ func _init(p_horde: Object, kill_y: float) -> void:
 	rules.unreachable_action = GSSpawnDecision.Action.IGNORE
 	rules.far_action = GSSpawnDecision.Action.DESPAWN
 	rules.far_sec = 1.0e9
-	var rows: GDScript = load(ROWS) if ResourceLoader.exists(ROWS) else null
-	watch = rows.make(rules) if rows != null else null  # perf-lint: allow dynamic_call once per horde
-
-	if watch == null:
-		watch = GSSpawnWatch.new(rules)
-
+	watch = GSSpawnWatch.new(rules)
 	cull = GSSpawnCull.new(rules)
 	cull.nudge_fn = _nudge
 	cull.despawn_fn = _despawn
@@ -60,8 +54,8 @@ func tick(delta: float) -> void:
 
 	watch.set_players(here)
 
-	# Asked each tick, so a watch a mod puts in its place is told in the way it knows.
-	if watch.has_method(&"open"):  # perf-lint: allow dynamic_call one question a tick
+	# Asked each tick, as a mod may put its own watch in its place: one with its own report() or advance() is told of each.
+	if not GSNativeHooks.overridden(watch, GSSpawnWatch, WATCH_HOOKS, "zz.watch"):
 		var _culled := cull.apply(cull.process(_watch_rows(here, delta)))
 		return
 
@@ -91,9 +85,9 @@ func _watch_rows(here: PackedVector3Array, delta: float) -> Array[GSSpawnVerdict
 	var ids := _living(spawner)
 	var at := PackedVector3Array()
 	var goals := PackedByteArray()
-	var wanted: PackedInt64Array = watch.open(ids, delta)  # perf-lint: allow dynamic_call one call for the whole horde
+	var wanted: PackedInt64Array = watch.open(ids, delta)
 
-	for id: int in watch.gone():  # perf-lint: allow dynamic_call one call a tick
+	for id: int in watch.gone():
 		cull.forget(id)
 
 	_kinds.clear()
@@ -104,7 +98,7 @@ func _watch_rows(here: PackedVector3Array, delta: float) -> Array[GSSpawnVerdict
 		goals.append(int(walks(npc, here)))
 		_kinds.append(&"special" if ZzNpcs.is_special(npc.def.id) else &"common")
 
-	return watch.judge(at, goals, _kinds)  # perf-lint: allow dynamic_call one call for every sample of the tick
+	return watch.judge(at, goals, _kinds)
 
 
 # native-twin: GSSimSpawnWatch.living
