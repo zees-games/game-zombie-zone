@@ -4,8 +4,8 @@ extends "headless_net.gd"
 ## barrel sets off the next, a zombie tears at the prop in its way, and the client sees what the server does. The rows are
 ## put on the practice street, so this needs no maps pack; [method _test_a_converted_map] takes a converted one when it is here.
 
-const PHYS_SECTIONS := 12
-const PHYS_CHECKS := 57
+const PHYS_SECTIONS := 13
+const PHYS_CHECKS := 59
 const CONVERTED := &"zm_day_lego"
 
 const LAYERS := "user://phys_props_layers"
@@ -28,6 +28,7 @@ func _run() -> void:
 	print("")
 	if await _build():
 		await _test_a_client_joins()
+		await _test_a_map_that_loads_in_a_storm()
 		await _test_the_props_are_built()
 		await _test_a_push_reaches_the_client()
 		# Before any barrel or gun: the barricade is in their line of fire.
@@ -46,8 +47,7 @@ func _run() -> void:
 	_report_sections(_sections_entered, _sections_finished, PHYS_SECTIONS, PHYS_CHECKS)
 
 
-## Only the suite's own zombies: one from the director or a wanderer, at a random spot, tore at the barricade or shoved
-## the crate before their tests.
+## Only the suite's own zombies: one at a random spot could tear at the barricade or shove the crate before their tests.
 func _make_game(server: bool, parent: Node) -> ZzGame:
 	var game := super(server, parent)
 	game.config.director_enabled = false
@@ -100,6 +100,26 @@ func _shoot(at: Vector3, pulls: int) -> void:
 		command.set_button(ZzNetCommand.BUTTON_FIRE, true)
 		await _steps(2, command)
 		await _steps(12, _aim_at(_server_me(), at))
+
+
+## Then still air for the rest of the suite: a round rolls its own weather, and a storm moves what the other tests stand by.
+func _test_a_map_that_loads_in_a_storm() -> void:
+	_section("a map that loads in a storm keeps its props")
+	_wind(26.0)
+	var _built := _server_game.build_map(ZzMapDoc.validate(_document()).value)
+	var top := 0.0
+	for _i in 8:
+		await _steps(1)
+		top = maxf(top, _field(_server_game).body_of(BLOCK).linear_velocity.length())
+	_check(top > 0.05 and top < 13.0, "the storm shoves the barricade and does not throw it", "%.2f m/s" % top)
+	_check(not _gone(_server_game, BLOCK), "and it is whole")
+	_wind(0.0)
+	_finished()
+
+
+func _wind(speed: float) -> void:
+	_server_game.weather.put("sv_wind_speed", str(speed))
+	_server_game.weather.roll(true)
 
 
 func _test_the_props_are_built() -> void:

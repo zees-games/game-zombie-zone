@@ -29,6 +29,8 @@ var send := Callable():
 			field.send = value
 
 var _unsent := 0.0
+## The physics frame the bodies were made in ([method _air]).
+var _made_at := 0
 
 var _home: Array[Transform3D] = []
 
@@ -134,6 +136,7 @@ func _make(map: Node3D) -> void:
 		var _c := field.exploded.connect(func(_id: int, at: Vector3, damage: float, radius: float, _force: float, by: int) -> void:  # perf-lint: allow alloc once a map
 			exploded.emit(at, damage, radius, by))
 	var _built := field.build(rows, stands)
+	_made_at = Engine.get_physics_frames()
 	for id in rows.size():
 		var body := field.body_of(id)
 		_home.append(body.transform if body != null else Transform3D.IDENTITY)
@@ -323,6 +326,14 @@ func _attach_drawn(from: RefCounted, slice_msec: int) -> void:
 		var _cut := GSGameShadowRules.trim_props(on)
 
 
+## The wind on the props now. None until the physics server has stepped the new bodies once: a push before that step goes
+## off hundreds of times too hard, so a map that loaded in a storm threw its props at 30 to 150 m/s and broke them.
+func _air(weather: Object) -> Vector3:
+	if weather == null or Engine.get_physics_frames() <= _made_at + 1:
+		return Vector3.ZERO
+	return weather.call(&"wind_at", weather.call(&"time"))  # perf-lint: allow dynamic_call once a tick; gs-weather is optional
+
+
 # native-twin: GSSimPropField.crowd
 ## The server's one step a tick; every body, zombie and survivor is GSSimPropField's to read.
 func step(delta: float, players: Dictionary, zombies: Object, bash: float, weather: Object) -> void:  # perf-lint: allow untyped_array the players by peer
@@ -333,7 +344,7 @@ func step(delta: float, players: Dictionary, zombies: Object, bash: float, weath
 		native.call(&"walkers", players)  # perf-lint: allow dynamic_call once a tick; the class is optional, so named
 		if zombies != null:
 			native.call(&"crowd", zombies, delta, bash, BASH_SHOVE)  # perf-lint: allow dynamic_call once a tick; the class is optional, so named
-	field.wind = weather.call(&"wind_at", weather.call(&"time")) if weather != null else Vector3.ZERO  # perf-lint: allow dynamic_call once a tick; gs-weather is optional
+	field.wind = _air(weather)
 	field.step(delta, PackedVector3Array(), PackedVector3Array(), PackedFloat64Array(), PackedFloat64Array())
 	_unsent += delta
 	if _unsent >= SEND_EVERY and send.is_valid():
