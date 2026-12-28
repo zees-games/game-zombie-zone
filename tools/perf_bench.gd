@@ -58,13 +58,8 @@ func _set_config(config: Object, pairs: String) -> void:
 		say("config %s = %s" % [key, config.get(key)])
 
 
-## Motor A/B switches (all default to the game's own settings): `--native 1` GSFpsMotor.native_tick, `--native-full 1`
-## GSFpsMotor.native_full, `--motor-us 1` the controller's and motor's phase timers (they cost a little), totals in the sidecar.
+## `--motor-us 1`: the controller's and motor's phase timers (they cost a little), totals in the sidecar.
 func _record_begin() -> void:
-	if args.has("native"):
-		GSFpsMotor.native_tick = int(args["native"]) != 0
-	if args.has("native-full"):
-		GSFpsMotor.native_full = int(args["native-full"]) != 0
 	if int(args.get("motor-us", 0)) != 0:
 		GSFpsMotor.profile = true
 		GSFpsController.phase_us.fill(0)
@@ -84,5 +79,4 @@ func _sidecar_extra(game: Object) -> Dictionary:
 		for i in GSFpsMotor.PHASES.size():
 			if GSFpsMotor.PHASES[i] != "":
 				phases["motor." + GSFpsMotor.PHASES[i]] = GSFpsMotor.phase_us[i] / 1000.0
-	return {"phases_total_ms": phases, "survivors": (game.call("survivors") as Array).size(),
-		"native_tick": GSFpsMotor.native_tick, "native_full": GSFpsMotor.native_full}
+	return {"phases_total_ms": phases, "survivors": (game.call("survivors") as Array).size()}

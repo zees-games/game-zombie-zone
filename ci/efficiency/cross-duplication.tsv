@@ -1,7 +1,6 @@
 # duplication (cross-game)
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
 examples/dedicated.gd	150
-examples/headless_native_motor.gd	30
 examples/headless_net_base.gd	38
 game/net/zz_net_bridge.gd	34
 game/net/zz_player_net.gd	33

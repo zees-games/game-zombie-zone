@@ -63,7 +63,7 @@ var _acks := false
 var _snapshot_auto := true
 ## --ship: the game's own tick, not the lapped copy below, which leaves out the native lanes. For function-level profiles.
 var _ship := "--ship" in OS.get_cmdline_user_args()
-## Snapshots built, for the prep/join/apply means of a native or pooled run.
+## Snapshots built, for the submit/join/apply means of a native or pooled run.
 var _snaps := 0
 ## --far-every=N --far=M: GSNetInterest thinning, everything past M metres sent every Nth snapshot (unset: the config's net_far_*).
 var _far_every := 0
@@ -718,10 +718,10 @@ func _think_detail(sp: GSNpcSpawner, delta: float) -> void:
 	_accum("paths", Time.get_ticks_usec() - t1)
 
 
-## Mean ms per snapshot (all peers) spent preparing, joining the workers and applying the results.
+## Mean ms per snapshot (all peers) spent submitting, joining the workers and applying the results.
 func _snapshot_split() -> Dictionary:
 	var n := float(maxi(_snaps, 1))
 	return {"snapshots": _snaps, "interest": snappedf(_net._snapshot_interest_usec_total / n / 1000.0, 0.01),
-		"submit": snappedf(_net._snapshot_submit_usec_total / n / 1000.0, 0.01), "prep": snappedf(_net._snapshot_prep_usec_total / n / 1000.0, 0.01),
+		"submit": snappedf(_net._snapshot_submit_usec_total / n / 1000.0, 0.01),
 		"join": snappedf(_net._snapshot_join_usec_total / n / 1000.0, 0.01),
 		"apply": snappedf(_net._snapshot_apply_usec_total / n / 1000.0, 0.01)}
