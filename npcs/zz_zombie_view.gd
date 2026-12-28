@@ -2,6 +2,9 @@ extends "zz_zombie_view_hits.gd"
 
 const ZzMeshCut := preload("zz_mesh_cut.gd")
 const ZzClipTurns := preload("zz_clip_turns.gd")
+const ZzZombieHitboxes := preload("../game/zz_zombie_hitboxes.gd")
+## The riot zombie's body radius, as it is registered (ZzRoster).
+const RIOT_RADIUS := 0.36
 
 ## Builds the picture for [param p_kind], with [param p_variant] picking among the commons.
 func build(p_kind: StringName, p_variant: int) -> void:
@@ -65,12 +68,12 @@ func build(p_kind: StringName, p_variant: int) -> void:
 	_mesh.visibility_range_end_margin = 10.0
 
 	_shield = null
-	_floor = null
 	for item: StringName in _look.get("wear", []):
 		_wear(item)
 
 	_core.call(&"bind_model", self, _skeleton, _anim, _mesh, _look, kind, variant, _scale, _shape_bones, _dead_bones)
-	_core.call(&"set_gear", _shield != null)
+	if _shield != null:
+		_core.call(&"set_shield", _shield, ZzZombieHitboxes.shield_centre(RIOT_RADIUS, float(_look["height"])))
 	_core.call(&"set_attack_anim", attack_anim)
 
 
@@ -190,7 +193,7 @@ func _wear(item: StringName) -> void:
 		&"helmet":
 			_attach(&"Head", ZzRiotGear.helmet(), Vector3(0.0, 0.32, -0.03))
 		&"shield":
-			_shield = ZzRiotGear.new(_skeleton, maxf(_scale, 0.01), self, float(_look["height"]))
+			_shield = ZzRiotGear.hang_shield(_skeleton)
 
 
 ## Hangs [param item] off [param bone]: [param offset] is in metres from the bone's joint, in the
@@ -288,7 +291,7 @@ func _make_drip() -> CPUParticles3D:
 # The frame
 
 ## Draws one frame: [param anim] and [param flags] as the server sent them. The whole frame (clip, stride, pose, feet,
-## flinch and death) is gs-sim's `GSSimZombieView`; it calls back [method _trail], [method _settle_gear] and
+## flinch and death) is gs-sim's `GSSimZombieView`; it calls back [method _trail] and
 ## [method _draw_flags]. A pack's view overrides this and calls super.
 func present(delta: float, anim: int, flags: int) -> void:
 	_core.call(&"present", delta, anim, flags, lod_code, lod.offscreen_every if lod != null else 1)

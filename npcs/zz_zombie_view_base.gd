@@ -21,9 +21,6 @@ const UAL_FROM := "res://addons/gs_player_char/people/people_matt.glb"
 
 const ZzZombieShader := preload("zz_zombie_shader.gd")
 const ZzRiotGear := preload("zz_riot_gear.gd")
-const ZzCorpseFloor := preload("zz_corpse_floor.gd")
-## Seconds dead after which a death clip has long ended.
-const CORPSE_RESTS := 6.0
 
 ## The client's blood (game/zz_blood.gd): a limb cut off paints the surfaces it was thrown at. Null on a server.
 var blood: GSFxBlood = null
@@ -49,8 +46,7 @@ static var _fade_shader: Shader = null
 var _fire: CPUParticles3D = null
 var _eyes: OmniLight3D = null
 var _drip: CPUParticles3D = null
-var _shield: ZzRiotGear = null
-var _floor: ZzCorpseFloor = null
+var _shield: BoneAttachment3D = null
 var _limbs: Dictionary = {}
 var _scale: float = 1.0
 
@@ -146,19 +142,6 @@ static func look_for(p_kind: StringName, p_variant: int) -> Dictionary:
 		look["dirt"] = 0.0
 
 	return look
-
-
-## After a pose: a living shield bearer holds its shield up, a body playing a death clip is kept on the floor.
-# hot-script: poses one body through engine skeleton calls
-func _settle_gear(dead: bool) -> void:
-	if not dead:
-		if _shield != null:
-			_shield.hold()
-	elif not _death.is_empty():
-		if _floor == null:
-			_floor = ZzCorpseFloor.new(self, _model, _skeleton)
-
-		_floor.settle(_death_from.origin.y - position.y, float(_core.call(&"read", &"dead_for")) > CORPSE_RESTS)
 
 
 ## The speed the body is drawn moving at, along the ground: what its ragdoll starts with.
