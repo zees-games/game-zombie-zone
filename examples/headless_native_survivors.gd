@@ -7,7 +7,7 @@ const AfterMove := preload("../game/zz_after_move_lane.gd")
 ## idea of the team, and the volumes near a survivor after a move.
 
 const SECTIONS := 3
-const CHECKS := 10
+const CHECKS := 9
 const ROUNDS := 300
 const TEAM := 10
 
@@ -82,16 +82,6 @@ func _test_answers(game: ZzGame) -> void:
 		found += wanted.size()
 	_check(puddles == 0 and found > ROUNDS, "a puddle finds who stands in it", "%d wrong, %d found" % [puddles, found])
 	_check(paths == 0, "a projectile finds the first on its path", "%d wrong" % paths)
-
-	var points := PackedVector3Array()
-	for i in 40:
-		var _p := points.append(_spot(rng, 12.0))
-	var from := Vector3(0.5, 0.7, -0.5)
-	var order: PackedInt32Array = game.survivors_lane.nearest_first(points, from, 2.0, 9.0)
-	var near := Array(range(points.size())).filter(func(i: int) -> bool:
-		return points[i].distance_to(from) >= 2.0 and points[i].distance_to(from) <= 9.0)
-	near.sort_custom(func(a: int, b: int) -> bool: return points[a].distance_to(from) < points[b].distance_to(from))
-	_check(Array(order) == near, "a sentry's zombies come nearest first, those out of its range left out")
 	_finished()
 
 

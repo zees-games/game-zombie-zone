@@ -1149,12 +1149,12 @@ func sides_are_playable() -> bool:
 
 ## Survivors within [param radius] (horizontal) of [param at], and [param vertical] up or down.
 func survivors_within(at: Vector3, radius: float, vertical: float = 1.5) -> Array[ZzPlayer]:
-	return survivors_lane.within(survivors, at, radius, vertical)
+	return survivors_lane.within(survivors(), at, radius, vertical)
 
 
 ## The first survivor whose middle is within [param radius] of the segment, or empty.
 func survivor_near_segment(from: Vector3, to: Vector3, radius: float) -> StringName:
-	return survivors_lane.near_segment(survivors, from, to, radius)
+	return survivors_lane.near_segment(survivors(), from, to, radius)
 
 
 func _furthest_survivor(except: StringName = &"") -> ZzPlayer:
@@ -3641,11 +3641,9 @@ func _advance_world(delta: float) -> void:
 	GSFrameCost.add(&"zz.pins", cost)
 	if hazards != null:
 		cost = GSFrameCost.now()
-		survivors_lane.open()
 		hazards.tick(delta)
 		sky.tick(delta)
 		grenades.tick()
-		survivors_lane.close()
 		GSFrameCost.add(&"zz.hazards", cost)
 	if turrets != null:
 		cost = GSFrameCost.now()

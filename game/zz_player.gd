@@ -580,7 +580,6 @@ func component(type_name: StringName) -> Object:
 ## Puts a player somewhere, facing somewhere, with nothing carried over.
 func place_at(at: Vector3, yaw_degrees: float) -> void:
 	warps += 1
-	all_warps += 1
 	global_position = at
 	controller.teleport(at, yaw_degrees, 0.0)
 

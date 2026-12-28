@@ -66,8 +66,6 @@ var entity_id: int = 0
 ## interpolator draws a teleport as one rather than as a flight across the map.
 var warps: int = 0
 
-## The same, summed over every survivor: whoever keeps a table of where they stand reads it again when this moves.
-static var all_warps: int = 0
 
 ## Sitting this map out, having joined after it started or died without a rescue.
 var watching: bool = false
