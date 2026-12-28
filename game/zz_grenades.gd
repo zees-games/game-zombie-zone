@@ -117,39 +117,7 @@ func _go_off(id: int, g: Object, def: GSWeaponDef) -> void:
 
 ## Every survivor and zombie near a going-off grenade or a fire still burning, as GSUtilityZones wants them.
 func _victims_at_large() -> Array:
-	var out: Array = []
-	var seen := {}
-
-	for spot: Dictionary in _spots:
-		for v: Dictionary in _victims(spot["at"], float(spot["reach"])):
-			if not seen.has(v["id"]):
-				seen[v["id"]] = true
-				out.append(v)
-
-	return out
-
-
-func _victims(at: Vector3, reach: float) -> Array:
-	var out: Array = []
-
-	for player: Object in game.survivors_within(at, reach, reach):
-		out.append({"id": player.entity_id, "position": player.feet(), "eye": player.eye_position(), "forward": player.aim_direction()})
-
-	if game.horde != null:
-		for npc in game.horde.zombies_near(at, reach):
-			var entity: int = game.horde.entity_id_for(npc)
-
-			if entity == 0:
-				continue
-
-			var forward := Vector3.FORWARD
-			if npc.node is Node3D:
-				forward = -(npc.node as Node3D).global_transform.basis.z
-
-			var feet: Vector3 = npc.position()
-			out.append({"id": entity, "position": feet, "eye": feet + Vector3(0.0, 1.5, 0.0), "forward": forward})
-
-	return out
+	return _native.call(&"victims", self)  # perf-lint: allow dynamic_call a native class reached by name, once per pulse or bang
 
 
 func _apply(e: Dictionary, g: Object) -> void:

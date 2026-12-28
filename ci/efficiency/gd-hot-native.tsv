@@ -942,8 +942,6 @@ game/zz_grenades.gd::_block_sight::hot_gdscript	5
 game/zz_grenades.gd::_blocked::hot_gdscript	1
 game/zz_grenades.gd::_damage::hot_gdscript	7
 game/zz_grenades.gd::_go_off::hot_gdscript	14
-game/zz_grenades.gd::_victims::hot_gdscript	14
-game/zz_grenades.gd::_victims_at_large::hot_gdscript	8
 game/zz_grenades.gd::count::hot_gdscript	1
 game/zz_grenades.gd::handles::hot_gdscript	1
 game/zz_grenades.gd::has_senses::hot_gdscript	1
