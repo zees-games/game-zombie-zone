@@ -1,7 +1,6 @@
 extends "zz_suite.gd"
 
 const ZzMapDoc := preload("../game/zz_map_doc.gd")
-const Lane := preload("../game/zz_survivors_lane.gd")
 const AfterMove := preload("../game/zz_after_move_lane.gd")
 
 ## The team questions gs-sim answers, over seeded places: puddles, projectiles, a sentry's order, a bots script with its own
@@ -98,17 +97,12 @@ func _test_answers(game: ZzGame) -> void:
 
 func _test_hooks(game: ZzGame) -> void:
 	_section("a bots script with its own idea of the team is asked")
-	var lane: Lane = game.survivors_lane
-	var team := game.survivors()
-	var feet := PackedVector3Array()
-	for p in team:
-		var _f := feet.append(p.feet())
-	_check(lane.take_roster(game.bots, team, feet), "the stock stand-ins use the lane")
+	_check(not game.bots._team_hooked, "the stock stand-ins search natively")
 	var mod := GDScript.new()
 	mod.source_code = "extends \"res://game/zz_bots.gd\"\nfunc _team() -> Array[ZzPlayer]:\n\treturn []\n"
 	_check(mod.reload() == OK, "a bots script with its own _team compiles")
 	var own: Object = mod.new(game)
-	_check(not lane.take_roster(own, team, feet), "its searches are its own")
+	_check(own._team_hooked, "its searches are its own")
 	if own is Node:
 		(own as Node).free()
 	_finished()

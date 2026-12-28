@@ -996,8 +996,6 @@ const HAND_FIELDS := {
 	"zz_wanderers": "wanderer_density", "zz_zombie_think_range": "think_range",
 	"zz_dormant_from": "dormant_from", "zz_dormant_think_every": "dormant_think_every",
 	"zz_path_reuse_thoughts": "path_reuse_thoughts",
-	
-	
 	"zz_body_stride_near": "body_stride_near", "zz_body_stride_far": "body_stride_far",
 	"zz_commons_far_divisor": "commons_far_divisor",
 }

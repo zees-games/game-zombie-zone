@@ -30,7 +30,7 @@ The longer reasoning that used to sit above code in the files below, kept here w
 
 - No single tick may stall while a map's navigation is built. The owner's native build froze for about two minutes at "Navigation regenerating 99%" on gm_balkans: the build itself runs on a thread, but the graph's physics prune (a shape query along every edge of a 50 000 point graph) ran in one call on the main thread when the build ended.
 
-## `game/zz_bots_base.gd`
+## `game/zz_bots_sight.gd`
 
 - Whether a friend's hitboxes hold the eye with room to spare, not by a hair. An eye 2 cm inside a friend's capsule when it decided was 2 cm outside when the pellets left, so the pass-through no longer applied and a shotgun volley hit that friend at 7 mm (86 damage in one shot, the "102 friendly damage" that failed headless_run whenever the loot pool let a stand-in pick the shotgun up).
 

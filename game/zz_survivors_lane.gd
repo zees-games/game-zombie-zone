@@ -1,30 +1,22 @@
 extends RefCounted
 
 ## The questions a tick asks about the whole team, in gs-sim's `GSSimSurvivors` and `GSSimWaterBoxes`:
-## who stands in a puddle or on a projectile's path, what each stand-in's searches over friends, pickups and puddles come
-## to, how deep the water is, what a sentry aims at.
+## who stands in a puddle or on a projectile's path, how deep the water is, what a sentry aims at.
 
 const ZzPlayer := preload("zz_player.gd")
-const ZzHazards := preload("zz_hazards.gd")
 const AfterMove := preload("zz_after_move_lane.gd")
 
 const NATIVE := &"GSSimSurvivors"
 const WATER := &"GSSimWaterBoxes"
-## The row flags of `GSSimSurvivors.load`.
+## The row flag of `GSSimSurvivors.load`.
 const ALIVE := 1
-const UP := 2
-const PINNED := 4
-const WATCHING := 8
-## Survivors are read through their own methods, so a mod's hold. What a bots script may override of what the drive's rows stand for.
-const BOT_HOOKS: PackedStringArray = ["_team", "_team_feet", "_team_standing", "_clear_of_humans", "_seat"]
 
 ## Native questions asked, and tables handed over for them.
 var calls := 0
 var loads := 0
 
-## The hazards' table and the drive's: a drive never runs inside the hazards' window, but its rows carry other flags.
+## The team as the puddles and projectiles meet it.
 var _team: Object = ClassDB.instantiate(NATIVE)
-var _bots: Object = ClassDB.instantiate(NATIVE)
 var _water: Object = ClassDB.instantiate(WATER)
 var _after := AfterMove.new()
 
@@ -35,13 +27,6 @@ var _open := false
 var _rows: Array[ZzPlayer] = []
 ## [member ZzPlayer.all_warps] when [member _rows] was read; -1 asks for a new read.
 var _warps := -1
-
-var _roster: Array[ZzPlayer] = []
-var _has_health := false
-var _has_picks := false
-var _has_areas := false
-var _health := PackedFloat64Array()
-var _areas := PackedVector3Array()
 
 var _boxes: Array[AABB] = []
 var _box_count := -1
@@ -100,98 +85,6 @@ func near_segment(survivors: Callable, from: Vector3, to: Vector3, radius: float
 		if _rows[row].is_alive() and not _rows[row].watching:
 			return _rows[row].player_id
 	return &""
-
-
-# Stand-ins
-
-## The drive's rows: [param roster] with the [param feet] the drive read. False when [param bots] has its own idea of the
-## team or of personal space: its own answers are then asked.
-func take_roster(bots: Object, roster: Array[ZzPlayer], feet: PackedVector3Array) -> bool:
-	if GSNativeHooks.overridden(bots, preload("zz_bots.gd"), BOT_HOOKS, "stand-in searches"):
-		return false
-	_roster = roster
-	_has_health = false
-	_has_picks = false
-	_has_areas = false
-	var flags := PackedByteArray()
-	flags.resize(roster.size())
-	for i in roster.size():
-		var who := roster[i]
-		flags[i] = (ALIVE if who.is_alive() else 0) | (UP if who.is_up() else 0) \
-			| (PINNED if who.is_pinned() else 0) | (WATCHING if who.watching else 0)
-	loads += 1
-	_bots.call(&"load", feet, flags)  # perf-lint: allow dynamic_call a native class reached by name, once a drive
-	return true
-
-
-## How many up and free are nearer [param at] than [param mine], the two of them left out.
-func closer(at: Vector3, mine: float, player: ZzPlayer, friend: ZzPlayer) -> int:
-	calls += 1
-	return _bots.call(&"closer", at, mine, _roster.find(player), _roster.find(friend))  # perf-lint: allow dynamic_call once a stand-in
-
-
-## The row of the roster [method ZzBots._support] goes to, or -1.
-func weakest(player: ZzPlayer, feet: Vector3) -> int:
-	if not _has_health:
-		_has_health = true
-		_health.resize(_roster.size())
-		for i in _roster.size():
-			_health[i] = _roster[i].health_fraction()
-	calls += 1
-	return _bots.call(&"weakest", feet, _roster.find(player), _health)  # perf-lint: allow dynamic_call once a stand-in
-
-
-## The ids of [param entries] worth asking the stand-in's own rules about, in order. [param humans] are the drive's.
-func picks(entries: Dictionary, humans: PackedVector3Array, feet: Vector3, reach: float, kept: int, ignore: int,  # perf-lint: allow untyped_array the loot and hazard tables are untyped
-		ignore_at: Vector3, seat: float, points: int) -> PackedInt64Array:
-	if not _has_picks:
-		_has_picks = true
-		_load_picks(entries, humans)
-	calls += 1
-	return _bots.call(&"picks", feet, reach, kept, ignore, ignore_at, seat, points)  # perf-lint: allow dynamic_call once a stand-in
-
-
-func _load_picks(entries: Dictionary, humans: PackedVector3Array) -> void:  # perf-lint: allow untyped_array the loot and hazard tables are untyped
-	var ids := PackedInt64Array()
-	var at := PackedVector3Array()
-	var price := PackedInt64Array()
-	ids.resize(entries.size())
-	at.resize(entries.size())
-	price.resize(entries.size())
-	var i := 0
-	for id: int in entries:
-		var e: Dictionary = entries[id]  # perf-lint: allow untyped_array the loot and hazard tables are untyped
-		ids[i] = id
-		at[i] = e["at"]
-		price[i] = int(e.get("price", 0))
-		i += 1
-	loads += 1
-	_bots.call(&"load_picks", ids, at, price, humans)  # perf-lint: allow dynamic_call a native class reached by name, once a drive
-
-
-## Where the first of the hazards' [param areas] that hurts and reaches [param feet] lies, or [constant Vector3.INF].
-func area_at(areas: Dictionary, feet: Vector3) -> Vector3:  # perf-lint: allow untyped_array the loot and hazard tables are untyped
-	if not _has_areas:
-		_has_areas = true
-		_load_areas(areas)
-	if _areas.is_empty():
-		return Vector3.INF
-	calls += 1
-	var row: int = _bots.call(&"area_at", feet)  # perf-lint: allow dynamic_call once a stand-in
-	return _areas[row] if row >= 0 else Vector3.INF
-
-
-func _load_areas(areas: Dictionary) -> void:  # perf-lint: allow untyped_array the loot and hazard tables are untyped
-	_areas.clear()
-	var radius := PackedFloat64Array()
-	for id: int in areas:
-		var a: Dictionary = areas[id]  # perf-lint: allow untyped_array the loot and hazard tables are untyped
-		if a["kind"] == ZzHazards.HEAL:
-			continue
-		var _at := _areas.append(a["at"])
-		var _radius := radius.append(float(a["radius"]))
-	loads += 1
-	_bots.call(&"load_areas", _areas, radius)  # perf-lint: allow dynamic_call a native class reached by name, once a drive
 
 
 # Sentries
