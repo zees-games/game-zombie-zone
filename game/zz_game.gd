@@ -3368,23 +3368,21 @@ func _advance_weapons() -> void:
 	var cost := GSFrameCost.now()
 	_carry_update()
 	weapon_idle.begin()
-	for id: StringName in players:
-		var player: ZzPlayer = players[id]
-		if player.weapons == null or not player.is_alive() or player.watching:
+	# gs-sim builds the commands and leaves out the dead, the watchers and the idle bots.
+	var turns: Array = ZzWeapons.turn().call(&"turns", players, ui_holders.values(), _tick, config.bot_weapon_idle_every)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+
+	for at in range(0, turns.size(), 2):
+		var player: ZzPlayer = turns[at]
+
+		# A shot fired earlier in this walk may have killed them.
+		if not player.is_alive():
 			continue
-		var command := weapon_command_for(player)
-		if player.is_bot:
-			# Nobody watches a stand-in's crosshair, so its idle ticks skip the spread context.
-			player.weapons.arsenal.crosshair_cone = false
 
-			if not player.weapons.arsenal.idle_posture.is_valid():
-				player.weapons.arsenal.idle_posture = GSWeaponPlayerBridge.posture_for.bind(player)
+		var command: GSWeaponCommand = turns[at + 1]
 
-			if _bot_weapon_idle(player, command):
-				continue
+		if player.is_bot and not player.weapons.arsenal.idle_posture.is_valid():
+			player.weapons.arsenal.idle_posture = GSWeaponPlayerBridge.posture_for.bind(player)
 
-		command.yaw = player.controller.state.yaw
-		command.pitch = player.controller.state.pitch
 		weapon_layer.knife_input(player, command)
 		if weapon_idle.took(player, command):
 			continue
@@ -3403,28 +3401,13 @@ func _advance_weapons() -> void:
 			if horde != null:
 				var quiet := def != null and def.tags.has(&"silenced")
 				horde.sounds.emit(GSNpcAiSounds.Kind.COMBAT, shot.origin,
-					config.gunfire_radius * (0.35 if quiet else 1.0), horde.now(), 0.5, id)
+					config.gunfire_radius * (0.35 if quiet else 1.0), horde.now(), 0.5, player.player_id)
 
 		if authoritative and hazards != null:
 			for spawn in outcome.spawns:
 				_throw(player, spawn)
 	weapon_idle.finish(_tick)
 	GSFrameCost.add(&"zz.weapons", cost)
-
-
-## True on the ticks a stand-in's untouched weapon may sleep (see [member ZzConfig.bot_weapon_idle_every]).
-func _bot_weapon_idle(player: ZzPlayer, command: GSWeaponCommand) -> bool:
-	var every := config.bot_weapon_idle_every
-	var arsenal := player.weapons.arsenal
-	var held := arsenal.current()
-
-	if every <= 1 or held == null or command.buttons != 0 or arsenal.is_switching() or arsenal.is_reloading():
-		return false
-
-	if command.slot > 0 and command.slot != held.def.slot:
-		return false
-
-	return (_tick + hash(player.entity_id)) % every != 0
 
 
 ## What a weapon put into the world, as one of [ZzHazards]' projectiles (gs-weapon spawns nothing): a throwable is
@@ -3464,23 +3447,9 @@ func _throw(player: ZzPlayer, spawn: GSWeaponSpawn) -> void: # hot-script: once 
 
 
 ## The command [param player]'s gun simulates this tick, from the buttons on their movement
-## command. `ZzWeapons.command_for` is the rule, shared with the gun a client draws.
+## command: gs-sim's `ZzWeapons.command_for` rule, shared with the gun a client draws.
 func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
-	var held := player.is_held() or ui_holds(player)
-	var pending := player.controller.current_command
-	var arsenal := player.weapons.arsenal if player.weapons != null else null
-
-	if player.is_down() and player.downed_slot > 0:
-		player.wanted_slot = player.downed_slot
-	elif not player.is_down():
-		player.downed_slot = 0
-
-	if pending == null:
-		return ZzWeapons.command_for(false, false, held, 0.0, 0.0, player.wanted_slot, arsenal, false)
-
-	return ZzWeapons.command_for(pending.is_pressed(ZzNetCommand.BUTTON_FIRE),
-		pending.is_pressed(ZzNetCommand.BUTTON_RELOAD), held, pending.yaw, pending.pitch,
-		player.wanted_slot, arsenal, (player.actions & ZzNetCommand.ACT_AIM) != 0)
+	return ZzWeapons.turn().call(&"survivor", player, ui_holders.values())  # perf-lint: allow dynamic_call a native class reached by name, for a tool
 
 
 # The tick
