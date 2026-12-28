@@ -461,7 +461,7 @@ func _chase(b: ZzZombieBody) -> bool:
 ## a car's corner the graph cut too fine, or a survivor standing on something; a real crowd climbs over that, and one that
 ## stood pressing into a bumper read as broken.
 func _unstick(b: ZzZombieBody, toward: Vector3) -> void:
-	if b.wish.length() < 1.0 or not b.is_on_floor():
+	if b.at_prop or b.wish.length() < 1.0 or not b.is_on_floor():
 		_stuck_at = Vector3.INF
 		return
 

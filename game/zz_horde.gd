@@ -923,8 +923,8 @@ func _rescue_if_stuck(npc: GSNpcInstance) -> void:
 	if b == null or b.anchored or npc.owner_id == &"map" or _sitting_sleeper(npc):
 		return
 
-	# A lure draws it away from the survivors on purpose.
-	if npc.brain != null and npc.brain.get(&"state") == &"lure":
+	# A lure draws it away from the survivors on purpose, and one that tears at a prop is getting through.
+	if b.at_prop or (npc.brain != null and npc.brain.get(&"state") == &"lure"):
 		stuck.forget(npc.instance_id)
 		return
 

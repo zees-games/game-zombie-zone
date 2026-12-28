@@ -70,9 +70,10 @@ var limb_mask: int = 0:
 ## The horizontal velocity the brain wants this tick.
 var wish: Vector3 = Vector3.ZERO
 
-## The physics prop that holds it up, or INF; and its arms' strength against one, a common's being 1. For gs-sim's
-## GSSimPropField.crowd, which writes the first and reads the second.
-var prop_barred: Vector3 = Vector3.INF
+## Whether a physics prop holds it up, and its arms' strength against one, a common's being 1. For gs-sim's
+## GSSimPropField.crowd, which writes the first and reads the second; while the brain is `bashing` too,
+## GSSimHordeBodies.begin stands the body there, turned to the prop and swinging.
+var at_prop: bool = false
 var bash_scale: float = 1.0
 
 ## Velocity something else put into it — a shove, a blast — that decays on its own.
@@ -142,25 +143,13 @@ func _ready() -> void:
 		collision_mask = 0
 
 
-# hot-script: rules, the pose only: gs-sim finds the prop and deals the blow
-## Whether a physics prop holds it up; [param brain] then stands and swings at it.
-func strikes_prop(brain: Object, at: Vector3) -> bool:
-	if flying or not prop_barred.is_finite():
-		return false
-	brain.set(&"bashing", true)
-	brain.call(&"halt")
-	brain.call(&"face", prop_barred - at)
-	anim = Anim.ATTACK
-	return true
-
-
 ## Sizes the capsule from the kind's definition.
 func configure(def: GSNpcDef) -> void:
 	if def == null:
 		return
 
 	kind = def.id
-	prop_barred = Vector3.INF
+	at_prop = false
 	radius = float(def.meta.get("radius", radius))
 	height = float(def.meta.get("height", height))
 	fit_height = float(def.meta.get("fit_height", 0.0))

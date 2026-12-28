@@ -405,6 +405,7 @@ func _pace_give(since: int, owed: float, every: int) -> void:
 ## the attack press at whoever is in reach in front, and the swing, stagger and freeze rules the AI
 ## obeys. A special's trick goes through [method _driven_ability] on the ability button.
 func _npc_driven(delta: float) -> void:
+	bashing = false
 	if npc == null or not npc.is_alive() or body() == null or drive == null:
 		return
 
@@ -490,6 +491,7 @@ func _lap(part: String, t0: int) -> int:
 
 
 func _think_now(delta: float) -> void:
+	bashing = false
 	if prof != null:
 		_think_now_profiled(delta)
 		return
@@ -632,11 +634,10 @@ func _bash_if_barred(delta: float) -> void:
 	var b := body()
 	var h := horde()
 
-	bashing = false
-
-	# The kind's own decision may have ended it (a bloater that bursts is gone by now): its body
-	# is freed with it. Found by tools/survival_long_run, as a script error a few times a hold.
-	if b != null and npc != null and npc.is_alive() and b.strikes_prop(self, npc.position()):
+	# A prop first: gs-sim deals the blows, and poses the body on this flag (GSSimHordeBodies.begin). The kind's own decision
+	# may have ended it (a bloater that bursts), its body freed with it.
+	bashing = b != null and npc != null and npc.is_alive() and b.at_prop and not b.flying
+	if bashing:
 		return
 	if h == null or b == null or npc == null or not npc.is_alive() or b.wish.length() < 0.5 or b.flying:
 		return
@@ -647,7 +648,6 @@ func _bash_if_barred(delta: float) -> void:
 		return
 
 	bashing = true
-
 	halt()
 	face(h.call(&"barricade_centre", barred) - npc.position())
 	b.anim = ZzZombieBody.Anim.ATTACK

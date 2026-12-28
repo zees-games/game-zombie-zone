@@ -5,7 +5,7 @@ extends "headless_net.gd"
 ## put on the practice street, so this needs no maps pack; [method _test_a_converted_map] takes a converted one when it is here.
 
 const PHYS_SECTIONS := 13
-const PHYS_CHECKS := 59
+const PHYS_CHECKS := 60
 const CONVERTED := &"zm_day_lego"
 
 const LAYERS := "user://phys_props_layers"
@@ -171,13 +171,17 @@ func _test_a_zombie_tears_at_a_barricade() -> void:
 	var ticks := 0
 	while ticks < SERVER_TICK_RATE * 40 and npc.is_alive() and npc.position().z > 25.0:
 		await _step()
-		posed = posed or npc.node.get(&"prop_barred") != Vector3.INF
+		if not npc.is_alive():
+			break
+		var body := npc.node as ZzZombieBody
+		posed = posed or (body.at_prop and body.wish == Vector3.ZERO and body.anim == ZzZombieBody.Anim.ATTACK)
 		ticks += 1
 	var left: float = 0.0 if _gone(_server_game, BLOCK) else _field(_server_game).native().call(&"health_of", BLOCK)
-	_check(posed, "it was held up by the prop and struck at it")
+	_check(posed, "it was held up by the prop, and stood swinging at it")
 	_check(left < before or absf(_at(_server_game, BLOCK).z - z0) > 0.5, "the prop was hurt or shoved",
 		"health %.0f to %.0f" % [before, left])
-	_check(npc.position().z <= 25.0, "and it came through", "%s after %.1f s" % [npc.position(), float(ticks) / SERVER_TICK_RATE])
+	_check(npc.is_alive(), "the stuck rescue left it to its work")
+	_check(npc.is_alive() and npc.position().z <= 25.0, "and it came through", "%s after %.1f s" % [npc.position(), float(ticks) / SERVER_TICK_RATE])
 	if npc.is_alive():
 		_hurt_npc(npc, 100000.0)
 	await _steps(4)
