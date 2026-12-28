@@ -12,7 +12,6 @@ func _ready() -> void:
 	controller.extra_modes = [swim, ladder]
 	add_child(controller)
 	_connect_after_move()
-	controller.before_fn = _before_tick
 
 	if samples_input:
 		sampler = make_sampler(controller.tunables)
@@ -41,21 +40,15 @@ func set_water(boxes: Array[AABB], rules: ZzWaterRules) -> void:
 	air = rules.drown_seconds if rules != null else 12.0
 
 
-func _before_tick(tick: int) -> void:
-	var mech: Variant = mechanics_fn.call() if mechanics_fn.is_valid() else null
-
-	if mech != null:
-		mech.pose_at(tick)
-
-
 ## The survivor after a move is GameSpice Sim's `GSSimZzAfterMove.step`: the ride, the map's push and
-## gravity, the downed root, water, ladders and wading, once per simulated tick, a replay's included.
-## A script may replace one stock rule by declaring `_ride(tick, state, mechanics)`,
-## `_volume_forces(state, mechanics)` or `_downed_tick(state)`, or all of it with `_on_simulated(tick, state)`.
+## gravity, the downed root, water, ladders and wading, once per simulated tick, a replay's included;
+## its `before` poses the movers ahead of the move.
+## A script may replace one stock rule by declaring `_before_tick(tick)`, `_ride(tick, state, mechanics)`,
+## `_volume_forces(state, mechanics)` or `_downed_tick(state)`, or all after the move with `_on_simulated(tick, state)`.
 func _connect_after_move() -> void:
-	if has_method(&"_on_simulated"):
+	var own := has_method(&"_on_simulated")
+	if own:
 		controller.simulated.connect(Callable(self, &"_on_simulated"))
-		return
 
 	if not ClassDB.class_exists(&"GSSimZzAfterMove"):
 		return
@@ -64,9 +57,11 @@ func _connect_after_move() -> void:
 	_after_step.call(&"bind", self, [
 		Life.DOWN, CRAWL_SPEED_MIN, CRAWL_HOLD_TICKS, WaterLevel.NONE, WaterLevel.EYES, ZzController.WADING, ZzController.BUSY,
 		swim.get_script() != GSFpsSwimMode, ladder.get_script() != GSFpsLadderMode,
-		has_method(&"_ride"), has_method(&"_volume_forces"), has_method(&"_downed_tick"),
+		has_method(&"_ride"), has_method(&"_volume_forces"), has_method(&"_downed_tick"), has_method(&"_before_tick"),
 	])
-	controller.simulated.connect(Callable(_after_step, &"step"))
+	controller.before_fn = Callable(_after_step, &"before")
+	if not own:
+		controller.simulated.connect(Callable(_after_step, &"step"))
 
 
 ## One tick of breath, from the level the last tick ended at. Returns the damage owed, in health
