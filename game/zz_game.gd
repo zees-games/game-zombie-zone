@@ -3491,15 +3491,9 @@ func _advance_toys(delta: float) -> void:
 	if map == null or map.toys == null or map.toys.count() == 0:
 		return
 	walkers.push_survivors(players, map.toys)
-	prop_carry.advance(map.toys, _carrier_of, world_mask())
+	prop_carry.advance(map.toys, self, world_mask())
 	map.toys.advance(delta)
 	_roll_into_survivors(delta)
-
-
-## The survivor who may still carry: alive, up and playing; null otherwise.
-func _carrier_of(player_id: StringName) -> Variant:
-	var player := player_by_id(player_id)
-	return player if player != null and player.is_alive() and not player.is_down() and not player.watching else null
 
 
 ## Lays a JSON text's rows over the shipped force table (the `zz_prop_force` cvar: {"weapon id": {"barrel": 2.0}}); empty restores the file.

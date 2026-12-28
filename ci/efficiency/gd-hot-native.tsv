@@ -768,7 +768,6 @@ game/zz_game.gd::_begin_use::hot_gdscript	37
 game/zz_game.gd::_blame::hot_gdscript	8
 game/zz_game.gd::_body_to_defib::hot_gdscript	3
 game/zz_game.gd::_box_in_hands::hot_gdscript	10
-game/zz_game.gd::_carrier_of::hot_gdscript	2
 game/zz_game.gd::_carry_update::hot_gdscript	8
 game/zz_game.gd::_check_round::hot_gdscript	22
 game/zz_game.gd::_clock::hot_gdscript	1

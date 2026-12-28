@@ -1718,9 +1718,7 @@ game/zz_progress.gd::describe::untyped_array	1
 game/zz_progress.gd::ids::alloc	1
 game/zz_progress.gd::record::alloc	1
 game/zz_prop_carry.gd::<members>::untyped_array	1
-game/zz_prop_carry.gd::advance::alloc	1
 game/zz_prop_carry.gd::advance::dynamic_call	1
-game/zz_prop_carry.gd::advance::singleton_lookup	1
 game/zz_prop_carry.gd::hint::alloc	1
 game/zz_prop_carry.gd::hint::dynamic_call	2
 game/zz_prop_carry.gd::hint::singleton_lookup	1
