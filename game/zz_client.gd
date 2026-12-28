@@ -1578,7 +1578,7 @@ func _build_settings() -> void:
 
 	# The video setting's texture quality caps the map art the next map loads (512 / 1024 / 2048 / unlimited).
 	GSMapTextureTier.follow(settings.settings)
-	(load("res://addons/gs_map/store/gs_map_store.gd") as Script).set("tier_pack", {"id": "gamemann/common-props-{tier}", "version": "1.0.0", "group": "game-zombie-zone"})  # shared prop tiers, if installed
+	(load("res://addons/gs_map/store/gs_map_store.gd") as Script).set("tier_pack", {"id": "gamemann/common-props-{tier}", "version": "1.0.1", "group": "game-zombie-zone"})  # shared prop tiers, if installed
 
 	if blood != null:
 		blood.follow(settings.settings)
