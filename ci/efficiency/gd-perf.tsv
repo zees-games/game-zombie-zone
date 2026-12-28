@@ -974,7 +974,6 @@ game/zz_horde.gd::spread_alert::alloc	1
 game/zz_horde.gd::start_pacing::alloc	1
 game/zz_horde.gd::survivor_ids::alloc	1
 game/zz_horde.gd::survivors_near::untyped_array	1
-game/zz_horde.gd::tick::untyped_array	1
 game/zz_horde.gd::warp::dynamic_call	2
 game/zz_horde.gd::zombies_near::alloc	1
 game/zz_horde_base.gd::_collect_warm::alloc	1
@@ -1676,12 +1675,9 @@ game/zz_pickup_panel.gd::_process::untyped_array	1
 game/zz_pickup_panel.gd::_process::untyped_var	1
 game/zz_pins.gd::<members>::untyped_array	1
 game/zz_pins.gd::<members>::untyped_var	1
-game/zz_pins.gd::advance::untyped_array	1
-game/zz_pins.gd::advance::untyped_var	1
 game/zz_pins.gd::describe_lines::untyped_array	1
 game/zz_pins.gd::eat_durations::alloc	1
 game/zz_pins.gd::eat_durations::untyped_array	1
-game/zz_pins.gd::eat_lift::untyped_array	1
 game/zz_pins.gd::eat_phase::alloc	2
 game/zz_pins.gd::eat_phase::untyped_array	1
 game/zz_pins.gd::eat_total::untyped_array	1
@@ -1690,8 +1686,6 @@ game/zz_pins.gd::pin::untyped_var	1
 game/zz_pins.gd::release::dynamic_call	2
 game/zz_pins.gd::release::untyped_var	1
 game/zz_pins.gd::shoved::dynamic_call	2
-game/zz_pins.gd::steer::untyped_array	1
-game/zz_pins.gd::steer::untyped_var	1
 game/zz_player.gd::<members>::untyped_array	1
 game/zz_player.gd::_before_tick::dynamic_call	1
 game/zz_player.gd::_fitted_code::string_build	1

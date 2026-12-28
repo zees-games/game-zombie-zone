@@ -694,11 +694,7 @@ func tick(delta: float, ticks: int = 1) -> void:
 		_advance_panic()
 		return
 
-	for id: StringName in _survivors:
-		var info: Dictionary = _survivors[id]
-
-		if bool(info["alive"]):
-			director.report_player(id, info["position"], float(info["health"]))
+	tables.report_survivors(self)
 
 	director.rules.absolute_cap = config.commons_cap(_survivor_count())
 	director.tick(delta)

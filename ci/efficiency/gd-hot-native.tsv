@@ -767,7 +767,6 @@ game/zz_game.gd::_begin_play::hot_gdscript	16
 game/zz_game.gd::_begin_use::hot_gdscript	37
 game/zz_game.gd::_blame::hot_gdscript	8
 game/zz_game.gd::_body_to_defib::hot_gdscript	3
-game/zz_game.gd::_bot_weapon_idle::hot_gdscript	8
 game/zz_game.gd::_box_in_hands::hot_gdscript	10
 game/zz_game.gd::_carrier_of::hot_gdscript	2
 game/zz_game.gd::_carry_update::hot_gdscript	8
@@ -1734,9 +1733,7 @@ game/zz_pickup_panel.gd::_key_text::hot_gdscript	6
 game/zz_pickup_panel.gd::_name_only::hot_gdscript	6
 game/zz_pickup_panel.gd::_nearest_player::hot_gdscript	8
 game/zz_pickup_panel.gd::_process::hot_gdscript	25
-game/zz_pins.gd::advance::hot_gdscript	35
 game/zz_pins.gd::eat_durations::hot_gdscript	2
-game/zz_pins.gd::eat_lift::hot_gdscript	3
 game/zz_pins.gd::eat_phase::hot_gdscript	8
 game/zz_pins.gd::eat_total::hot_gdscript	4
 game/zz_pins.gd::holder_of::hot_gdscript	2
@@ -1745,7 +1742,6 @@ game/zz_pins.gd::pin::hot_gdscript	17
 game/zz_pins.gd::release::hot_gdscript	16
 game/zz_pins.gd::release_by::hot_gdscript	3
 game/zz_pins.gd::shoved::hot_gdscript	9
-game/zz_pins.gd::steer::hot_gdscript	37
 game/zz_pins.gd::victim_of::hot_gdscript	4
 game/zz_play_warm.gd::warm::hot_gdscript	5
 game/zz_player.gd::_atlas::hot_gdscript	4

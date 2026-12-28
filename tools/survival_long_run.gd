@@ -495,10 +495,7 @@ func _profiled_horde(h, delta: float, at: int) -> int:
 		if h.waves_mode:
 			h._advance_panic()
 		else:
-			for id: StringName in h._survivors:
-				var info: Dictionary = h._survivors[id]
-				if bool(info["alive"]):
-					h.director.report_player(id, info["position"], float(info["health"]))
+			h.tables.report_survivors(h)
 			h.director.rules.absolute_cap = h.config.commons_cap(h._survivor_count())
 			h.director.tick(delta)
 			h._advance_mobs()
