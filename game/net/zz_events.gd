@@ -1059,8 +1059,6 @@ static func write_splat(point: Vector3, normal: Vector3) -> PackedByteArray:
 	return codec().call(&"write_splat", point, normal)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-
-
 static func read_splat(r: GSNetReader) -> Dictionary:
 	return _read(Kind.SPLAT, r)
 
