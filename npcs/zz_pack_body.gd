@@ -60,19 +60,5 @@ func attack_scale() -> float:
 	return body.limb_attack_scale() if body != null else 1.0
 
 
-## Once a think, after the brain: with no pose asked for, the gait the body is moving at.
-func apply_gait() -> void:
-	if body == null or action >= 0:
-		return
-	var speed := body.wish.length()
-	body.anim = ZzZombieBody.Anim.IDLE if speed < 0.4 else (ZzZombieBody.Anim.RUN if speed > 5.0 else ZzZombieBody.Anim.WALK)
-
-
-## Tearing at a barricade: the swing, whatever the brain is posed at.
-func bash_pose() -> void:
-	if body != null:
-		body.anim = ZzZombieBody.Anim.ATTACK
-
-
 func _on_severed(limb: StringName, info: Dictionary) -> void:
 	limb_severed.emit(limb, info)
