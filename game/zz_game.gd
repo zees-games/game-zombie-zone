@@ -257,10 +257,7 @@ func water_pace_at(feet: Vector3) -> float:
 ## A survivor's breath for one tick; on the server, drowning too. Every end counts its own air
 ## from its own copy of the water (the client's is the HUD's bar), only the server hurts.
 func _advance_water(player: ZzPlayer, delta: float) -> void:
-	var owed := player.breathe(delta, water_rules)
-
-	if owed > 0.0 and authoritative and player.is_up():
-		hazard_damage(player, owed, 0, DROWN)
+	player_rows.water_of(self, player, _tick, delta)
 
 
 func _on_body_rules_changed() -> void:
@@ -2262,89 +2259,38 @@ func apply_barricade(id: String, fraction: float, intact: bool) -> void:
 
 ## Everything a survivor does with their hands this tick. Server side.
 func _advance_hands(player: ZzPlayer, delta: float) -> void:
-	var held := player.actions
-	var pressed := held & ~player.previous_actions
-	player.previous_actions = held
+	player_rows.hands_of(self, player, _tick, delta)
 
-	if (pressed & ZzNetCommand.ACT_CYCLE) != 0 and player.weapons != null and not player.is_held() and not player.cooking:
+
+## The cycle or fire mode key went down.
+func _weapon_keys(player: ZzPlayer, pressed: int) -> void:
+	if player.weapons == null or player.is_held():
+		return
+	if (pressed & ZzNetCommand.ACT_CYCLE) != 0 and not player.cooking:
 		var _cycled := ZzThrowables.cycle(player.weapons.arsenal, _tick)
-
-	if (pressed & ZzNetCommand.ACT_FIRE_MODE) != 0 and player.weapons != null and not player.is_held():
+	if (pressed & ZzNetCommand.ACT_FIRE_MODE) != 0:
 		var _moded := player.weapons.arsenal.cycle_fire_mode()
 
-	var shove_pressed := player.shove_held and not player.previous_shove
-	player.previous_shove = player.shove_held
 
-	var fire_now := _fire_held(player)
-	var fire_pressed := fire_now and not player.previous_fire
-	player.previous_fire = fire_now
-
-	_sync_carry(player)
-
-	if fire_pressed and prop_carry.carrying(player.player_id) and map != null:
+## Fire went down: a prop in hand is thrown.
+func _throw_prop(player: ZzPlayer) -> void:
+	if prop_carry.carrying(player.player_id) and map != null:
 		var _thrown: int = prop_carry.throw_held(map.toys, player.player_id, player.aim_direction(), _prop_force().multiplier(&"throw", &"default"))
 
-	if player.is_down() or not player.is_alive() or player.watching or player.is_pinned():
-		ZzGrab.hands_tied(self, player, shove_pressed, fire_pressed)
-		return
 
-	if weapon_layer.drop_key(player, (held & ZzNetCommand.ACT_DROP) != 0 and not player.cooking, delta):
-		cancel_use(player)
+## Down, dead, watching or pinned: a use ends, and a shove or fire press goes to the grab.
+func _tied_hands(player: ZzPlayer, shove_pressed: bool, fire_pressed: bool) -> void:
+	ZzGrab.hands_tied(self, player, shove_pressed, fire_pressed)
 
-	weapon_layer.take(player)
-	weapon_layer.hook_shots()
-	# A body that can be shocked beats the weapon it dropped lying under the same aim.
-	var weapon_aimed := not _defib_ready_for(player) and weapon_layer.use_key(player, (held & ZzNetCommand.ACT_USE) != 0, delta) \
-		and player.using == &""
 
-	_box_in_hands(player, pressed)
-	_flashlight_hands(player, pressed)
-
-	if shove_pressed:
-		_shove(player)
-
+## The pills key or a give key went down.
+func _share_keys(player: ZzPlayer, pressed: int) -> void:
 	if (pressed & ZzNetCommand.ACT_PILLS) != 0:
 		consumables.begin_pills(player)
-
 	if (pressed & ZzNetCommand.ACT_GIVE_PILLS) != 0:
 		var _gave := consumables.give(player, &"pills")
-
 	if (pressed & ZzNetCommand.ACT_GIVE_KIT) != 0:
 		var _gave_kit := consumables.give(player, &"medkit")
-
-	if player.using != &"":
-		_advance_held_use(player, held, fire_now, delta)
-		return
-
-	if boxes != null and (((held & ZzNetCommand.ACT_DEPLOY) != 0 and (pressed & ZzNetCommand.ACT_DEPLOY) != 0) \
-			or (fire_pressed and player.box_out and not player.carried.is_empty())):
-		_begin_deploy(player)
-	elif consumables.may_start(player, (held & ZzNetCommand.ACT_HEAL) != 0) and player.medkits > 0:
-		_begin_heal(player)
-	elif not weapon_aimed and (held & ZzNetCommand.ACT_USE) != 0 and (pressed & ZzNetCommand.ACT_USE) != 0:
-		_begin_use(player)
-
-
-## Holding: E, or the medkit. Whatever was started keeps going while its key is held.
-func _advance_held_use(player: ZzPlayer, held: int, fire_now: bool, delta: float) -> void:
-	var key := ZzNetCommand.ACT_USE
-
-	if player.using == &"heal":
-		key = ZzNetCommand.ACT_HEAL
-	elif player.using == &"pills":
-		key = ZzNetCommand.ACT_PILLS
-	elif player.using == &"deploy":
-		key = ZzNetCommand.ACT_DEPLOY
-
-	var keyed := (held & key) != 0 or (player.using == &"deploy" and fire_now)
-
-	if not keyed or not _use_still_valid(player):
-		if keyed and player.using == &"heal":
-			consumables.lock(player)
-
-		cancel_use(player)
-	else:
-		_advance_use(player, delta)
 
 
 func _begin_use(player: ZzPlayer) -> void:
@@ -2404,12 +2350,6 @@ func _begin_use(player: ZzPlayer) -> void:
 		_start(player, &"repair", mend, config.barricade_repair_seconds)
 
 
-## Whether the survivor's primary fire is down this tick, from the movement command.
-func _fire_held(player: ZzPlayer) -> bool:
-	var pending := player.controller.current_command if player.controller != null else null
-	return pending != null and pending.is_pressed(ZzNetCommand.BUTTON_FIRE)
-
-
 ## The flashlight config, made on first use.
 func flashlight_conf() -> GSFlashlightConfig:
 	if flashlight_config == null:
@@ -2451,16 +2391,7 @@ func _box_in_hands(player: ZzPlayer, pressed: int) -> void:
 ## What everybody is told about the boxes in [param player]'s hands: how many, and which (not
 ## which when `box_labels` is off: the type does not leave the server).
 func _sync_carry(player: ZzPlayer) -> void:
-	var had := player.carried_count
-	player.carried_count = player.carried.size()
-	player.carried_index = 0
-
-	if had == 0 and player.carried_count > 0:
-		player.box_out = true
-		player.box_slot = player.wanted_slot
-
-	if not player.carried.is_empty() and boxes != null and config.box_labels:
-		player.carried_index = boxes.order.find(player.carried.back()) + 1
+	player_rows.carry_of(self, player, _tick)
 
 
 ## Deploying takes [member ZzConfig.box_deploy_seconds] with the key held, and the survivor may
@@ -2556,22 +2487,14 @@ func _start(player: ZzPlayer, what: StringName, target: int, seconds: float) -> 
 			downed.helped_fraction = 0.0
 
 
+## Whether what is being held may go on: people, pills and boxes are judged natively.
 func _use_still_valid(player: ZzPlayer) -> bool:
 	match player.using:
-		&"revive":
-			var downed := player_for_entity(player.use_target)
-			return downed != null and downed.is_down() and not downed.is_pinned() \
-				and downed.feet().distance_to(player.feet()) <= config.revive_range + 0.6
 		&"defib":
 			var body := player_for_entity(player.use_target)
 			var drift := (player.feet() - player.use_origin) * Vector3(1.0, 0.0, 1.0)
 			return body != null and body.life == ZzPlayer.Life.DEAD and _defib_check(player, body).ok \
 				and drift.length() <= config.defib_move_tolerance
-		&"heal":
-			var who := player_for_entity(player.use_target)
-			return player.medkits > 0 and who != null and who.is_up() and consumables.heal_ok(player, who)
-		&"pills":
-			return player.pills > 0 and consumables.hold_ok(player)
 		&"loot":
 			return loot != null and loot.exists(player.use_target) \
 				and loot.position_of(player.use_target).distance_to(player.eye_position()) <= config.use_reach + 0.8
@@ -2579,28 +2502,12 @@ func _use_still_valid(player: ZzPlayer) -> bool:
 			return current_objective() == player.use_target and objective_states[player.use_target] == &"waiting"
 		&"repair":
 			return barricade_to_mend(player) == player.use_target
-		&"deploy":
-			var drift := (player.feet() - player.use_origin) * Vector3(1.0, 0.0, 1.0)
-			return not player.carried.is_empty() and drift.length() <= config.box_deploy_radius
 
-	return false
+	return player_rows.use_valid(self, player, _tick)
 
 
-func _advance_use(player: ZzPlayer, _delta: float) -> void:
-	player.use_fraction = clampf((now() - player.use_started) / player.use_needs, 0.0, 1.0)
-
-	var other := player_for_entity(player.use_target) if player.using == &"revive" or player.using == &"heal" else null
-
-	if other != null and other != player:
-		other.helped_fraction = player.use_fraction
-
-	if player.use_fraction < 1.0:
-		return
-
-	var what := player.using
-	var target := player.use_target
-	cancel_use(player)
-
+## The key was held long enough: [param what] was done to [param target].
+func _finish_use(player: ZzPlayer, what: StringName, target: int) -> void:
 	match what:
 		&"revive":
 			_revive(player_for_entity(target), player)
@@ -3482,11 +3389,7 @@ func _simulate(delta: float) -> void:
 ## A tick under a cover: the bodies move and settle, nothing else happens. A body the gate has
 ## frozen skips itself (see [method ZzPlayer.simulate]).
 func _step_bodies_only(delta: float) -> void:
-	for id: StringName in players:
-		var player: ZzPlayer = players[id]
-
-		if player.is_alive() and not player.watching:
-			player.simulate(_tick, delta)
+	player_rows.step(self, _tick, delta, true)
 
 
 ## One tick, numbered by the netcode. What the bridge uses.
@@ -3547,26 +3450,7 @@ func _step(delta: float) -> void:
 		pins.steer(delta)
 
 	cost = GSFrameCost.now()
-	var turns := motor_turns_now(delta)
-	var seat := -1
-	for id: StringName in players:
-		var player: ZzPlayer = players[id]
-		seat += 1
-
-		if player.is_alive() and not player.watching:
-			if turns[seat] >= 0.0:
-				player.simulate(_tick, delta + turns[seat], _motor_rows.at(_tick, delta, config.motor_batch))
-			_advance_water(player, delta)
-
-			if authoritative:
-				_advance_hands(player, delta)
-
-		if authoritative and not player.is_bot:
-			player.session_seconds += delta
-
-			if progress != null:
-				progress.add_playtime(id, delta)
-
+	player_rows.step(self, _tick, delta, false)
 	GSFrameCost.add(&"zz.players", cost)
 	_advance_fire()
 

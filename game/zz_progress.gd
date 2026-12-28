@@ -83,9 +83,6 @@ var durable_key_fn: Callable = Callable()
 ## A user:// JSON file the lifetime totals persist in; empty keeps none. Set before [method setup].
 var stats_file: String = ""
 
-## World id -> the key their numbers are filed under, and back. Fixed at [method record]'s
-## first reading for them.
-const PLAYTIME_FLUSH := 30.0
 var _playtime_pending: Dictionary = {}
 var _keys: Dictionary = {}
 ## Keys that are only a world id, kept after [method leave] forgets [member _keys].
@@ -418,20 +415,15 @@ func _begin_for(player_id: StringName, body: ZzPlayer) -> StringName:
 	return key
 
 
-## Adds [param seconds] to a person's lifetime playtime. Held in memory and written to the
-## progress every [constant PLAYTIME_FLUSH] s, because the tracker marks a save each time.
-func add_playtime(player_id: StringName, seconds: float) -> void:
+## Writes a person's waiting playtime to the progress. The survivors' tick adds the seconds and asks every half
+## minute, because the tracker marks a save each time.
+func flush_playtime(player_id: StringName) -> void:
 	var body: ZzPlayer = players.get(player_id)
 
 	if stats == null or achievements == null or body == null or body.is_bot:
 		return
 
-	var pending: float = float(_playtime_pending.get(player_id, 0.0)) + seconds
-	_playtime_pending[player_id] = pending
-
-	if pending < PLAYTIME_FLUSH:
-		return
-
+	var pending: float = float(_playtime_pending.get(player_id, 0.0))
 	var key := _begin_for(player_id, body)
 	var held := achievements.progress_of(String(key))
 

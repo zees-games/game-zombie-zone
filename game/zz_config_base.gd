@@ -340,8 +340,8 @@ func setup_seconds() -> float:
 
 ## Players' motors tick through gs-player-controller's motor batch: each motor's whole tick in one native call, state
 ## resident in GameSpice Sim, in roster order (each row runs before the next player starts, so who blocks whom is unchanged).
-## Off (default) runs the script motor per player: row by row the batch measured slower; it pays once rows chain. `zz_motor_batch`.
-@export var motor_batch: bool = false
+## Off ticks each player's own controller instead. `zz_motor_batch`.
+@export var motor_batch: bool = true
 
 ## A drawn solo world moves the horde once per drawn frame, with up to this many ticks' time,
 ## rather than once per physics step: a slow frame then pays for the crowd once, not once per

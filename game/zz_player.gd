@@ -170,6 +170,13 @@ func simulate(tick: int, delta: float, batch: GSFpsMotorBatch = null) -> void:
 	if is_inside_tree() and not can_process():
 		return
 
+	sample_input(delta)
+	step_controller(tick, delta, batch)
+	global_position = controller.state.position
+
+
+## Hands the controller the command this machine's own input makes for [param delta] seconds.
+func sample_input(delta: float) -> void:
 	if sampler != null:
 		# Settling under the cover runs the body with its input off (falls, lands, no keys).
 		var gate := GSLoadGate.of(self) if is_inside_tree() else null
@@ -179,9 +186,6 @@ func simulate(tick: int, delta: float, batch: GSFpsMotorBatch = null) -> void:
 			command_stamp.call(sampled)
 
 		controller.apply_command(sampled)
-
-	step_controller(tick, delta, batch)
-	global_position = controller.state.position
 
 
 ## The motor's tick at the weapon's ADS pace while the rig says it is aimed. Server, offline and a
