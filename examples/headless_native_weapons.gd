@@ -64,13 +64,12 @@ func _test_postures(game: ZzGame) -> void:
 	var p := game.survivors()[0]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4401
-	var row := PackedFloat64Array()
-	row.resize(IdleLane.ROW)
+	var native: RefCounted = ClassDB.instantiate(&"GSSimRigIdle")
 	var bad := 0
 	var stills := 0
 	for i in POSTURES:
 		_pose(p.controller.state, i % 6, rng)
-		IdleLane.posture_into(p, row, 0, i)
+		var row: PackedFloat64Array = native.call(&"posture", p, i)
 		var want := GSWeaponPlayerBridge.posture_for(p, i)
 		var got := PackedFloat64Array([want.speed, float(want.airborne), float(want.crouched), 0.0, float(want.sliding),
 			float(want.sprinting), float(want.wall_running), float(i), -1.0, float(p.weapon_still())])
@@ -108,9 +107,9 @@ func _test_parity(game: ZzGame) -> void:
 			command.slot = rng.randi_range(1, 4) if rng.randf() < 0.04 else 0
 		lane.begin()
 		var by_lane := command.duplicate_command()
-		if not lane.took(a, by_lane, tick + t):
+		if not lane.took(a, by_lane):
 			var _out := a.weapons.simulate_tick(by_lane, tick + t)
-		lane.finish()
+		lane.finish(tick + t)
 		var _plain := b.weapons.simulate_tick(command, tick + t)
 		if first_bad < 0 and (var_to_str(a.weapons.snapshot()) != var_to_str(b.weapons.snapshot())
 				or a.weapons.arsenal.spread_now() != b.weapons.arsenal.spread_now()):

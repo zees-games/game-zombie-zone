@@ -3386,7 +3386,7 @@ func _advance_weapons() -> void:
 		command.yaw = player.controller.state.yaw
 		command.pitch = player.controller.state.pitch
 		weapon_layer.knife_input(player, command)
-		if weapon_idle.took(player, command, _tick):
+		if weapon_idle.took(player, command):
 			continue
 		var outcome: GSWeaponOutcome = hands.simulate(self, player, command, _tick)
 
@@ -3408,7 +3408,7 @@ func _advance_weapons() -> void:
 		if authoritative and hazards != null:
 			for spawn in outcome.spawns:
 				_throw(player, spawn)
-	weapon_idle.finish()
+	weapon_idle.finish(_tick)
 	GSFrameCost.add(&"zz.weapons", cost)
 
 

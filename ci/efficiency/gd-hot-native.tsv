@@ -2084,10 +2084,6 @@ game/zz_wave_sets.gd::candidates::hot_gdscript	5
 game/zz_wave_sets.gd::scale_for_map::hot_gdscript	7
 game/zz_wave_sets.gd::validate_extra::hot_gdscript	7
 game/zz_weapon_icons.gd::_make::hot_gdscript	3
-game/zz_weapon_idle_lane.gd::begin::hot_gdscript	3
-game/zz_weapon_idle_lane.gd::finish::hot_gdscript	7
-game/zz_weapon_idle_lane.gd::posture_into::hot_gdscript	12
-game/zz_weapon_idle_lane.gd::took::hot_gdscript	19
 game/zz_weapon_layer.gd::_free::hot_gdscript	2
 game/zz_weapon_layer.gd::_look::hot_gdscript	6
 game/zz_weapon_layer.gd::_warm_drops::hot_gdscript	14
