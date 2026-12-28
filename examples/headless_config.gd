@@ -20,7 +20,7 @@ const ZzHazards := preload("../game/zz_hazards.gd")
 ## Stands in for the game: ZzTurrets reads only its `config`.
 class FakeGame:
 	var config = null
-const CHECKS := 86
+const CHECKS := 88
 const ZzWeather := preload("../game/zz_weather.gd")
 
 
@@ -41,20 +41,32 @@ func _map_weather() -> void:
 	ZzWeather.attach(host)
 	var weather: Variant = host.weather
 	weather.store("sv_weather_seed", "7")
-	ZzWeather._changed(weather, "sv_weather", "map")
+	weather.put("sv_weather", "map")
 	_check(_kind_of(weather) == &"clear", "sv_weather map is clear indoors (%s)" % _kind_of(weather))
 	host.map_doc = {"id": "zz_t", "environment": {"climate": "snowy"}}
 	host.round_began.emit(2, &"zz_t")
 	var want := GSWeatherRandom.resolve(7, &"map", &"snowy")
 	_check(_kind_of(weather) == want, "a new round picks for that map's climate (%s, want %s)" % [_kind_of(weather), want])
+	var before := _state_of(weather)
+	weather.put("sv_time_of_day", "night")
+	weather.put("sv_light_level", "0.5")
+	var after := _state_of(weather)
+	_check(before.slice(0, 6) == after.slice(0, 6) and _kind_of(weather) == want, "the hour and the light leave the weather as it is")
+	_check(before.slice(7) == PackedFloat64Array([-1, 0, 1]) and after.slice(7) == PackedFloat64Array([0, 0, 0.5]),
+		"a joiner hears the hour, the day's length and the light (%s, %s)" % [before.slice(7), after.slice(7)])
 	host.queue_free()
 
 
 ## The kind in the library's snapshot, by its own list of names.
 func _kind_of(weather: Variant) -> StringName:
-	var state: PackedFloat64Array = weather.snapshot().to_float64_array()
+	var state := _state_of(weather)
 	var names: Array[StringName] = [&"off", &"random", &"clear", &"rain", &"storm", &"snow", &"blizzard", &"fog"]
 	return names[int(state[1])] if state.size() > 1 else &""
+
+
+func _state_of(weather: Variant) -> PackedFloat64Array:
+	var raw: PackedByteArray = weather.snapshot()
+	return raw.to_float64_array()
 
 
 func _ready() -> void:
