@@ -329,22 +329,12 @@ static func give_ammo(player, fraction: float = 1.0, types: PackedStringArray = 
 	return total
 
 
+var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
+
+
+## What has lain past its end goes.
 func tick(_delta: float) -> void:
-	var now: float = game.now()
-
-	if now < _next_end:
-		return
-
-	_next_end = INF
-	for id: int in entries.keys():
-		if not entries.has(id):
-			continue
-		var until := float((entries[id] as Dictionary)["until"])
-
-		if until > 0.0 and now >= until:
-			remove(id, &"")
-		elif until > 0.0:
-			_next_end = minf(_next_end, until)
+	_ticks.loot_tick(self)
 
 
 func describe() -> Dictionary:

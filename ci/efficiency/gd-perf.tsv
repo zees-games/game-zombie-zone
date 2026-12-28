@@ -145,8 +145,6 @@ game/net/zz_net_bridge.gd::_claim_local_player::alloc	1
 game/net/zz_net_bridge.gd::_drive_sound::alloc	1
 game/net/zz_net_bridge.gd::_drive_sound::untyped_array	1
 game/net/zz_net_bridge.gd::_fit_asked::untyped_array	1
-game/net/zz_net_bridge.gd::_input_copies::alloc	1
-game/net/zz_net_bridge.gd::_input_copies::untyped_array	2
 game/net/zz_net_bridge.gd::_marks_to_all::untyped_array	1
 game/net/zz_net_bridge.gd::_mirror_zombie::alloc	2
 game/net/zz_net_bridge.gd::_mirror_zombie::string_build	1
@@ -646,7 +644,6 @@ game/zz_crates.gd::<members>::untyped_array	3
 game/zz_crates.gd::<members>::untyped_var	1
 game/zz_crates.gd::_ensure::alloc	2
 game/zz_crates.gd::_ensure::untyped_var	1
-game/zz_crates.gd::_flush::untyped_array	1
 game/zz_crates.gd::_init::untyped_var	1
 game/zz_crates.gd::describe::untyped_array	1
 game/zz_crawl_rules.gd::bind_cvars::untyped_array	1
@@ -724,7 +721,6 @@ game/zz_game.gd::_defib_revive::alloc	1
 game/zz_game.gd::_defib_revive::string_build	1
 game/zz_game.gd::_die::alloc	1
 game/zz_game.gd::_equip::alloc	4
-game/zz_game.gd::_feed_map_uis::alloc	1
 game/zz_game.gd::_finish_objective::untyped_array	1
 game/zz_game.gd::_flashlight_hands::dynamic_call	2
 game/zz_game.gd::_gap_exit::alloc	2
@@ -1315,7 +1311,6 @@ game/zz_mechanics.gd::apply_state::untyped_array	2
 game/zz_mechanics.gd::build::untyped_array	1
 game/zz_mechanics.gd::copies::alloc	2
 game/zz_mechanics.gd::copies::untyped_array	3
-game/zz_mechanics.gd::feed_uis::dynamic_call	1
 game/zz_mechanics.gd::gravity_at::dynamic_call	1
 game/zz_mechanics.gd::gravity_at::string_build	1
 game/zz_mechanics.gd::index_of::string_build	1
@@ -1461,10 +1456,6 @@ game/zz_nav_graph.gd::find_paths::alloc	2
 game/zz_nav_graph.gd::find_paths::untyped_array	3
 game/zz_nav_graph.gd::neighbours::alloc	1
 game/zz_nav_job.gd::<members>::untyped_array	1
-game/zz_nav_job.gd::_do_try::alloc	1
-game/zz_nav_job.gd::_do_try::dynamic_call	1
-game/zz_nav_job.gd::_drive::dynamic_call	1
-game/zz_nav_job.gd::_drive::untyped_array	1
 game/zz_nav_job.gd::_run_thread::dynamic_call	2
 game/zz_nav_job.gd::flush_log::alloc	2
 game/zz_nav_job.gd::flush_log::untyped_array	1
@@ -1497,7 +1488,6 @@ game/zz_nav_notes.gd::_collect_links::alloc	2
 game/zz_nav_notes.gd::_link_blocked::dynamic_call	1
 game/zz_nav_notes.gd::_link_blocked::untyped_param	1
 game/zz_nav_notes.gd::_point_at::untyped_param	1
-game/zz_nav_notes.gd::_release::untyped_array	1
 game/zz_nav_notes.gd::_stand_behind::untyped_param	1
 game/zz_nav_notes.gd::apply_links::dynamic_call	1
 game/zz_nav_notes.gd::apply_links::untyped_param	1
@@ -1820,7 +1810,6 @@ game/zz_spawners.gd::_add_trader::untyped_array	1
 game/zz_spawners.gd::_fallback_trader::alloc	1
 game/zz_spawners.gd::_fallback_trader::dynamic_call	1
 game/zz_spawners.gd::_fallback_trader::untyped_array	2
-game/zz_spawners.gd::_follow_window::alloc	1
 game/zz_spawners.gd::_on_spawned::untyped_array	1
 game/zz_spawners.gd::_price_for::alloc	1
 game/zz_spawners.gd::_price_for::dynamic_call	1

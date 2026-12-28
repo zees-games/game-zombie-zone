@@ -858,7 +858,8 @@ func _test_zz_logic() -> void:
 	var ui: Array = kinds.call("ui_active")
 	_check(ui.size() == 1 and ui[0][1]["on"] == true and io.active_uis().size() == 1, "a game_ui Activate tells the game who holds the controls")
 	var pressed := []
-	mech.feed_uis(func(_e: int, _h: Variant) -> Dictionary: return {"attack": true})
+	var ticks: Object = preload("../game/zz_native.gd").create(&"GSSimZzTicks")
+	ticks.feed_uis(io, UiGame.new(), PackedInt32Array([1, 2, 4, 8]))
 	pressed = io.active_uis()
 	_check(pressed.size() == 1, "feed_uis reaches the active ui")
 	events.clear()
@@ -1307,3 +1308,11 @@ func _test_fall_damage() -> void:
 	_check(hurt["off"] == 0.0, "cvar off: a 14 m drop does not hurt", "lost %.1f" % hurt["off"])
 	game.queue_free()
 	_finished += 1
+
+
+## A game for `feed_uis`: nobody holds the controls, so the ui is fed nothing held.
+class UiGame:
+	var ui_holders := {}
+
+	func player_by_id(_id: StringName) -> Object:
+		return null

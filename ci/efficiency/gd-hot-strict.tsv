@@ -145,10 +145,8 @@ game/zz_nav_bar.gd::_begin::unported_gdscript	2
 game/zz_nav_bar.gd::_retitle::unported_gdscript	5
 game/zz_nav_bar.gd::show_percent::unported_gdscript	19
 game/zz_nav_graph.gd::mark_narrow_slice::unported_gdscript	1
-game/zz_nav_searches.gd::_sync_weight::unported_gdscript	8
 game/zz_nav_searches.gd::filters::unported_gdscript	3
 game/zz_nav_searches.gd::missing::unported_gdscript	1
-game/zz_nav_searches.gd::take::unported_gdscript	11
 game/zz_nav_searches.gd::twin::unported_gdscript	11
 game/zz_nav_warm_thread.gd::_adopt::unported_gdscript	16
 game/zz_nav_warm_thread.gd::_start::unported_gdscript	6

@@ -114,13 +114,7 @@ func _ensure() -> bool:
 
 
 func _apply_rules() -> void:
-	var cfg: ZzConfig = game.config
-	_box.rules.enabled = cfg.physics_crates
-	_box.rules.max_awake = maxi(cfg.crate_max_active, 1)
-	_box.rules.push_scale = cfg.crate_push
-	_box.sleep_after = cfg.crate_sleep_seconds
-	_box.fall_limit = cfg.crate_fall_limit
-	_box.lost_mode = GSPropBodyBox.LostMode.REMOVE if cfg.crate_lost == 1 else GSPropBodyBox.LostMode.LAST_REST
+	_ticks.box_rules(_box, game.config, _lost_modes)
 
 
 func _on_added(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
@@ -209,18 +203,6 @@ func _between(low: float, high: float) -> float:
 var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
 
 
-func _tick_bombs() -> void:
-	var now: float = game.now()
-	for id: int in _timers.call(&"keys_due", _bombs, "at_time", now):  # perf-lint: allow dynamic_call a native class reached by name
-		# An earlier one's blast may have ended the round and cleared this one.
-		if not _bombs.has(id):
-			continue
-		var live: Bomb = _bombs[id]
-		var at: Vector3 = game.loot.position_of(id)
-		game.loot.remove(id)
-		game.explode(at, live.radius, live.damage, live.owner, &"box", 1.0)
-
-
 ## A crate fell out of the map. The box puts it back where it last rested, or where it was made if it
 ## never has; one made over nothing (thrown over a pit) is removed with its loot entry.
 func _on_lost(toy: GSPropBody) -> void:
@@ -246,35 +228,15 @@ func _on_removed(id: int, _by: StringName) -> void:
 		_box.remove_toy(toy as GSPropBody)
 
 
-## One server tick: survivors and zombies push, the box steps, the loot follows the bodies, and the
+## One server tick: due bombs, survivors and zombies push, the box steps, the loot follows the bodies, and the
 ## moved ones go out at `crate_sync_hz`.
 func tick(delta: float) -> void:
-	if not _bombs.is_empty():
-		_tick_bombs()
-	if _toys.is_empty() or not _ready():
-		return
-	_apply_rules()
-	if not _box.rules.enabled:
-		return
-	_walkers.push_survivors(game.players, _box)
-	if game.config.crate_zombie_push and game.horde != null and game.horde.spawner != null:
-		_walkers.push_zombies(game.horde.spawner.all_npcs(), _box)
-	_box.advance(delta)
-
-	_walkers.note_moved(_toys, game.loot.entries, _sent, _pending, MOVE_EPSILON)
-	_since_sync += delta
-	if not _pending.is_empty() and _since_sync >= 1.0 / maxf(game.config.crate_sync_hz, 1.0):
-		_since_sync = 0.0
-		_flush()
+	_ticks.crates_tick(self, delta, MOVE_EPSILON, _lost_modes)
 
 
 var _pending: Dictionary = {}
-
-
-func _flush() -> void:
-	var batch: Array = _walkers.take_moved(_toys, game.loot.entries, _sent, _pending)
-	if not batch.is_empty():
-		moved_many.emit(batch)
+var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
+var _lost_modes := Vector2i(GSPropBodyBox.LostMode.REMOVE, GSPropBodyBox.LostMode.LAST_REST)
 
 
 ## A blast at [param at]: every crate within [param radius] is thrown away from it.

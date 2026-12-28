@@ -572,29 +572,9 @@ func ui_holds(player: ZzPlayer) -> bool:
 	return not ui_holders.is_empty() and ui_holders.values().has(player.player_id)
 
 
-func _feed_map_uis() -> void:
-	if ui_holders.is_empty() or map == null or map.mechanics == null:
-		return
-
-	map.mechanics.feed_uis(func(entity: int, _holder: Variant) -> Dictionary:
-		var player := player_by_id(ui_holders.get(entity, &""))
-		var held := {}
-		var command: Variant = player.controller.current_command if player != null and player.controller != null else null
-
-		if command == null:
-			return held
-
-		var c: GSFpsCommand = command
-		held["forward"] = c.move.y > 0.3
-		held["back"] = c.move.y < -0.3
-		held["right"] = c.move.x > 0.3
-		held["left"] = c.move.x < -0.3
-		# The attack key throws a held prop, it does not fire the gun.
-		held["attack"] = c.is_pressed(ZzNetCommand.BUTTON_FIRE) and not prop_carry.carrying(player.player_id)
-		held["attack2"] = (player.actions & ZzNetCommand.ACT_AIM) != 0
-		held["jump"] = c.is_pressed(GSFpsCommand.BUTTON_JUMP)
-		held["use"] = (player.actions & ZzNetCommand.ACT_USE) != 0
-		return held)
+var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
+## The buttons a held map UI reads: fire, aim, use, jump.
+var _ui_bits := PackedInt32Array([ZzNetCommand.BUTTON_FIRE, ZzNetCommand.ACT_AIM, ZzNetCommand.ACT_USE, GSFpsCommand.BUTTON_JUMP])
 
 
 ## The survival hold began (or cleared) a wave: the map's logic_waves answer.
@@ -3420,7 +3400,7 @@ func _step(delta: float) -> void:
 		map.mechanics.step(_tick)
 		GSFrameCost.add(&"zz.mechanics", cost)
 		if authoritative:
-			_feed_map_uis()
+			_ticks.feed_map_uis(self, _ui_bits)
 
 	if authoritative:
 		_advance_world(delta)

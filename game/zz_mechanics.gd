@@ -979,13 +979,6 @@ func maker_child_gone(maker: int) -> void:
 		e.call(&"child_gone", _logic)
 		_logic.settle()
 
-## Hands every active game_ui the buttons its holder has down; [param held_fn] is `(entity index, holder) -> Dictionary` of button names.
-func feed_uis(held_fn: Callable) -> void:
-	if _logic == null:
-		return
-	for e: GSMapEntity in _logic.active_uis():
-		_logic.feed_ui(e.index, held_fn.call(e.index, (e as GSMapGameUi).player))
-
 func _on_logic_state(e: GSMapEntity, key: String, value: Variant, _tick: int) -> void:
 	if key == "alive" and value == false and _copies.has(e.index):
 		_drop_copy(e.index)

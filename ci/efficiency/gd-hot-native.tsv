@@ -163,9 +163,6 @@ game/net/zz_net_bridge.gd::_clock_body::hot_gdscript	8
 game/net/zz_net_bridge.gd::_drive_sound::hot_gdscript	8
 game/net/zz_net_bridge.gd::_drop_zombie_mirror::hot_gdscript	13
 game/net/zz_net_bridge.gd::_fit_asked::hot_gdscript	13
-game/net/zz_net_bridge.gd::_follow_interest_config::hot_gdscript	8
-game/net/zz_net_bridge.gd::_hide_unsent_zombies::hot_gdscript	5
-game/net/zz_net_bridge.gd::_input_copies::hot_gdscript	4
 game/net/zz_net_bridge.gd::_is_built_prefix::hot_gdscript	5
 game/net/zz_net_bridge.gd::_join_body::hot_gdscript	10
 game/net/zz_net_bridge.gd::_kind_or_empty::hot_gdscript	1
@@ -203,7 +200,6 @@ game/net/zz_net_bridge.gd::ask_ready::hot_gdscript	1
 game/net/zz_net_bridge.gd::ask_say::hot_gdscript	3
 game/net/zz_net_bridge.gd::ask_spectate::hot_gdscript	1
 game/net/zz_net_bridge.gd::client_tick::hot_gdscript	34
-game/net/zz_net_bridge.gd::ensure_game_ticked::hot_gdscript	11
 game/net/zz_net_bridge.gd::is_peer_ready::hot_gdscript	1
 game/net/zz_net_bridge.gd::notice::hot_gdscript	1
 game/net/zz_net_bridge.gd::open_link::hot_gdscript	4
@@ -661,9 +657,7 @@ game/zz_crates.gd::_between::hot_gdscript	1
 game/zz_crates.gd::_can_simulate::hot_gdscript	1
 game/zz_crates.gd::_ensure::hot_gdscript	27
 game/zz_crates.gd::_factor::hot_gdscript	4
-game/zz_crates.gd::_flush::hot_gdscript	3
 game/zz_crates.gd::_kinds::hot_gdscript	1
-game/zz_crates.gd::_tick_bombs::hot_gdscript	10
 game/zz_crates.gd::active::hot_gdscript	1
 game/zz_crates.gd::blast::hot_gdscript	15
 game/zz_crates.gd::bomb::hot_gdscript	9
@@ -763,7 +757,6 @@ game/zz_game.gd::_die::hot_gdscript	27
 game/zz_game.gd::_disarm::hot_gdscript	6
 game/zz_game.gd::_draw::hot_gdscript	8
 game/zz_game.gd::_equip::hot_gdscript	17
-game/zz_game.gd::_feed_map_uis::hot_gdscript	18
 game/zz_game.gd::_finish_objective::hot_gdscript	9
 game/zz_game.gd::_fire_held::hot_gdscript	2
 game/zz_game.gd::_flashlight_hands::hot_gdscript	8
@@ -1338,7 +1331,6 @@ game/zz_mechanics.gd::apply_state::hot_gdscript	21
 game/zz_mechanics.gd::carry::hot_gdscript	9
 game/zz_mechanics.gd::copies::hot_gdscript	5
 game/zz_mechanics.gd::copy_mover_index::hot_gdscript	2
-game/zz_mechanics.gd::feed_uis::hot_gdscript	4
 game/zz_mechanics.gd::fraction_at::hot_gdscript	1
 game/zz_mechanics.gd::gravity_at::hot_gdscript	4
 game/zz_mechanics.gd::has_logic::hot_gdscript	1
@@ -1518,8 +1510,6 @@ game/zz_nav_graph.gd::warm_bot_search::hot_gdscript	3
 game/zz_nav_job.gd::_after_build::hot_gdscript	5
 game/zz_nav_job.gd::_do_cache::hot_gdscript	11
 game/zz_nav_job.gd::_do_save::hot_gdscript	10
-game/zz_nav_job.gd::_do_try::hot_gdscript	15
-game/zz_nav_job.gd::_drive::hot_gdscript	14
 game/zz_nav_job.gd::_run_thread::hot_gdscript	8
 game/zz_nav_job.gd::advance::hot_gdscript	9
 game/zz_nav_job.gd::cancel::hot_gdscript	10
@@ -1545,13 +1535,11 @@ game/zz_nav_notes.gd::_bake::hot_gdscript	26
 game/zz_nav_notes.gd::_bake_failed::hot_gdscript	4
 game/zz_nav_notes.gd::_bake_landed::hot_gdscript	9
 game/zz_nav_notes.gd::_baked::hot_gdscript	34
-game/zz_nav_notes.gd::_choose::hot_gdscript	16
 game/zz_nav_notes.gd::_choose_chokes::hot_gdscript	50
 game/zz_nav_notes.gd::_collect_links::hot_gdscript	8
 game/zz_nav_notes.gd::_link_blocked::hot_gdscript	1
 game/zz_nav_notes.gd::_link_chokes::hot_gdscript	16
 game/zz_nav_notes.gd::_point_at::hot_gdscript	2
-game/zz_nav_notes.gd::_release::hot_gdscript	4
 game/zz_nav_notes.gd::_sample::hot_gdscript	6
 game/zz_nav_notes.gd::_stand_behind::hot_gdscript	17
 game/zz_nav_notes.gd::apply_links::hot_gdscript	9
@@ -1927,7 +1915,6 @@ game/zz_spawn_ground.gd::ranked::hot_gdscript	20
 game/zz_spawners.gd::_add_trader::hot_gdscript	11
 game/zz_spawners.gd::_clean_price::hot_gdscript	6
 game/zz_spawners.gd::_fallback_trader::hot_gdscript	7
-game/zz_spawners.gd::_follow_window::hot_gdscript	15
 game/zz_spawners.gd::_price_for::hot_gdscript	6
 game/zz_spawners.gd::_stock_all::hot_gdscript	3
 game/zz_spawners.gd::_vec::hot_gdscript	4
