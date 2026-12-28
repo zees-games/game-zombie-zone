@@ -67,16 +67,8 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 	data["ids"] = ids
 
 
-func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	var reach := height(boxes, fx)
-	var only := StringName(str(fx["who"]))
-	var done: Array[ZzPlayer] = []
-
-	for spot: Vector4 in (fx["data"] as Dictionary).get("spots", []):
-		for player: ZzPlayer in boxes.game.survivors_within(Vector3(spot.x, spot.y, spot.z), spot.w, reach):
-			if (only == &"" or player.player_id == only) and player not in done:
-				done.append(player)
-				affect(boxes, fx, player, delta)
+func on_tick(boxes, fx: Dictionary, delta: float) -> void:
+	_box_rules.call(&"area", self, boxes, fx, delta)
 
 
 func on_end(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
