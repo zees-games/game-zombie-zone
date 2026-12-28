@@ -619,10 +619,10 @@ func present_beacon(delta: float, at: Vector3, local_view: bool, period: float) 
 	return beacon_marker.advance(delta)
 
 
-## Methods a subclass may define over the drawing; the native presenter then calls its own. The order is the bit each
+## Methods a subclass may define over the drawing and the holds; gs-sim then calls them. The order is the bit each
 ## has in gs-sim.
-const PRESENT_HOOKS: PackedStringArray = [
-	"present_body", "present_tag", "_present_held", "_atlas", "is_alive", "is_down", "is_crawling", "is_holstered", "real_health",
+const SCRIPT_HOOKS: PackedStringArray = [
+	"present_body", "present_tag", "_present_held", "_atlas", "is_alive", "is_down", "is_crawling", "is_holstered", "real_health", "is_up",
 ]
 
 ## How near (metres, level) another survivor may stand to your first-person eye before it is not drawn.
@@ -642,11 +642,11 @@ static func presenter() -> Variant:
 	return _presenter
 
 
-## Which of [constant PRESENT_HOOKS] this script defines, a bit each. Asked once per script by the presenter.
-func _present_hooks() -> int:
+## Which of [constant SCRIPT_HOOKS] this script defines, a bit each. Asked by gs-sim.
+func _script_hooks() -> int:
 	var found := 0
-	for i in PRESENT_HOOKS.size():
-		if GSNativeHooks.overridden(self, preload("zz_player.gd"), PackedStringArray([PRESENT_HOOKS[i]]), "drawing " + PRESENT_HOOKS[i]):
+	for i in SCRIPT_HOOKS.size():
+		if GSNativeHooks.overridden(self, preload("zz_player.gd"), PackedStringArray([SCRIPT_HOOKS[i]]), "survivor " + SCRIPT_HOOKS[i]):
 			found |= 1 << i
 	return found
 

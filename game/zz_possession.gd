@@ -13,6 +13,8 @@ var holds: Dictionary = {}
 
 var game = null
 
+var _native: Variant = ClassDB.instantiate(&"GSSimZzHolds") if ClassDB.class_exists(&"GSSimZzHolds") else null
+
 ## Called with (player_id, npc instance id or 0) when a hold starts or ends; the net layer tells the player.
 signal changed(player_id: StringName, npc_id: int)
 
@@ -60,39 +62,26 @@ func release(player_id: StringName) -> void:
 
 
 func tick(_delta: float) -> void:
-	for player_id: StringName in holds.keys():
-		var npc: GSNpcInstance = game.horde.spawner.get_npc(body_of(player_id)) if game.horde != null else null
+	if holds.is_empty() or _native == null:
+		return
+
+	var spawner: GSNpcSpawner = game.horde.spawner if game.horde != null else null
+	var npcs: Dictionary = {}
+	if spawner != null:
+		npcs = spawner._npcs
+
+	# The drive is fed natively; a body that is gone comes back here for the rules.
+	var lost: Array = _native.possessed(holds, game.players, npcs, ZzNetCommand.BUTTON_FIRE, ZzNetCommand.BUTTON_SHOVE)
+
+	for player_id: StringName in lost:
 		var player: Object = game.players.get(player_id)
+		var last: Vector3 = player.global_position if player != null else Vector3.ZERO
+		release(player_id)
 
-		if npc == null or not npc.is_alive() or player == null or npc.brain == null:
-			var last: Vector3 = player.global_position if player != null else Vector3.ZERO
-			release(player_id)
-
-			# The body is gone and the player with it: the death camera starts over where the
-			# body fell, instead of carrying on from where the player first died.
-			if player != null and player.life == ZzPlayer.Life.DEAD and game.spectate != null and game.authoritative:
-				game.spectate.on_died(player_id, &"", false, last, game.map.kill_height() + 8.0, game.current_tick())
-			continue
-
-		# The dead player's own position rides the body, so what the server sends them
-		# (interest is by distance from the player) is what is around the body.
-		if player.controller != null:
-			player.controller.state.position = npc.position()
-			player.global_position = npc.position()
-
-		var cmd: GSFpsCommand = player.input_move
-		if cmd == null:
-			continue
-
-		var buttons := 0
-		if cmd.is_pressed(ZzNetCommand.BUTTON_FIRE):
-			buttons |= 1
-		# The shove key is the body's trick: a leap, a charge, a spit.
-		if cmd.is_pressed(ZzNetCommand.BUTTON_SHOVE):
-			buttons |= 2
-		npc.brain.drive.feed(cmd.move, deg_to_rad(cmd.yaw), buttons)
-		# Up and down is the game's own (GSNpcDrive is flat): a spit or a rock goes where they look.
-		npc.brain.set(&"drive_pitch", deg_to_rad(cmd.pitch))
+		# The body is gone and the player with it: the death camera starts over where the
+		# body fell, instead of carrying on from where the player first died.
+		if player != null and player.life == ZzPlayer.Life.DEAD and game.spectate != null and game.authoritative:
+			game.spectate.on_died(player_id, &"", false, last, game.map.kill_height() + 8.0, game.current_tick())
 
 
 ## How far a driven body's camera keeps off a wall it was pulled in by.
