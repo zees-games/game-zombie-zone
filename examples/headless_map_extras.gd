@@ -46,5 +46,38 @@ static func run(world: RefCounted, file: String, id: String, check: Callable) ->
 	var bodies := host.find_children("*", "CollisionObject3D", true, false).size()
 	check.call(drawn_props == wanted_props and bodies == 0, "%s: its sounds and props attach" % id,
 		"%d props drawn of %d, %d proxies, %d bodies" % [drawn_props, wanted_props, proxies, bodies])
+	_check_fx(world, extras, id, check)
 	host.free()
 	extras.free()
+
+
+## A converted map keeps its effects: glows, spotlight cones, decals and trails attach as many nodes as gs-map draws from
+## the document's entities outside the 3D skybox room. The game attaches them only with a display, so nothing else here would notice.
+static func _check_fx(world: RefCounted, map: ZzMap, id: String, check: Callable) -> void:
+	var ray := func(from: Vector3, to: Vector3) -> Dictionary: return {"position": from.lerp(to, 0.5), "normal": Vector3.UP}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(map.local_world_prefix() + ".doc.json"))
+	var entities: Array = (parsed as Dictionary).get("entities", []) if parsed is Dictionary else []
+	var sky: Variant = (world.get("manifest") as Dictionary).get("sky3d")
+	var room: Array = sky["room"] if sky is Dictionary and sky.has("room") else []
+	var plain := GSMapFx.new()
+	plain.unit_scale = float(world.get("manifest")["units"]["metres_per_unit"])
+	plain.ray_fn = ray
+	var wanted := plain.build(entities.filter(func(rec: Variant) -> bool: return rec is Dictionary and not _in_room(rec, room)))
+	var host := Node3D.new()
+	map._attach_fx(world, host, ray)
+	var drawn := host.get_node_or_null("Fx")
+	var count := drawn.get_child_count() if drawn != null else -1
+	check.call(parsed is Dictionary and count == wanted.get_child_count(), "%s: its glows, spotlights and decals attach" % id,
+		"%d of %d" % [count, wanted.get_child_count()])
+	wanted.free()
+	host.free()
+
+
+static func _in_room(rec: Dictionary, room: Array) -> bool:
+	if room.size() < 2:
+		return false
+	for pair: Array in rec.get("pairs", []):
+		if str(pair[0]).to_lower() == "origin":
+			var at := str(pair[1]).split_floats(" ", false)
+			return at.size() >= 3 and range(3).all(func(i: int) -> bool: return at[i] >= float(room[0][i]) and at[i] <= float(room[1][i]))
+	return false
