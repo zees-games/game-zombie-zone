@@ -5,6 +5,7 @@ extends Node3D
 
 const ZzHazards := preload("zz_hazards.gd")
 const ZzBoxSfx := preload("zz_box_sfx.gd")
+const ZzNative := preload("zz_native.gd")
 
 const FX_META := &"box_fx"
 ## Flames of an area that came with no height of its own.
@@ -12,20 +13,13 @@ const FIRE_HEIGHT := 2.8
 const BALL_HEIGHT := 1.5
 const STRIKE_EVERY := 0.25
 const FADE_SEC := 3.0
-## A survivor this close to the camera is the one looking: nothing is drawn over their eyes.
-const OWN_EYE := 0.8
 const PLAGUE_GREEN := Color(0.45, 0.6, 0.12)
 
 enum { BURNING, ZAPPED, PLAGUED }
 
 var _game: Object = null
-## Player id to the node drawn on them, one table a status.
-var _burning: Dictionary[StringName, Node3D] = {}
-var _zapped: Dictionary[StringName, Node3D] = {}
-var _plagued: Dictionary[StringName, Node3D] = {}
-var _frame := 0
-## Instance ids of the hazard nodes that ride a survivor, to that survivor's player id.
-var _riders: Dictionary[int, StringName] = {}
+## Dresses the survivors and carries the areas that ride one (gs-sim).
+var _worn: Object = ZzNative.create(&"GSSimZzWorn")
 
 
 static func area(node: Node3D, kind: StringName, radius: float, height: float = 0.0) -> void:
@@ -123,87 +117,16 @@ static func see(world: Node, game: Object) -> void:
 
 
 func _process(_delta: float) -> void:
-	var camera := get_viewport().get_camera_3d()  # perf-lint: allow all one view per world
-	_frame += 1
-
-	for player: Object in _game.survivors():  # perf-lint: allow all a handful of survivors
-		if player.burning:
-			_wear(player, _burning, BURNING, camera)
-		if player.zapped:
-			_wear(player, _zapped, ZAPPED, camera)
-		if player.plagued:
-			_wear(player, _plagued, PLAGUED, camera)
-
-	_sweep(_burning)
-	_sweep(_zapped)
-	_sweep(_plagued)
-	_carry()
+	if _worn != null:
+		_worn.frame(self, _game, _game.SURVIVORS)
 
 
 func _ride(node: Node3D) -> void:
-	var nearest := &""
-	var best := INF
-
-	for player: Object in _game.survivors():  # perf-lint: allow all once per area
-		var away: float = player.feet().distance_squared_to(node.global_position)
-
-		if away < best:
-			best = away
-			nearest = player.player_id
-
-	if nearest != &"":
-		_riders[node.get_instance_id()] = nearest
+	if _worn != null:
+		_worn.ride(node, _game, _game.SURVIVORS)
 
 
-func _carry() -> void:
-	if _riders.is_empty():
-		return
-
-	for id: int in _riders.keys():  # perf-lint: allow all one a time bomb
-		var node := instance_from_id(id) as Node3D
-
-		if node == null:
-			var _gone := _riders.erase(id)
-			continue
-
-		for player: Object in _game.survivors():  # perf-lint: allow all a handful of survivors
-			if player.player_id == _riders[id]:
-				node.global_position = player.feet()
-
-
-## Takes off what nothing wore this frame.
-func _sweep(worn: Dictionary[StringName, Node3D]) -> void:
-	if worn.is_empty():
-		return
-
-	for id: StringName in worn.keys():  # perf-lint: allow all only what is worn
-		var node := worn[id]
-
-		if int(node.get_meta(&"frame")) == _frame:
-			continue
-
-		var _gone := worn.erase(id)
-		if node is GSFxFire:
-			(node as GSFxFire).put_out()
-		else:
-			node.queue_free()
-
-
-func _wear(player: Object, worn: Dictionary[StringName, Node3D], status: int, camera: Camera3D) -> void:
-	var node: Node3D = worn.get(player.player_id)
-	var feet: Vector3 = player.feet()
-	var own := camera != null and camera.global_position.distance_to(player.eye_position()) < OWN_EYE
-
-	if node == null:
-		node = _dress(status)
-		add_child(node)
-		worn[player.player_id] = node
-
-	node.set_meta(&"frame", _frame)
-	node.global_position = feet + Vector3(0.0, 1.0, 0.0) if status == PLAGUED else feet
-	node.visible = not own
-
-
+## The node of one status, asked for when it is first worn.
 func _dress(status: int) -> Node3D:
 	match status:
 		BURNING:

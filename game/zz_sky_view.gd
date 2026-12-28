@@ -5,6 +5,7 @@ extends Node3D
 const ZzSkyField := preload("zz_sky_field.gd")
 const ZzBoxSfx := preload("zz_box_sfx.gd")
 const ZzBoxModels := preload("zz_box_models.gd")
+const ZzNative := preload("zz_native.gd")
 const ZzPaths := preload("zz_paths.gd")
 
 const PLANES: Array[String] = ["plane_f15", "plane_f4", "plane_a6"]
@@ -13,15 +14,10 @@ const ROCKS: Array[String] = [
 	"res://assets/props/nature/rock_tallA.glb", "res://assets/props/nature/stone_largeA.glb",
 	"res://assets/props/nature/stone_smallA.glb",
 ]
-## Drawn at once, oldest dropped first.
-const MAX_LIVE := 160
-## Where the thud is in meteor.ogg: it starts this long before the rock lands.
-const METEOR_LEAD := 1.65
-## A plane's engine fades over the end of its run rather than stopping dead.
-const FADE_SEC := 1.2
 const SPARK := Color(1.0, 0.55, 0.15)
 
-var _live: Array[Dictionary] = []
+## Everything in the air, moved along its path (gs-sim).
+var _flight: Object = ZzNative.create(&"GSSimZzSkyFlight")
 var _rocks: Array[Dictionary] = []
 var _stone: StandardMaterial3D = null
 var _meteor_sound: AudioStream = null
@@ -85,56 +81,29 @@ func shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) ->
 			var whistle := _sound(node, _whistle_sound, 200.0, 16.0)
 			whistle.play(maxf(_whistle_sound.get_length() - seconds, 0.0))
 
-	if _live.size() >= MAX_LIVE:
-		_live[0]["node"].queue_free()
-		_live.remove_at(0)
-
-	_live.append({"node": node, "kind": kind, "from": from, "to": to, "age": 0.0, "seconds": maxf(seconds, 0.01),  # perf-lint: allow all drawn only while a sky box is live
-		"size": size, "engine": engine, "spin": Vector3(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0), randf_range(-4.0, 4.0))})
+	if _flight != null:
+		var spin := Vector3(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0), randf_range(-4.0, 4.0))
+		_flight.add(node, kind, from, to, seconds, size, engine, spin)
 
 
 func _process(delta: float) -> void:
-	for i in range(_live.size() - 1, -1, -1):
-		var item: Dictionary = _live[i]  # perf-lint: allow all drawn only while a sky box is live
-		var node: Node3D = item["node"]
-		var from: Vector3 = item["from"]
-		var to: Vector3 = item["to"]
-		var kind: int = item["kind"]
-		item["age"] = float(item["age"]) + delta
-		var t := float(item["age"]) / float(item["seconds"])
+	if _flight != null:
+		_flight.advance(self, delta)
 
-		if kind == ZzSkyField.PLANE:
-			var left := float(item["seconds"]) - float(item["age"])
-			(item["engine"] as AudioStreamPlayer3D).volume_db = linear_to_db(clampf(left / FADE_SEC, 0.01, 1.0))
-		elif kind == ZzSkyField.METEOR and not item.has("heard") and float(item["seconds"]) - float(item["age"]) <= METEOR_LEAD:
-			item["heard"] = true
-			_meteor_roar(to, float(item["size"]), METEOR_LEAD - (float(item["seconds"]) - float(item["age"])))
 
-		if t >= 1.0:
-			if kind == ZzSkyField.METEOR:
-				_land(to, float(item["size"]))
-			elif kind == ZzSkyField.MISSILE:
-				_once(to, _missile_impact, 380.0, 30.0)
-			elif kind == ZzSkyField.BOMB:
-				_once(to, _bomb_impact, 450.0, 40.0)
+## What is in the air now, for a tool that photographs it.
+func live() -> Array:
+	return _flight.live() if _flight != null else []
 
-			node.queue_free()
-			_live.remove_at(i)
-			continue
 
-		var at := from.lerp(to, t)
-
-		# A bomb leaves level with its plane and falls away.
-		if kind == ZzSkyField.BOMB:
-			at.y = lerpf(from.y, to.y, t * t)
-
-		var ahead := at - node.position
-		node.position = at
-
-		if kind == ZzSkyField.METEOR:
-			node.rotation += (item["spin"] as Vector3) * delta
-		elif ahead.length_squared() > 0.0001 and absf(ahead.normalized().y) < 0.99:
-			node.look_at(node.global_position + ahead, Vector3.UP)
+## A missile, bomb or meteor at the end of its path.
+func _arrived(kind: int, at: Vector3, size: float) -> void:
+	if kind == ZzSkyField.METEOR:
+		_land(at, size)
+	elif kind == ZzSkyField.MISSILE:
+		_once(at, _missile_impact, 380.0, 30.0)
+	else:
+		_once(at, _bomb_impact, 450.0, 40.0)
 
 
 func _land(at: Vector3, size: float) -> void:

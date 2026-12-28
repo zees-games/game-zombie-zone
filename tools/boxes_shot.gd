@@ -117,7 +117,7 @@ func _close_ups(id: String) -> void:
 		var script: Script = view.get_script()
 		if script == null or not script.resource_path.ends_with("zz_sky_view.gd"):
 			continue
-		for item: Dictionary in view.get("_live"):
+		for item: Dictionary in view.call(&"live"):
 			var kind: int = item["kind"]
 			if _seen_kinds.has(kind) or float(item["age"]) < float(item["seconds"]) * 0.3:
 				continue
