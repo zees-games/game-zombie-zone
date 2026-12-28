@@ -23,9 +23,6 @@ var _profiler: Node = null
 ## --ab-reuse=N (with --profile): every 64 ticks every brain's `path_reuse_thoughts` flips between 0 and N, and
 ## h.brains/h.bodies are summed per arm, so both arms run in one process on one box (AB lines).
 var _ab_reuse := -1
-## --senses-verify (with --profile): every perception pass runs native and script and counts the NPCs whose
-## target or timestamps differ (PARITY senses line); the script's answers are the ones kept.
-var _senses_verify := false
 ## --brains-verify (with --profile): every native chase choice, barricade check, nearest survivor and spaced heading is
 ## also worked out in script and the pairs that differ counted (PARITY brains line); the script's answers are kept.
 var _brains_verify := false
@@ -88,8 +85,6 @@ func _read_args() -> void:
 			_profile = true
 		elif arg.begins_with("--ab-reuse="):
 			_ab_reuse = arg.trim_prefix("--ab-reuse=").to_int()
-		elif arg == "--senses-verify":
-			_senses_verify = true
 		elif arg == "--brains-verify":
 			_brains_verify = true
 		elif arg == "--ab-walk":
@@ -125,10 +120,6 @@ func _print_profile() -> void:
 	for arm: int in _ab_ticks:
 		print("AB reuse=%d h.brains %.3f h.bodies %.3f ms/tick over %d ticks" % [arm, float(_ab_us[arm].x) / 1000.0 / maxf(1.0, _ab_ticks[arm]),
 			float(_ab_us[arm].y) / 1000.0 / maxf(1.0, _ab_ticks[arm]), _ab_ticks[arm]])
-	if _senses_verify:
-		var senses: GSNpcSenses = (_client.get("game") as ZzGame).horde.senses
-		print("PARITY senses decided=%d mismatches=%d checks=%d casts=%d native=%s" % [senses.native_decided,
-			senses.native_mismatches, senses.sight_checks, senses.los_casts, ClassDB.class_exists(&"GSSimSenses")])
 	if _brains_verify:
 		var horde: Node = (_client.get("game") as ZzGame).horde
 		print("PARITY brains decided=%d mismatches=%d native=%s" % [horde.get(&"brains_decided"),
@@ -500,8 +491,6 @@ func _physics_process(_delta: float) -> void:
 		for npc: GSNpcInstance in (_client.get("game") as ZzGame).horde.spawner.all_npcs():
 			if npc.brain != null:
 				npc.brain.set(&"path_reuse_thoughts", arm)
-	if _senses_verify:
-		(_client.get("game") as ZzGame).horde.senses.native_verify = true
 	if _brains_verify:
 		(_client.get("game") as ZzGame).horde.brains_verify = true
 	var walk_arm := ((Engine.get_physics_frames() >> 6) & 1) if _ab_walk else -1
