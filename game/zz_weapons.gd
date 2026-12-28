@@ -9,7 +9,7 @@ extends RefCounted
 ## a weapon says what it is.
 
 const ZzNative := preload("zz_native.gd")
-const ZzNetCommand := preload("../net/zz_net_command.gd")
+const ZzNetCommand := preload("net/zz_net_command.gd")
 
 const TIERS: Array[StringName] = [&"sidearm", &"primary", &"heavy", &"melee", &"thrown"]
 

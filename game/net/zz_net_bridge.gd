@@ -612,6 +612,12 @@ func server_tick(tick: int) -> void:
 	_ticks.server_tick(self, tick, _tick_ctx)
 
 
+# native-twin: GSSimZzTicks.ensure_game_ticked
+## gs-net asks for the world's tick once per bridge; gs-sim runs it.
+func ensure_game_ticked(tick: int) -> void:
+	_ticks.ensure_game_ticked(self, tick, _tick_ctx)
+
+
 func _clock_body() -> PackedByteArray:
 	var index := game.current_objective()
 	var state := _objective_code(game.objective_states[index]) if index >= 0 else 0
