@@ -33,7 +33,7 @@ const CHECKS_PER_MAP := 20
 
 const BAKE_CHECKS := 10
 
-const WORLD_CHECKS := 4
+const WORLD_CHECKS := 5
 
 const LAMP_CHECKS := 8
 

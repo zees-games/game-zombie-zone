@@ -51,11 +51,19 @@ static func run(world: RefCounted, file: String, id: String, check: Callable) ->
 	extras.free()
 
 
+## Worlds converted before the converter kept the source document: they have no effects to attach, as in the game.
+const NO_SOURCE_DOC: Array[String] = ["zs_ravenstreet"]
+
+
 ## A converted map keeps its effects: glows, spotlight cones, decals and trails attach as many nodes as gs-map draws from
 ## the document's entities outside the 3D skybox room. The game attaches them only with a display, so nothing else here would notice.
 static func _check_fx(world: RefCounted, map: ZzMap, id: String, check: Callable) -> void:
 	var ray := func(from: Vector3, to: Vector3) -> Dictionary: return {"position": from.lerp(to, 0.5), "normal": Vector3.UP}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(map.local_world_prefix() + ".doc.json"))
+	var path := map.local_world_prefix() + ".doc.json"
+	if id in NO_SOURCE_DOC and not FileAccess.file_exists(path):
+		check.call(true, "%s: its glows, spotlights and decals attach" % id, "no source document, none")
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var entities: Array = (parsed as Dictionary).get("entities", []) if parsed is Dictionary else []
 	var sky: Variant = (world.get("manifest") as Dictionary).get("sky3d")
 	var room: Array = sky["room"] if sky is Dictionary and sky.has("room") else []
