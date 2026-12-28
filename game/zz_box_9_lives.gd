@@ -6,32 +6,8 @@ extends "zz_box_effect.gd"
 const ZzPlayer := preload("zz_player.gd")
 
 
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all box framework is untyped; box event
-	var game = boxes.game  # perf-lint: allow all box framework is untyped; box event
-	var player = game.player_by_id(StringName(str(fx["who"])))  # perf-lint: allow all box framework is untyped; box event
-	var data: Dictionary = fx["data"]  # perf-lint: allow all box framework is untyped; box event
-
-	if player == null or player.life != ZzPlayer.Life.DEAD or int(fx["stacks"]) <= 0:
-		data.erase("due")
-		return
-
-	var now: float = game.now()
-	var box := StringName(str(fx["box"]))
-
-	if not data.has("due"):
-		data["due"] = now + boxes.number(box, "delay", 2.0)
-
-	if now < float(data["due"]) or not game.rescue(player):
-		return
-
-	data.erase("due")
-	_scatter(boxes, box, player)
-	fx["stacks"] = int(fx["stacks"]) - 1
-
-	if int(fx["stacks"]) <= 0:
-		fx["until"] = now
-
-	boxes.effects_changed.emit()
+func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
+	_box_rules.call(&"nine_lives", self, boxes, fx, ZzPlayer.Life.DEAD)
 
 
 ## Moves [param player] from beside one survivor to `params.distance` metres from a random one,
