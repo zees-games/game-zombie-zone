@@ -244,7 +244,7 @@ static func make_nav_key(doc: Dictionary) -> Array:  # perf-lint: allow untyped_
 ## Tells a world to leave these props out of what it draws and collides with. Before it builds any.
 func configure_world(from: RefCounted) -> void:
 	world = from
-	if from.has_method(&"skip_props"):
+	if from != null and from.has_method(&"skip_props"):
 		var _n: int = from.call(&"skip_props", load_rows(_doc) if field != null else [])
 
 
