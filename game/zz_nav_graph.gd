@@ -102,7 +102,7 @@ func _init(p_data: GSNpcNavData = null) -> void:
 ## Half the width a smoothed leg must keep clear, in metres: a body is not a line. Smoothing
 ## cut across the corner of a door frame the graph goes round, and whoever followed it (a stand-in
 ## 100 s, a common 124 s) ended on the frame, pushing.
-const _Narrow := preload("zz_nav_narrow.gd")
+const ZzNative := preload("zz_native.gd")
 const LEG_FLANK := 0.35
 
 
@@ -208,9 +208,8 @@ var _narrow_changed: bool = false
 
 ## [method mark_narrow] a piece at a time: up to [param budget_usec] of queries (0 for all of them), true when the pass
 ## is whole. A query a point is 2 to 3 s in one frame on gm_fork.
-# hot-script: forwards to zz_nav_narrow.gd
 func mark_narrow_slice(space: PhysicsDirectSpaceState3D, mask: int, radius: float, height: float, budget_usec: int) -> bool:
-	return _Narrow.slice(self, space, mask, radius, height, budget_usec)
+	return ZzNative.create(&"GSSimZzNarrow").slice(self, space, mask, NARROW, radius, height, budget_usec)
 
 
 ## A drop from [param high] down to [param low]. Both are graph points. A zombie goes down it;

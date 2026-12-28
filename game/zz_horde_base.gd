@@ -165,7 +165,6 @@ func _nav_rules() -> Dictionary:
 
 ## Flags the points a brute's body does not fit at, once the map's colliders are in the space, up to
 ## [param budget_usec] at a time (0 for all of it). True when the graph's points are all flagged.
-# hot-script: once per map load; the loop is zz_nav_narrow.gd
 func _mark_narrow(budget_usec: int = 0) -> bool:
 	var graph := spawner.nav as ZzNavGraph
 
