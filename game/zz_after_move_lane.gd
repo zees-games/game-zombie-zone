@@ -16,7 +16,7 @@ const PAD := 0.1
 const MIN_HEIGHT := 1.9
 ## A script that says one of these itself is asked every tick.
 const PLAYER_HOOKS: PackedStringArray = ["_volume_forces", "level_at", "eye_position"]
-const MECHANICS_HOOKS: PackedStringArray = ["push_at", "gravity_at", "_touches_player", "ladder_boxes", "volume_toggles"]
+const MECHANICS_HOOKS: PackedStringArray = ["push_at", "gravity_at", "ladder_boxes", "volume_toggles"]
 
 var _set: Object = ClassDB.instantiate(NATIVE)
 var _water: Array[AABB] = []

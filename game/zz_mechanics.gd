@@ -83,6 +83,9 @@ var _copy_next: int = 0
 
 var _last_tick: int = 0
 
+## The tick, the poses and the tests in gs-sim.
+var native: Object = preload("zz_native.gd").create(&"GSSimZzMechanics")
+
 ## Builds from [param world] (a GSMapBspMesh). [param put_on] is called with each body to give
 ## it the world's physics layer.
 ## [param doors_only] builds the doors a world from the global converter carries (the hinged prop doors and the
@@ -131,8 +134,9 @@ func build(world: RefCounted, put_on: Callable, doors_only: bool = false) -> voi
 					put_on.call(body)
 				m["body"] = body
 				_by_body[body.get_instance_id()] = m["idx"]
-				_place(body, _transform_of(m, float(m["from"])))
 
+	native.call(&"changed")  # perf-lint: allow dynamic_call a native class reached by name
+	native.call(&"rest", self)  # perf-lint: allow dynamic_call a native class reached by name
 	_build_toggles(world)
 
 	for vol: Variant in _ents.volumes:
@@ -150,7 +154,8 @@ func build(world: RefCounted, put_on: Callable, doors_only: bool = false) -> voi
 	_manifest = manifest if manifest is Dictionary else {}
 	if authoritative:
 		_build_logic()
-		lane.build(self, _volumes, _movers, _toggles, DOOR_PAD)
+		lane.note_hooks(self)
+	native.call(&"changed")  # perf-lint: allow dynamic_call a native class reached by name
 
 static func _is_brush_door(mv: Variant) -> bool:
 	return DOOR_CLASSES.has(str(mv.classname).to_lower()) and (mv.kind == "slide" or mv.kind == "rotate")
@@ -238,7 +243,7 @@ func rest_blockers() -> Array[AABB]:
 			continue
 
 		# At the start of the path, not where the body is now: the nav cache digest hashes these, and a mover caught mid-ride changed it every run.
-		var to_rest: Vector3 = _transform_of(m, 0.0).origin - (body as Node3D).position
+		var to_rest: Vector3 = (native.call(&"transform", self, int(m["idx"]), 0.0) as Transform3D).origin - (body as Node3D).position
 
 		for c in (body as Node3D).get_children():
 			if c is CollisionShape3D and (c as CollisionShape3D).shape != null:
@@ -261,9 +266,6 @@ func _mover_at(index: int) -> Variant:
 		return _movers[index]
 	return _cmovers.get(index)
 
-## The map's movers and its copies' movers.
-func _each_mover() -> Array:
-	return _movers if _cmovers.is_empty() else _movers + _cmovers.values()
 
 ## The wire index the first template copy's mover takes.
 func _copy_base() -> int:
@@ -297,12 +299,13 @@ func index_of_body(ground_id: int) -> int:
 
 ## Where mover [param index] is along its travel (0 at rest) at [param tick].
 func fraction_at(index: int, tick: int) -> float:
-	return _fraction(_mover_at(index), tick)
+	return float(native.call(&"fraction", self, index, tick))  # perf-lint: allow dynamic_call a native class reached by name
+
 
 ## The mover's world transform at [param tick].
 func transform_at(index: int, tick: int) -> Transform3D:
-	var m: Dictionary = _mover_at(index)
-	return _transform_of(m, _fraction(m, tick))
+	return native.call(&"transform", self, index, fraction_at(index, tick))  # perf-lint: allow dynamic_call a native class reached by name
+
 
 func _make_mover(mv: Variant, world: RefCounted) -> Dictionary:
 	var rec: Dictionary = mv.record
@@ -360,88 +363,15 @@ func _read_path(m: Dictionary, mv: Variant) -> void:
 	m["len"] = total
 	m["travel"] = maxf(total / speed, MIN_TRAVEL)
 
-func _fraction(m: Dictionary, tick: int) -> float:
-	var d := int(m["dir"])
-	if d == 0:
-		return float(m["from"])
-	var span := float(m["travel"]) * float(tick_rate)
-	return clampf(float(m["from"]) + float(d) * float(tick - int(m["start"])) / span, 0.0, 1.0)
-
-func _transform_of(m: Dictionary, fraction: float) -> Transform3D:
-	var at: Vector3 = m["origin"]
-	var kind := str(m["kind"])
-	if kind == "path":
-		var pts: PackedVector3Array = m["pts"]
-		if pts.size() < 2:
-			return Transform3D(Basis.IDENTITY, at)
-		var along := clampf(fraction, 0.0, 1.0) * float(m["len"])
-		var here := pts[pts.size() - 1]
-		for i in range(1, pts.size()):
-			var seg := pts[i - 1].distance_to(pts[i])
-			if along <= seg or i == pts.size() - 1:
-				here = pts[i - 1].lerp(pts[i], clampf(along / maxf(seg, 0.0001), 0.0, 1.0))
-				break
-			along -= seg
-		return Transform3D(Basis.IDENTITY, at + here - pts[0])
-	if kind == "spin":
-		return Transform3D(Basis.IDENTITY, at)
-	if m.has("door"):
-		var rest: Transform3D = m["base"]
-		var turn: Transform3D = (m["mv"] as Variant).transform_at(fraction, float(m["side"]))
-		return Transform3D(turn.basis * rest.basis, rest.origin)
-	var rel: Transform3D = (m["mv"] as Variant).transform_at(fraction)
-	return Transform3D(rel.basis, at + rel.origin)
-
-static func _place(body: Node3D, at: Transform3D) -> void:
-	body.transform = at
-	if body is CollisionObject3D and body.is_inside_tree():
-		PhysicsServer3D.body_set_state((body as CollisionObject3D).get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, body.global_transform)
-
-func _pose_mover(m: Dictionary, tick: int) -> void:
-	var f := _fraction(m, tick)
-	if str(m["kind"]) == "spin":
-		var node: Variant = m["node"]
-		if node != null and is_instance_valid(node):
-			var rate: float = (m["mv"] as Variant).spin_rate()
-			(node as Node3D).transform = Transform3D(Basis((m["mv"] as Variant).axis.normalized(), rate * float(tick) / float(tick_rate)), m["origin"])
-		return
-	if f == float(m["posed"]):
-		return
-	m["posed"] = f
-	var xf := _transform_of(m, f)
-	var body: Variant = m["body"]
-	if body != null:
-		_place(body, xf)
-	var node2: Variant = m["node"]
-	if node2 != null and is_instance_valid(node2):
-		(node2 as Node3D).transform = xf
-
-		if m.has("door"):
-			var solid := (node2 as Node3D).get_node_or_null("col_solid") as CollisionObject3D
-
-			if solid != null and solid.is_inside_tree():
-				PhysicsServer3D.body_set_state(solid.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, solid.global_transform)
 
 ## Poses every body at [param tick], before a motor sweeps against them.
 func pose_at(tick: int) -> void:
-	if tick == _posed_tick:
-		return
-	_posed_tick = tick
-	for m in _each_mover():
-		if m["body"] != null or m["node"] != null:
-			_pose_mover(m, tick)
+	native.call(&"pose", self, tick)  # perf-lint: allow dynamic_call a native class reached by name
+
 
 ## What standing on [param ground_id] does to somebody at [param at] over tick [param tick].
 func carry(ground_id: int, at: Vector3, tick: int) -> Vector3:
-	var i := index_of_body(ground_id)
-	if i < 0:
-		return Vector3.ZERO
-	var m: Variant = _mover_at(i)
-	if m == null or int(m["dir"]) == 0:
-		return Vector3.ZERO
-	var now := _transform_of(m, _fraction(m, tick))
-	var next := _transform_of(m, _fraction(m, tick + 1))
-	return (next * now.affine_inverse()) * at - at
+	return native.call(&"carry", self, ground_id, at, tick)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 # Replication
@@ -525,109 +455,18 @@ func reset(tick: int) -> void:
 
 ## One tick: the delayed outputs, doors, volumes. A client only poses.
 func step(tick: int) -> void:
-	_last_tick = tick
-	if authoritative:
-		if not _started:
-			_started = true
-			_start(tick)
-		_logic_to(tick)
-		for m in _each_mover():
-			_advance(m, tick)
-		if tick % NEAR_EVERY == 0:
-			_proximity(tick)
-		if tick % VOLUME_EVERY == 0:
-			_volume_step(tick)
-			_hazard_step()
-	pose_at(tick)
+	native.call(&"step", self, tick)  # perf-lint: allow dynamic_call a native class reached by name
+
 
 func _start(tick: int) -> void:
 	if _logic != null:
 		_logic_to(tick)
 		_logic.start()
 
-func _advance(m: Dictionary, tick: int) -> void:
-	var d := int(m["dir"])
-	if d != 0:
-		var f := _fraction(m, tick)
-		if (d > 0 and f >= 1.0) or (d < 0 and f <= 0.0):
-			m["from"] = 1.0 if d > 0 else 0.0
-			m["dir"] = 0
-			m["start"] = tick
-			if d > 0:
-				_fire(int(m["entity"]), "OnFullyOpen", tick)
-				_arm_close(m, tick)
-			else:
-				_fire(int(m["entity"]), "OnFullyClosed", tick)
-	elif int(m["close_at"]) >= 0 and tick >= int(m["close_at"]):
-		if _occupied(m["zone"]):
-			m["close_at"] = tick + tick_rate
-		else:
-			m["close_at"] = -1
-			_set_dir(m, -1, tick)
-
-func _arm_close(m: Dictionary, tick: int) -> void:
-	var wait := float(m["wait"])
-	if wait > 0.0 and not bool(m["toggle"]) and not bool(m["auto"]) and SOLID_KINDS.has(str(m["kind"])):
-		m["close_at"] = tick + roundi(wait * float(tick_rate))
 
 func _occupied(zone: AABB) -> bool:
 	return occupants_fn.is_valid() and bool(occupants_fn.call(zone))
 
-func _proximity(tick: int) -> void:
-	var seen := lane.doors_near(occupants_fn, points_fn)
-	for m in _each_mover():
-		if not bool(m["auto"]) or bool(m["locked"]):
-			continue
-		var zone := (m["zone"] as AABB).grow(DOOR_PAD)
-		var i := int(m["idx"])
-		var near := lane.crowd_in(zone) if i < seen.size() and seen[i] == 0 else _occupied(zone)
-		var turn := 0
-		var open_ish: bool = int(m["dir"]) > 0 or float(m["from"]) > 0.0
-		if near:
-			m["last_near"] = tick
-			if int(m["dir"]) < 0 or not open_ish:
-				turn = 1
-		elif open_ish and int(m["dir"]) >= 0:
-			var stay := float(m["wait"]) if float(m["wait"]) > 0.0 else STAY_OPEN_SECONDS
-			if float(tick - int(m["last_near"])) / float(tick_rate) >= stay:
-				turn = -1
-		if turn != 0:
-			_set_dir(m, turn, tick)
-			seen.clear()  # its outputs may have moved somebody: the rest ask again
-
-func _volume_step(tick: int) -> void:
-	if _volumes.is_empty() or not points_fn.is_valid():
-		return
-	var pts: PackedVector3Array = points_fn.call()
-	var seen := lane.volumes_near(pts)
-	for i in _volumes.size():
-		var v := _volumes[i]
-		var maybe := seen.is_empty() or seen[i] != 0
-		if not maybe and not bool(v["inside"]):
-			continue
-		var vol: Variant = v["vol"]
-		var any := maybe and any_inside(vol, pts)
-		var entity := int(v["entity"])
-		if any and not bool(v["inside"]):
-			v["inside"] = true
-			if bool(v["enabled"]) and tick >= int(v["ready"]):
-				_fire(entity, "OnStartTouch", tick)
-				_trip(v, tick)
-		elif any and bool(v["enabled"]) and tick >= int(v["ready"]) and vol.wait > 0.0:
-			_trip(v, tick)
-		elif not any and bool(v["inside"]):
-			v["inside"] = false
-			_fire(entity, "OnEndTouch", tick)
-			_fire(entity, "OnEndTouchAll", tick)
-
-func _trip(v: Dictionary, tick: int) -> void:
-	var vol: Variant = v["vol"]
-	_fire(int(v["entity"]), "OnTrigger", tick)
-	_fire(int(v["entity"]), "OnStartTouchAll", tick)
-	if vol.kind == "once" or vol.wait < 0.0:
-		v["enabled"] = false
-	elif vol.wait > 0.0:
-		v["ready"] = tick + roundi(vol.wait * float(tick_rate))
 
 ## A survivor's use key: the nearest live button or hand-operated door in reach, if any.
 func try_press(eye: Vector3, look: Vector3, reach: float, tick: int) -> bool:
@@ -756,7 +595,7 @@ func _set_locked(m: Dictionary, locked: bool) -> void:
 func _open_to(m: Dictionary, d: int, tick: int) -> void:
 	if bool(m["locked"]):
 		return
-	var f := _fraction(m, tick)
+	var f := fraction_at(int(m["idx"]), tick)
 	if int(m["dir"]) == d or (d > 0 and f >= 1.0 and int(m["dir"]) == 0) or (d < 0 and f <= 0.0 and int(m["dir"]) == 0):
 		return
 	m["close_at"] = -1
@@ -767,7 +606,7 @@ func _toggle(m: Dictionary, tick: int) -> void:
 	_open_to(m, -1 if opening else 1, tick)
 
 func _set_dir(m: Dictionary, d: int, tick: int) -> void:
-	var f := _fraction(m, tick)
+	var f := fraction_at(int(m["idx"]), tick)
 	var before := int(m["dir"])
 	if d > 0 and m.has("door") and f <= 0.0 and int(m["mv"].open_dir) == 0:
 		_swing_away(m)
@@ -885,19 +724,6 @@ static func _synth_record(vol: Variant) -> Dictionary:
 			pairs.append([key, str(r[key])])
 	return {"index": vol.entity, "classname": vol.classname, "targetname": vol.targetname, "pairs": pairs, "outputs": []}
 
-func _hazard_step() -> void:
-	if _vols == null or not bodies_fn.is_valid():
-		return
-	var near: Array = []
-	for b: Dictionary in lane.bodies_near(bodies_fn):
-		var feet: Vector3 = b["position"]
-		var column := AABB(feet - Vector3(0.05, 0.0, 0.05), Vector3(0.1, float(b.get("height", 1.8)), 0.1))
-		for t in _toggles:
-			if bool(t["enabled"]) and (t["bounds"] as AABB).intersects(column):
-				near.append(b)
-				break
-	_vol_io.advance(1)
-	_vols.step(near)
 
 func _volume_hurt(body: Variant, amount: float, kind: String, by: Variant) -> void:
 	if damage_fn.is_valid():
@@ -959,11 +785,8 @@ static func unpack_push(packed: int) -> Vector3:
 
 ## The push in m/s a survivor whose column stands at [param feet] feels from the live push volumes. Pure of the tick, so prediction and the server agree.
 func push_at(feet: Vector3, height: float) -> Vector3:
-	var out := Vector3.ZERO
-	for t in _predicted:
-		if str(t["kind"]) == "push" and _touches_player(t, feet, height):
-			out += t["push"] if t.has("push") else (t["vol"] as GSMapVolume).push_velocity()
-	return out
+	return native.call(&"push_at", self, feet, height)  # perf-lint: allow dynamic_call a native class reached by name
+
 
 ## The map's push volumes that start live (the horde's nav costs up the points inside them: a body there is thrown, not walked).
 func push_volumes() -> Array[GSMapVolume]:
@@ -975,19 +798,8 @@ func push_volumes() -> Array[GSMapVolume]:
 
 ## The gravity scale a survivor at [param feet] is under (1 outside every gravity volume).
 func gravity_at(feet: Vector3, height: float) -> float:
-	for t in _predicted:
-		if str(t["kind"]) == "gravity" and _touches_player(t, feet, height):
-			return float((t["vol"] as GSMapVolume).record.get("gravity", 1.0))
-	return 1.0
+	return float(native.call(&"gravity_at", self, feet, height))  # perf-lint: allow dynamic_call a native class reached by name
 
-func _touches_player(t: Dictionary, feet: Vector3, height: float) -> bool:
-	if not bool(t["enabled"]):
-		return false
-	var vol: GSMapVolume = t["vol"]
-	var flags := vol.spawnflags & 15
-	if flags != 0 and (flags & 1) == 0:
-		return false
-	return (t["bounds"] as AABB).intersects(AABB(feet - Vector3(0.05, 0.0, 0.05), Vector3(0.1, height, 0.1))) and vol.touches_column(feet, height)
 
 ## The ladder brushes as boxes in metres, for each survivor's GSFpsLadderMode. Built once: the same list on both ends is what keeps a replayed climb the server's.
 func ladder_boxes() -> Array[AABB]:
@@ -1270,6 +1082,7 @@ func _make_copy_mover(c: Dictionary, source: Dictionary, wanted: int) -> void:
 	m["close_at"] = -1
 	m["copy"] = true
 	_cmovers[index] = m
+	native.call(&"changed")  # perf-lint: allow dynamic_call a native class reached by name
 	_by_entity[int(c["id"])] = {"type": &"cmover", "i": index}
 	c["mover"] = index
 
@@ -1324,6 +1137,7 @@ func _drop_copy(id: int, tell: bool = true) -> void:
 	var slot := int((c as Dictionary)["mover"])
 	if slot != -1:
 		var _m := _cmovers.erase(slot)
+		native.call(&"changed")  # perf-lint: allow dynamic_call a native class reached by name
 		var _t := _told.erase(slot)
 		var _e := _by_entity.erase(id)
 		var body: Variant = (c as Dictionary)["body"]

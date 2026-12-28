@@ -5,7 +5,7 @@ const ZzNpcs := preload("../game/zz_npcs.gd")
 const Lane := preload("../game/zz_mechanics_lane.gd")
 const FakeWorld := preload("headless_mechanics_base.gd").FakeWorld
 
-## A map's doors, triggers and hurt or push volumes with gs-sim's `GSSimVolumes` saying who is near
+## A map's doors, triggers and hurt or push volumes with gs-sim's `GSSimZzMechanics` saying who is near
 ## do what they do when everybody is tested, over seeded movement of survivors and zombies.
 
 const SECTIONS := 3
@@ -14,18 +14,6 @@ const STEPS := 1600
 const DOORS := 12
 const TRIGGERS := 16
 const HAZARDS := 16
-
-
-## The lane with nobody ruled out, so the exact test runs on everything.
-class EveryBox extends Lane:
-	func volumes_near(_points: PackedVector3Array) -> PackedByteArray:
-		return PackedByteArray()
-
-	func doors_near(_occupants: Callable, _points: Callable) -> PackedByteArray:
-		return PackedByteArray()
-
-	func bodies_near(bodies: Callable) -> Array:
-		return bodies.call()
 
 
 ## A map script that says itself whether a door is occupied.
@@ -123,7 +111,7 @@ func _mechanics(game: ZzGame, mech: ZzMechanics, on: bool, log: PackedStringArra
 	mech.move_fn = func(body: Variant, motion: Variant) -> void:
 		var _a := said[0].append("move %d %s" % [(body as Object).get_instance_id(), str(motion)])
 	mech.set_meta(&"said", said)
-	mech.lane = EveryBox.new() if not on else game.map_bodies.lane(game._mechanics_occupied, game._mechanics_points, game._volume_bodies)
+	mech.lane = Lane.new() if not on else game.map_bodies.lane(game._mechanics_occupied, game._mechanics_points, game._volume_bodies)
 	add_child(mech)
 	mech.build(FakeWorld.new(_fixture()), Callable(), true)
 	return mech
@@ -184,8 +172,8 @@ func _test_parity(game: ZzGame) -> void:
 	_check(_said(fast) == _said(slow), "the same hits and pushes on the same bodies in the same order", "%d and %d" % [_said(fast).size(), _said(slow).size()])
 	_check(opened > 0 and inside > 0 and _said(slow).size() > 20, "and something happened (doors, triggers, hits)",
 		"%d, %d, %d" % [opened, inside, _said(slow).size()])
-	print("    %s" % fast.lane.describe())
-	var saved := [fast.lane.volumes_skipped, fast.lane.doors_skipped, fast.lane.bodies_skipped]
+	print("    %s" % fast.native.call(&"describe"))
+	var saved: Array = Array(fast.native.call(&"counts") as PackedInt64Array).slice(1)
 	_check(saved.min() > 0, "the lane spared volumes, doors and bodies", str(saved))
 	fast.free()
 	slow.free()
@@ -204,8 +192,8 @@ func _test_fallback(game: ZzGame) -> void:
 		return []
 	for t in range(1, 65):
 		mech.step(t)
-	_check(asked[0] == 16 * DOORS and mech.lane.doors_skipped == 0, "another door test is asked for every door", str(asked))
-	_check(asked[1] == 32 and mech.lane.bodies_skipped == 0, "another body list is read whole", str(asked))
+	_check(asked[0] == 16 * DOORS and (mech.native.call(&"counts") as PackedInt64Array)[2] == 0, "another door test is asked for every door", str(asked))
+	_check(asked[1] == 32 and (mech.native.call(&"counts") as PackedInt64Array)[3] == 0, "another body list is read whole", str(asked))
 	mech.free()
 	_finished()
 
@@ -216,8 +204,8 @@ func _test_overrides(game: ZzGame) -> void:
 	var _m := _mechanics(game, own, true, PackedStringArray())
 	for t in range(1, 65):
 		own.step(t)
-	_check(own.asked == 16 * DOORS and own.lane.doors_skipped == 0, "a mechanics script's own _occupied answers for every door", "%d" % own.asked)
-	_check(own.lane.volumes_skipped > 0, "its triggers still use the lane", "%d" % own.lane.volumes_skipped)
+	_check(own.asked == 16 * DOORS and (own.native.call(&"counts") as PackedInt64Array)[2] == 0, "a mechanics script's own _occupied answers for every door", "%d" % own.asked)
+	_check((own.native.call(&"counts") as PackedInt64Array)[1] > 0, "its triggers still use the lane", "%d" % (own.native.call(&"counts") as PackedInt64Array)[1])
 	own.free()
 
 	var mod := GDScript.new()
