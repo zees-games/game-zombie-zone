@@ -71,6 +71,7 @@ var _brutes_owed: int = 0
 
 var _rng := RandomNumberGenerator.new()
 var _time: float = 0.0
+var _rules: Object = preload("zz_native.gd").create(&"GSSimZzWaves")
 var _last_twist: StringName = &""
 
 ## Waves cleared, nights lived through, for the HUD's last line and a suite.
@@ -181,79 +182,32 @@ func is_done() -> bool:
 
 ## One tick: the schedule, and what it releases.
 func tick(delta: float) -> void:
-	if waves == null or game.horde == null:
-		return
-
-	_time += delta
-	var horde = game.horde
-	var alive: int = horde.wave_alive()
-	# A wave is not down to its stragglers while its brute stands: ended early, the brute was sent
-	# at the team through the breather and into the next wave, a twist on top, and that sixth
-	# wave was where the school and the ballpark went down (zz-survival-retune-2). The overtime
-	# still ends it.
-	if waves.style == GSNpcDirectorWaves.Style.ROUNDS and waves.stage == GSNpcDirectorWaves.Stage.HORDE and horde.wave_brutes() > 0:
-		alive = maxi(alive, waves.straggler_count + 1)
-	waves.tick(delta, alive, _team())
-
-	if waves.stage != GSNpcDirectorWaves.Stage.HORDE:
-		return
-
-	match waves.style:
-		GSNpcDirectorWaves.Style.ROUNDS:
-			_release(horde)
-		_:
-			# A night or the clock: the horde's own pacing, harder by the schedule.
-			horde.intensity = waves.strength()
+	_rules.call(&"survival_tick", self, delta)
 
 
 ## What a wave owes, spawned within the room the living leave.
-func _release(horde) -> void:
-	if horde.refused_wave > 0:
-		waves.give_back(horde.refused_wave)
-		refused_spawns += horde.refused_wave
-		horde.refused_wave = 0
+func _note_wave(index: int) -> void:
+	ZzWeapons.wave = index
 
-	# What is queued counts against the room, or each tick takes it again, the spawner refuses the extra and 'sent'
-	# falls back by what it owed (36 on the ballpark). A wave may have only part of the cap up at once, growing to all
-	# of it by the last on a curve: slow through the middle waves (where holds were lost), a wall at the end.
-	horde.wave_index = waves.index
-	ZzWeapons.wave = waves.index
-	var ramp := clampf(float(waves.index - 1) / maxf(float(waves.count - 1), 1.0), 0.0, 1.0)
-	var share := lerpf(clampf(float(game.config.wave_alive_share_by_map.get(str(game.map_doc.get("id", "")), game.config.wave_alive_share)), 0.1, 1.0), 1.0, ramp * ramp)
-	horde.wave_room = int(float(game.config.commons_cap(_team())) * share)
-	var room: int = horde.wave_room - horde.commons() - horde.pending_commons()
-	var n := waves.take(room)
 
-	if n > 0:
-		var queued: int = horde.spawn_wave(n)
-		if queued < n:
-			waves.give_back(n - queued)
+## A special is due: which one, and into the world.
+func _send_special(horde) -> void:
+	var kinds: Array[StringName] = horde._allowed_specials()
+	var packed := ZzPackList.specials(waves.index)
+	var pick: ZzPackList.Monster = null
 
-	var progress := float(waves.sent) / maxf(float(waves.budget), 1.0)
+	# No roll without an installed monster, so a game without packs draws what it always did.
+	if not packed.is_empty():
+		var roll := _rng.randf() * (float(kinds.size()) + ZzPackList.total_weight(packed))
+		pick = ZzPackList.pick(packed, roll - float(kinds.size())) if roll >= float(kinds.size()) else null
 
-	if _specials_owed > 0 and _time >= _next_special:
-		var kinds: Array[StringName] = horde._allowed_specials()
-		var packed := ZzPackList.specials(waves.index)
-		var pick: ZzPackList.Monster = null
-
-		# No roll without an installed monster, so a game without packs draws what it always did.
-		if not packed.is_empty():
-			var roll := _rng.randf() * (float(kinds.size()) + ZzPackList.total_weight(packed))
-			pick = ZzPackList.pick(packed, roll - float(kinds.size())) if roll >= float(kinds.size()) else null
-
-		if pick != null:
-			if horde.spawn_special(pick.id, Vector3.INF, horde.WAVE) != null:
-				_specials_owed -= 1
-		elif not kinds.is_empty():
-			var made = horde.spawn_special(kinds[_rng.randi_range(0, kinds.size() - 1)], Vector3.INF, horde.WAVE)
-			if made != null:
-				_specials_owed -= 1
-		_next_special = _time + maxf(4.0, 40.0 / maxf(float(_specials_owed + 1), 1.0))
-
-	# The brute comes once a third of the wave is out, the second one at two thirds.
-	if _brutes_owed > 0 and progress >= 1.0 / 3.0 * float(_brutes_total() - _brutes_owed + 1):
-		if horde.spawn_brute(Vector3.INF, horde.WAVE) != null:
-			_brutes_owed -= 1
+	if pick != null:
+		if horde.spawn_special(pick.id, Vector3.INF, horde.WAVE) != null:
+			_specials_owed -= 1
+	elif not kinds.is_empty():
+		var made = horde.spawn_special(kinds[_rng.randi_range(0, kinds.size() - 1)], Vector3.INF, horde.WAVE)
+		if made != null:
+			_specials_owed -= 1
 
 
 func _brutes_total() -> int:

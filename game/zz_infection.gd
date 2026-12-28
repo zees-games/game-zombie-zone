@@ -12,6 +12,7 @@ const FALLBACK_KIND := &"common"
 var game = null
 var clock: float = 0.0
 var done: bool = false
+var _rules: Object = preload("zz_native.gd").create(&"GSSimZzWaves")
 var turned: int = 0
 var _rng := RandomNumberGenerator.new()
 
@@ -22,15 +23,12 @@ func _init(p_game: Object) -> void:
 
 
 func tick(delta: float) -> void:
+	_rules.call(&"infection_tick", self, delta)
+
+
+## The one time the timer runs out.
+func _strike() -> void:
 	var c = game.config
-	if done or c.infect_after_seconds <= 0.0 or game.horde == null:
-		return
-
-	clock += delta
-	if clock < c.infect_after_seconds:
-		return
-
-	done = true
 	var living: Array = game.survivors().filter(func(p: Object) -> bool: return p.life != p.Life.DEAD)
 	# The last human is never turned: a round with nobody left is a wipe, not a mode.
 	var count := mini(c.infect_count, living.size() - 1)
