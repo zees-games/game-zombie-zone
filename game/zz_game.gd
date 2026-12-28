@@ -573,6 +573,7 @@ func ui_holds(player: ZzPlayer) -> bool:
 
 
 var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
+var _rules: Object = preload("zz_native.gd").create(&"GSSimZzRules")
 ## The buttons a held map UI reads: fire, aim, use, jump.
 var _ui_bits := PackedInt32Array([ZzNetCommand.BUTTON_FIRE, ZzNetCommand.ACT_AIM, ZzNetCommand.ACT_USE, GSFpsCommand.BUTTON_JUMP])
 
@@ -1683,42 +1684,7 @@ func _survival_goal() -> float:
 
 
 func _advance_phase(delta: float) -> void:
-	if phase == Phase.IDLE:
-		return
-
-	phase_elapsed += delta
-
-	# The first graph of a map is still being built: survivors may walk, nothing else has begun.
-	if phase == Phase.READY and horde != null and horde.nav_blocks_play():
-		phase_elapsed = 0.0
-		return
-
-	if grace.is_active() and phase == Phase.PLAY:
-		grace.tick(delta)
-
-	match phase:
-		Phase.READY:
-			if _anybody_left_start() or phase_elapsed >= config.start_grace_seconds:
-				_begin_play()
-			else:
-				_check_round()
-		Phase.PLAY:
-			# A survival map's hold starts with its first objective, when it has one.
-			if is_survival() and authoritative and not grace.is_active() and (objective_states.is_empty() or objective_states[0] == &"done"):
-				if survival == null:
-					_start_survival()
-				if survival != null:
-					survival.tick(delta)
-					survival_elapsed = survival.waves.elapsed if survival.waves != null else survival_elapsed + delta
-
-			if infection != null and authoritative and not grace.is_active():
-				infection.tick(delta)
-
-			if possession != null and authoritative:
-				possession.tick(delta)
-
-			_advance_objectives(delta)
-			_check_round()
+	_rules.call(&"advance_phase", self, delta)
 
 
 func _anybody_left_start() -> bool:
@@ -1821,40 +1787,7 @@ func survival_state() -> Dictionary:
 
 ## Lost, won, or neither yet.
 func _check_round() -> void:
-	if _decided:
-		return
-
-	var count: Vector2i = roster.standing(players, sides, SURVIVORS)
-
-	if players.is_empty():
-		return
-
-	# Nobody on their feet and free is the end: nobody is left to pick anybody up. Two seconds
-	# of grace, so the last survivor's final shove can still land.
-	if count.y == 0:
-		if _lost_since < 0.0:
-			_lost_since = now()
-		elif now() - _lost_since >= 2.0:
-			_decide(false, "everybody is down" if count.x > 0 else "everybody is dead")
-		return
-
-	_lost_since = -1.0
-
-	if phase != Phase.PLAY:
-		return
-
-	if is_survival():
-		# Decided by the hold itself (survival_finished), whichever style it is held by.
-		return
-
-	# An exodus map: every survivor on their feet inside the end shelter, for a moment.
-	if roster.all_in(players, sides, SURVIVORS, map_doc):
-		end_hold += delta_for_tick()
-
-		if end_hold >= config.end_hold_seconds:
-			_decide(true, "made it to the shelter")
-	else:
-		end_hold = 0.0
+	_rules.call(&"check_round", self)
 
 
 func _decide(won: bool, why: String) -> void:
@@ -1936,21 +1869,7 @@ func current_objective() -> int:
 
 
 func _advance_objectives(_delta: float) -> void:
-	var index := current_objective()
-
-	if index < 0:
-		return
-
-	var o: Dictionary = (map_doc["objectives"] as Array)[index]
-
-	match objective_states[index]:
-		&"waiting":
-			if o["kind"] == "reach":
-				if roster.anybody_near(players, sides, SURVIVORS, ZzMapDoc.v3(o["at"]), float(o["radius"])):
-					_objective_used(index)
-		&"holding":
-			if now() >= objective_progress[index]:
-				_finish_objective(index)
+	_rules.call(&"advance_objectives", self)
 
 
 ## A survivor finished holding E on objective [param index] (or reached it).

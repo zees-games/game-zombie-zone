@@ -219,22 +219,7 @@ func _game_hibernation(hibernating: bool) -> void:
 ## so a server with one person fills the rest with stand-ins and takes one out when a person
 ## takes the place.
 func _game_tick(_tick: int, delta: float) -> void:
-	_follow_npc_threads()
-
-	if vote != null:
-		vote.advance(delta)
-
-	if voteban != null:
-		voteban.advance(delta)
-
-	_since_roster_check += delta
-
-	if _since_roster_check < ROSTER_INTERVAL:
-		return
-
-	_since_roster_check = 0.0
-	_keep_the_round_full()
-	_note_pings()
+	_rules.call(&"game_tick", self, delta, ROSTER_INTERVAL)
 
 ## The horde's path and think workers and level of detail follow the cvars (gs-game's GSGameNpcLod).
 func _follow_npc_threads() -> void:
@@ -251,13 +236,7 @@ func _follow_npc_threads() -> void:
 
 ## Each session's ping onto its player, for the Tab board. gs-server already keeps it.
 func _note_pings() -> void:
-	var world := game as ZzGame
-	if world == null or server == null:
-		return
-	for session in server.playing_sessions():
-		var who: ZzPlayer = world.players.get(ZzNetBridge.player_key(session.userid))
-		if who != null:
-			who.ping_ms = session.ping_ms
+	_rules.call(&"note_pings", self)
 
 func _keep_the_round_full() -> void:
 	var world := game as ZzGame
