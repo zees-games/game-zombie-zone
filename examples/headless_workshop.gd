@@ -8,12 +8,15 @@ const ZzVote := preload("../game/zz_vote.gd")
 const ZzWorkshop := preload("../game/zz_workshop.gd")
 const ZzPackWarning := preload("../game/zz_pack_warning.gd")
 const ZzSoloHost := preload("../game/zz_solo_host.gd")
+const ZzSimHost := preload("../game/zz_sim_host.gd")
+const ZzClient := preload("../game/zz_client.gd")
+const ZzModule := preload("../game/zz_module.gd")
 
 ## What a subscribed map pack does to this game's lists, against a fixture [GSContentIndex]: a solo map is listed on the map menu
 ## and the ballot with its pack's name, an online session lists none, a map kind the game does not accept is left out, the game's own ids win,
 ## a pack's map entry builds from the document its `scene` names, and a malformed document is refused. `godot --headless --path . res://examples/headless_workshop.tscn`
 
-const SECTIONS := 10
+const SECTIONS := 11
 const MAP := "fixture_ruin"
 const OTHER_KIND := "fixture_run"
 const BAD := "fixture_bad"
@@ -51,6 +54,7 @@ func _run() -> void:
 	_test_default_weapons()
 	await _test_play()
 	await _test_start_map()
+	await _test_world_key()
 
 	_report_sections(_entered, _completed, SECTIONS)
 
@@ -352,4 +356,43 @@ func _test_start_map() -> void:
 	asked.start_map = MAP
 	var first := await _first_map(asked)
 	_check(first == MAP, "start map: one from the mounted pack is the first map laid out (%s)" % first)
+	_completed += 1
+
+
+## A map from a mounted pack names its drawn world with no server to do it: the real solo client's game, and the module of
+## solo's own server process (whose server names no pack). Without the key [method ZzMap.load_world] draws only the boxes.
+func _test_world_key() -> void:
+	_entered += 1
+	var doc := ZzCatalogue.practice().duplicate(true)
+	doc["id"] = MAP
+	doc["world"] = "zz_fixture_world"
+	var want := "me/zz_fixture_world@1.2.3"
+	var was := ZzSimHost.forced
+	ZzSimHost.forced = 0
+	var client := ZzClient.new()
+	client.force_offline = true
+	client.standalone_content = false
+	client.offline_bots = 0
+	add_child(client)
+	await get_tree().process_frame
+	var game: ZzGame = client.game
+	_check(game != null and game.authoritative, "world key: the solo client runs its own game")
+	for mounts: String in ["res://gs_cloud/", GSGameContent.LEGACY_MOUNT_ROOT]:
+		game.catalogue.roots[StringName(MAP)] = mounts + "me/zz-maps/1.2.3/maps"
+		var built := game.build_map(doc)
+		_check(built.ok and str(game.map.doc.get("world_key", "")) == want,
+			"world key: solo builds a map from %s with its world's key (%s)" % [mounts, game.map.doc.get("world_key", "")])
+	var module := ZzModule.new()
+	module.server = GSServer.new()
+	module.game = game
+	_check(module._world_key(doc) == want, "world key: solo's server process names it too (%s)" % module._world_key(doc))
+	module.server.free()
+	module.server = null
+	module.game = null
+	if (module as Object) is Node:
+		(module as Object).call(&"free")
+	game.catalogue.roots[StringName(MAP)] = "res://maps"
+	_check(game.catalogue.world_key(doc) == "", "world key: a map from no pack has none")
+	client.free()
+	ZzSimHost.forced = was
 	_completed += 1

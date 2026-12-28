@@ -192,7 +192,8 @@ func _world_key(doc: Dictionary) -> String:
 		if slash > 0 and at > slash:
 			return "%s/%s@%s" % [key.substr(0, slash), pack, key.substr(at + 1)]
 
-	return ""
+	# A pack the server does not name: solo's own server process mounts what the player downloaded.
+	return (game as ZzGame).own_world_key(doc) if game is ZzGame else ""
 
 
 ## What a session looks like: what gs-platform resolved for them, or the stock person. [b]Through the platform module's `player_for`, and never the hub by a key made

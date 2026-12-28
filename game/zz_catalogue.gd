@@ -67,7 +67,7 @@ var roots: Dictionary = {}
 var _index: GSContentIndex = null
 var _kinds: PackedStringArray = PackedStringArray()
 var _content_ids: Dictionary = {}    # id -> the document this follower added
-var _content_titles: Dictionary = {} # id -> pack title
+var _content_entries: Dictionary = {} # id -> the GSContentEntry it came from (pack title, document path)
 var _content_docs: Dictionary = {}   # entry key -> document ({} when refused), read once
 var _content_keys: Dictionary = {}   # id -> the entry key of a subscribed map held as a stand-in
 
@@ -428,7 +428,7 @@ func sync_content() -> void:
 
 			if not wanted.has(id):
 				wanted[id] = doc
-				_content_titles[id] = entry.pack_title
+				_content_entries[id] = entry
 
 	var changed := false
 
@@ -465,10 +465,25 @@ func is_content(id: StringName) -> bool:
 func display_name(id: StringName) -> String:
 	var doc: Dictionary = maps.get(id, {})
 	var shown := str(doc.get("name", id))
-	var title := str(_content_titles.get(id, "")) if _content_ids.has(id) else ""
+	var title: String = _content_entries[id].pack_title if _content_ids.has(id) else ""
 	if roots.get(id, "") == USER_MAPS:
 		shown += GSMapDocDrop.TAG
 	return "%s [%s]" % [shown, title] if title != "" else shown
+
+
+## The key ([code]<owner>/<world>@<version>[/code]) of [param doc]'s drawn world: its `world` pack, at the owner and version of
+## the mounted maps pack the document was read from (one release publishes both). Empty for a map from no mounted pack.
+## Read from where the document IS, so it answers with no server to name the packs (solo, and solo's own server process).
+# hot-script: rules which pack draws a map, asked once per map build
+func world_key(doc: Dictionary) -> String:  # perf-lint: allow all runs once per map build
+	var pack := str(doc.get("world", ""))  # perf-lint: allow all runs once per map build
+	var id := StringName(str(doc.get("id", "")))  # perf-lint: allow all runs once per map build
+	var from := str(roots.get(id, _content_entries[id].path("scene") if _content_entries.has(id) else ""))  # perf-lint: allow all runs once per map build
+	var inside := from.trim_prefix("res://gs_cloud/").trim_prefix(GSGameContent.LEGACY_MOUNT_ROOT)
+	var parts := inside.split("/", false)  # owner / maps pack / version / the document's directory
+	if pack == "" or inside == from or parts.size() < 4:
+		return ""
+	return "%s/%s@%s" % [parts[0], pack, parts[2]]  # perf-lint: allow all runs once per map build
 
 
 func _content_doc(entry: GSContentEntry) -> Dictionary:

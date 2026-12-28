@@ -224,9 +224,9 @@ var block_rules: Object = null:
 ## Handed to [member ZzMapBase.defer_ground]: whoever draws the world calls [method ZzMap.load_world] after every build.
 var defer_ground: bool = false
 
-## doc -> `<owner>/<world>@<version>`, or "": where a map's drawn world is published. Set by the
-## module on a server; unset, a client finds a world only in its own checkout.
-var world_key_fn: Callable = Callable()
+## doc -> `<owner>/<world>@<version>`, or "": where a map's drawn world is published. The module sets its own on a
+## server; solo has none to ask, so a world that owns its rules asks its catalogue ([method own_world_key]).
+var world_key_fn: Callable = own_world_key
 
 var map: ZzMap = null
 
@@ -394,6 +394,12 @@ var rolling_zombies := GSPropRolling.new()
 
 ## player id -> side. Everybody is a survivor today.
 var sides: Dictionary = {}
+
+
+## [member world_key_fn] with no server: the pack the map was read from. Empty on a joined client, which the server tells.
+# hot-script: rules which pack draws a map, asked once per map build
+func own_world_key(doc: Dictionary) -> String:  # perf-lint: allow all runs once per map build
+	return catalogue.world_key(doc) if authoritative and catalogue != null else ""
 
 
 ## The side a player is on for gs-team's block rules: survivors are one side, so they pass each other.
