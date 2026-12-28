@@ -37,7 +37,7 @@ func _base() -> GSNpcNavData:
 
 # hot-script: menu a nav_* console command or editor request, run when an admin asks
 func _map() -> StringName:
-	return StringName(map_id())
+	return StringName(map_id())  # perf-lint: allow alloc an admin command, on demand
 
 
 ## The id the map's cache and edit files are named after.

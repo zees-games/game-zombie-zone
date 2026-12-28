@@ -65,10 +65,10 @@ func build(map: Node3D, doc: Dictionary, physics: GSPhysicsLayout, authoritative
 	_draw = draw_props
 	_doc = _load_edited()
 	map.add_to_group(EDITS)
-	_make(map)
+	_build_field(map)
 
 
-# hot-script: hook once an editor change
+# hot-script: menu map editor change, never in a tick
 ## The editor changed this map's props: true when the bodies were built anew, so the static boxes and the drawing must follow.
 func rebuild(map: Node3D) -> bool:
 	if _base.is_empty():
@@ -84,7 +84,7 @@ func rebuild(map: Node3D) -> bool:
 			_epoch = (packet[1] + 1) % 256
 		map.remove_child(field)
 		field.queue_free()
-	_make(map)
+	_build_field(map)
 	if field == null:
 		return true
 	if _authoritative and _epoch >= 0:
@@ -109,7 +109,7 @@ func _load_edited() -> Dictionary:  # perf-lint: allow untyped_array a map docum
 
 
 # hot-script: hook once a map build or an editor change, never in a tick
-func _make(map: Node3D) -> void:
+func _build_field(map: Node3D) -> void:
 	field = null
 	_home.clear()
 	_carried = false
@@ -290,7 +290,7 @@ func draw(node: Node3D, slice_msec: int) -> bool:
 	return is_instance_valid(node)
 
 
-# hot-script: hook once an editor change
+# hot-script: menu map editor change, never in a tick
 ## [method draw] again after [method rebuild]; nothing where the props were never drawn.
 func redraw() -> void:
 	if world != null and is_instance_valid(_node):
