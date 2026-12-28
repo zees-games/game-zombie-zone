@@ -32,14 +32,7 @@ func _suspend_input(suspended: bool) -> void:
 
 ## Whether the local survivor stands within reach of an open trader.
 func _near_trader(only_open := true) -> bool:
-	if player == null or not player.can_act() or not bool(shop_state.get("menu", false)) or (only_open and not bool(shop_state.get("open", false))):
-		return false
-	var feet := player.feet()
-	for at: Variant in shop_state.get("at", []):
-		var a := at as Array
-		if a.size() == 3 and feet.distance_to(Vector3(float(a[0]), float(a[1]), float(a[2]))) <= float(shop_state.get("radius", 3.5)):
-			return true
-	return false
+	return _frame.near_trader(self, only_open)
 
 
 func is_shop_open() -> bool:
@@ -380,21 +373,3 @@ func _prompt() -> String:
 			return _use_line(Vector2i(-6, 0), "{k} — {a}", act)
 
 	return ""
-
-
-func _present_effects(delta: float) -> void:
-	if audio != null:
-		audio.listen_from(camera.global_position)
-		audio.advance_music(delta)
-		audio.keep_walkers(game.players.values())
-		if game.physics != null:
-			audio.follow_roof(delta, camera.global_position, camera.get_world_3d().direct_space_state, game.physics.layer_mask(&"world"))
-
-	if game.effects != null:
-		game.effects.viewer_position = camera.global_position
-		game.effects.advance(delta)
-
-	if blood != null:
-		blood.advance(delta)
-
-

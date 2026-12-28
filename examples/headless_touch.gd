@@ -42,7 +42,7 @@ func _run() -> void:
 	var methods: Array = []
 	for m: Dictionary in load("res://game/zz_client.gd").get_script_method_list():
 		methods.append(m["name"])
-	_check("touch_button" in methods and "_fire_held" in methods and "_touch_busy" in methods, "the split client carries the touch wiring")
+	_check("touch_button" in methods and "_fire_held" in methods, "the split client carries the touch wiring")
 	_overlay()
 	await _crosshair()
 	_report(CHECKS)

@@ -52,7 +52,6 @@ game/zz_client_kit.gd::slot_key::unported_gdscript	24
 game/zz_client_kit.gd::with_supplies::unported_gdscript	6
 game/zz_client_view.gd::_follow_landings::unported_gdscript	4
 game/zz_client_view.gd::_present_held_hands::unported_gdscript	12
-game/zz_client_view.gd::_scope_hides_hands::unported_gdscript	1
 game/zz_client_view.gd::_take_held_hands::unported_gdscript	5
 game/zz_client_view.gd::shared_fit_available::unported_gdscript	1
 game/zz_client_view.gd::tune_view_arms::unported_gdscript	9

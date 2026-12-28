@@ -524,8 +524,6 @@ game/zz_client.gd::_covered::hot_gdscript	1
 game/zz_client.gd::_draw_body_hit::hot_gdscript	9
 game/zz_client.gd::_draw_world::hot_gdscript	30
 game/zz_client.gd::_drive_offline::hot_gdscript	14
-game/zz_client.gd::_drive_possessed_camera::hot_gdscript	21
-game/zz_client.gd::_drive_spectator_camera::hot_gdscript	28
 game/zz_client.gd::_drive_view_model::hot_gdscript	5
 game/zz_client.gd::_fall::hot_gdscript	4
 game/zz_client.gd::_feed_line::hot_gdscript	1
@@ -533,11 +531,7 @@ game/zz_client.gd::_fill_offline_team::hot_gdscript	18
 game/zz_client.gd::_fire_held::hot_gdscript	3
 game/zz_client.gd::_fire_mode_key::hot_gdscript	5
 game/zz_client.gd::_flash_audio_ref::hot_gdscript	3
-game/zz_client.gd::_follow_daylight::hot_gdscript	8
 game/zz_client.gd::_follow_server_rules::hot_gdscript	24
-game/zz_client.gd::_guard_placed::hot_gdscript	8
-game/zz_client.gd::_gun_in_hand::hot_gdscript	1
-game/zz_client.gd::_hear_defib_charges::hot_gdscript	3
 game/zz_client.gd::_hear_the_world::hot_gdscript	89
 game/zz_client.gd::_hold_for_maps::hot_gdscript	9
 game/zz_client.gd::_is_placed::hot_gdscript	7
@@ -551,9 +545,6 @@ game/zz_client.gd::_physics_process::hot_gdscript	16
 game/zz_client.gd::_place_camera::hot_gdscript	34
 game/zz_client.gd::_player_of::hot_gdscript	3
 game/zz_client.gd::_pointer_ours::hot_gdscript	1
-game/zz_client.gd::_present_aim::hot_gdscript	17
-game/zz_client.gd::_present_box_hands::hot_gdscript	9
-game/zz_client.gd::_present_defib_hands::hot_gdscript	12
 game/zz_client.gd::_process::hot_gdscript	51
 game/zz_client.gd::_read_box_colours::hot_gdscript	8
 game/zz_client.gd::_say_ready::hot_gdscript	4
@@ -562,18 +553,14 @@ game/zz_client.gd::_session_of_killer::hot_gdscript	3
 game/zz_client.gd::_set_fade_cvar::hot_gdscript	3
 game/zz_client.gd::_shop_item_state::hot_gdscript	25
 game/zz_client.gd::_slot_key::hot_gdscript	1
-game/zz_client.gd::_spectator_focus::hot_gdscript	5
 game/zz_client.gd::_stamp::hot_gdscript	5
 game/zz_client.gd::_start_offline::hot_gdscript	11
-game/zz_client.gd::_touch_busy::hot_gdscript	1
 game/zz_client.gd::_toy_sound::hot_gdscript	2
 game/zz_client.gd::_unhandled_input::hot_gdscript	53
 game/zz_client.gd::_use_key::hot_gdscript	8
 game/zz_client.gd::_vis_mode::hot_gdscript	6
 game/zz_client.gd::_warm_zombies::hot_gdscript	35
-game/zz_client.gd::_watched_through_eyes::hot_gdscript	6
 game/zz_client.gd::_wheel_pressed::hot_gdscript	1
-game/zz_client.gd::carried_colour::hot_gdscript	3
 game/zz_client.gd::feed_line::hot_gdscript	13
 game/zz_client.gd::follow_roster::hot_gdscript	15
 game/zz_client.gd::open_shop::hot_gdscript	9
@@ -602,7 +589,6 @@ game/zz_client_boot.gd::_link_sim_host::hot_gdscript	4
 game/zz_client_boot.gd::_own_map_threads::hot_gdscript	6
 game/zz_client_boot.gd::_start_sim_host::hot_gdscript	9
 game/zz_client_boot.gd::_stop_sim_host::hot_gdscript	2
-game/zz_client_ending.gd::_present_end_camera::hot_gdscript	16
 game/zz_client_ending.gd::begin_end_camera::hot_gdscript	4
 game/zz_client_ending.gd::end_camera_pose::hot_gdscript	6
 game/zz_client_ending.gd::end_camera_weight::hot_gdscript	1
@@ -612,7 +598,6 @@ game/zz_client_fitting.gd::_fit_requested::hot_gdscript	19
 game/zz_client_fitting.gd::_follow_shop_menu::hot_gdscript	8
 game/zz_client_fitting.gd::_key::hot_gdscript	6
 game/zz_client_fitting.gd::_near_trader::hot_gdscript	8
-game/zz_client_fitting.gd::_present_effects::hot_gdscript	11
 game/zz_client_fitting.gd::_prompt::hot_gdscript	46
 game/zz_client_fitting.gd::_saved_fittings::hot_gdscript	4
 game/zz_client_fitting.gd::_send_fitting::hot_gdscript	9
@@ -629,9 +614,6 @@ game/zz_client_fitting.gd::is_shop_open::hot_gdscript	1
 game/zz_client_fitting.gd::open_bestiary::hot_gdscript	9
 game/zz_client_fitting.gd::open_fitting::hot_gdscript	9
 game/zz_client_view.gd::_apply_motion_scales::hot_gdscript	4
-game/zz_client_view.gd::_ease_down::hot_gdscript	2
-game/zz_client_view.gd::_motion_cues::hot_gdscript	7
-game/zz_client_view.gd::_present_view_arms::hot_gdscript	20
 game/zz_client_view.gd::held_arms_available::hot_gdscript	1
 game/zz_client_view.gd::is_spectating::hot_gdscript	2
 game/zz_config.gd::boot::hot_gdscript	5

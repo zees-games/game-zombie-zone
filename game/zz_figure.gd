@@ -10,7 +10,7 @@ const ZzWeaponIcons := preload("zz_weapon_icons.gd")
 ## What somebody ELSE looks like: the family's default other player ([GSPlayerFigure]) with this game's natural
 ## palettes ([method look_for]), a smaller head and the survivor's hat in the hair, and what is in the hands: the Zee
 ## weapon ([ZeeHeldFigure]), a box or the defibrillator. Client side only; see `ZzPlayer.present_body` for when one
-## is shown, and `ZzClient.present_frame` for where it is placed each frame.
+## is shown, and gs-sim `zz_frame.rs` for where it is placed each frame.
 ##
 ## [b]This game drew no person at all until 2026-09-24[/b]: every view was first person, so a networked client drew
 ## other players as nothing. [b]The side is on the top[/b], [constant TEAM_TINT] of the way: the first thing anybody

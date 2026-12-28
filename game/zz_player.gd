@@ -640,7 +640,7 @@ func _script_hooks() -> int:
 
 
 ## Draws this player for one frame at [param at]: standing, crouched, or on the floor. Returns
-## whether anything was shown. With [param batch] the figure is queued on it for the caller's `flush` (`ZzClient.present_frame`).
+## whether anything was shown. With [param batch] the figure is queued on it for the caller's `flush` (gs-sim `zz_frame.rs`).
 func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool = false, batch: GSHumanoidFigureBatch = null) -> bool:
 	var native: Variant = presenter()
 	return native != null and native.body(self, hidden, at, team_colour, own_legs, batch)

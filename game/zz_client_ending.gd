@@ -56,29 +56,4 @@ func end_camera_weight() -> float:
 
 ## Where the ending camera stands and looks: [param point] seen from [param focus], circling it [param orbit_deg] degrees.
 static func end_camera_pose(point: Vector3, focus: Vector3, orbit_deg: float) -> Transform3D:
-	var offset := point - focus
-	if offset.length() < 1.5:
-		offset = Vector3(0.0, 1.0, 3.0)
-	var at := focus + offset.rotated(Vector3.UP, deg_to_rad(orbit_deg))
-	var pose := Transform3D(Basis.IDENTITY, at)
-	return pose.looking_at(focus, Vector3.UP)
-
-
-## Glides the view to the ending camera and back; a map without a point never gets here.
-func _present_end_camera(delta: float, focus: Vector3) -> void:
-	if not _end_active and _end_weight <= 0.0:
-		return
-	var real := delta / maxf(Engine.time_scale, 0.01)
-	var rules := game.end_camera_rules
-	var glide := maxf(rules.blend, 0.05)
-	_end_elapsed += real
-	_end_left -= real
-	var goal := 1.0 if (_end_active and _end_left > 0.0 and rules.is_on()) else 0.0
-	_end_weight = move_toward(_end_weight, goal, real / glide)
-	if goal == 0.0:
-		_end_active = false
-	if _end_weight <= 0.0:
-		return
-	var smooth := smoothstep(0.0, 1.0, _end_weight)
-	var target := end_camera_pose(_end_point, focus, rules.orbit * _end_elapsed)
-	camera.global_transform = camera.global_transform.interpolate_with(target, smooth)
+	return ZzNative.create(&"GSSimZzFrame").end_camera_pose(point, focus, orbit_deg)
