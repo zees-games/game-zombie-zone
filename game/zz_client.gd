@@ -2192,10 +2192,6 @@ func spectate_step(direction: int) -> void:
 		chat.notice(moved.error.message)
 
 
-## How near (metres, level) another survivor may stand to your first-person eye before it is not drawn.
-const NEAR_EYE := 1.2
-
-
 ## Everything a frame draws for the survivors, in this order: the netcode's interpolation, then
 ## every survivor, then every beacon. Returns how many are shown. Static so the net suite drives
 ## exactly this and not a copy of it.
@@ -2222,34 +2218,18 @@ static func present_frame(
 	if p_game == null:
 		return 0
 
-	var shown := 0
+	var native: Variant = ZzPlayer.presenter()
+	if native == null:
+		return 0
+
 	var colour := p_game.side_colour(ZzGame.SURVIVORS)
 	var camera: Camera3D = own.get_viewport().get_camera_3d() if own != null and own.is_inside_tree() else null
 	var batch := _survivor_batch  # every figure queued, then animated in one go: each native bone step once for all
 
-	for key: StringName in p_game.players:
-		var body: ZzPlayer = p_game.players[key]
-
-		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
-			continue
-
-		var mine := body == own
-		var at := drawn_position(body, networked and not mine)
-		var legs := mine and first_person and own_legs and body != watched and body.is_alive()
-		var hidden := (mine and first_person and not legs) or body == watched
-
-		# A body standing in your head is not drawn: from the eye it is a wall of skin and hair (zz-look-model-survivors).
-		if first_person and own != null and not mine and own.is_inside_tree() \
-				and Vector2(at.x - own.global_position.x, at.z - own.global_position.z).length() < NEAR_EYE:
-			hidden = true
-
-		var drawn := body.present_body(hidden, at, colour, legs, batch)
-		shown += int(drawn)
-
-		# The others' names and health over their heads; your own, never.
-		body.present_tag(drawn and not mine and body != watched and camera != null, at, _tag_batch)
-
-		var _pinged := body.present_beacon(delta, at, mine and first_person, 2.0)
+	# Every survivor, in one call: figures, name pills and beacons.
+	var shown: int = native.frame(
+		p_game.players, own, first_person, delta, watched, own_legs, networked, colour, camera != null, batch, _tag_batch
+	)
 
 	_tag_batch.flush(camera, delta)
 	var _animated := batch.flush()

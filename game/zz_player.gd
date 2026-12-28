@@ -619,73 +619,67 @@ func present_beacon(delta: float, at: Vector3, local_view: bool, period: float) 
 	return beacon_marker.advance(delta)
 
 
+## Methods a subclass may define over the drawing; the native presenter then calls its own. The order is the bit each
+## has in gs-sim.
+const PRESENT_HOOKS: PackedStringArray = [
+	"present_body", "present_tag", "_present_held", "_atlas", "is_alive", "is_down", "is_crawling", "is_holstered", "real_health",
+]
+
+## How near (metres, level) another survivor may stand to your first-person eye before it is not drawn.
+const NEAR_EYE := 1.2
+
+## The one `GSSimZzPresent` of this process; null without GameSpice Sim, and then no survivor is drawn.
+static var _presenter: Variant = null
+
+
+static func presenter() -> Variant:
+	if _presenter == null and ClassDB.class_exists(&"GSSimZzPresent"):
+		_presenter = ClassDB.instantiate(&"GSSimZzPresent")
+		_presenter.bind([
+			Life.DEAD, Life.DOWN, GSFpsState.Mode.GROUND, BODY_HEIGHT, CRAWL_SPEED_MIN, GSDownedRules.POSE_CRAWL,
+			ZeeWeaponNet.FIRE_SEQ_WRAP, GSHumanoidOwnView.LEGS, GSHumanoidOwnView.THIRD, NEAR_EYE,
+		])
+	return _presenter
+
+
+## Which of [constant PRESENT_HOOKS] this script defines, a bit each. Asked once per script by the presenter.
+func _present_hooks() -> int:
+	var found := 0
+	for i in PRESENT_HOOKS.size():
+		if GSNativeHooks.overridden(self, preload("zz_player.gd"), PackedStringArray([PRESENT_HOOKS[i]]), "drawing " + PRESENT_HOOKS[i]):
+			found |= 1 << i
+	return found
+
+
 ## Draws this player for one frame at [param at]: standing, crouched, or on the floor. Returns
 ## whether anything was shown. With [param batch] the figure is queued on it for the caller's `flush` (`ZzClient.present_frame`).
 func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool = false, batch: GSHumanoidFigureBatch = null) -> bool:
-	var shown := not hidden and is_alive() and not watching
-
-	if figure == null:
-		if not shown:
-			return false
-		figure = ZzFigure.new()
-		figure.name = "Figure"
-		add_child(figure)
-
-	var atlas := _atlas()
-
-	if figure.atlas != atlas or not figure.team_colour.is_equal_approx(team_colour):
-		figure.look_seed = hash(player_id)
-		figure.build(BODY_HEIGHT, atlas, team_colour)
-
-	figure.visible = shown
-
-	if shown:
-		# Your own legs in first person (cl_legs): the figure shrinks head and torso away and trails back from the eye itself.
-		figure.person.first_person = GSHumanoidOwnView.LEGS if own_legs else GSHumanoidOwnView.THIRD
-		_present_held()
-		if own_legs and figure.held != null:
-			figure.held.visible = false
-		var state := controller.state
-
-		# A body nobody simulates here (another player's) shows its crawl from the speed it is drawn at.
-		if is_down() and Vector2(state.velocity.x, state.velocity.z).length() > CRAWL_SPEED_MIN:
-			_seen_moving_until = Time.get_ticks_msec() + 250
-
-		# Down is on the floor, crawling: the person's crawl clip (the zombies' own, same rig),
-		# slowed to the crawling pace. It used to be the standing figure tipped onto its back,
-		# which slid along the ground lying flat (the first play test, 1:44).
-		var down := is_down()
-		_motion["on_floor"] = state.mode == GSFpsState.Mode.GROUND
-		_motion["vertical"] = state.velocity.y
-		_motion["crouched"] = state.crouch_fraction > 0.5
-		_motion["sliding"] = state.is_sliding() and not down
-		_motion["downed"] = down
-		_motion["propped"] = down and not is_crawling()
-		_motion["sprinting"] = state.sprinting and not down
-		# The view's pitch bends the figure's spine and gun arm (gs-player-char people.md).
-		_motion["aim"] = deg_to_rad(state.pitch)
-		figure.set_motion(_motion)
-		figure.pose(at, deg_to_rad(state.yaw), Vector2(state.velocity.x, state.velocity.z).length(), batch)
-		figure.show_defib(using == &"defib")
-		figure.show_box(carried_count, use_fraction if using == &"deploy" else 0.0, box_out)
-
-	return shown
+	var native: Variant = presenter()
+	return native != null and native.body(self, hidden, at, team_colour, own_legs, batch)
 
 
 ## Queues this survivor's name and health pill on [param batch], over the drawn body at [param at]:
 ## shown for a living team-mate that is drawn, hidden otherwise. Presentation only.
 func present_tag(shown: bool, at: Vector3, batch: GSHealthTagBatch) -> void:
-	if not shown:
-		if _tag != null:
-			_tag.visible = false
-		return
+	var native: Variant = presenter()
+	if native != null:
+		native.tag(self, shown, at, batch)
 
-	if _tag == null:
-		_tag = GSHealthTag.new()
-		_tag.name = "HealthTag"
-		add_child(_tag)
 
-	batch.add(_tag, at + Vector3(0.0, BODY_HEIGHT + 0.35, 0.0), real_health() / maxf(health.max_health, 1.0), display_name, true)
+## The figure, made the first time this body is shown.
+func _make_figure() -> ZzFigure:
+	figure = ZzFigure.new()
+	figure.name = "Figure"
+	add_child(figure)
+	return figure
+
+
+## The pill, made the first time it is shown.
+func _make_tag() -> GSHealthTag:
+	_tag = GSHealthTag.new()
+	_tag.name = "HealthTag"
+	add_child(_tag)
+	return _tag
 
 
 ## Breaks this player's body apart: torn up by a brute. Client side.
@@ -710,36 +704,6 @@ func note_dealt(weapon_id: StringName, round_number: int) -> void:
 
 	if not dealt.has(weapon_id):
 		dealt.append(weapon_id)
-
-
-func _present_held() -> void:
-	var rig := _rig()
-	var id := &""
-	var switching := false
-	var fired := 0
-	var kind := 0
-	var fitted := 0
-	if rig != null and rig.arsenal != null:
-		var def := rig.arsenal.current_def()
-		id = def.id if def != null else &""
-		switching = rig.arsenal.is_switching()
-		fitted = _fitted_code(rig.arsenal, id)
-		var seq := rig.fire_seq % ZeeWeaponNet.FIRE_SEQ_WRAP
-		fired = ZeeWeaponNet.uses_between(_seen_fire_seq, seq) if _seen_fire_seq >= 0 else 0
-		_seen_fire_seq = seq
-		kind = rig.fire_kind
-	elif mirrored:
-		id = held_by_slot(dealt, mirror_slot)
-		switching = mirror_switching
-		fired = mirror_fired
-		kind = mirror_fire_kind
-		fitted = mirror_fitted
-
-	mirror_fired = 0
-	figure.hold(&"" if is_holstered() else id, switching,
-		rig.arsenal.is_reloading() if rig != null and rig.arsenal != null else mirrored and mirror_reloading)
-	figure.fitted(fitted)
-	figure.fired(fired, kind)
 
 
 ## The held gun's fitting as `net_fitted` carries it, for a rig this machine runs.

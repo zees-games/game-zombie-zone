@@ -388,7 +388,7 @@ func _volume_damage(body: Variant, amount: float, kind: String, entity: int) -> 
 
 
 ## A teleport moves a survivor with nothing carried (their velocity is dropped) and a zombie where it is sent, to repath from
-## there; a push on a zombie throws it, while a survivor's is predicted by their own controller ([method ZzPlayer._volume_forces]).
+## there; a push on a zombie throws it, while a survivor's is predicted by their own controller (gs-sim's after-move step).
 func _volume_move(body: Variant, motion: Variant) -> void:
 	if motion is Transform3D:
 		var at := (motion as Transform3D).origin
