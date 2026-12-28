@@ -20,13 +20,24 @@ var _oneway_of := ""
 # hot-script: console command or editor request, on demand
 func _init(horde: ZzHorde) -> void:
 	_horde = weakref(horde)
-	tools.base_fn = func() -> GSNpcNavData: return _h().nav_base
-	tools.map_fn = func() -> StringName: return StringName(str(map_id()))
+	# Methods, not lambdas: a lambda holds this object, which holds the tools, and neither is ever freed.
+	tools.base_fn = _base
+	tools.map_fn = _map
 	tools.reload_fn = _reload
 	tools.delete_cache_fn = delete_cache
 	tools.cache_fn = cache
 	tools.oneway_fn = _one_way
 	tools.path_fn = _path
+
+
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
+func _base() -> GSNpcNavData:
+	return _h().nav_base
+
+
+# hot-script: menu a nav_* console command or editor request, run when an admin asks
+func _map() -> StringName:
+	return StringName(map_id())
 
 
 ## The id the map's cache and edit files are named after.
