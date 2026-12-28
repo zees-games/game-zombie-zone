@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Weather, snow cover and wind (sv_weather*, sv_wind*, cl_weather_particles, cl_snow_cover, cl_wind_volume):
+## Weather, time of day, snow cover and wind (sv_weather*, sv_time*, sv_light_level, sv_wind*, cl_weather_particles, cl_snow_cover, cl_wind_volume):
 ## settings and wiring. The weather itself is gs-sim's GSSimMatchWeather, kept by the game as [code]weather[/code].
 ## There is no script version: without the library's class the weather is off.
 
@@ -9,9 +9,6 @@ const NATIVE := &"GSSimMatchWeather"
 const ADDON := "res://addons/gs_weather/"
 const CLIMATE_SCRIPT := ADDON + "core/gs_weather_climate.gd"
 const START_OPTIONS := "res://addons/gs_game/runtime/gs_game_start_options.gd"
-## Meta on the weather: sv_weather as asked, and the seed [code]map[/code] last picked with.
-const ASKED := &"asked"
-const MAP_SEED := &"map_seed"
 ## A weather's fog colour on a night map: pale snow or grey rain fog would turn the night to day.
 const NIGHT_FOG := 0.16
 ## The shared names of Fatal Contact's ballistics and weather.
@@ -24,6 +21,9 @@ const DEFAULTS: Dictionary[String, String] = {
 	"sv_wind_dir": "-1",
 	"sv_wind_gust": "-1",
 	"sv_wind_random": "1",
+	"sv_time_of_day": "map",
+	"sv_time_cycle_sec": "0",
+	"sv_light_level": "1",
 }
 const HELP: Dictionary[String, String] = {
 	"sv_weather": "off, random, map (what suits the map), clear, rain, storm, snow, blizzard or fog.",
@@ -34,6 +34,9 @@ const HELP: Dictionary[String, String] = {
 	"sv_wind_dir": "Degrees clockwise from north the air goes; -1 = from the weather roll.",
 	"sv_wind_gust": "Gusts 0..1; -1 = from the weather roll.",
 	"sv_wind_random": "1 each round rolls the wind, 0 it stays as first rolled.",
+	"sv_time_of_day": "map (its own light), dawn, day, dusk, night, or an hour 0 to 24.",
+	"sv_time_cycle_sec": "Real seconds for a full day and night; 0 = the time stands still.",
+	"sv_light_level": "Brightness of the whole level: 1 the map's own, 0.1 very dark, 2 bright.",
 }
 
 static var particles: bool = true
@@ -47,8 +50,8 @@ static var _live: Variant = null
 static func attach(host: Node3D) -> void:
 	if not ResourceLoader.exists(ADDON + "core/gs_weather_random.gd"):
 		return
-	if not ClassDB.class_exists(NATIVE):
-		push_error("Weather is off: the gs-sim library is missing or too old (no GSSimMatchWeather, gs-sim API 147).")
+	if not ClassDB.class_exists(NATIVE) or ClassDB.class_get_integer_constant(NATIVE, &"API") < 2:
+		push_error("Weather is off: the gs-sim library is missing or too old (GSSimMatchWeather needs gs-sim API 222).")
 		return
 	var game: Variant = host
 	var weather: Variant = ClassDB.instantiate(NATIVE)
@@ -59,13 +62,11 @@ static func attach(host: Node3D) -> void:
 		var fallback: String = DEFAULTS[cvar_name]
 		var value: String = str(options.call(&"value", cvar_name, fallback)) if options != null else fallback
 		weather.declare(cvar_name, fallback, value)
-		if cvar_name == "sv_weather":
-			weather.set_meta(ASKED, value.to_lower())
 	game.weather = weather
 	host.add_child(weather)
 	if game.authoritative:
-		game.round_began.connect(func(_number: int, _map_id: StringName) -> void: _roll(weather, true))
-		_roll(weather, true)
+		game.round_began.connect(func(_number: int, _map_id: StringName) -> void: _on_round(weather, game))
+		_on_round(weather, game)
 	if DisplayServer.get_name() == "headless":
 		return
 	weather.add_view(load(ADDON + "runtime/gs_weather.gd"), load(ADDON + "runtime/gs_snow_cover.gd"),
@@ -81,50 +82,24 @@ static func bind_cvars(weather: Variant, add_cvar: Callable) -> void:
 	if weather == null:
 		return
 	for cvar_name: String in DEFAULTS:
-		var set_to: String = weather.get_meta(ASKED, DEFAULTS[cvar_name]) if cvar_name == "sv_weather" else weather.setting(cvar_name)
-		var cvar: GSConVar = add_cvar.call(cvar_name, set_to, HELP[cvar_name], GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
-		cvar.changed.connect(func(_old: String, value: String) -> void: _changed(weather, cvar_name, value))
+		var cvar: GSConVar = add_cvar.call(cvar_name, weather.setting(cvar_name), HELP[cvar_name], GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
+		cvar.changed.connect(func(_old: String, value: String) -> void: weather.put(cvar_name, value))
 		weather.store(cvar_name, cvar.get_string())
-		if cvar_name == "sv_weather":
-			weather.set_meta(ASKED, cvar.get_string().to_lower())
-	_roll(weather, false)
+	weather.roll(false)
 
 
-# hot-script: rules a weather roll is at attach, a new round or a changed cvar, not per tick
-static func _changed(weather: Variant, cvar_name: String, value: String) -> void:
-	if cvar_name == "sv_weather":
-		weather.set_meta(ASKED, value.to_lower())
-	if weather.get_meta(ASKED, "") == "map" and (cvar_name == "sv_weather" or cvar_name == "sv_weather_seed"):
-		weather.store(cvar_name, value)
-		_roll(weather, false)
-	else:
-		weather.put(cvar_name, value)
+## The climate the map's own data tells, which [code]sv_weather map[/code] picks by at every roll, timed ones too.
+static func _on_round(weather: Variant, game: Variant) -> void:
+	_tell_climate(weather, game)
+	weather.roll(true)
 
 
-# hot-script: rules a weather roll is at attach, a new round or a changed cvar, not per tick
-## [code]sv_weather map[/code] is settled here, at a roll: the library knows only kinds, so the authority hands it the one
-## the map's climate picks ([code]GSWeatherClimate[/code]). A timed reroll (sv_weather_change_sec) keeps that kind.
-static func _roll(weather: Variant, fresh: bool) -> void:
-	var game: Variant = weather.get_parent()
-	if weather.get_meta(ASKED, "") != "map" or not game.authoritative \
-			or not ResourceLoader.exists(CLIMATE_SCRIPT):
-		weather.roll(fresh)
-		return
-	var user_seed: String = weather.setting("sv_weather_seed")
-	var weather_seed := user_seed.to_int()
-	if weather_seed == 0:
-		weather_seed = int(weather.get_meta(MAP_SEED, 0))
-		if fresh or weather_seed == 0:
-			weather_seed = randi_range(1, 0x7fffffff)
-	weather.set_meta(MAP_SEED, weather_seed)
-	var climates: GDScript = load(CLIMATE_SCRIPT)
-	var id := str(game.map_doc.get("id", ""))  # perf-lint: allow all once a roll
-	var climate: StringName = climates.call(&"detect", game.map_doc, id)  # perf-lint: allow dynamic_call once a roll
-	var picked: StringName = climates.call(&"resolve", weather_seed, climate)  # perf-lint: allow dynamic_call once a roll
-	weather.store("sv_weather", str(picked))  # perf-lint: allow string_build once a roll
-	weather.store("sv_weather_seed", str(weather_seed))  # perf-lint: allow string_build once a roll
-	weather.roll(fresh)
-	weather.store("sv_weather_seed", user_seed)
+# hot-script: rules once a round, before the roll
+static func _tell_climate(weather: Variant, game: Variant) -> void:
+	if ResourceLoader.exists(CLIMATE_SCRIPT):
+		var doc: Dictionary = game.map_doc  # perf-lint: allow untyped_array a map document is mixed
+		var id: String = doc.get("id", "")
+		weather.set_climate(load(CLIMATE_SCRIPT).detect(doc, id))
 
 
 ## The player's cvars at the console's local source.
