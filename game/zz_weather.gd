@@ -51,7 +51,7 @@ static func attach(host: Node3D) -> void:
 	if not ResourceLoader.exists(ADDON + "core/gs_weather_random.gd"):
 		return
 	if not ClassDB.class_exists(NATIVE) or ClassDB.class_get_integer_constant(NATIVE, &"API") < 2:
-		push_error("Weather is off: the gs-sim library is missing or too old (GSSimMatchWeather needs gs-sim API 222).")
+		push_error("Weather is off: the gs-sim library is missing or too old (GSSimMatchWeather needs gs-sim API 229).")
 		return
 	var game: Variant = host
 	var weather: Variant = ClassDB.instantiate(NATIVE)
