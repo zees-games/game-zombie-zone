@@ -6,7 +6,7 @@ extends Node
 ## [codeblock]
 ## tools/server_probe.sh                       # 16 32 64 100 128 at 64 and 33 Hz, one process each
 ## godot --headless --path . res://tools/server_probe.tscn -- --n=64 --rate=64 [--map=zz_stadium]
-##     [--commons=250] [--seconds=12] [--wave=10] [--relevance=off] [--workers=4] [--npc-workers=4] [--acks] [--no-native] [--no-native-interest] [--net=field=value]
+##     [--commons=250] [--seconds=12] [--wave=10] [--relevance=off] [--workers=4] [--npc-workers=4] [--acks] [--net=field=value]
 ##     [--detail] [--cfg=field=value] [--cvar=name=value]
 ## [/codeblock]
 ##
@@ -55,19 +55,13 @@ var _workers := GSServerConfig.new().net_snapshot_workers()
 ## --npc-workers=N: GSNpcSpawner.sense_workers, path_workers and think_workers (what sv_threads_npc sets on a server);
 ## deferred_paths is on at every N, as on a server.
 var _npc_workers := 0
-## Native snapshots and native interest are on (the shipped setting to measure); --no-native / --no-native-interest turn them off.
-var _native := true
-## --native-interest: also GSNetConfig.native_interest. --net=field=value (repeatable): any other GSNetConfig field.
-var _native_interest := true
+## --net=field=value (repeatable): any GSNetConfig field.
 var _net_fields: Dictionary = {}
 ## --acks: every peer acknowledges each snapshot ACK_LAG snapshots late, as a real client does
 ## (game-airdrift's load_probe LOAD_ACKS=1); without it every peer is the no-ack host.
 var _acks := false
 ## --no-snapshot-auto: keep SNAPSHOT_RATE; by default gs-game's net_snapshot_auto tiers it by --n as a real server does.
 var _snapshot_auto := true
-## --split: the inline snapshot path run here instead of the manager's, lapped as
-## si_relevant, si_thin, si_scores, si_prioritise, si_budget and snap_build (_send_to_peer) per peer.
-var _split := false
 ## --ship: the game's own tick, not the lapped copy below, which leaves out the native lanes. For function-level profiles.
 var _ship := "--ship" in OS.get_cmdline_user_args()
 ## Snapshots built, for the prep/join/apply means of a native or pooled run.
@@ -131,16 +125,8 @@ func _ready() -> void:
 			_seconds = arg.trim_prefix("--seconds=").to_float()
 		elif arg.begins_with("--lead="):
 			_lead = arg.trim_prefix("--lead=").to_float()
-		elif arg == "--split":
-			_split = true
 		elif arg == "--acks":
 			_acks = true
-		elif arg == "--no-native" or arg == "--no-native-interest":
-			_native = _native and arg != "--no-native"
-			_native_interest = false
-		elif arg == "--native" or arg == "--native-interest":
-			_native = true
-			_native_interest = _native_interest or arg == "--native-interest"
 		elif arg.begins_with("--net=") or arg.begins_with("--cvar="):
 			var kv := arg.split("=", true, 2)
 			if kv.size() == 3:
@@ -241,8 +227,6 @@ func _start_net() -> bool:
 	nc.max_entities_per_snapshot = 0
 	nc.world_extent = ZzGame.NET_WORLD_EXTENT
 	nc.snapshot_workers = _workers
-	nc.native = _native
-	nc.native_interest = _native_interest
 	if _snapshot_auto:
 		var _line := GSGameNetcode.adapt_snapshot_rate(nc, _n)
 	for field: String in _net_fields:
@@ -586,10 +570,7 @@ func _tick_net(tick: int, at: int) -> int:
 			_net._ticks_since_snapshot = 0
 			_net.history.record(identities, tick)
 			at = _add("net_history", at)
-			if _split and _workers == 0 and not _native:
-				_split_snapshots(tick, identities)
-			else:
-				_net._send_snapshots(tick, identities)
+			_net._send_snapshots(tick, identities)
 	if tick % ZzNetBridge.CLOCK_EVERY == 0:
 		_bridge._broadcast(ZzEvents.Kind.CLOCK, _bridge._clock_body())
 	at = _add("net_snapshot", at)
@@ -625,36 +606,6 @@ func _step_player(g: ZzGame, player: Object, delta: float, owed: float) -> void:
 			player.simulate(g._tick, delta + owed)
 			g._advance_water(player, delta)
 			g._advance_hands(player, delta)
-
-
-## GSNetManager._send_snapshots' inline path (workers 0), the same calls, lapped by part.
-func _split_snapshots(tick: int, identities: Array[GSNetIdentity]) -> void:
-	var n := _net
-	var context := {"tick": tick, "config": n.config, "now_ms": Time.get_ticks_msec()}
-	var at := Time.get_ticks_usec()
-	n.interest._prepare(identities, context)
-	n._last_snapshot_tick = tick
-	for peer_id in n._peers:
-		n.budget.begin_tick(peer_id)
-		var observer := n._observer_for(peer_id)
-		var relevant := n.interest.relevant_for(observer, identities, peer_id, context)
-		at = _add("si_relevant", at)
-		if n.interest.thins():
-			var kept: Array[GSNetIdentity] = []
-			n.interest.thin_into(kept, observer, relevant, peer_id, context)
-			relevant = kept
-		at = _add("si_thin", at)
-		var scores := {}
-		for identity in relevant:
-			scores[identity.net_id] = n.interest._score(observer, identity, context)
-		at = _add("si_scores", at)
-		relevant = n.interest.prioritise(observer, relevant, n.config.entity_cap(), context, peer_id)
-		at = _add("si_prioritise", at)
-		relevant = n.budget.accumulate(peer_id, relevant, scores)
-		at = _add("si_budget", at)
-		var _sent := n._send_to_peer(peer_id, tick, relevant)
-		at = _add("snap_build", at)
-	n.snapshot_sent.emit(tick, n._peers.size())
 
 
 ## What a client does with a snapshot, ACK_LAG snapshots late: the ack its encode_ack would send.
