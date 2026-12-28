@@ -792,6 +792,10 @@ func zombies_near(point: Vector3, radius: float) -> Array[GSNpcInstance]:
 	out.assign(tables.zombies_near(crowd, point, radius))  # perf-lint: allow dynamic_call a native class reached by name
 	return out
 
+## How many zombies are within 4.5 m of each choke, noting into [param passed] and [param visited] who came by.
+func choke_counts(chokes: Array[Dictionary], passed: Dictionary, visited: Dictionary) -> PackedInt32Array:
+	return tables.choke_counts(crowd, chokes, 4.5, passed, visited)
+
 ## Hostile zombies alive that count as "infected left": everything but a sleeper still sitting. Cached for a second.
 func infected_left() -> int:
 	if _time - _left_at < 1.0:

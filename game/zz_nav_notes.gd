@@ -774,20 +774,11 @@ func update(delta: float, horde) -> void:
 			_release(key, entry)
 			_assigned.erase(key)
 
+	var near: PackedInt32Array = horde.choke_counts(chokes, _passed, visited)
+
 	for i in chokes.size():
-		var near: Array = horde.zombies_near(chokes[i]["at"], 4.5)
-
-		if not near.is_empty():
-			var who: Dictionary = _passed.get(i, {})
-
-			for npc in near:
-				who[npc.instance_id] = true
-
-			_passed[i] = who
-			visited[i] = who.size()
-
 		var over: bool = bool(chokes[i]["overrun"])
-		chokes[i]["overrun"] = near.size() >= limit or (over and near.size() > limit / 2)
+		chokes[i]["overrun"] = near[i] >= limit or (over and near[i] > limit / 2)
 
 
 func describe() -> Dictionary:
