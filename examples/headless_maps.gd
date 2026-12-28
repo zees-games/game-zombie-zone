@@ -211,7 +211,7 @@ func _test_lamp_budget() -> void:
 	budget.limit = 40
 	budget.setup(lamps)
 	_check(budget.lit_count() == 40 and _visible(lamps) == 40, "301 lamps start with only the limit lit", "%d lit, %d visible" % [budget.lit_count(), _visible(lamps)])
-	budget.update(lamps, Vector3(0, 0, 0), 0.016)
+	budget.update(Vector3(0, 0, 0), 0.016)
 	var near := true
 	# The spot beside the first lamp is among the 40 nearest, so lamp 39 is not.
 	for i in 39:
@@ -224,7 +224,7 @@ func _test_lamp_budget() -> void:
 	var peak := 0
 	var previous: Array = lamps.map(func(l: Light3D) -> float: return l.light_energy)
 	for frame in 3000:
-		budget.update(lamps, Vector3(8.0 * frame / 60.0, 0, 0), 1.0 / 60.0)
+		budget.update(Vector3(8.0 * frame / 60.0, 0, 0), 1.0 / 60.0)
 		peak = maxi(peak, _visible(lamps))
 		for i in lamps.size():
 			worst = maxf(worst, absf(lamps[i].light_energy - float(previous[i])))
@@ -232,7 +232,7 @@ func _test_lamp_budget() -> void:
 	_check(worst <= ZzLampBudget.FADE_PER_SECOND / 60.0 + 0.001, "no lamp pops while walking past (largest step %.3f)" % worst)
 	_check(peak <= 40 + 12, "lamps still fading out stay few while walking (peak %d visible)" % peak)
 	for i in 100:
-		budget.update(lamps, Vector3(400, 0, 0), 0.05)
+		budget.update(Vector3(400, 0, 0), 0.05)
 	var lit_near := 0
 	for i in lamps.size():
 		if lamps[i].visible:
@@ -246,7 +246,7 @@ func _test_lamp_budget() -> void:
 		few.append(l)
 	var small := ZzLampBudget.new()
 	small.setup(few)
-	small.update(few, Vector3(900, 0, 0), 0.1)
+	small.update(Vector3(900, 0, 0), 0.1)
 	_check(_visible(few) == 10, "a map under the limit lights every lamp wherever the camera is")
 	host.queue_free()
 	game.free()

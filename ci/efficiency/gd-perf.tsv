@@ -1073,8 +1073,6 @@ game/zz_killcam.gd::map_ended::alloc	3
 game/zz_killcam.gd::map_ended::dynamic_call	6
 game/zz_killcam.gd::note_moment::alloc	1
 game/zz_killcam.gd::note_moment::dynamic_call	1
-game/zz_lamp_budget.gd::_choose::alloc	2
-game/zz_lamp_budget.gd::_choose::untyped_array	1
 game/zz_laps.gd::lap::untyped_array	1
 game/zz_loot.gd::<members>::untyped_array	1
 game/zz_loot.gd::<members>::untyped_var	1

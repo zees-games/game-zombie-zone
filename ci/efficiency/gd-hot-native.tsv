@@ -1156,13 +1156,6 @@ game/zz_killcam.gd::is_playing::hot_gdscript	1
 game/zz_killcam.gd::map_ended::hot_gdscript	21
 game/zz_killcam.gd::note_moment::hot_gdscript	2
 game/zz_killcam.gd::skip::hot_gdscript	2
-game/zz_lamp_budget.gd::_apply::hot_gdscript	2
-game/zz_lamp_budget.gd::_choose::hot_gdscript	12
-game/zz_lamp_budget.gd::_range::hot_gdscript	1
-game/zz_lamp_budget.gd::_strength::hot_gdscript	1
-game/zz_lamp_budget.gd::lit_count::hot_gdscript	4
-game/zz_lamp_budget.gd::restore::hot_gdscript	3
-game/zz_lamp_budget.gd::update::hot_gdscript	11
 game/zz_laps.gd::lap::hot_gdscript	3
 game/zz_late_art.gd::_lay_model::hot_gdscript	9
 game/zz_late_art.gd::begin::hot_gdscript	2
