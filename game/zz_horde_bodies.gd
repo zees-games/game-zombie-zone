@@ -30,8 +30,8 @@ func _tick_bodies(step: float, ticks: int) -> void:
 		var npc := now[at >> 2]
 		if at & BODY_TICK and npc.is_alive():
 			_tick_body(npc, step, ticks, speed)
-		if at & BODY_LOOK and npc.is_alive() and stuck.due(npc.instance_id, _time):
-			_rescue_if_stuck(npc)
+		if at & BODY_LOOK and npc.is_alive():
+			_rescue_if_stuck(npc, bodies_native.rescue_act())  # perf-lint: allow dynamic_call only when the watch wants something done
 		at = bodies_native.next()  # perf-lint: allow dynamic_call as above
 
 
@@ -51,7 +51,12 @@ func _body_pace(npc: GSNpcInstance, b: ZzZombieBody, speed: float) -> float:
 
 
 ## The horde's own, in zz_horde.gd.
-func _rescue_if_stuck(_npc: GSNpcInstance) -> void:
+func _rescue_if_stuck(_npc: GSNpcInstance, _act: Array) -> void:
+	pass
+
+
+## Tells [member bodies_native] this tick's stuck watch; the horde's own, in zz_horde.gd.
+func _begin_rescue() -> void:
 	pass
 
 
@@ -63,6 +68,8 @@ func _begin_bodies(now: Array[GSNpcInstance], step: float, ticks: int, speed: fl
 
 	# A row whose rescue had nothing to measure is asked again after the interval, not on the next tick.
 	bodies_native.begin(step, ticks, speed, _time, stuck.interval if config != null and config.stuck_rescue else -1.0)  # perf-lint: allow dynamic_call once a tick
+	if config != null and config.stuck_rescue:
+		_begin_rescue()
 	if box_sprint_speed + box_mutant_speed != 2.0:
 		bodies_native.begin_boxes(box_sprint_speed, box_mutant_speed, runner_fraction())  # perf-lint: allow dynamic_call once a tick
 	if not bodies_scripted and game != null and game.map != null and not game.map.water_boxes.is_empty() \

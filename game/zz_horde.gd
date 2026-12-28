@@ -819,42 +819,28 @@ func infected_left() -> int:
 	_left = tables.left(self)  # perf-lint: allow dynamic_call a native class reached by name
 	return _left
 
-func _sitting_sleeper(npc: GSNpcInstance) -> bool:
-	return npc.def != null and npc.def.id == ZzNpcs.SLEEPER and npc.brain != null and str(npc.brain.get(&"state")) == "sitting"
-
 ## The live zombie nearest [param point], or null: a stand-in told to hunt the rest of the horde asks this.
 ## A sleeper still sitting is left alone, and so is one the survivors cannot reach.
 func nearest_zombie(point: Vector3) -> GSNpcInstance:
 	return tables.nearest_zombie(self, point) as GSNpcInstance  # perf-lint: allow dynamic_call a native class reached by name
 
-## Tells the rescue where [param npc] is, and acts on its answer: a repath, or a relocation close to the survivors and out of their sight.
-func _rescue_if_stuck(npc: GSNpcInstance) -> void:
-	var b := npc.node as ZzZombieBody
-
-	if b == null or b.anchored or npc.owner_id == &"map" or _sitting_sleeper(npc):
-		return
-
-	# A lure draws it away from the survivors on purpose.
-	if npc.brain != null and npc.brain.get(&"state") == &"lure":
-		stuck.forget(npc.instance_id)
-		return
-
-	var found := _nearest_survivor(npc.position())
-	var nearest: float = found[0]
-	var nearest_id: StringName = found[1]
-
-	if nearest_id == &"":
-		stuck.forget(npc.instance_id)
-		return
-
+func _begin_rescue() -> void:
 	stuck.repath_after = config.stuck_repath_seconds
 	stuck.relocate_after = config.stuck_relocate_seconds
 	stuck.low_count = config.stuck_low_count
 	stuck.remove_after_relocations = config.stuck_remove_after
-	var action := stuck.observe(npc.instance_id, nearest, _time, infected_left())
+	bodies_native.begin_rescue(stuck, _survivors, infected_left(), ZzNpcs.SLEEPER)  # perf-lint: allow dynamic_call once a tick
 
-	if action == GSNpcStuckRescue.NONE:
+## Acts on the stuck watch's answer [param act] (action, metres to the nearest survivor, that survivor): a repath, or a
+## relocation close to the survivors and out of their sight.
+func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:
+	var b := npc.node as ZzZombieBody
+	if b == null or act.is_empty():
 		return
+
+	var action: int = act[0]
+	var nearest: float = act[1]
+	var nearest_id: StringName = act[2]
 
 	var kind := String(npc.def.id) if npc.def != null else "?"
 
