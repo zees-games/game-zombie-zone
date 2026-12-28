@@ -17,6 +17,9 @@ extends RefCounted
 func duration(_config, spec: Dictionary) -> Dictionary:
 	return spec
 
+## The effects' running rules, in gs-sim.
+var _box_rules: RefCounted = preload("zz_native.gd").create(&"GSSimZzBoxRules")
+
 
 ## Whether this effect is worth dropping with these [param params] (the box's own): false keeps
 ## its box out of the drops, so nobody opens a box that would do nothing here. The base says yes.
