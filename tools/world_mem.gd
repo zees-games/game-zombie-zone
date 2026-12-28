@@ -1,6 +1,7 @@
 extends Node
 ## Memory of one drawn world: reads it, attaches its extras (sounds, props), and prints static memory at each step.
-##   godot --headless --path . res://tools/world_mem.tscn -- --map=ze_biohazard_manor
+##   godot --headless --path . res://tools/world_mem.tscn -- --map=ze_biohazard_manor [--stages] [--async]
+## --async places the props the way a match does (sliced, parsed ahead on workers), --stages prints each step.
 
 const ZzMap := preload("../game/zz_map.gd")
 const ZzMapDoc := preload("../game/zz_map_doc.gd")
@@ -42,7 +43,11 @@ func _run() -> void:
 		print("environment ", _mb())
 		host.add_child(w.call(&"build_sounds"))
 		print("sounds ", _mb())
-		var props: Node3D = w.call(&"build_props")
+		var props: Node3D
+		if OS.get_cmdline_user_args().has("--async"):
+			props = await w.call(&"build_props_async", GSFrameSlice.new(8))
+		else:
+			props = w.call(&"build_props")
 		print("props ", _mb())
 		host.add_child(props)
 		var unseen: Node3D = w.call(&"draw_unseen_boxes", doc.get("solid_props", []))
