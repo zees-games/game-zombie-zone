@@ -40,6 +40,10 @@ func clear() -> void:
 	_runs.clear()
 
 
+## Finds what has landed (and the planes whose pass is over).
+var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
+
+
 func tick(_delta: float) -> void:
 	if _runs.is_empty():
 		return
@@ -59,10 +63,10 @@ func tick(_delta: float) -> void:
 
 		var falling: Array = run["falling"]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 
-		for i in range(falling.size() - 1, -1, -1):
-			if now >= float(falling[i]["at_time"]):
-				_impact(run, falling[i])
-				falling.remove_at(i)
+		var due: PackedInt32Array = _timers.call(&"rows_due", falling, "at_time", "", now)  # perf-lint: allow dynamic_call a native class reached by name
+		for k in range(due.size() - 1, -1, -1):
+			_impact(run, falling[due[k]])
+			falling.remove_at(due[k])
 
 		if not live and falling.is_empty():
 			var _gone := _runs.erase(id)

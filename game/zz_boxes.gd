@@ -940,10 +940,19 @@ func end_round() -> void:
 		return float(e["until"]) < 0.0 or (str(e.get("impact", "game")) == "game" and not bool(e.get("survives_round", false)))))
 
 
+## Finds the effects whose time is up.
+var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
+
+
 func tick(delta: float) -> void:
 	var now: float = game.now()
 	if not effects.is_empty():
-		_end(effects.filter(func(e: Dictionary) -> bool: return float(e["until"]) >= 0.0 and float(e["until"]) <= now))
+		var due: PackedInt32Array = _timers.call(&"rows_due", effects, "until", "", now)  # perf-lint: allow dynamic_call a native class reached by name
+		if not due.is_empty():
+			var gone: Array = []
+			for at in due:
+				gone.append(effects[at])
+			_end(gone)
 	for e in effects:
 		if e.has("handler"):
 			(e["handler"] as Object).on_tick(self, e, delta)

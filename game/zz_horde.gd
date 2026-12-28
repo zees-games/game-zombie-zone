@@ -416,9 +416,7 @@ func _keep_reaching() -> void:
 	if not nodes.is_empty():
 		# One connected() pass per piece of the ground, not per point (4 000 points by 33 survivors was 136 000 calls).
 		var reaches := spawner.nav.reaching(_spawn_ground_nodes, nodes)
-		for i in spawn_ground.size():
-			if reaches[i] == 1:
-				kept.append(spawn_ground[i])
+		kept = tables.reached(spawn_ground, reaches)  # perf-lint: allow dynamic_call a native class reached by name
 
 	director.spawn_points = kept if not kept.is_empty() else spawn_ground
 
@@ -1150,19 +1148,14 @@ func _land_alerts() -> void:
 	if _alerts.is_empty():
 		return
 
-	var kept: Array = []
+	var split: Array = tables.split_alerts(_alerts, _time)  # perf-lint: allow dynamic_call a native class reached by name
+	_alerts = split[0]
 
-	for alert: Array in _alerts:
-		if float(alert[1]) > _time:
-			kept.append(alert)
-			continue
-
+	for alert: Array in split[1]:
 		var npc := spawner.get_npc(int(alert[0]))
 
 		if npc != null and npc.is_alive() and npc.brain != null and npc.brain.has_method(&"wake"):
 			npc.brain.call(&"wake", alert[2], alert[3], 0.0)
-
-	_alerts = kept
 
 ## Something that draws the crowd: a beeping charge, a flare. Commons within [param radius]
 ## go to it and stay there until [param seconds] pass.
@@ -1181,18 +1174,13 @@ func _advance_lures() -> void:
 	if _lures.is_empty():
 		return
 
-	var kept: Array = []
+	var split: Array = tables.split_lures(_lures, _time)  # perf-lint: allow dynamic_call a native class reached by name
+	_lures = split[0]
 
-	for l: Dictionary in _lures:
-		if float(l["until"]) > _time:
-			kept.append(l)
-			continue
-
+	for l: Dictionary in split[1]:
 		for npc in spawner.npcs_near(l["at"], float(l["radius"]) + 10.0):
 			if npc.brain != null and npc.brain.has_method(&"lure_to"):
 				npc.brain.call(&"lure_to", Vector3.INF)
-
-	_lures = kept
 
 ## A survivor is covered in bile: every common in reach comes for them, and a mob is called.
 ## A bile jar broken at [param at]: every common within [param radius] comes to it for
@@ -1225,9 +1213,8 @@ func bile_on(victim: StringName, seconds: float) -> void:
 		spawn_mob(int(round(float(_mob_size()) * 0.8)), victim)
 
 func _advance_bile() -> void:
-	for id: StringName in _bile.keys():
-		if float(_bile[id]) <= _time:
-			_bile.erase(id)
+	if not _bile.is_empty():
+		tables.expire_bile(_bile, _time)  # perf-lint: allow dynamic_call a native class reached by name
 
 func is_biled(id: StringName) -> bool:
 	return _bile.has(id)
