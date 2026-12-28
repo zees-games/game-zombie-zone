@@ -14,21 +14,5 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 	fx["data"]["slow"] = boxes.number(box, "slow", 0.7)
 
 
-func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	var player: ZzPlayer = boxes.game.player_by_id(StringName(str(fx["who"])))
-
-	if player == null or not player.is_alive():
-		fx["until"] = boxes.game.now()
-		return
-
-	if player.water_level != ZzPlayer.WaterLevel.NONE:
-		fx["until"] = boxes.game.now()
-		player.burning_until = -1.0
-		return
-
-	player.burning_until = maxf(player.burning_until, boxes.game.now() + LINGER)
-
-	if player.controller != null:
-		player.controller.goo_slow(float(fx["data"]["slow"]))
-
-	boxes.game.hazard_damage(player, float(fx["data"]["dps"]) * delta, 0, ZzHazards.BOX_FIRE)
+func on_tick(boxes, fx: Dictionary, delta: float) -> void:
+	_box_rules.call(&"burnt", boxes, fx, delta, LINGER, ZzPlayer.WaterLevel.NONE, ZzHazards.BOX_FIRE)
