@@ -857,11 +857,10 @@ func _test_zz_logic() -> void:
 	_s = io.send("ui", "Activate", "", 0.0, "p1")
 	var ui: Array = kinds.call("ui_active")
 	_check(ui.size() == 1 and ui[0][1]["on"] == true and io.active_uis().size() == 1, "a game_ui Activate tells the game who holds the controls")
-	var pressed := []
 	var ticks: Object = preload("../game/zz_native.gd").create(&"GSSimZzTicks")
-	ticks.feed_uis(io, UiGame.new(), PackedInt32Array([1, 2, 4, 8]))
-	pressed = io.active_uis()
-	_check(pressed.size() == 1, "feed_uis reaches the active ui")
+	var held_by := UiGame.new()
+	ticks.feed_uis(io, held_by, PackedInt32Array([1, 2, 4, 8]))
+	_check(held_by.asked == 1, "feed_uis reaches the active ui")
 	events.clear()
 	var spawns := 0
 	for t in range(10, 10 + 64 * 5):
@@ -1313,6 +1312,8 @@ func _test_fall_damage() -> void:
 ## A game for `feed_uis`: nobody holds the controls, so the ui is fed nothing held.
 class UiGame:
 	var ui_holders := {}
+	var asked := 0
 
 	func player_by_id(_id: StringName) -> Object:
+		asked += 1
 		return null
