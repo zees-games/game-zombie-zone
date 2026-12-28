@@ -2,20 +2,21 @@ extends RefCounted
 
 ## The server's idle weapon ticks taken off [method ZzGame._advance_weapons]: each idle rig's
 ## posture is written as gs-weapon's row straight from the controller state (no motion Dictionary, no has_method) and
-## joined to gs-sim's `GSSimWeaponIdleBatch`, run once after the loop.
+## every rig is stepped by one call of gs-sim's `GSSimRigIdle` after the loop.
 
 const ZzPlayer := preload("zz_player.gd")
 
 ## gs-weapon's posture row (9 floats) and the still flag at [code][9][/code].
 const ROW := 10
-const BATCH := &"GSSimWeaponIdleBatch"
 
-var _native: Object = ClassDB.instantiate(BATCH)
-var _entries: Array = []  # perf-lint: allow untyped_array gs-weapon's flat batch entries (rig, state, behaviour, k, rest_ok) for gs-sim
+var _native: RefCounted = GSNativeHooks.make(&"GSSimRigIdle", "idle weapons are stepped one by one")
 var _rows := PackedFloat64Array()
 var _one := PackedFloat64Array()
 var _rigs: Array[ZeeWeaponRig] = []
-## Idle ticks this lane took since start, and how many of them joined the batch (read by the parity suite).
+var _commands: Array[GSWeaponCommand] = []
+var _ticks := PackedInt64Array()
+var _cooling := PackedByteArray()
+## Idle ticks this lane took since start, and how many of them gs-sim stepped (read by the parity suite).
 var taken := 0
 var joined := 0
 
@@ -26,8 +27,10 @@ func _init() -> void:
 
 ## Starts a tick's lane.
 func begin() -> void:
-	_entries.clear()
 	_rigs.clear()
+	_commands.clear()
+	_ticks.clear()
+	_cooling.clear()
 
 
 ## Takes [param player]'s tick when [param command] leaves its weapon idle: true means done (an idle tick has no
@@ -36,31 +39,34 @@ func took(player: ZzPlayer, command: GSWeaponCommand, tick: int) -> bool:
 	var rig := player.weapons
 	if not rig.would_idle(command):
 		return false
-	var k := _rigs.size()
-	var at := k * ROW
+	var at := _rigs.size() * ROW
 	if _rows.size() < at + ROW:
 		_rows.resize(at + ROW)
 	posture_into(player, _rows, at, tick)
 	taken += 1
-	if rig.idle_batch(command, tick, _entries, k) != null:
-		_rigs.append(rig)
-		joined += 1
-		return true
-	for i in ROW - 1:
-		_one[i] = _rows[at + i]
-	var _idle := rig.simulate_idle_row(command, tick, _one, _rows[at + ROW - 1] > 0.5)
+	_rigs.append(rig)
+	_commands.append(command)
+	_ticks.append(tick)
+	_cooling.append(0)
 	return true
 
 
-## Runs the tick's batch; an entry the batch declined takes the script step.
+## Steps the tick's rigs; one gs-sim left untouched (a script override in its rig or arsenal) ticks itself.
 func finish() -> void:
 	if _rigs.is_empty():
 		return
-	var declined: PackedInt32Array = _native.call(&"run", _entries, _rows, ROW)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
-	for i in declined:
-		_rigs[i].idle_batch_declined()
-	_rigs.clear()
-	_entries.clear()
+	var outs: Array = []  # perf-lint: allow untyped_array gs-sim's outcome per rig, null for one it left untouched
+	if _native != null:
+		outs = _native.call(&"run", _rigs, _commands, _ticks, _cooling, _rows, ROW, GSWeaponBehaviour.idle_gate != 0)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+	for k in _rigs.size():
+		if k < outs.size() and outs[k] != null:
+			joined += 1
+			continue
+		var at := k * ROW
+		for i in ROW - 1:
+			_one[i] = _rows[at + i]
+		var _idle := _rigs[k].simulate_idle_row(_commands[k], _ticks[k], _one, _rows[at + ROW - 1] > 0.5)
+	begin()
 
 
 ## What [method GSWeaponPlayerBridge.posture_for] makes of [param player] (from [method GSFpsController.motion]) as

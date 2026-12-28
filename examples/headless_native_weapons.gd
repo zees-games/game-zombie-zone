@@ -3,7 +3,7 @@ extends "zz_suite.gd"
 const ZzWeapons := preload("../game/zz_weapons.gd")
 const IdleLane := preload("../game/zz_weapon_idle_lane.gd")
 
-## The idle weapon ticks joined to gs-sim's `GSSimWeaponIdleBatch` keep the same
+## The idle weapon ticks joined to gs-sim's `GSSimRigIdle` keep the same
 ## weapon state as a plain tick over a seeded stream of commands and postures.
 
 const SECTIONS := 3
