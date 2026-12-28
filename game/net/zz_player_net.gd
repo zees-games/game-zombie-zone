@@ -1,6 +1,5 @@
 extends GSNetBehaviour
 
-const ZzNetCommand := preload("zz_net_command.gd")
 const ZzPlayer := preload("../zz_player.gd")
 const ZzSeatWire := preload("zz_seat_wire.gd")
 
@@ -116,6 +115,10 @@ var _seen_warp: int = -1
 ## negative. One integer per watched player, which is what lets `ZeeWeaponNet` keep none.
 var _seen_fire_seq: int = 0
 
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = ZzSeatWire.work()
+
 ## Retained, not cleared: a player whose packet was lost keeps moving in a straight line
 ## rather than stopping dead. The controller says the same of its own command.
 var last_move: GSFpsCommand = GSFpsCommand.new()
@@ -128,6 +131,8 @@ var last_state_tick: int = -1
 
 
 func _register_net_vars() -> void:
+	use_net_work(_work, "zz_player_net.gd")
+
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 
@@ -193,36 +198,15 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as ZzNetCommand
-
-	if command != null:
-		last_move = command.move
-		last_slot = command.slot
-
-		if player != null:
-			player.input_move = command.move
-			player.wanted_slot = command.slot
-			player.actions = command.actions
-			player.shove_held = command.move.is_pressed(ZzNetCommand.BUTTON_SHOVE)
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 ## On the authority the whole game ticks as one, so the first behaviour through drives the world and the rest find it done.
 ## On a predicting client there is one predicted player, and simulating it is all a client may compute.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		# The game's tick ends by reading every survivor at once.
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-		return
-
-	# The prediction: the controller's own tick, with the same modifiers the server's —
-	# down, held, limping, slowed — which travel in the movement state.
-	player.controller.apply_command(last_move.duplicate_command())
-	player.step_controller(tick, delta)
-	pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
 ## What the simulation left this player as.
