@@ -44,9 +44,8 @@ class Watching:
 	extends ZzHorde
 	var looked: Array[int] = []
 
-	func _rescue_if_stuck(npc: GSNpcInstance) -> void:
+	func _rescue_if_stuck(npc: GSNpcInstance, _act: Array) -> void:
 		looked.append(npc.instance_id)
-		var _action := stuck.observe(npc.instance_id, 5.0, _time, 50)
 
 
 ## Says the pace itself, so every body is ticked by its script: the comparison.

@@ -191,7 +191,7 @@ var _populated: bool = true
 var _time: float = 0.0
 
 ## Infected that make no progress toward the survivors: repath, then relocate near them out of sight.
-var stuck := GSNpcStuckRescue.new()
+var stuck: RefCounted = preload("zz_native.gd").create(&"GSSimStuckRescue")
 ## Sideways nudges given to stuck infected (a repath step), for [method describe].
 var stuck_nudges: int = 0
 
