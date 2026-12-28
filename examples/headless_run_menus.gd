@@ -272,16 +272,19 @@ func _check_survivor_tag() -> void:
 	var camera := Camera3D.new()
 	add_child(camera)
 	camera.global_position = Vector3(0.0, 2.0, 6.0)
-	other.present_tag(true, Vector3.ZERO, camera, 0.016)
+	var batch := GSHealthTagBatch.new()
+	other.present_tag(true, Vector3.ZERO, batch)
+	batch.flush(camera, 0.016)
 	var tag := other.get_node_or_null("HealthTag") as GSHealthTag
 	_check(tag != null and tag.visible, "another survivor wears a health tag over the drawn body")
 	_check(tag != null and tag.global_position.y > ZzPlayer.BODY_HEIGHT and absf(tag.global_transform.basis.z.normalized().dot(Vector3.UP)) < 0.5,
 		"above the head, turned to the camera")
-	other.present_tag(false, Vector3.ZERO, camera, 0.016)
+	other.present_tag(false, Vector3.ZERO, batch)
 	_check(tag != null and not tag.visible, "and none once the body is not shown")
 	var behind := game.add_player(&"u-tag-2", "Behind")
-	other.present_tag(true, Vector3.ZERO, camera, 0.016)
-	behind.present_tag(true, Vector3(0.1, 0.0, -2.0), camera, 0.016)
+	other.present_tag(true, Vector3.ZERO, batch)
+	behind.present_tag(true, Vector3(0.1, 0.0, -2.0), batch)
+	batch.flush(camera, 0.016)
 	var declutter := ZzClientBoard.tag_declutter()
 	if declutter != null:
 		ZzClientBoard.sweep_tags(declutter, game, camera)

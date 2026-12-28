@@ -6,6 +6,8 @@ extends "zz_client_boot.gd"
 
 ## The survivors' figures `present_frame` queues and animates together at its end (gs-player-char).
 static var _survivor_batch := GSHumanoidFigureBatch.new()
+## Their names and health pills, drawn together after them (gs-ui).
+static var _tag_batch := GSHealthTagBatch.new()
 
 
 static func drawn_position(body: ZzPlayer, remote: bool) -> Vector3:

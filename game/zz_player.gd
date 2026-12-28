@@ -742,10 +742,10 @@ func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool 
 	return shown
 
 
-## Floats this survivor's name and health pill over the drawn body for [param camera]'s owner:
+## Queues this survivor's name and health pill on [param batch], over the drawn body at [param at]:
 ## shown for a living team-mate that is drawn, hidden otherwise. Presentation only.
-func present_tag(shown: bool, at: Vector3, camera: Camera3D, delta: float) -> void:
-	if not shown or camera == null:
+func present_tag(shown: bool, at: Vector3, batch: GSHealthTagBatch) -> void:
+	if not shown:
 		if _tag != null:
 			_tag.visible = false
 		return
@@ -755,9 +755,7 @@ func present_tag(shown: bool, at: Vector3, camera: Camera3D, delta: float) -> vo
 		_tag.name = "HealthTag"
 		add_child(_tag)
 
-	_tag.global_position = at + Vector3(0.0, BODY_HEIGHT + 0.35, 0.0)
-	_tag.face(camera)
-	_tag.update(real_health() / maxf(health.max_health, 1.0), true, true, display_name, true, delta)
+	batch.add(_tag, at + Vector3(0.0, BODY_HEIGHT + 0.35, 0.0), real_health() / maxf(health.max_health, 1.0), display_name, true)
 
 
 ## Breaks this player's body apart: torn up by a brute. Client side.

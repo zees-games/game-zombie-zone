@@ -2246,10 +2246,11 @@ static func present_frame(
 		shown += int(drawn)
 
 		# The others' names and health over their heads; your own, never.
-		body.present_tag(drawn and not mine and body != watched, at, camera, delta)
+		body.present_tag(drawn and not mine and body != watched and camera != null, at, _tag_batch)
 
 		var _pinged := body.present_beacon(delta, at, mine and first_person, 2.0)
 
+	_tag_batch.flush(camera, delta)
 	var _animated := batch.flush()
 	return shown
 
