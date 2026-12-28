@@ -46,10 +46,13 @@ func _run() -> void:
 	_report_sections(_sections_entered, _sections_finished, PHYS_SECTIONS, PHYS_CHECKS)
 
 
-## Without the director: a zombie it spawned at a random spot tore at the barricade or shoved the crate before their tests.
+## Only the suite's own zombies: one from the director or a wanderer, at a random spot, tore at the barricade or shoved
+## the crate before their tests.
 func _make_game(server: bool, parent: Node) -> ZzGame:
 	var game := super(server, parent)
 	game.config.director_enabled = false
+	game.config.wanderer_density = 0.0
+	game.config.sleepers_enabled = false
 	return game
 
 
