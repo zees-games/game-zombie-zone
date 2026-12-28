@@ -597,25 +597,14 @@ func retune_slide() -> void:
 
 # Drawing (client side)
 
-## Draws the beacon at [param at], from an admin's flag. Returns whether it pinged.
-func present_beacon(delta: float, at: Vector3, local_view: bool, period: float) -> bool:
-	if not beacon or not is_alive():
-		if beacon_marker != null:
-			beacon_marker.queue_free()
-			beacon_marker = null
-		return false
-
-	if beacon_marker == null:
-		beacon_marker = GSFxBeacon.new()
-		beacon_marker.name = "Beacon"
-		beacon_marker.period = period
-		beacon_marker.colour = Color(0.98, 0.22, 0.86)
-		beacon_marker.column_base = BODY_HEIGHT + 0.4
-		add_child(beacon_marker)
-
-	beacon_marker.local_view = local_view
-	beacon_marker.global_position = at
-	return beacon_marker.advance(delta)
+## Builds the beacon an admin's flag asks for. gs-sim places and advances it, and frees it with the flag.
+func _new_marker() -> void:
+	beacon_marker = GSFxBeacon.new()
+	beacon_marker.name = "Beacon"
+	beacon_marker.period = 2.0
+	beacon_marker.colour = Color(0.98, 0.22, 0.86)
+	beacon_marker.column_base = BODY_HEIGHT + 0.4
+	add_child(beacon_marker)
 
 
 ## Methods a subclass may define over the drawing and the holds; gs-sim then calls them. The order is the bit each

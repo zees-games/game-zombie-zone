@@ -1,6 +1,7 @@
 extends "zz_client_board.gd"
 
 const ZzNetHands := preload("net/zz_net_hands.gd")
+const ZzNative := preload("zz_native.gd")
 
 ## The shop and fitting screens of [zz_client.gd], split off so each file stays a size the
 ## efficiency gate allows.
@@ -307,6 +308,8 @@ func _shop_buy(item_id: String) -> void:
 ## held prompt is the same String every frame instead of a new one.
 var _prompt_lines: Dictionary = {}
 var _prompt_key := ""
+## GSSimZzPrompt: the walk over the survivors and the floor.
+var _prompts: Object = null
 
 
 ## [param template] with {k} the Use key, {a} and {b} the words, {n} the number; built on a miss only.
@@ -334,37 +337,24 @@ func _prompt() -> String:
 	var eye := player.eye_position()
 	var aim := player.aim_direction()
 
-	for other in game.survivors():
-		if other != player and other.is_down() and other.feet().distance_to(player.feet()) <= game.config.revive_range + 0.4:
-			return _use_line(Vector2i(1, hash(other.player_id)), "{k} — pick up {a}", other.display_name)
+	if _prompts == null:
+		_prompts = ZzNative.create(&"GSSimZzPrompt")
 
-	if player.defibs > 0:
-		for other in game.survivors():
-			if other != player and other.life == ZzPlayer.Life.DEAD \
-					and other.feet().distance_to(player.feet()) <= game.config.defib_range + 0.4:
-				return _use_line(Vector2i(2, hash(other.player_id)), "{k} — hold to shock {a} back", other.display_name)
+	var hand: Array = _prompts.hand(game.survivors(), player, game.config.revive_range,
+		game.config.defib_range if player.defibs > 0 else -1.0, ZzPlayer.Life.DOWN, ZzPlayer.Life.DEAD)
 
-	var best := ""
-	var best_off := 0.7
+	if not hand.is_empty():
+		var other: ZzPlayer = hand[1]
+		return _use_line(Vector2i(hand[0], hash(other.player_id)),
+			"{k} — pick up {a}" if hand[0] == 1 else "{k} — hold to shock {a} back", other.display_name)
 
-	for id: int in world_view._loot:
+	var id: Variant = _prompts.loot(world_view._loot, eye, aim, game.config.use_reach + 0.3)
+
+	if id != null:
 		var node: Node3D = world_view._loot[id]
-		var to := node.global_position + Vector3(0.0, 0.25, 0.0) - eye
-		var along := to.dot(aim)
-
-		if along < 0.0 or along > game.config.use_reach + 0.3:
-			continue
-
-		var off := (to - aim * along).length()
-
-		if off < best_off and String(node.get_meta(&"label", "pick up")) != "":
-			best_off = off
-			var cost := int(node.get_meta(&"price", 0))
-			best = _use_line(Vector2i(3 + maxi(cost, 0) * 4, id), "{k} — {a} ({n} points)" if cost > 0 else "{k} — {a}",
-				String(node.get_meta(&"label", "pick up")), "", cost)
-
-	if best != "":
-		return best
+		var cost := int(node.get_meta(&"price", 0))
+		return _use_line(Vector2i(3 + maxi(cost, 0) * 4, id), "{k} — {a} ({n} points)" if cost > 0 else "{k} — {a}",
+			String(node.get_meta(&"label", "pick up")), "", cost)
 
 	var index := game.current_objective()
 
