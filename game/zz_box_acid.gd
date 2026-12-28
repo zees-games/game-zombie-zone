@@ -13,5 +13,5 @@ func roll(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixe
 	fx["data"]["dps"] = boxes.number(StringName(str(fx["box"])), "dps", 20.0)  # perf-lint: allow all once a call, only while this box is live
 
 
-func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	boxes.game.hazard_damage(player, float(fx["data"]["dps"]) * delta, 0, ZzHazards.BOX_ACID)
+func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:
+	_box_rules.call(&"acid", boxes, fx, player, delta, ZzHazards.BOX_ACID)
