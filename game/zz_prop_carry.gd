@@ -18,6 +18,7 @@ var max_mass: float = 30.0
 ## player id (StringName) -> toy index (int)
 var held: Dictionary = {}
 var _box_id: int = 0
+var _native: RefCounted = preload("zz_native.gd").create(&"GSSimZzPropCarry")
 
 
 ## Whether [param player_id] has a prop in hand.
@@ -79,14 +80,12 @@ func throw_held(box: GSPropBodyBox, player_id: StringName, direction: Vector3, s
 
 ## What the use key would do now, for a prompt: "put down" when a loose prop sits at the hold point, "pick up <kind>" when one is in reach, else "".
 ## Reads only bodies, so a client's mirror of the toys answers as the server does.
-static func hint(box: GSPropBodyBox, eye: Vector3, direction: Vector3, mask: int, lift_mass: float) -> String:
+func hint(box: GSPropBodyBox, eye: Vector3, direction: Vector3, mask: int, lift_mass: float) -> String:
 	if box == null or not box.is_inside_tree() or box.count() == 0:
 		return ""
 	var hold := eye + direction.normalized() * HOLD_DISTANCE
-	for i in box.count():
-		var toy := box.toy(i)
-		if toy != null and toy.body != null and KINDS.has(toy.kind) and toy.body.freeze and toy.body.global_position.distance_to(hold) < 0.6:
-			return "put down"
+	if _native.at_hold(box.toys, hold, KINDS):
+		return "put down"
 	var query := PhysicsRayQueryParameters3D.create(eye, eye + direction.normalized() * REACH, mask | box.loose_layer)
 	query.collide_with_areas = false
 	var found := box.get_world_3d().direct_space_state.intersect_ray(query)
@@ -96,27 +95,12 @@ static func hint(box: GSPropBodyBox, eye: Vector3, direction: Vector3, mask: int
 	return ""
 
 
-## Moves every held prop to its carrier's hold point; a carrier who is gone, dead or down drops it.
-## [param carrier_of] maps a player id to its survivor, or null.
-func advance(box: GSPropBodyBox, carrier_of: Callable, mask: int) -> void:
+## Moves every held prop to its carrier's hold point (`GSSimZzPropCarry`); a carrier who is gone, dead or down drops it.
+func advance(box: GSPropBodyBox, game: Node, mask: int) -> void:
 	if held.is_empty():
 		return
 	if box == null or not is_instance_valid(box) or box.get_instance_id() != _box_id:
 		held.clear()
 		return
-	for player_id: StringName in held.keys():
-		var player: Variant = carrier_of.call(player_id)
-		var toy := box.toy(held[player_id])
-		if player == null or toy == null or toy.body == null or not is_instance_valid(toy.body):
-			var _dropped := put_down(box, player_id)
-			continue
-		var eye: Vector3 = player.eye_position()
-		var direction: Vector3 = player.aim_direction()
-		var spot := eye + direction * HOLD_DISTANCE
-		var query := PhysicsRayQueryParameters3D.create(eye, spot + direction * WALL_GAP, mask)
-		query.collide_with_areas = false
-		var wall := box.get_world_3d().direct_space_state.intersect_ray(query)
-		if not wall.is_empty():
-			spot = (wall["position"] as Vector3) - direction * (WALL_GAP + 0.1)
-		toy.body.global_transform = Transform3D(Basis(Vector3.UP, atan2(-direction.x, -direction.z)), spot)
-		toy.touched_at = box._now
+	for player_id: StringName in _native.advance(held, box, game, mask):
+		var _dropped := put_down(box, player_id)

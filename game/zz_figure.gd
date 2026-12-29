@@ -10,7 +10,7 @@ const ZzWeaponIcons := preload("zz_weapon_icons.gd")
 ## What somebody ELSE looks like: the family's default other player ([GSPlayerFigure]) with this game's natural
 ## palettes ([method look_for]), a smaller head and the survivor's hat in the hair, and what is in the hands: the Zee
 ## weapon ([ZeeHeldFigure]), a box or the defibrillator. Client side only; see `ZzPlayer.present_body` for when one
-## is shown, and `ZzClient.present_frame` for where it is placed each frame.
+## is shown, and gs-sim `zz_frame.rs` for where it is placed each frame.
 ##
 ## [b]This game drew no person at all until 2026-09-24[/b]: every view was first person, so a networked client drew
 ## other players as nothing. [b]The side is on the top[/b], [constant TEAM_TINT] of the way: the first thing anybody
@@ -244,7 +244,8 @@ func _kicked(kind: int) -> void:
 
 ## The carried box: on the back while it is packed, in front of the chest once it is out (the
 ## gun is put away), lowered to the ground and opened as [param deploying] (0..1) fills, with a
-## ring that closes in on the survivor. What a team-mate sees of the deploy.
+## ring that closes in on the survivor. What a team-mate sees of the deploy. Built here; posed
+## by GameSpice Sim, without which no survivor is drawn.
 func show_box(carrying: int, deploying: float, out: bool = false, colour: Color = Color(0.95, 0.7, 0.2)) -> void:
 	if carrying <= 0 and _pack == null:
 		return
@@ -268,22 +269,7 @@ func show_box(carrying: int, deploying: float, out: bool = false, colour: Color 
 		_ring.material_override = ring_material
 		add_child(_ring)
 
-	_pack.visible = carrying > 0
-	box_in_hands = out and carrying > 0
-
-	if box_in_hands:
-		var lower := ZzBoxCrate.lowered(deploying)
-		_pack.position = Vector3(0.0, 1.05, -0.42).lerp(Vector3(0.0, 0.14, -0.7), lower)
-		_pack.rotation_degrees = Vector3(-10.0, 0.0, 0.0).lerp(Vector3.ZERO, lower)
-		ZzBoxCrate.set_open(_crate, ZzBoxCrate.opened(deploying))
-	else:
-		_pack.position = Vector3(0.0, 1.2, 0.3)
-		_pack.rotation_degrees = Vector3.ZERO
-		ZzBoxCrate.set_open(_crate, 0.0)
-
-	_ring.visible = deploying > 0.0
-	# It closes in on the survivor as the box comes open.
-	_ring.scale = Vector3.ONE * lerpf(1.6, 0.5, clampf(deploying, 0.0, 1.0))
+	ClassDB.class_call_static(&"GSSimZzPresent", &"pose_box", self, carrying, deploying, out)
 
 
 ## Where the defibrillator sits in the hand, in the hand mount's frame (-Z the way the figure faces, +Y up,

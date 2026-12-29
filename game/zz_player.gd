@@ -11,8 +11,7 @@ func _ready() -> void:
 	controller.admin_abilities = true
 	controller.extra_modes = [swim, ladder]
 	add_child(controller)
-	controller.simulated.connect(_on_simulated)
-	controller.before_fn = _before_tick
+	_connect_after_move()
 
 	if samples_input:
 		sampler = make_sampler(controller.tunables)
@@ -41,102 +40,28 @@ func set_water(boxes: Array[AABB], rules: ZzWaterRules) -> void:
 	air = rules.drown_seconds if rules != null else 12.0
 
 
-func _before_tick(tick: int) -> void:
-	var mech: Variant = mechanics_fn.call() if mechanics_fn.is_valid() else null
+## The survivor after a move is GameSpice Sim's `GSSimZzAfterMove.step`: the ride, the map's push and
+## gravity, the downed root, water, ladders and wading, once per simulated tick, a replay's included;
+## its `before` poses the movers ahead of the move.
+## A script may replace one stock rule by declaring `_before_tick(tick)`, `_ride(tick, state, mechanics)`,
+## `_volume_forces(state, mechanics)` or `_downed_tick(state)`, or all after the move with `_on_simulated(tick, state)`.
+func _connect_after_move() -> void:
+	var own := has_method(&"_on_simulated")
+	if own:
+		controller.simulated.connect(Callable(self, &"_on_simulated"))
 
-	if mech != null:
-		mech.pose_at(tick)
-
-
-## What the ground does to somebody standing on it: a lift or a swinging door carries them, in
-## the state, because the next tick starts from `state.position`.
-func _ride(tick: int, state: GSFpsState, mech: Object) -> void:
-	if mech == null or state.mode != GSFpsState.Mode.GROUND or state.ground_id == 0:
+	if not ClassDB.class_exists(&"GSSimZzAfterMove"):
 		return
 
-	var moved: Vector3 = mech.carry(state.ground_id, state.position, tick)
-
-	if moved != Vector3.ZERO:
-		state.position += moved
-		global_position = state.position
-
-
-## A map's push and gravity volumes, in the state so a replayed tick gives the server's answer. A push lifts the velocity along
-## its direction to its speed (standing in it adds no more), a gravity volume scales the fall that tick's gravity took.
-func _volume_forces(state: GSFpsState, mech: Object) -> void:
-	if mech == null or state.mode == GSFpsState.Mode.NOCLIP:
-		return
-
-	var tunables := controller.tunables
-	var push: Vector3 = mech.push_at(state.position, tunables.stand_height)
-
-	if push != Vector3.ZERO:
-		var dir := push.normalized()
-		var along := state.velocity.dot(dir)
-
-		if along < push.length():
-			state.velocity += dir * (push.length() - along)
-
-			if state.velocity.y > 0.0 and state.mode == GSFpsState.Mode.GROUND:
-				controller.motor.set_mode(state, GSFpsState.Mode.AIR)
-
-	var scale: float = mech.gravity_at(state.position, tunables.stand_height)
-
-	if scale != 1.0 and state.mode == GSFpsState.Mode.AIR:
-		state.velocity.y += tunables.gravity * (1.0 - scale) / float(maxi(tick_rate, 1))
-
-
-## Once per simulated tick, after the move, a replay's included: into the water at the waist,
-## and the wading slowdown while the feet are wet and the waist is not.
-func _on_simulated(tick: int, state: GSFpsState) -> void:
-	if controller.motor == null:
-		return
-
-	# The map's mechanics once per tick for the ride, the volumes and the ladders (was a Callable call each).
-	var mech: Object = mechanics_fn.call() if mechanics_fn.is_valid() else null
-	_ride(tick, state, mech)
-	if mech != null:
-		ladder.volumes = mech.ladder_boxes()
-	# Without the lane every volume is asked, as if all were near.
-	var near: int = after_move.near(mech, state.position, controller.tunables, swim, ladder) if after_move != null else AfterMove.ALL
-	if near & AfterMove.FORCES:
-		_volume_forces(state, mech)
-	_downed_tick(state)
-	if near & AfterMove.WATER:
-		swim.update(controller.motor, state)
-	var cmd := controller.current_command
-	if cmd != null and near & AfterMove.LADDERS:
-		var view := GSFpsMotor._view_basis(state.yaw, 0.0)
-		var intent: Vector3 = view.right * cmd.move.x + view.forward * cmd.move.y
-		ladder.wish = Vector3(intent.x, 0.0, intent.z).normalized()
-	ladder.update(controller.motor, state)
-	water_level = level_at(state.position, eye_position()) if near & AfterMove.WATER else WaterLevel.NONE
-	submerged = water_level == WaterLevel.EYES
-	# Waist-deep water too shallow to float in is waded too (GSFpsSwimMode.has_room_to_float).
-	var wading := water_level != WaterLevel.NONE and state.mode != swim.mode_id
-	var has := controller.motor.has_modifier(state, ZzController.WADING)
-
-	if wading and not has:
-		var _on := controller.motor.add_modifier(state, ZzController.WADING)
-	elif not wading and has:
-		var _off := controller.motor.remove_modifier(state, ZzController.WADING)
-
-
-## A downed survivor who may not crawl with what they hold is rooted (BUSY: no move, no jump), on
-## every end that simulates them; the modifier is taken off again once they may, or are up.
-func _downed_tick(state: GSFpsState) -> void:
-	var speed := Vector2(state.velocity.x, state.velocity.z).length()
-	_crawl_ticks = CRAWL_HOLD_TICKS if is_down() and speed > CRAWL_SPEED_MIN else maxi(_crawl_ticks - 1, 0)
-	var root := is_down() and not can_crawl_now()
-	var has := controller.motor.has_modifier(state, ZzController.BUSY)
-
-	if root and not has:
-		_rooted = controller.motor.add_modifier(state, ZzController.BUSY)
-	elif _rooted and not root:
-		_rooted = false
-
-		if has:
-			var _free := controller.motor.remove_modifier(state, ZzController.BUSY)
+	_after_step = ClassDB.instantiate(&"GSSimZzAfterMove")
+	_after_step.call(&"bind", self, [
+		Life.DOWN, CRAWL_SPEED_MIN, CRAWL_HOLD_TICKS, WaterLevel.NONE, WaterLevel.EYES, ZzController.WADING, ZzController.BUSY,
+		swim.get_script() != GSFpsSwimMode, ladder.get_script() != GSFpsLadderMode,
+		has_method(&"_ride"), has_method(&"_volume_forces"), has_method(&"_downed_tick"), has_method(&"_before_tick"),
+	])
+	controller.before_fn = Callable(_after_step, &"before")
+	if not own:
+		controller.simulated.connect(Callable(_after_step, &"step"))
 
 
 ## One tick of breath, from the level the last tick ended at. Returns the damage owed, in health
@@ -245,6 +170,13 @@ func simulate(tick: int, delta: float, batch: GSFpsMotorBatch = null) -> void:
 	if is_inside_tree() and not can_process():
 		return
 
+	sample_input(delta)
+	step_controller(tick, delta, batch)
+	global_position = controller.state.position
+
+
+## Hands the controller the command this machine's own input makes for [param delta] seconds.
+func sample_input(delta: float) -> void:
 	if sampler != null:
 		# Settling under the cover runs the body with its input off (falls, lands, no keys).
 		var gate := GSLoadGate.of(self) if is_inside_tree() else null
@@ -254,9 +186,6 @@ func simulate(tick: int, delta: float, batch: GSFpsMotorBatch = null) -> void:
 			command_stamp.call(sampled)
 
 		controller.apply_command(sampled)
-
-	step_controller(tick, delta, batch)
-	global_position = controller.state.position
 
 
 ## The motor's tick at the weapon's ADS pace while the rig says it is aimed. Server, offline and a
@@ -470,16 +399,6 @@ func absorb_temp(lost: float) -> void:
 		temp_health = minf(temp_health, health.health)
 
 
-## Borrowed health drains with time. Every tick on the authority.
-func decay_temp(amount: float) -> void:
-	if temp_health <= 0.0 or health == null or not is_up():
-		return
-
-	var drained := minf(amount, temp_health)
-	temp_health -= drained
-	health.health = maxf(health.health - drained, 1.0)
-
-
 # Bodies
 
 ## Where this player's eyes are: standing, crouched, or on the floor.
@@ -590,7 +509,6 @@ func component(type_name: StringName) -> Object:
 ## Puts a player somewhere, facing somewhere, with nothing carried over.
 func place_at(at: Vector3, yaw_degrees: float) -> void:
 	warps += 1
-	all_warps += 1
 	global_position = at
 	controller.teleport(at, yaw_degrees, 0.0)
 
@@ -679,96 +597,77 @@ func retune_slide() -> void:
 
 # Drawing (client side)
 
-## Draws the beacon at [param at], from an admin's flag. Returns whether it pinged.
-func present_beacon(delta: float, at: Vector3, local_view: bool, period: float) -> bool:
-	if not beacon or not is_alive():
-		if beacon_marker != null:
-			beacon_marker.queue_free()
-			beacon_marker = null
-		return false
+## Builds the beacon an admin's flag asks for. gs-sim places and advances it, and frees it with the flag.
+func _new_marker() -> void:
+	beacon_marker = GSFxBeacon.new()
+	beacon_marker.name = "Beacon"
+	beacon_marker.period = 2.0
+	beacon_marker.colour = Color(0.98, 0.22, 0.86)
+	beacon_marker.column_base = BODY_HEIGHT + 0.4
+	add_child(beacon_marker)
 
-	if beacon_marker == null:
-		beacon_marker = GSFxBeacon.new()
-		beacon_marker.name = "Beacon"
-		beacon_marker.period = period
-		beacon_marker.colour = Color(0.98, 0.22, 0.86)
-		beacon_marker.column_base = BODY_HEIGHT + 0.4
-		add_child(beacon_marker)
 
-	beacon_marker.local_view = local_view
-	beacon_marker.global_position = at
-	return beacon_marker.advance(delta)
+## Methods a subclass may define over the drawing and the holds; gs-sim then calls them. The order is the bit each
+## has in gs-sim.
+const SCRIPT_HOOKS: PackedStringArray = [
+	"present_body", "present_tag", "_present_held", "_atlas", "is_alive", "is_down", "is_crawling", "is_holstered", "real_health", "is_up",
+]
+
+## How near (metres, level) another survivor may stand to your first-person eye before it is not drawn.
+const NEAR_EYE := 1.2
+
+## The one `GSSimZzPresent` of this process; null without GameSpice Sim, and then no survivor is drawn.
+static var _presenter: Variant = null
+
+
+static func presenter() -> Variant:
+	if _presenter == null and ClassDB.class_exists(&"GSSimZzPresent"):
+		_presenter = ClassDB.instantiate(&"GSSimZzPresent")
+		_presenter.bind([
+			Life.DEAD, Life.DOWN, GSFpsState.Mode.GROUND, BODY_HEIGHT, CRAWL_SPEED_MIN, GSDownedRules.POSE_CRAWL,
+			ZeeWeaponNet.FIRE_SEQ_WRAP, GSHumanoidOwnView.LEGS, GSHumanoidOwnView.THIRD, NEAR_EYE,
+		])
+	return _presenter
+
+
+## Which of [constant SCRIPT_HOOKS] this script defines, a bit each. Asked by gs-sim.
+func _script_hooks() -> int:
+	var found := 0
+	for i in SCRIPT_HOOKS.size():
+		if GSNativeHooks.overridden(self, preload("zz_player.gd"), PackedStringArray([SCRIPT_HOOKS[i]]), "survivor " + SCRIPT_HOOKS[i]):
+			found |= 1 << i
+	return found
 
 
 ## Draws this player for one frame at [param at]: standing, crouched, or on the floor. Returns
-## whether anything was shown. With [param batch] the figure is queued on it for the caller's `flush` (`ZzClient.present_frame`).
+## whether anything was shown. With [param batch] the figure is queued on it for the caller's `flush` (gs-sim `zz_frame.rs`).
 func present_body(hidden: bool, at: Vector3, team_colour: Color, own_legs: bool = false, batch: GSHumanoidFigureBatch = null) -> bool:
-	var shown := not hidden and is_alive() and not watching
-
-	if figure == null:
-		if not shown:
-			return false
-		figure = ZzFigure.new()
-		figure.name = "Figure"
-		add_child(figure)
-
-	var atlas := _atlas()
-
-	if figure.atlas != atlas or not figure.team_colour.is_equal_approx(team_colour):
-		figure.look_seed = hash(player_id)
-		figure.build(BODY_HEIGHT, atlas, team_colour)
-
-	figure.visible = shown
-
-	if shown:
-		# Your own legs in first person (cl_legs): the figure shrinks head and torso away and trails back from the eye itself.
-		figure.person.first_person = GSHumanoidOwnView.LEGS if own_legs else GSHumanoidOwnView.THIRD
-		_present_held()
-		if own_legs and figure.held != null:
-			figure.held.visible = false
-		var state := controller.state
-
-		# A body nobody simulates here (another player's) shows its crawl from the speed it is drawn at.
-		if is_down() and Vector2(state.velocity.x, state.velocity.z).length() > CRAWL_SPEED_MIN:
-			_seen_moving_until = Time.get_ticks_msec() + 250
-
-		# Down is on the floor, crawling: the person's crawl clip (the zombies' own, same rig),
-		# slowed to the crawling pace. It used to be the standing figure tipped onto its back,
-		# which slid along the ground lying flat (the first play test, 1:44).
-		var down := is_down()
-		_motion["on_floor"] = state.mode == GSFpsState.Mode.GROUND
-		_motion["vertical"] = state.velocity.y
-		_motion["crouched"] = state.crouch_fraction > 0.5
-		_motion["sliding"] = state.is_sliding() and not down
-		_motion["downed"] = down
-		_motion["propped"] = down and not is_crawling()
-		_motion["sprinting"] = state.sprinting and not down
-		# The view's pitch bends the figure's spine and gun arm (gs-player-char people.md).
-		_motion["aim"] = deg_to_rad(state.pitch)
-		figure.set_motion(_motion)
-		figure.pose(at, deg_to_rad(state.yaw), Vector2(state.velocity.x, state.velocity.z).length(), batch)
-		figure.show_defib(using == &"defib")
-		figure.show_box(carried_count, use_fraction if using == &"deploy" else 0.0, box_out)
-
-	return shown
+	var native: Variant = presenter()
+	return native != null and native.body(self, hidden, at, team_colour, own_legs, batch)
 
 
-## Floats this survivor's name and health pill over the drawn body for [param camera]'s owner:
+## Queues this survivor's name and health pill on [param batch], over the drawn body at [param at]:
 ## shown for a living team-mate that is drawn, hidden otherwise. Presentation only.
-func present_tag(shown: bool, at: Vector3, camera: Camera3D, delta: float) -> void:
-	if not shown or camera == null:
-		if _tag != null:
-			_tag.visible = false
-		return
+func present_tag(shown: bool, at: Vector3, batch: GSHealthTagBatch) -> void:
+	var native: Variant = presenter()
+	if native != null:
+		native.tag(self, shown, at, batch)
 
-	if _tag == null:
-		_tag = GSHealthTag.new()
-		_tag.name = "HealthTag"
-		add_child(_tag)
 
-	_tag.global_position = at + Vector3(0.0, BODY_HEIGHT + 0.35, 0.0)
-	_tag.face(camera)
-	_tag.update(real_health() / maxf(health.max_health, 1.0), true, true, display_name, true, delta)
+## The figure, made the first time this body is shown.
+func _make_figure() -> ZzFigure:
+	figure = ZzFigure.new()
+	figure.name = "Figure"
+	add_child(figure)
+	return figure
+
+
+## The pill, made the first time it is shown.
+func _make_tag() -> GSHealthTag:
+	_tag = GSHealthTag.new()
+	_tag.name = "HealthTag"
+	add_child(_tag)
+	return _tag
 
 
 ## Breaks this player's body apart: torn up by a brute. Client side.
@@ -793,36 +692,6 @@ func note_dealt(weapon_id: StringName, round_number: int) -> void:
 
 	if not dealt.has(weapon_id):
 		dealt.append(weapon_id)
-
-
-func _present_held() -> void:
-	var rig := _rig()
-	var id := &""
-	var switching := false
-	var fired := 0
-	var kind := 0
-	var fitted := 0
-	if rig != null and rig.arsenal != null:
-		var def := rig.arsenal.current_def()
-		id = def.id if def != null else &""
-		switching = rig.arsenal.is_switching()
-		fitted = _fitted_code(rig.arsenal, id)
-		var seq := rig.fire_seq % ZeeWeaponNet.FIRE_SEQ_WRAP
-		fired = ZeeWeaponNet.uses_between(_seen_fire_seq, seq) if _seen_fire_seq >= 0 else 0
-		_seen_fire_seq = seq
-		kind = rig.fire_kind
-	elif mirrored:
-		id = held_by_slot(dealt, mirror_slot)
-		switching = mirror_switching
-		fired = mirror_fired
-		kind = mirror_fire_kind
-		fitted = mirror_fitted
-
-	mirror_fired = 0
-	figure.hold(&"" if is_holstered() else id, switching,
-		rig.arsenal.is_reloading() if rig != null and rig.arsenal != null else mirrored and mirror_reloading)
-	figure.fitted(fitted)
-	figure.fired(fired, kind)
 
 
 ## The held gun's fitting as `net_fitted` carries it, for a rig this machine runs.

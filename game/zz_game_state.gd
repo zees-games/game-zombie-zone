@@ -7,7 +7,7 @@ const ZzPossession := preload("zz_possession.gd")
 const ZzPropForce := preload("zz_prop_force.gd")
 const ZzPropCarry := preload("zz_prop_carry.gd")
 const ZzCarry := preload("zz_carry.gd")
-const ZzMotorRows := preload("zz_motor_rows.gd")
+const ZzRosterRows := preload("zz_roster_rows.gd")
 const ZzClasses := preload("zz_classes.gd")
 const ZzBots := preload("zz_bots.gd")
 const ZzBotProfiles := preload("zz_bot_profiles.gd")
@@ -334,6 +334,8 @@ var pass_rules: ZzPassRules = ZzPassRules.new()
 
 ## The net under the survivors: put back on the ground after a fall or a long stuck (`zz_fall_rescue`, `zz_stuck_rescue_seconds`).
 var footing: ZzFooting = ZzFooting.new()
+## The per-tick state of the survivors' bodies ([method ZzGame._advance_bodies]).
+var bodies: Object = preload("zz_native.gd").create(&"GSSimZzBodies")
 
 ## `zz_down_crawl_speed`: how fast a downed survivor crawls (0: not at all). Bound by the module
 ## (REPLICATED) and followed by a client, which predicts its own player under it.
@@ -519,9 +521,8 @@ const MEND_LOCKOUT := 1.5
 var arm_failure: String = ""
 
 
-var _human_feet := PackedVector3Array()
-var _motor_owed: Dictionary = {}
-var _far_cache: Dictionary = {}
+## Which stand-ins run their motor on a tick, and which nobody is near (gs-sim's `GSSimZzMotorTurns`).
+var motor_turns: Object = preload("zz_native.gd").create(&"GSSimZzMotorTurns")
 
 
 ## Asked every tick of a world that ticks itself: true while a cover is up (the client's load
@@ -543,10 +544,8 @@ var tick_us_total: int = 0
 var horde_per_frame: bool = false
 var _horde_frame: int = -1
 var _horde_owed: int = 0
-## The players' loop's motor batch ([member ZzConfig.motor_batch]).
-var _motor_rows := ZzMotorRows.new()
-## The players' motor batch, kept across ticks (its rows and resident slots are reused).
-var _motor_batch: GSFpsMotorBatch = null
+## Every survivor's tick, in one native call.
+var player_rows := ZzRosterRows.new()
 ## The last per-frame horde tick's cost, µs (tools/bench.gd reads it).
 var horde_frame_us: int = 0
 

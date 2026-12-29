@@ -978,7 +978,6 @@ game/zz_hud.gd
 game/zz_impact_marks.gd
 game/zz_infection.gd
 game/zz_killcam.gd
-game/zz_ladders.gd
 game/zz_lamp_budget.gd
 game/zz_laps.gd
 game/zz_logic_gamerules.gd
@@ -1067,7 +1066,6 @@ game/zz_world_view.gd
 game/zz_world_view_things.gd
 game/zz_zombie_hitboxes.gd
 npcs/zz_pack_body.gd
-npcs/zz_think_core.gd
 npcs/zz_zombie_body.gd
 npcs/zz_zombie_limbs.gd
 npcs/zz_zombie_lod.gd
@@ -1076,4 +1074,3 @@ npcs/zz_zombie_view_base.gd
 npcs/zz_zombie_view_fade.gd
 npcs/zz_zombie_view.gd
 npcs/zz_zombie_view_hits.gd
-npcs/zz_zombie_view_legs.gd

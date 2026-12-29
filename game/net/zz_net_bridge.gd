@@ -609,35 +609,13 @@ func announce_classed(player_id: StringName, class_id: StringName, skin: StringN
 # Server: the tick
 
 func server_tick(tick: int) -> void:
-	_tick = tick
-	_game_ticked_for = -1
+	_ticks.server_tick(self, tick, _tick_ctx)
 
-	# Possession is built when play begins, after attach; hear it from then on.
-	if game != null and game.possession != null and not game.possession.changed.is_connected(_on_possession_changed):
-		game.possession.changed.connect(_on_possession_changed)
 
-	if net != null:
-		_in_server_tick = true
-		net.server_tick(tick)
-		_in_server_tick = false
-
-		for net_id in _unregistered_in_tick:
-			if not net.registry.has(net_id):
-				net.history.forget(net_id)
-
-		_unregistered_in_tick.clear()
-
-	# Belt and braces: `net.server_tick` drives the entities, but a server with nobody on it has no
-	# behaviours, and a world that only ticked with somebody connected stops its round clock between
-	# players, which looks like a hang.
-	ensure_game_ticked(tick)
-
-	if tick % CLOCK_EVERY == 0:
-		_broadcast(ZzEvents.Kind.CLOCK, _clock_body())
-		_broadcast_nav()
-		var held: Dictionary = game.survival_state()
-		if not held.is_empty():
-			_broadcast(ZzEvents.Kind.SURVIVAL, ZzEvents.write_survival(held))
+# native-twin: GSSimZzTicks.ensure_game_ticked
+## gs-net asks for the world's tick once per bridge; gs-sim runs it.
+func ensure_game_ticked(tick: int) -> void:
+	_ticks.ensure_game_ticked(self, tick, _tick_ctx)
 
 
 func _clock_body() -> PackedByteArray:
@@ -651,89 +629,10 @@ func _clock_body() -> PackedByteArray:
 	)
 
 
-func ensure_game_ticked(tick: int) -> void:
-	if _game_ticked_for == tick or game == null:
-		return
-
-	_game_ticked_for = tick
-
-	for session_id in _behaviours:
-		var behaviour: ZzPlayerNet = _behaviours[session_id]
-
-		# Only what a peer sent. A bot has no peer and is driven by the game itself, and an
-		# empty command applied over the top of that would stand it still.
-		if behaviour.player != null and behaviour.identity != null \
-				and behaviour.identity.owner_peer_id > 0:
-			behaviour.player.controller.apply_command(behaviour.last_move.duplicate_command())
-			behaviour.player.wanted_slot = behaviour.last_slot
-
-	game.tick_once(tick)
-
-	# The toys where the physics left them, before the snapshot.
-	for behaviour: ZzToyNet in _toy_nets:
-		behaviour.pull()
-
 # The client tick
 
 func client_tick(tick: int, command: GSFpsCommand, slot: int = 0, actions: int = 0) -> void:
-	if net == null or net.is_server or game == null:
-		return
-
-	_tick = tick
-
-	var packet := ZzNetCommand.new()
-	packet.tick = tick
-	packet.delta = net.clock.tick_duration()
-	packet.move = command if command != null else GSFpsCommand.new()
-	packet.slot = slot
-	packet.actions = actions
-
-	# Into the local history BEFORE predicting: reconciliation replays it.
-	net.local_inputs().push(packet)
-
-	# The behaviour simulates from `last_move` on a fresh tick and on a replayed one alike —
-	# the predictor's replay sets it through `_net_apply_input`, and this is the fresh tick's
-	# equivalent.
-	var mine: ZzPlayerNet = _behaviours.get(local_player_id)
-
-	if mine != null:
-		mine.last_move = packet.move
-		mine.last_slot = slot
-
-		if mine.player != null:
-			mine.player.wanted_slot = slot
-
-	if link != null:
-		var payload := net.encode_ack()
-		var writer := GSNetWriter.new()
-		GSNetInput.write_batch(writer, _input_copies(packet))
-		payload.append_array(writer.to_bytes())
-		link.send_input(payload)
-
-	# One predicted player, and nothing else: everybody else is drawn from snapshots.
-	if _client_ticked_for != tick:
-		_client_ticked_for = tick
-
-		# Through the predictor, which remembers each tick: a snapshot can only skip its replay when the
-		# tick it describes was remembered.
-		net.predict_tick(tick, packet)
-
-		# The clock a client shows, advanced between the twice-a-second messages that
-		# correct it. Without this the timers tick in half-second steps.
-		game.phase_elapsed += net.clock.tick_duration()
-
-		if game.phase == ZzGame.Phase.PLAY and game.is_survival():
-			game.survival_elapsed += net.clock.tick_duration()
-
-		if game.remote_seconds_left > 0.0:
-			game.remote_seconds_left = maxf(game.remote_seconds_left - net.clock.tick_duration(), 0.0)
-
-		if game.remote_next_round > 0.0:
-			game.remote_next_round = maxf(game.remote_next_round - net.clock.tick_duration(), 0.0)
-
-		# The hold's stage clock, the same way.
-		if float(game.remote_survival.get("left", -1.0)) > 0.0:
-			game.remote_survival["left"] = maxf(float(game.remote_survival["left"]) - net.clock.tick_duration(), 0.0)
+	_ticks.client_tick(self, tick, command, slot, actions, _client_ctx)
 
 
 # Receiving
@@ -745,15 +644,6 @@ func receive_snapshot(payload: PackedByteArray) -> GSResult:
 	if rtt_source.is_valid():
 		net.stats.note_rtt(float(rtt_source.call()))
 	return ZzEventsProps.hear_moves(self, payload) if ZzEventsProps.is_moves(payload) else net.receive_snapshot(payload)
-
-
-## [param packet] and the commands before it from the local replay history, oldest first,
-## for one input packet. See [constant INPUT_COPIES].
-func _input_copies(packet: GSNetInput) -> Array:
-	var batch: Array = Array(net.local_inputs().recent(INPUT_COPIES, packet.tick - 1))
-	batch = batch.slice(maxi(0, batch.size() - (INPUT_COPIES - 1)))
-	batch.append(packet)
-	return batch
 
 
 func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
@@ -1127,11 +1017,7 @@ func _weapon_drop_body(id: int, state: Dictionary, at: Transform3D, velocity: Ve
 
 
 func _broadcast(kind: int, body: PackedByteArray) -> void:
-	if net == null or not net.is_server or body.is_empty():
-		return
-
-	for peer_id in _ready_peers.keys():
-		_tell(int(peer_id), kind, body)
+	_ticks.broadcast(self, ZzEvent, kind, body)
 
 
 ## Splatters per second the server will announce, all shooters together; a shotgun or a full-auto
@@ -1223,19 +1109,9 @@ func _marks_to_all(marks: Array) -> void:
 	_broadcast(ZzEvents.Kind.IMPACT, ZzEvents.write_impact(marks))
 
 
-## One peer, and never zero: `net.send(msg, 0)` is a BROADCAST in gs-net, so a missing peer id
-## passed straight through would send one player's private message to everybody.
+## One peer, and never zero: `net.send(msg, 0)` is a BROADCAST in gs-net. A peer not yet READY is counted and dropped.
 func _tell(peer_id: int, kind: int, body: PackedByteArray) -> void:
-	if peer_id <= 0 or net == null or body.is_empty():
-		return
-
-	# Not before READY: a client builds `Server/ZombieZone` after signon, so anything sooner is a
-	# "Node not found" on its console and lost. Chat said meanwhile reaches it as the backlog.
-	if net.is_server and not _ready_peers.has(peer_id):
-		unready_dropped += 1
-		return
-
-	net.send(ZzEvent.new(kind, body), peer_id)
+	_ticks.tell(self, ZzEvent, peer_id, kind, body)
 
 
 ## Whether [param peer_id] has said READY, so has a link to receive on.
@@ -1289,6 +1165,9 @@ func _on_event(message: GSNetMessage) -> void:
 	var event := message as ZzEvent
 
 	if event == null or game == null or net == null or net.is_server:
+		return
+
+	if bool(ZzEvents.codec().call(&"hear", self, event.kind, event.body)):  # perf-lint: allow dynamic_call a native class reached by name
 		return
 
 	var reader := event.reader()
@@ -1483,10 +1362,6 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 				loot_added.emit(int(loot["id"]), loot["kind"], loot["item"], loot["at"])
 				if int(loot["price"]) > 0:
 					loot_priced.emit(int(loot["id"]), int(loot["price"]))
-		ZzEvents.Kind.LOOT_MOVED:
-			var moved := ZzEvents.read_loot_moved(reader)
-			if bool(moved["ok"]):
-				loot_moved.emit(moved["rows"])
 		ZzEvents.Kind.LOOT_GONE:
 			var taken := ZzEvents.read_loot_gone(reader)
 			if bool(taken["ok"]):
@@ -1525,30 +1400,10 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 			var tu := ZzEvents.read_turret(reader)
 			if bool(tu["ok"]):
 				turret_added.emit(int(tu["id"]), tu["at"], float(tu["yaw"]), float(tu["seconds"]))
-		ZzEvents.Kind.TURRET_FIRE:
-			var tf := ZzEvents.read_turret_fire(reader)
-			if bool(tf["ok"]):
-				turret_fired.emit(int(tf["id"]), tf["target"])
 		ZzEvents.Kind.TURRET_GONE:
 			var tg := ZzEvents.read_id(reader)
 			if bool(tg["ok"]):
 				turret_removed.emit(int(tg["id"]))
-		ZzEvents.Kind.THROW:
-			var t := ZzEvents.read_throw(reader)
-			if bool(t["ok"]):
-				thrown.emit(int(t["id"]), t["kind"], t["from"], t["velocity"])
-		ZzEvents.Kind.BOUNCE:
-			var bn := ZzEvents.read_bounce(reader)
-			if bool(bn["ok"]):
-				bounced.emit(int(bn["id"]), bn["at"], bn["velocity"])
-		ZzEvents.Kind.LANDED:
-			var l := ZzEvents.read_landed(reader)
-			if bool(l["ok"]):
-				landed.emit(int(l["id"]), l["kind"], l["at"])
-		ZzEvents.Kind.BLAST:
-			var b := ZzEvents.read_blast(reader)
-			if bool(b["ok"]):
-				blast_received.emit(b["at"], float(b["radius"]), b["kind"])
 		ZzEvents.Kind.BILE:
 			var bile := ZzEvents.read_bile(reader)
 			if bool(bile["ok"]):
@@ -1576,10 +1431,6 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 			if bool(g["ok"]):
 				game.map.open_gate(str(g["gate"]))
 				gate_received.emit(str(g["gate"]))
-		ZzEvents.Kind.MOVER:
-			var mv := ZzEvents.read_mover(reader)
-			if bool(mv["ok"]) and game.map != null:
-				game.map.apply_mover_state(int(mv["index"]), int(mv["start"]), int(mv["from"]), int(mv["dir"]), bool(mv["locked"]), float(mv["side"]))
 		ZzEvents.Kind.COPY:
 			var cp := ZzEvents.read_copy(reader)
 			if bool(cp["ok"]) and game.map != null:
@@ -1623,10 +1474,6 @@ func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 			var fx := ZzEvents.read_effects(reader)
 			if bool(fx["ok"]):
 				effects_received.emit(fx["effects"])
-		ZzEvents.Kind.HURT:
-			var hurt := ZzEvents.read_hurt(reader)
-			if bool(hurt["ok"]):
-				hurt_received.emit(float(hurt["amount"]), hurt["from"])
 		ZzEvents.Kind.NAV:
 			var building := ZzEvents.read_nav(reader)
 
@@ -1647,19 +1494,6 @@ func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 				carry_received.emit(str(carried["json"]))
 		ZzEvents.Kind.AMMO:
 			ammo_received.emit(ZzEvents.read_player(reader))
-		ZzEvents.Kind.IMPACT:
-			var impact := ZzEvents.read_impact(reader)
-			if bool(impact["ok"]):
-				impact_received.emit(impact["marks"])
-		ZzEvents.Kind.SPLAT:
-			var splat := ZzEvents.read_splat(reader)
-			if bool(splat["ok"]):
-				splat_received.emit(splat["point"], splat["normal"])
-		ZzEvents.Kind.HIT:
-			var hit := ZzEvents.read_hit(reader)
-			if bool(hit["ok"]):
-				hit_received.emit(int(hit["victim"]), float(hit["amount"]), hit["point"],
-					bool(hit["killed"]), bool(hit["headshot"]))
 
 
 # Zombies
@@ -1672,54 +1506,23 @@ const ZOMBIE_LINGER_SEC := 3.0
 ## so the client cannot tell by distance), unless it is within [constant NEAR_KEPT] metres.
 const STALE_MSEC := 1000
 const NEAR_KEPT := 30.0
+var _mirrors: Object = preload("../zz_native.gd").create(&"GSSimZzMirrors")
+## The ticks' loops, and what they need of this script's preloads and constants.
+var _ticks: Object = preload("../zz_native.gd").create(&"GSSimZzTicks")
+var _tick_ctx := {
+	"event": ZzEvent, "seat_wire": ZzSeatWire, "toy": ZzToyNet, "events": ZzEvents,
+	"clock_every": CLOCK_EVERY, "clock_kind": ZzEvents.Kind.CLOCK, "survival_kind": ZzEvents.Kind.SURVIVAL,
+}
+var _client_ctx := {
+	"packet": ZzNetCommand, "command": GSFpsCommand, "writer": GSNetWriter, "input": GSNetInput,
+	"copies": INPUT_COPIES, "play_phase": ZzGame.Phase.PLAY,
+}
+var _frame_ctx := {"interest": Interest, "stale_msec": STALE_MSEC, "near_kept": NEAR_KEPT, "brute": ZzNpcs.BRUTE}
 
-## Server: re-applies the interest settings when a net_* field changed (cvar, yml or workbench).
-## Compared, not re-applied each second, so a rule a suite edits in place is left alone.
-func _follow_interest_config() -> void:
-	var c := game.config if game != null else null
-	if c == null or net == null or net.interest == null:
-		return
-	var now := Interest.interest_key(c)
-	if now == _interest_applied:
-		return
-	_interest_applied = now
-	Interest.apply_interest_config(net.interest, c)
-
-
-## Client: hides a zombie the server has stopped telling about. A mirror is made by an event sent
-## to everybody, but its position comes in snapshots, and one past its radius gets none.
-func _hide_unsent_zombies() -> void:
-	var mine: ZzPlayerNet = _behaviours.get(local_player_id)
-
-	if mine == null or mine.player == null or not is_instance_valid(mine.player):
-		return
-
-	var eye := mine.player.global_position
-	var now := Time.get_ticks_msec()
-
-	for net_id in _zombie_mirrors:
-		var behaviour: ZzNpcNet = _zombie_mirrors[net_id]
-		var body := behaviour.body
-
-		if body == null or not is_instance_valid(body) or body.kind == ZzNpcs.BRUTE:
-			continue
-
-		var stale := behaviour.is_stale(now, STALE_MSEC, net.interpolator, net_id)
-		body.visible = not (stale and body.global_position.distance_to(eye) > NEAR_KEPT)
-
-
+## The server follows its net_* interest settings; a client hides the zombies it stopped being told about (a mirror is
+## made by an event sent to everybody, but its position comes in snapshots, and one past its radius gets none).
 func _process(delta: float) -> void:
-	if net == null:
-		return
-	if net.is_server:
-		_follow_interest_config()
-		return
-
-	_stale_clock += delta
-
-	if _stale_clock >= 0.25:
-		_stale_clock = 0.0
-		_hide_unsent_zombies()
+	_ticks.bridge_frame(self, delta, _frame_ctx)
 
 
 ## The entity id a zombie's net id is known by, for a PIN. 0 when it is not replicated.

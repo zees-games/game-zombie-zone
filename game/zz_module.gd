@@ -219,24 +219,9 @@ func _game_hibernation(hibernating: bool) -> void:
 ## so a server with one person fills the rest with stand-ins and takes one out when a person
 ## takes the place.
 func _game_tick(_tick: int, delta: float) -> void:
-	_follow_npc_threads()
+	_rules.call(&"game_tick", self, delta, ROSTER_INTERVAL)
 
-	if vote != null:
-		vote.advance(delta)
-
-	if voteban != null:
-		voteban.advance(delta)
-
-	_since_roster_check += delta
-
-	if _since_roster_check < ROSTER_INTERVAL:
-		return
-
-	_since_roster_check = 0.0
-	_keep_the_round_full()
-	_note_pings()
-
-## The horde's sense workers and level of detail follow the cvars (gs-game's GSGameNpcLod).
+## The horde's path and think workers and level of detail follow the cvars (gs-game's GSGameNpcLod).
 func _follow_npc_threads() -> void:
 	var world := game as ZzGame
 	if world == null or world.horde == null or world.horde.spawner == null:
@@ -244,7 +229,6 @@ func _follow_npc_threads() -> void:
 	if server != null and server.config != null and server.config.has_method(&"npc_workers"):
 		var forced := world.horde.forced_npc_workers()
 		var workers := forced if forced >= 0 else int(server.config.call(&"npc_workers"))
-		world.horde.spawner.sense_workers = workers
 		world.horde.spawner.path_workers = workers
 		world.horde.spawner.think_workers = workers
 	if npc_lod == null or npc_lod.spawner != world.horde.spawner:
@@ -252,13 +236,7 @@ func _follow_npc_threads() -> void:
 
 ## Each session's ping onto its player, for the Tab board. gs-server already keeps it.
 func _note_pings() -> void:
-	var world := game as ZzGame
-	if world == null or server == null:
-		return
-	for session in server.playing_sessions():
-		var who: ZzPlayer = world.players.get(ZzNetBridge.player_key(session.userid))
-		if who != null:
-			who.ping_ms = session.ping_ms
+	_rules.call(&"note_pings", self)
 
 func _keep_the_round_full() -> void:
 	var world := game as ZzGame
@@ -995,12 +973,9 @@ const HAND_FIELDS := {
 	"zz_survival_warmup": "survival_warmup_seconds", "zz_trader": "trader_enabled",
 	"zz_wanderers": "wanderer_density", "zz_zombie_think_range": "think_range",
 	"zz_dormant_from": "dormant_from", "zz_dormant_think_every": "dormant_think_every",
-	"zz_path_reuse_thoughts": "path_reuse_thoughts", "zz_native_crowd": "native_crowd",
-	"zz_native_threat": "native_threat", "zz_native_weapon_idle": "native_weapon_idle",
-	"zz_native_senses": "native_senses", "zz_native_brains": "native_brains",
-	"zz_native_pacing": "native_pacing", "zz_native_sight": "native_sight", "zz_native_mechanics": "native_mechanics",
+	"zz_path_reuse_thoughts": "path_reuse_thoughts",
 	"zz_body_stride_near": "body_stride_near", "zz_body_stride_far": "body_stride_far",
-	"zz_commons_far_divisor": "commons_far_divisor", "zz_native_team": "native_team",
+	"zz_commons_far_divisor": "commons_far_divisor",
 }
 
 ## The admin web page and F9 panel over the config; HTTP only with `workbench.enabled` in cfg/server.yml.

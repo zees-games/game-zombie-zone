@@ -14,11 +14,6 @@ const MIN_TRAVEL := 0.05
 
 const DEFAULT_PATH_SPEED := 2.0
 
-## How long a door that stays open waits for nobody to be near before it closes.
-const STAY_OPEN_SECONDS := 2.0
-
-const NEAR_EVERY := 4
-
 const VOLUME_EVERY := 2
 
 const PRESS_PAD := 0.3
@@ -91,16 +86,8 @@ var bodies_fn: Callable = Callable()
 ## Server: `(body, amount, kind, entity_index)` for a hurt volume's hit.
 var damage_fn: Callable = Callable()
 
-## The native box tests that spare [method ZzMechanics.step] most of its exact ones; its own does the volumes alone.
+## Which of the callables are the game's own, so gs-sim reads the bodies itself; without a game it asks them all.
 var lane: Lane = Lane.new()
-
-
-## Whether any of [param points] is inside the trigger volume [param vol].
-static func any_inside(vol: Variant, points: PackedVector3Array) -> bool:
-	for p in points:
-		if vol.contains(p):
-			return true
-	return false
 
 
 ## The door's reach: its swing about the hinge, from a metre under it (a hinge is often set above the floor) to the panel's top.

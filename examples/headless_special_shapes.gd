@@ -12,7 +12,7 @@ const ZzZombieHitboxes := preload("../game/zz_zombie_hitboxes.gd")
 ## the riot's shield, and the death clips. Counts sections AND checks.
 
 const SECTIONS := 6
-const CHECKS := 31
+const CHECKS := 30
 
 
 func _ready() -> void:
@@ -48,18 +48,17 @@ const ARM_IN_HEAD_MAX := 0.03
 
 func _test_walking_floor() -> void:
 	_section("walking: every special's hands and feet stay on the floor, and the crawler's arms go round its head")
-	var native: bool = ZzZombieView.native_legs
-	for use_native: bool in [true, false]:
-		ZzZombieView.native_legs = use_native
-		var worst := 0.0
-		var who := &""
-		for kind: StringName in [&"common", &"leaper", &"strangler", &"bloater", &"ram", &"spitter", &"rider", &"brute", &"sleeper", &"screamer", &"crawler", &"riot"]:
-			var low := _walk_sunk(kind, 1.1)
-			if low < worst:
-				worst = low
-				who = kind
-		_check(worst > -WALK_SUNK_MAX, "no hand or foot walks under the floor, %s legs" % ("native" if use_native else "script"), "%.3f m, %s" % [worst, who])
-	ZzZombieView.native_legs = native
+	var worst := 0.0
+	var who := &""
+
+	for kind: StringName in [&"common", &"leaper", &"strangler", &"bloater", &"ram", &"spitter", &"rider", &"brute", &"sleeper", &"screamer", &"crawler", &"riot"]:
+		var low := _walk_sunk(kind, 1.1)
+
+		if low < worst:
+			worst = low
+			who = kind
+
+	_check(worst > -WALK_SUNK_MAX, "no hand or foot walks under the floor", "%.3f m, %s" % [worst, who])
 
 	var view := ZzZombieView.new()
 	add_child(view)
@@ -353,9 +352,9 @@ func _test_look_shapes() -> void:
 	var stump := ZzZombieView.new()
 	add_child(stump)
 	stump.build(&"brute", 0)
-	stump._legs_gone = 2
+	stump._core.call(&"set_legs_gone", 2)
 	stump.present(0.08, ZzZombieBody.Anim.IDLE, 0)
-	_check(stump._want_clip == &"crawl", "brute: legless and still, it lies in the crawl, not its idle (%s)" % stump._want_clip)
+	_check(stump._core.call(&"read", &"want_clip") == &"crawl", "brute: legless and still, it lies in the crawl, not its idle (%s)" % stump._core.call(&"read", &"want_clip"))
 	stump.queue_free()
 	_finished()
 

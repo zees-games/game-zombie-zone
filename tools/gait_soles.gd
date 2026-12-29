@@ -80,12 +80,36 @@ static func world(skeleton: Skeleton3D, sole: Array) -> PackedVector3Array:
 	return out
 
 
+## The two legs of [param view], left then right: [thigh, shin, the ankle in the shin's space, the ankle at rest, the
+## leg's length, foot]; empty for a body without both. All in the skeleton's space.
+static func legs(view: Node3D) -> Array:
+	var out: Array = []
+	var skeleton: Skeleton3D = view._skeleton
+	var limbs: Dictionary = view._limbs
+
+	for side: String in [".L", ".R"]:
+		var upper: int = limbs.get("UpperLeg" + side, -1)
+		var lower: int = limbs.get("LowerLeg" + side, -1)
+		var foot: int = limbs.get("Foot" + side, -1)
+
+		if skeleton == null or upper < 0 or lower < 0 or foot < 0:
+			return []
+
+		# A common's foot bone moves nothing: its shoe hangs from the shin, by a bone at the true ankle.
+		var shoe: int = limbs.get("Shoe" + side, -1)
+		var rest := skeleton.get_bone_global_rest(shoe if shoe >= 0 else foot).origin
+		var ankle := skeleton.get_bone_global_rest(lower).affine_inverse() * rest
+		out.append([upper, lower, ankle, rest, skeleton.get_bone_rest(lower).origin.length() + ankle.length(), foot])
+
+	return out
+
+
 ## Where the two ankles are in the body's own space, from the poses as they are now.
 static func ankles(view: Node3D) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var skeleton: Skeleton3D = view._skeleton
 
-	for leg: Array in view._leg_chains():
+	for leg: Array in legs(view):
 		out.append(GSHumanoidIk.global_pose(skeleton, leg[1]) * (leg[2] as Vector3))
 
 	return out

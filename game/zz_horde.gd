@@ -39,7 +39,6 @@ func setup(p_game: Object, p_config: ZzConfig) -> GSResult:
 	spawner.deferred_paths = true
 	var forced := forced_npc_workers()
 	if forced >= 0:
-		spawner.sense_workers = forced
 		spawner.path_workers = forced
 		spawner.think_workers = forced
 	# Every zombie's own seed (`npc.seed`, what the brains draw their idle, pace and wander from)
@@ -417,9 +416,7 @@ func _keep_reaching() -> void:
 	if not nodes.is_empty():
 		# One connected() pass per piece of the ground, not per point (4 000 points by 33 survivors was 136 000 calls).
 		var reaches := spawner.nav.reaching(_spawn_ground_nodes, nodes)
-		for i in spawn_ground.size():
-			if reaches[i] == 1:
-				kept.append(spawn_ground[i])
+		kept = tables.reached(spawn_ground, reaches)  # perf-lint: allow dynamic_call a native class reached by name
 
 	director.spawn_points = kept if not kept.is_empty() else spawn_ground
 
@@ -452,18 +449,11 @@ func _keep_out_of_safe_rooms() -> int:
 
 ## The graph's point at each survivor's feet, for "can a zombie from there reach anybody".
 func _survivor_nodes() -> PackedInt32Array:
-	var out := PackedInt32Array()
-
 	if spawner.nav == null or spawner.nav.data == null:
-		return out
+		return PackedInt32Array()
 
-	for id in survivor_ids():
-		var index := spawner.nav.data.nearest_point(survivor_position(id), 3.0)
-
-		if index >= 0:
-			out.append(index)
-
-	return out
+	var places: PackedVector3Array = tables.alive_places(_survivors)
+	return spawner.nav.data.nearest_points(places, 3.0)
 
 ## Whether a zombie at [param p] could walk to any survivor. A graph cut by a shut gate is two
 ## pieces, and a mob spawned in the other one presses against the gate for the whole hold-out:
@@ -473,13 +463,8 @@ func _reaches_somebody(p: Vector3, nodes: PackedInt32Array) -> bool:
 	if nodes.is_empty():
 		return true
 
-	var index := spawner.nav.data.nearest_point(p, 3.0)
-
-	for node in nodes:
-		if spawner.nav.connected(index, node):
-			return true
-
-	return false
+	var from := PackedInt32Array([spawner.nav.data.nearest_point(p, 3.0)])
+	return spawner.nav.reaching(from, nodes)[0] == 1
 
 ## Opens a gate: the graph is built again without it.
 func open_gate(gate: String) -> void:
@@ -693,7 +678,6 @@ func tick(delta: float, ticks: int = 1) -> void:
 	_advance_bile()
 	monster_host.tick()
 	spawner.tick(delta)
-	ZzBrainsFeed.clear(self)
 
 	_tick_bodies(step, ticks)
 
@@ -710,11 +694,7 @@ func tick(delta: float, ticks: int = 1) -> void:
 		_advance_panic()
 		return
 
-	for id: StringName in _survivors:
-		var info: Dictionary = _survivors[id]
-
-		if bool(info["alive"]):
-			director.report_player(id, info["position"], float(info["health"]))
+	tables.report_survivors(self)
 
 	director.rules.absolute_cap = config.commons_cap(_survivor_count())
 	director.tick(delta)
@@ -726,54 +706,7 @@ func tick(delta: float, ticks: int = 1) -> void:
 
 ## The survivors, as perception candidates and as facts a brain asks about.
 func _rebuild_candidates() -> void:
-	_candidates.clear()
-	_survivors.clear()
-	var grace_on: bool = game.grace.is_active()
-
-	for player in game.survivors():
-		var id: StringName = player.player_id
-		var state: GSFpsState = player.controller.state
-		# A seat behind its loading cover is not a target: not chased, not spawned at, not counted
-		# in the crowd's size (gs-game's "still loading"); it is still alive for the round.
-		var alive: bool = not grace_on and player.is_alive() and not player.watching and game.can_be_harmed(id)
-
-		if not _facts_of.has(id):
-			_facts_of[id] = {}
-		var facts: Dictionary = _facts_of[id]
-		facts["position"] = state.position
-		facts["eye"] = player.eye_position()
-		facts["alive"] = alive
-		facts["up"] = player.is_up()
-		facts["down"] = player.is_down()
-		facts["pinned"] = player.is_pinned()
-		facts["biled"] = _bile.has(id)
-		facts["health"] = player.health_fraction() if alive else 0.0
-		facts["entity"] = player.entity_id
-		_survivors[id] = facts
-
-		if not alive:
-			continue
-
-		var speed := state.horizontal_speed()
-		var loudness := 0.0 if speed < 0.5 else lerpf(3.0, 14.0, clampf(speed / 7.0, 0.0, 1.0))
-
-		if state.is_crouched():
-			loudness *= 0.3
-
-		var cand: GSNpcSenses.Candidate = _cand_of.get(id)
-		if cand == null:
-			cand = GSNpcSenses.Candidate.new(id, Vector3.ZERO, &"survivor")
-			_cand_of[id] = cand
-		cand.position = state.position + Vector3(0.0, 1.0, 0.0)
-		cand.loudness = loudness
-		_candidates.append(cand)
-
-	# Players who left: dropped once the cache outgrows the roster.
-	if _facts_of.size() > _survivors.size() + 8:
-		for id: StringName in _facts_of.keys():
-			if not _survivors.has(id):
-				_facts_of.erase(id)
-				_cand_of.erase(id)
+	tables.read_survivors(self, GSNpcSenses.Candidate)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## Hard Box stacks now on, which the commons' chase speed climbs with.
 func hard_stacks() -> int:
@@ -784,13 +717,7 @@ func common_chase_speed(roll: float) -> float:
 	return ZzNpcs.common_chase_speed(config, hard_stacks(), is_runner(roll))
 
 func _survivor_count() -> int:
-	var n := 0
-
-	for id: StringName in _survivors:
-		if bool((_survivors[id] as Dictionary)["alive"]):
-			n += 1
-
-	return maxi(n, 1)
+	return maxi(tables.alive_count(_survivors), 1)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 # --- What brains ask -------------------------------------------------------------------------
@@ -823,24 +750,12 @@ func survivor_is(id: StringName, what: StringName) -> bool:
 ## Every living survivor's id.
 func survivor_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
-
-	for id: StringName in _survivors:
-		if bool((_survivors[id] as Dictionary)["alive"]):
-			out.append(id)
-
+	out.assign(tables.alive_ids(_survivors))  # perf-lint: allow dynamic_call a native class reached by name
 	return out
 
-## The native brains' survivor table and chase rules for this tick, off [code]_survivors[/code] and the boxes: what
-## `zz_common_brain.gd`'s `_chase_plan` reads instead of quarry, survivor_position, survivor_is and common_chase_speed.
+## The native brains' survivors, chase rules, ladders and barricades for this tick.
 func _feed_brains() -> void:
 	ZzBrainsFeed.feed(self)
-
-## One native answer checked against the script ([member brains_verify]).
-func brains_tally(same: bool) -> void:
-	brains_decided += 1
-
-	if not same:
-		brains_mismatches += 1
 
 ## Where zombies that fell out of the map last stood on its floor, newest last (a few kept), for
 ## a tool or a console asking how they got there.
@@ -874,12 +789,12 @@ func note_fallen(npc: GSNpcInstance) -> void:
 ## Living zombies within [param radius] of [param point] (in 3D), from this tick's grid.
 func zombies_near(point: Vector3, radius: float) -> Array[GSNpcInstance]:
 	var out: Array[GSNpcInstance] = []
-	for i in crowd.near(point, radius, _near_scratch):
-		var npc := _crowd_npcs[i]
-		if npc.is_alive():
-			out.append(npc)
-
+	out.assign(tables.zombies_near(crowd, point, radius))  # perf-lint: allow dynamic_call a native class reached by name
 	return out
+
+## How many zombies are within 4.5 m of each choke, noting into [param passed] and [param visited] who came by.
+func choke_counts(chokes: Array[Dictionary], passed: Dictionary, visited: Dictionary) -> PackedInt32Array:
+	return tables.choke_counts(crowd, chokes, 4.5, passed, visited)
 
 ## Hostile zombies alive that count as "infected left": everything but a sleeper still sitting. Cached for a second.
 func infected_left() -> int:
@@ -887,63 +802,36 @@ func infected_left() -> int:
 		return _left
 
 	_left_at = _time
-	_left = 0
-
-	for npc in spawner.all_npcs():
-		if npc.is_alive() and not _sitting_sleeper(npc):
-			_left += 1
-
+	_left = tables.left(self)  # perf-lint: allow dynamic_call a native class reached by name
 	return _left
-
-func _sitting_sleeper(npc: GSNpcInstance) -> bool:
-	return npc.def != null and npc.def.id == ZzNpcs.SLEEPER and npc.brain != null and str(npc.brain.get(&"state")) == "sitting"
 
 ## The live zombie nearest [param point], or null: a stand-in told to hunt the rest of the horde asks this.
 ## A sleeper still sitting is left alone, and so is one the survivors cannot reach.
 func nearest_zombie(point: Vector3) -> GSNpcInstance:
-	var best: GSNpcInstance = null
-	var best_gap := INF
+	return tables.nearest_zombie(self, point) as GSNpcInstance  # perf-lint: allow dynamic_call a native class reached by name
 
-	for npc in spawner.all_npcs():
-		if not npc.is_alive() or _sitting_sleeper(npc):
-			continue
-
-		var gap := npc.position().distance_to(point)
-
-		if gap < best_gap:
-			best = npc
-			best_gap = gap
-
-	return best
-
-## Tells the rescue where [param npc] is, and acts on its answer: a repath, or a relocation close to the survivors and out of their sight.
-func _rescue_if_stuck(npc: GSNpcInstance) -> void:
-	var b := npc.node as ZzZombieBody
-
-	if b == null or b.anchored or npc.owner_id == &"map" or _sitting_sleeper(npc):
-		return
-
-	# A lure draws it away from the survivors on purpose, and one that tears at a prop is getting through.
-	if b.at_prop or (npc.brain != null and npc.brain.get(&"state") == &"lure"):
-		stuck.forget(npc.instance_id)
-		return
-
-	var found := _nearest_survivor(npc.position())
-	var nearest: float = found[0]
-	var nearest_id: StringName = found[1]
-
-	if nearest_id == &"":
-		stuck.forget(npc.instance_id)
-		return
-
+func _begin_rescue() -> void:
 	stuck.repath_after = config.stuck_repath_seconds
 	stuck.relocate_after = config.stuck_relocate_seconds
 	stuck.low_count = config.stuck_low_count
 	stuck.remove_after_relocations = config.stuck_remove_after
-	var action := stuck.observe(npc.instance_id, nearest, _time, infected_left())
+	bodies_native.begin_rescue(stuck, _survivors, infected_left(), ZzNpcs.SLEEPER)  # perf-lint: allow dynamic_call once a tick
 
-	if action == GSNpcStuckRescue.NONE:
+## Acts on the stuck watch's answer [param act] (action, metres to the nearest survivor, that survivor): a repath, or a
+## relocation close to the survivors and out of their sight.
+func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:
+	var b := npc.node as ZzZombieBody
+	if b == null or act.is_empty():
 		return
+
+	# One that tears at a prop is getting through, not stuck.
+	if b.at_prop:
+		stuck.forget(npc.instance_id)
+		return
+
+	var action: int = act[0]
+	var nearest: float = act[1]
+	var nearest_id: StringName = act[2]
 
 	var kind := String(npc.def.id) if npc.def != null else "?"
 
@@ -1002,17 +890,7 @@ func _rescue_if_stuck(npc: GSNpcInstance) -> void:
 
 ## The distance to, and the id of, the survivor nearest [param at] (INF and an empty id with none).
 func _nearest_survivor(at: Vector3) -> Array:
-	var nearest := INF
-	var nearest_id := &""
-
-	for id in survivor_ids():
-		var gap := at.distance_to(survivor_position(id))
-
-		if gap < nearest:
-			nearest = gap
-			nearest_id = id
-
-	return [nearest, nearest_id]
+	return tables.nearest_survivor(_survivors, at)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## Costs up, for the whole horde, the place [param npc] stalled at and the next corner of the path it was on, so later paths go round
 ## them; the pair is kept in [member _last_edge] for the log line.
@@ -1100,15 +978,7 @@ func throw_zombie(npc: GSNpcInstance, velocity: Vector3) -> void:
 ## Where the zombies round [param npc] are (gs-npc-ai's `neighbours`); spacing itself goes
 ## through [member crowd] without this array ([method ZzZombieBrain.separation]).
 func neighbour_positions(npc: GSNpcInstance, radius: float) -> Array:
-	var out: Array = []
-	var own: int = crowd.index_of(npc.instance_id)
-	var here: Vector3 = crowd.position_of(own) if own >= 0 else npc.position()
-
-	for i in crowd.near(here, radius, _near_scratch):
-		if i != own and _crowd_npcs[i].is_alive():
-			out.append(crowd.position_of(i))
-
-	return out
+	return tables.neighbours(crowd, npc, radius)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## The map's ladder brushes (boxes, metres), empty without a map.
 func ladders() -> Array[AABB]:
@@ -1125,44 +995,15 @@ func ladder_speed() -> float:
 
 ## Metres from [param at] to the nearest living survivor, flat; INF with nobody.
 func nearest_survivor_distance(at: Vector3) -> float:
-	var best := INF
-
-	for id: StringName in _survivors:
-		var info: Dictionary = _survivors[id]
-
-		if bool(info["alive"]):
-			var p: Vector3 = info["position"]
-			best = minf(best, Vector2(p.x - at.x, p.z - at.z).length())
-
-	return best
+	return tables.flat_gap(_survivors, at)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## How many survivors are within [param radius] of [param at], up and on their feet.
 func survivors_near(at: Vector3, radius: float, exclude: StringName = &"") -> int:
-	var n := 0
-
-	for id: StringName in _survivors:
-		var info: Dictionary = _survivors[id]
-
-		if id == exclude or not bool(info["up"]):
-			continue
-
-		if (info["position"] as Vector3).distance_to(at) <= radius:
-			n += 1
-
-	return n
+	return tables.up_near(_survivors, at, radius, exclude)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## Whether any living survivor can see [param point] (eye to eye height).
 func seen_by_survivors(point: Vector3, height: float = 1.4) -> bool:
-	for id: StringName in _survivors:
-		var info: Dictionary = _survivors[id]
-
-		if not bool(info["alive"]):
-			continue
-
-		if line_clear(info["eye"], point + Vector3(0.0, height, 0.0)):
-			return true
-
-	return false
+	return tables.seen_by(self, _survivors, point + Vector3(0.0, height, 0.0))  # perf-lint: allow dynamic_call a native class reached by name
 
 func line_clear(from: Vector3, to: Vector3) -> bool:
 	return game.clear_between(from, to)
@@ -1300,19 +1141,14 @@ func _land_alerts() -> void:
 	if _alerts.is_empty():
 		return
 
-	var kept: Array = []
+	var split: Array = tables.split_alerts(_alerts, _time)  # perf-lint: allow dynamic_call a native class reached by name
+	_alerts = split[0]
 
-	for alert: Array in _alerts:
-		if float(alert[1]) > _time:
-			kept.append(alert)
-			continue
-
+	for alert: Array in split[1]:
 		var npc := spawner.get_npc(int(alert[0]))
 
 		if npc != null and npc.is_alive() and npc.brain != null and npc.brain.has_method(&"wake"):
 			npc.brain.call(&"wake", alert[2], alert[3], 0.0)
-
-	_alerts = kept
 
 ## Something that draws the crowd: a beeping charge, a flare. Commons within [param radius]
 ## go to it and stay there until [param seconds] pass.
@@ -1331,18 +1167,13 @@ func _advance_lures() -> void:
 	if _lures.is_empty():
 		return
 
-	var kept: Array = []
+	var split: Array = tables.split_lures(_lures, _time)  # perf-lint: allow dynamic_call a native class reached by name
+	_lures = split[0]
 
-	for l: Dictionary in _lures:
-		if float(l["until"]) > _time:
-			kept.append(l)
-			continue
-
+	for l: Dictionary in split[1]:
 		for npc in spawner.npcs_near(l["at"], float(l["radius"]) + 10.0):
 			if npc.brain != null and npc.brain.has_method(&"lure_to"):
 				npc.brain.call(&"lure_to", Vector3.INF)
-
-	_lures = kept
 
 ## A survivor is covered in bile: every common in reach comes for them, and a mob is called.
 ## A bile jar broken at [param at]: every common within [param radius] comes to it for
@@ -1375,12 +1206,14 @@ func bile_on(victim: StringName, seconds: float) -> void:
 		spawn_mob(int(round(float(_mob_size()) * 0.8)), victim)
 
 func _advance_bile() -> void:
-	for id: StringName in _bile.keys():
-		if float(_bile[id]) <= _time:
-			_bile.erase(id)
+	if not _bile.is_empty():
+		tables.expire_bile(_bile, _time)  # perf-lint: allow dynamic_call a native class reached by name
 
 func is_biled(id: StringName) -> bool:
 	return _bile.has(id)
+
+
+var _horde_rules: Object = preload("zz_native.gd").create(&"GSSimZzHordeRules")
 
 
 # --- Mobs -----------------------------------------------------------------------------------
@@ -1395,16 +1228,7 @@ func _mob_size() -> int:
 	return maxi(int(round(size * mob_size_scale)), 1)
 
 func _advance_mobs() -> void:
-	if _time < _next_mob:
-		return
-
-	var interval := _rng.randf_range(config.mob_interval_min, config.mob_interval_max)
-
-	if survival:
-		interval *= clampf(1.0 / maxf(intensity, 0.01), 0.35, 1.0) * 0.6
-
-	_next_mob = _time + interval / maxf(mob_rate_scale, 0.05)
-	spawn_mob(_mob_size())
+	_horde_rules.call(&"mobs", self)
 
 ## A mob of [param size] commons that knows where the team is, out of sight, a few at a time.
 ## [param target] chooses whom they all go for; empty spreads them over the team.
@@ -1717,54 +1541,27 @@ func dawn(far: float = 30.0) -> int:
 ## Called by the game whenever one breaks or is mended.
 func set_barricades(bounds: Dictionary) -> void:
 	barricades.clear()
-	_barricade_cells.clear()
 
 	for id: String in bounds:
 		var box: AABB = bounds[id]
 		barricades[id] = {"bounds": box, "centre": box.get_center()}
-		var grown := box.grow(config.bash_reach + 0.5)
-		for cx in range(floori(grown.position.x / BARRICADE_CELL), floori(grown.end.x / BARRICADE_CELL) + 1):
-			for cz in range(floori(grown.position.z / BARRICADE_CELL), floori(grown.end.z / BARRICADE_CELL) + 1):
-				var key := Vector2i(cx, cz)
-				if not _barricade_cells.has(key):
-					_barricade_cells[key] = []
-				(_barricade_cells[key] as Array).append(id)
+
 	ZzBrainsFeed.push_barricades(self)
 
 ## The intact barricade a zombie at [param at] wanting to go [param wish] is pressed against,
 ## or "". Against its face (within `zz_bash_reach` of its box, horizontally) and heading
-## into it, not along it or away.
+## into it, not along it or away. gs-sim's own barricade table answers.
 func barricade_in_way(at: Vector3, wish: Vector3) -> String:
-	if _barricade_cells.is_empty():
+	if barricades.is_empty():
 		return ""
 
-	var ids: Variant = _barricade_cells.get(Vector2i(floori(at.x / BARRICADE_CELL), floori(at.z / BARRICADE_CELL)))
+	if brains_native == null:
+		brains_native = ClassDB.instantiate(NATIVE_BRAINS)
 
-	if ids == null:
-		return ""
+	if _barricades_reach != config.bash_reach:
+		ZzBrainsFeed.push_barricades(self)
 
-	for id: String in ids:
-		var entry: Dictionary = barricades[id]
-		var box: AABB = entry["bounds"]
-		var dx := maxf(maxf(box.position.x - at.x, at.x - box.end.x), 0.0)
-		var dz := maxf(maxf(box.position.z - at.z, at.z - box.end.z), 0.0)
-
-		if dx * dx + dz * dz > config.bash_reach * config.bash_reach or at.y > box.end.y or at.y + 1.8 < box.position.y:
-			continue
-
-		# Toward the nearest point of the boards, not their middle: a zombie in the corner of a
-		# four-metre window, pressed along it by the crowd, wished away from the middle and never
-		# bashed (the ballpark's tunnels: a wave's last few stood there until its overtime).
-		var toward := Vector3(clampf(at.x, box.position.x, box.end.x) - at.x, 0.0, clampf(at.z, box.position.z, box.end.z) - at.z)
-
-		if toward.length_squared() < 0.0001:
-			toward = (entry["centre"] as Vector3) - at
-			toward.y = 0.0
-
-		if wish.dot(toward) > 0.0:
-			return id
-
-	return ""
+	return brains_native.barricade_in_way(at, wish)
 
 func barricade_centre(id: String) -> Vector3:
 	var entry: Variant = barricades.get(id)
@@ -1808,19 +1605,11 @@ func specials_alive() -> int:
 	return n
 
 func _advance_specials() -> void:
-	if _time < _next_special:
-		return
+	_horde_rules.call(&"specials", self)
 
-	var interval := _rng.randf_range(config.special_interval_min, config.special_interval_max)
 
-	if survival:
-		interval *= clampf(1.0 / sqrt(maxf(intensity, 0.01)), 0.4, 1.0)
-
-	_next_special = _time + interval / maxf(special_rate_scale, 0.05)
-
-	if specials_alive() >= config.specials_cap(_survivor_count()) + box_special_extra:
-		return
-
+## One is due.
+func _send_special() -> void:
 	var kinds := _allowed_specials()
 	var packed := ZzPackList.specials(wave_index)
 
@@ -1878,16 +1667,11 @@ func spawn_special(kind: StringName, at: Vector3 = Vector3.INF, owner: StringNam
 	return npc
 
 func _advance_brute() -> void:
-	if _time < _next_brute:
-		return
+	_horde_rules.call(&"brute", self)
 
-	var gap := _rng.randf_range(config.brute_interval_min, config.brute_interval_max)
 
-	if survival:
-		gap *= 0.6
-
-	_next_brute = _time + maxf(gap, 30.0)
-
+## One is due.
+func _send_brute() -> void:
 	var bosses := ZzPackList.bosses(wave_index)
 
 	# An installed boss takes some of the brute's turns (it never adds to them), and only one
@@ -1973,11 +1757,7 @@ func panicking() -> bool:
 	return _time < _panic_until
 
 func _advance_panic() -> void:
-	if _time >= _panic_until or _time < _next_panic_mob:
-		return
-
-	_next_panic_mob = _time + _rng.randf_range(10.0, 16.0) / maxf(mob_rate_scale, 0.05)
-	spawn_mob(maxi(int(_mob_size() * 0.7), 4))
+	_horde_rules.call(&"panic", self)
 
 
 # --- Shoves, blasts, health ---------------------------------------------------------------------

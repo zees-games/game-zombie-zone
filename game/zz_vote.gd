@@ -92,6 +92,7 @@ var in_rotation_fn: Callable = Callable()
 var feed: GSVoteBallotFeed = null
 
 ## Seconds since the map in play was built.
+var _rules: Object = preload("zz_native.gd").create(&"GSSimZzRules")
 var _on_map_sec: float = 0.0
 
 ## Whether this map has had its ballot (or been refused one), so it opens once.
@@ -289,44 +290,11 @@ func note_round_end() -> void:
 
 ## One tick.
 func advance(delta: float) -> void:
-	if director == null:
-		return
+	_rules.call(&"vote_advance", self, delta)
 
-	director.advance(delta)
 
-	if feed != null:
-		feed.poll()
-
-	# The ballot's own timer waits with the director's clock while the server hibernates
-	# (GSGameModule hands the director the server's hibernation). Counted on, it ran past
-	# open_after_sec over an empty room, the ballot was refused for want of voters, and the
-	# first player in never got one on this map.
-	if director.hibernating:
-		return
-
-	# Warmup's "get ready" countdown is not time on the map: the ballot opened mid-countdown.
-	if round_in_progress_fn.is_valid() and not bool(round_in_progress_fn.call()):
-		return
-
-	_on_map_sec += delta
-
-	if _opened_this_map or _on_map_sec < open_after_sec:
-		return
-
-	if due_fn.is_valid() and not bool(due_fn.call()):
-		return
-
-	# Not marked opened: a second human joining later is owed the ballot, and this costs nothing
-	# per tick (no refusal is logged).
-	if _voters().size() < 2:
-		return
-
-	_opened_this_map = true
-
-	# Nothing to choose between: one map, or one map and itself.
-	if source.choices().size() < 2:
-		return
-
+## The map's one vote.
+func _open_vote() -> void:
 	var opened := director.start_vote(GSVoteClock.REASON_MANUAL)
 
 	if not opened.ok:

@@ -58,6 +58,7 @@ var choke_width: float = 4.5
 var choke_traffic: float = 0.07
 var choke_routes: int = 768
 
+var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
 var state: State = State.OFF
 var annotations: GSNpcAiNavAnnotations = null
 var bake_ms: float = 0.0
@@ -674,73 +675,7 @@ func held_by(seat: int) -> int:
 ## Where a zombie keyed [param key] at [param from] should go on its way to [param goal]: a choke
 ## it was given, the least used of those on the way, until it is through; the goal when none.
 func waypoint_for(key: int, from: Vector3, goal: Vector3) -> Vector3:
-	if state != State.READY or chokes.is_empty():
-		return goal
-
-	var entry: Variant = _assigned.get(key)
-
-	if entry == null:
-		entry = {"at": _choose(from, goal), "seen": _time}
-		_assigned[key] = entry
-		var first: int = entry["at"]
-
-		if first >= 0:
-			_load[first] = int(_load.get(first, 0)) + 1
-			chosen[first] = int(chosen.get(first, 0)) + 1
-
-	entry["seen"] = _time
-	var i: int = entry["at"]
-
-	if i < 0:
-		return goal
-
-	var at: Vector3 = chokes[i]["at"]
-	var gap := Vector2(from.x - at.x, from.z - at.z).length()
-
-	# Through it: nearer the goal than the choke is, or at it.
-	if gap < 3.5 or Vector2(from.x - goal.x, from.z - goal.z).length() < Vector2(at.x - goal.x, at.z - goal.z).length():
-		_release(key, entry)
-		entry["at"] = -1
-		return goal
-
-	return at
-
-
-func _choose(from: Vector3, goal: Vector3) -> int:
-	var direct := Vector2(from.x - goal.x, from.z - goal.z).length()
-
-	# Near its quarry a zombie just goes.
-	if direct < 14.0:
-		return -1
-
-	var best := -1
-	var best_score := INF
-
-	for i in chokes.size():
-		var at: Vector3 = chokes[i]["at"]
-		var there := Vector2(from.x - at.x, from.z - at.z).length()
-		var onward := Vector2(at.x - goal.x, at.z - goal.z).length()
-
-		# A detour of a third and eight metres at most, and it must lie ahead.
-		if there + onward > direct * 1.33 + 8.0 or onward > direct:
-			continue
-
-		var score := float(_load.get(i, 0)) * 6.0 + (there + onward - direct)
-
-		if score < best_score:
-			best_score = score
-			best = i
-
-	return best
-
-
-func _release(key: int, entry: Dictionary) -> void:
-	var i: int = entry["at"]
-
-	if i >= 0:
-		_load[i] = maxi(int(_load.get(i, 0)) - 1, 0)
-
-	_assigned[key] = entry
+	return _ticks.choke_waypoint(self, key, from, goal, State.READY)
 
 
 ## Zombies that have a choke they have not reached, per choke index, for the suite.
@@ -759,35 +694,7 @@ func assigned_counts() -> Dictionary:
 ## Once a tick, from the horde: forgets zombies not asked about for a while, and reads which
 ## chokes are overrun.
 func update(delta: float, horde) -> void:
-	_time += delta
-
-	if state != State.READY or chokes.is_empty() or _time < _next_scan:
-		return
-
-	_next_scan = _time + 0.5
-	var limit := int(_config.bot_hold_overrun)
-
-	for key in _assigned.keys():
-		var entry: Dictionary = _assigned[key]
-
-		if _time - float(entry["seen"]) > 2.0:
-			_release(key, entry)
-			_assigned.erase(key)
-
-	for i in chokes.size():
-		var near: Array = horde.zombies_near(chokes[i]["at"], 4.5)
-
-		if not near.is_empty():
-			var who: Dictionary = _passed.get(i, {})
-
-			for npc in near:
-				who[npc.instance_id] = true
-
-			_passed[i] = who
-			visited[i] = who.size()
-
-		var over: bool = bool(chokes[i]["overrun"])
-		chokes[i]["overrun"] = near.size() >= limit or (over and near.size() > limit / 2)
+	_ticks.nav_notes_update(self, delta, horde, State.READY)
 
 
 func describe() -> Dictionary:

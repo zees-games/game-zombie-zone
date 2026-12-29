@@ -4,8 +4,10 @@ extends "zz_client_boot.gd"
 ## split off so each file stays a size the efficiency gate allows.
 
 
-## The survivors' figures `present_frame` queues and animates together at its end (gs-player-char).
+## The survivors' figures the client frame (gs-sim `zz_frame.rs`) queues and animates together (gs-player-char).
 static var _survivor_batch := GSHumanoidFigureBatch.new()
+## Their names and health pills, drawn together after them (gs-ui).
+static var _tag_batch := GSHealthTagBatch.new()
 
 
 static func drawn_position(body: ZzPlayer, remote: bool) -> Vector3:

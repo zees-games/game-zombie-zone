@@ -5,6 +5,7 @@ extends Node
 
 const ZzAudio := preload("zz_audio.gd")
 const ZzGame := preload("zz_game.gd")
+const ZzNative := preload("zz_native.gd")
 const ZzPlayer := preload("zz_player.gd")
 const ZzWeaponSounds := preload("zz_weapon_sounds.gd")
 const ZzWeapons := preload("zz_weapons.gd")
@@ -18,8 +19,8 @@ var game: ZzGame
 var mine: Callable = Callable()
 
 var _fx: ZeeShotFx
-var _held: Dictionary[StringName, StringName] = {}
-var _reloading: Dictionary[StringName, bool] = {}
+## Who drew or reloaded since the last look (gs-sim).
+var _changes: Object = ZzNative.create(&"GSSimZzHandsWatch")
 
 
 func _init(p_audio: ZzAudio = null, p_game: ZzGame = null, p_mine: Callable = Callable()) -> void:
@@ -127,26 +128,20 @@ func _process(_delta: float) -> void:
 
 ## Draws and reloads of everybody else, from what changed since the last look. The first sight of somebody is silent.
 func watch() -> void:
-	if game == null or _fx == null:
+	if game == null or _fx == null or _changes == null:
 		return
-	for id: StringName in game.players:
-		if not mine.is_valid() or not bool(mine.call(id)):  # perf-lint: allow dynamic_call one short call per player a frame
-			_watch_one(id, game.players[id] as ZzPlayer)
-
-
-func _watch_one(id: StringName, who: ZzPlayer) -> void:
-	if who == null:
-		return
-	var held := held_of(who)
-	var rig := who.weapons
-	var reloading := rig.arsenal.is_reloading() if rig != null and rig.arsenal != null else who.mirrored and who.mirror_reloading
-	if _held.has(id):
-		if held != _held[id]:
-			_draw(id, who, held)
-		elif reloading != _reloading[id]:
-			_reload(id, who, held, reloading)
-	_held[id] = held
-	_reloading[id] = reloading
+	# Three entries a change: the id, what is now held, and 0 drew, 1 a reload began, 2 it ended.
+	var changed: Array = _changes.changed(game.players)
+	for i in range(0, changed.size(), 3):
+		var id: StringName = changed[i]
+		var held: StringName = changed[i + 1]
+		var what: int = changed[i + 2]
+		if mine.is_valid() and bool(mine.call(id)):
+			continue
+		if what == 0:
+			_draw(id, game.players[id] as ZzPlayer, held)
+		else:
+			_reload(id, game.players[id] as ZzPlayer, held, what == 1)
 
 
 func _draw(id: StringName, who: ZzPlayer, held: StringName) -> void:

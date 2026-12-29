@@ -47,8 +47,4 @@ func on_end(boxes, fx: Dictionary) -> void:
 
 
 func _give(boxes, fx: Dictionary) -> void:
-	var id := _modifier(fx)
-
-	for p in boxes.game.survivors():
-		if p.controller != null and p.is_alive() and not p.controller.has_modifier(id):
-			var _on: bool = p.controller.add_modifier(id)
+	_box_rules.call(&"give_modifier", boxes, _modifier(fx))

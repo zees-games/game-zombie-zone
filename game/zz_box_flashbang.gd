@@ -43,9 +43,5 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 		stunned.append(player.player_id)
 
 
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	for id: StringName in (fx["data"] as Dictionary).get("stunned", []):
-		var player: ZzPlayer = boxes.game.player_by_id(id)
-
-		if player != null and player.controller != null and boxes.game.now() < player.flash_until:
-			player.controller.goo_slow(float(fx["data"]["slow"]))
+func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
+	_box_rules.call(&"flashbang", boxes, fx)

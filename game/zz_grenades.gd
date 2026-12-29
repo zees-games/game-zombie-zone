@@ -13,6 +13,8 @@ const FLASH := &"flash"
 const SMOKE := &"smoke"
 
 var game = null
+## The native flight: every grenade in the air, one call a tick.
+var _native: RefCounted = ClassDB.instantiate(&"GSSimZombieHazards")
 var rules: GSGrenadeRules = GSGrenadeRules.new()
 
 ## Victims, line of sight, blind ledger and fire pulses as the thrower.
@@ -69,19 +71,7 @@ func tick() -> void:
 	if zones != null:
 		zones.call(&"tick", 1.0 / float(maxi(game.tick_rate, 1)))
 
-	for id: int in _flying.keys():
-		var entry: Dictionary = _flying[id]
-		var g: Object = entry["g"]
-
-		var bounces: int = int(g.get(&"bounces"))
-		var done: bool = bool(g.call(&"step", _trace, maxi(game.tick_rate, 1)))
-
-		if done:
-			_flying.erase(id)
-			_go_off(id, g, entry["def"])
-		elif int(g.get(&"bounces")) != bounces:
-			# The clients fly a plain arc; tell them where it struck and how it left.
-			game.hazards.bounced.emit(id, g.get(&"position"), g.get(&"velocity"))
+	_native.call(&"fly_grenades", self, maxi(game.tick_rate, 1))  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func clear() -> void:
@@ -96,19 +86,6 @@ func clear() -> void:
 ## True when gs-npc has the blind and sight-blocker hooks (API 6).
 func has_senses() -> bool:
 	return GSAddonApi.build_level("gs_npc") >= 6 and game.horde != null and game.horde.senses != null
-
-
-## `{position, normal}` of the first world hit on the segment, or empty.
-func _trace(from: Vector3, to: Vector3) -> Dictionary:
-	var world: World3D = game.get_world_3d()
-
-	if world == null:
-		return {}
-
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.collision_mask = game.world_mask()
-	var hit := world.direct_space_state.intersect_ray(query)
-	return {} if hit.is_empty() else {"position": hit["position"], "normal": hit["normal"]}
 
 
 ## World geometry only, as GSUtilityZones.los_from_ray wants it: true when the ray hits.
@@ -140,39 +117,7 @@ func _go_off(id: int, g: Object, def: GSWeaponDef) -> void:
 
 ## Every survivor and zombie near a going-off grenade or a fire still burning, as GSUtilityZones wants them.
 func _victims_at_large() -> Array:
-	var out: Array = []
-	var seen := {}
-
-	for spot: Dictionary in _spots:
-		for v: Dictionary in _victims(spot["at"], float(spot["reach"])):
-			if not seen.has(v["id"]):
-				seen[v["id"]] = true
-				out.append(v)
-
-	return out
-
-
-func _victims(at: Vector3, reach: float) -> Array:
-	var out: Array = []
-
-	for player: Object in game.survivors_within(at, reach, reach):
-		out.append({"id": player.entity_id, "position": player.feet(), "eye": player.eye_position(), "forward": player.aim_direction()})
-
-	if game.horde != null:
-		for npc in game.horde.zombies_near(at, reach):
-			var entity: int = game.horde.entity_id_for(npc)
-
-			if entity == 0:
-				continue
-
-			var forward := Vector3.FORWARD
-			if npc.node is Node3D:
-				forward = -(npc.node as Node3D).global_transform.basis.z
-
-			var feet: Vector3 = npc.position()
-			out.append({"id": entity, "position": feet, "eye": feet + Vector3(0.0, 1.5, 0.0), "forward": forward})
-
-	return out
+	return _native.call(&"victims", self)  # perf-lint: allow dynamic_call a native class reached by name, once per pulse or bang
 
 
 func _apply(e: Dictionary, g: Object) -> void:

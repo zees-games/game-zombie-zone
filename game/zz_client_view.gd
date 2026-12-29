@@ -1,7 +1,7 @@
 extends "zz_client_ending.gd"
 
 ## The own first-person view of [zz_client.gd]: the camera's motion (slide roll, sprint widening and landing dip,
-## [ZzViewMotion]; the eased drop to the floor when downed), which [method _present_rig] adds, and the view arms.
+## [ZzViewMotion]; the eased drop to the floor when downed), which `GSSimZzFrame` applies, and the view arms.
 
 ## gs-player-char's held view arms (API 64): the grip a view model's hands make. Loaded by path so an older shell parses
 ## this file and keeps the view model's own arms.
@@ -49,26 +49,6 @@ func _apply_motion_scales(key: StringName = &"") -> void:
 	ZzViewMotion.scale(_motion, st.get_float(&"camera_landing_dip", 1.0), st.get_float(&"camera_strafe_roll", 1.0), st.get_float(&"camera_speed_fov", 1.0))
 
 
-## How far down the view is, 0 standing to 1 down, eased in and out, so the roll and the drop do not jump the frame a
-## survivor went down or got up.
-func _ease_down(delta: float) -> float:
-	_down_eased = move_toward(_down_eased, 1.0 if player.is_down() else 0.0, delta / DOWN_EASE_SECONDS)
-	return smoothstep(0.0, 1.0, _down_eased)
-
-
-## The motion cues this frame for the body drawn at [param drawn]: roll (x) and pitch (y) in radians and the eye's
-## drop (z) in metres; the widening goes to [member _motion_fov]. None in third person, down or held.
-func _motion_cues(drawn: GSFpsState, delta: float) -> Vector3:
-	_motion_fov = 0.0
-	if third_person or player.is_down() or player.is_held():
-		_motion.snap()
-		return Vector3.ZERO
-
-	_motion.advance(drawn, delta)
-	_motion_fov = _motion.fov_added()
-	return Vector3(deg_to_rad(_motion.roll()), deg_to_rad(_motion.pitch()), _motion.eye_drop())
-
-
 ## Whether this client watches someone else (the view arms hide then).
 func is_spectating() -> bool:
 	return player != null and game != null and game.spectate != null \
@@ -86,36 +66,18 @@ var _slide_view := ZzSlideView.new()
 var _arms_downed: bool = false
 
 
-func _present_view_arms(delta: float, yaw: float) -> void:
-	if view_arms == null or not is_instance_valid(view_arms):
-		# Under the camera, so the arms stay with the eye wherever it is moved after this: the gun they grip is under it too.
-		_arms_yaw = Node3D.new()
-		_arms_yaw.name = "ViewArmsYaw"
-		camera.add_child(_arms_yaw)
-		view_arms = GSPlayerViewArms.new()
-		view_arms.hide_until_fitted = true
-		view_arms.name = "ViewArms"
-		tune_view_arms(view_arms)
-		_arms_yaw.add_child(view_arms)
-		view_arms.build(player.view_look(game.side_colour(ZzGame.SURVIVORS)), ZzPlayer.BODY_HEIGHT)
-
-	# Holding a weapon the arms follow the look's pitch too: the gun they grip is under the camera.
-	_arms_yaw.global_rotation = Vector3(camera.global_rotation.x if _held_on else 0.0, yaw, 0.0)
-	# The empty crawling hands only while crawling with the gun put away. Still down (propped) or crawling with the weapon out, the
-	# weapon's own hands are the ones drawn, and the crawl arms on top of them made two pairs.
-	var on := player.is_crawling() and player.is_holstered() and player.is_alive() and not third_person \
-		and not is_spectating() and _end_weight < 0.3
-
-	if on != _arms_downed:
-		_arms_downed = on
-		view_arms.set_downed(on)
-
-	_arms_yaw.visible = on or _held_on
-
-	_present_held_hands()
-
-	var velocity := player.controller.state.velocity
-	view_arms.tick(Vector2(velocity.x, velocity.z).length(), delta)
+## The view arms under the camera, made once; `GSSimZzFrame` poses and shows them each frame. Under the camera,
+## so the arms stay with the eye wherever it is moved: the gun they grip is under it too.
+func _make_view_arms() -> void:
+	_arms_yaw = Node3D.new()
+	_arms_yaw.name = "ViewArmsYaw"
+	camera.add_child(_arms_yaw)
+	view_arms = GSPlayerViewArms.new()
+	view_arms.hide_until_fitted = true
+	view_arms.name = "ViewArms"
+	tune_view_arms(view_arms)
+	_arms_yaw.add_child(view_arms)
+	view_arms.build(player.view_look(game.side_colour(ZzGame.SURVIVORS)), ZzPlayer.BODY_HEIGHT)
 
 
 ## The held arms' fit, set before the build: the family's ([method GSHeldViewArms.tune]). A shell older than it keeps this game's earlier numbers.
@@ -174,26 +136,5 @@ static func held_arms_available() -> bool:
 	return GSAddonApi.build_level("gs_player_char") >= HELD_ARMS_LEVEL and ResourceLoader.exists(HELD_ARMS_SCRIPT)
 
 
-# hot-script: one local view: flag tests and calls into the view model and gs-player-char's GDScript, no loop
 func _present_held_hands() -> void:
-	var opted := cl_viewarms_held and held_arms_available()
-	if view_model != null and is_instance_valid(view_model):
-		view_model.show_arms = not opted
-
-	var want := opted and _held_grip != null and player.is_alive() and not third_person \
-		and not is_spectating() and _end_weight < 0.3 and (view_model == null or (view_model.visible and not _scope_hides_hands()))
-	if want != _held_on:
-		_held_on = want
-		if not want:
-			_held_grip = null
-	view_arms.set_held(_held_grip if want else null)
-	# The gun sits and shrinks to the arms as Fatal Contact's does: at its authored depth, nearer down the sights.
-	if want and shared_fit_available():
-		_held_arms_script.call(&"size_model", view_arms, view_model, view_model.aim_fraction(), _held_pose)  # perf-lint: allow dynamic_call gs-player-char 136 API
-
-
-## Looked through a scope the view model puts its gun and hands away; the held arms go with them, or they hold nothing
-## across the lens.
-# hot-script: asks the GDScript view model three yes/no questions, nothing to compute
-func _scope_hides_hands() -> bool:
-	return view_model.is_scoped() or view_model.scope_picture_up() or view_model.arms_hidden_by_scope()
+	_frame.held_hands(self)

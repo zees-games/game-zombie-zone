@@ -15,7 +15,5 @@ func roll(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixe
 	fx["data"]["slow"] = boxes.number(box, "slow", 0.55)
 
 
-func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	if player.controller != null:
-		player.controller.goo_slow(float(fx["data"]["slow"]))
-	boxes.game.hazard_damage(player, float(fx["data"]["dps"]) * delta, 0, ZzHazards.BOX_LAVA)
+func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:
+	_box_rules.call(&"lava", boxes, fx, player, delta, ZzHazards.BOX_LAVA)

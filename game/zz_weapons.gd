@@ -8,6 +8,9 @@ extends RefCounted
 ## game changes. Tiers are gs-weapon's tags (zee-gs-weapons' `TAG_*`), not a list written here:
 ## a weapon says what it is.
 
+const ZzNative := preload("zz_native.gd")
+const ZzNetCommand := preload("net/zz_net_command.gd")
+
 const TIERS: Array[StringName] = [&"sidearm", &"primary", &"heavy", &"melee", &"thrown"]
 
 const ZzPackList := preload("zz_packs.gd")
@@ -30,6 +33,7 @@ const MODERN_PACK := "zz_modern_weapons"
 
 ## The survival wave in play (0 outside a hold); `weapons.min_wave` holds a heavy weapon back until then.
 static var wave: int = 0
+static var _turn: RefCounted = null
 
 static var _defs: Array[GSWeaponDef] = []
 static var _by_id: Dictionary = {}
@@ -298,38 +302,16 @@ static func downed_slot(arsenal: GSWeaponArsenal, rules: GSDownedRules, default_
 ## [b]One function, because the two rigs count the same magazine.[/b] A rule written on one end
 ## only (hands that are busy, a magazine that reloads itself) is a client whose drawn gun and
 ## counter say one thing while the server's gun does another. [param held] is the server's own
-## test: pinned, or using something with both hands. Down, you still shoot.
+## test: pinned, or using something with both hands. Down, you still shoot. An empty magazine
+## reloads itself (`auto_reload`), trigger held or not. The rule is gs-sim's.
 static func command_for(fire: bool, reload: bool, held: bool, yaw: float, pitch: float, slot: int,
 		arsenal: GSWeaponArsenal, aim: bool = false) -> GSWeaponCommand:
-	var command := GSWeaponCommand.new()
-	command.set_button(GSWeaponCommand.BUTTON_USER_0, aim and not held)
-
-	if not held:
-		command.set_button(GSWeaponCommand.BUTTON_ATTACK, fire)
-		command.set_button(GSWeaponCommand.BUTTON_RELOAD, reload or wants_reload(arsenal))
-
-	command.yaw = yaw
-	command.pitch = pitch
-	command.slot = slot
-	return command
+	return turn().call(&"command_for", fire, reload, held, yaw, pitch, slot, arsenal, aim)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
 
 
-## Whether the gun in hand is empty and has something to reload from.
-##
-## [b]An empty magazine reloads itself, trigger held or not.[/b] gs-weapon starts a reload only
-## on a dry pull (`auto_reload`), so a survivor who let go on the last round stood with an empty
-## gun until the next pull clicked: with a horde coming, that click is the reload starting a
-## second late. A weapon with `auto_reload` off (a minigun, a beam) is left to the R key.
-static func wants_reload(arsenal: GSWeaponArsenal) -> bool:
-	if arsenal == null or arsenal.is_reloading() or arsenal.is_switching():
-		return false
-
-	var slot := arsenal.current()
-
-	if slot == null or not slot.def.uses_magazine() or not slot.def.auto_reload:
-		return false
-
-	if slot.magazine >= maxi(slot.def.cost_per_use, 1):
-		return false
-
-	return slot.def.ammo_type == &"" or slot.def.infinite_reserve or arsenal.ammo().has(slot.def.ammo_type, 1)
+## gs-sim's `GSSimZzTurn`, told this game's command bits.
+static func turn() -> RefCounted:
+	if _turn == null:
+		_turn = ZzNative.create(&"GSSimZzTurn") as RefCounted
+		_turn.call(&"configure", GSWeaponCommand, ZzNetCommand.BUTTON_FIRE, ZzNetCommand.BUTTON_RELOAD, ZzNetCommand.ACT_AIM)  # perf-lint: allow dynamic_call a native class reached by name, once
+	return _turn

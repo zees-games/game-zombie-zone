@@ -480,12 +480,9 @@ func _profiled_horde(h, delta: float, at: int) -> int:
 	sp._ticks += 1
 	sp._perception.perceive()
 	at = _part("h.senses", at)
-	# The native brains' survivor table, fed here so its cost lands in h.brains; it is live only for this think.
+	# The native brains' survivor table, fed here so its cost lands in h.brains.
 	h._feed_brains()
 	sp._think(delta)
-	h.brains_now = null
-	h.brains_crowd = null
-	h.brains_steer = null
 	at = _part("h.brains", at)
 	sp._perception.reclaim()
 	at = _part("h.reclaim", at)
@@ -498,10 +495,7 @@ func _profiled_horde(h, delta: float, at: int) -> int:
 		if h.waves_mode:
 			h._advance_panic()
 		else:
-			for id: StringName in h._survivors:
-				var info: Dictionary = h._survivors[id]
-				if bool(info["alive"]):
-					h.director.report_player(id, info["position"], float(info["health"]))
+			h.tables.report_survivors(h)
 			h.director.rules.absolute_cap = h.config.commons_cap(h._survivor_count())
 			h.director.tick(delta)
 			h._advance_mobs()

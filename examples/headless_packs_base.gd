@@ -125,7 +125,7 @@ func _pack_brain(game: ZzGame, player: Object) -> void:
 	_check(posed, "and its pose reaches the body's anim")
 	_check(not started.is_empty() or player.real_health() < health, "its attacks start or land",
 		"%s %.1f -> %.1f" % [str(started), health, player.real_health()])
-	_check(body != null and body.get_children().any(func(c: Node) -> bool: return c.has_method(&"apply_gait")), "the brain's view of the body hangs off it")
+	_check(body != null and body.get_children().any(func(c: Node) -> bool: return c.has_method(&"attack_scale")), "the brain's view of the body hangs off it")
 
 
 ## The collider is the pack's declared body (radius capped for the doorways, height stooped like the brute's).

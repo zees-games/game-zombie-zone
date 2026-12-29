@@ -37,6 +37,8 @@ var _bombs: Dictionary[int, Bomb] = {}
 ## Set while [method launch] adds its own loot entry, so [method _on_added] leaves the body to it.
 var _launching: bool = false
 var _rng := RandomNumberGenerator.new()
+## Who pushes the crates and which of them moved, asked of gs-sim (`GSSimZzWalkers`).
+var _walkers: Object = preload("zz_native.gd").create(&"GSSimZzWalkers")
 
 
 func _init(p_game: Object) -> void:
@@ -112,13 +114,7 @@ func _ensure() -> bool:
 
 
 func _apply_rules() -> void:
-	var cfg: ZzConfig = game.config
-	_box.rules.enabled = cfg.physics_crates
-	_box.rules.max_awake = maxi(cfg.crate_max_active, 1)
-	_box.rules.push_scale = cfg.crate_push
-	_box.sleep_after = cfg.crate_sleep_seconds
-	_box.fall_limit = cfg.crate_fall_limit
-	_box.lost_mode = GSPropBodyBox.LostMode.REMOVE if cfg.crate_lost == 1 else GSPropBodyBox.LostMode.LAST_REST
+	_ticks.box_rules(_box, game.config, _lost_modes)
 
 
 func _on_added(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
@@ -203,18 +199,8 @@ func _between(low: float, high: float) -> float:
 	return _rng.randf_range(low, maxf(low, high))
 
 
-func _tick_bombs() -> void:
-	var now: float = game.now()
-	for id: int in _bombs.keys():
-		# An earlier one's blast may have ended the round and cleared this one.
-		if not _bombs.has(id):
-			continue
-		var live: Bomb = _bombs[id]
-		if now < live.at_time:
-			continue
-		var at: Vector3 = game.loot.position_of(id)
-		game.loot.remove(id)
-		game.explode(at, live.radius, live.damage, live.owner, &"box", 1.0)
+## Finds the bombs whose time is up.
+var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
 
 
 ## A crate fell out of the map. The box puts it back where it last rested, or where it was made if it
@@ -242,83 +228,15 @@ func _on_removed(id: int, _by: StringName) -> void:
 		_box.remove_toy(toy as GSPropBody)
 
 
-## One server tick: survivors and zombies push, the box steps, the loot follows the bodies, and the
+## One server tick: due bombs, survivors and zombies push, the box steps, the loot follows the bodies, and the
 ## moved ones go out at `crate_sync_hz`.
 func tick(delta: float) -> void:
-	if not _bombs.is_empty():
-		_tick_bombs()
-	if _toys.is_empty() or not _ready():
-		return
-	_apply_rules()
-	if not _box.rules.enabled:
-		return
-	_push_survivors()
-	if game.config.crate_zombie_push and game.horde != null and game.horde.spawner != null:
-		_push_zombies()
-	_box.advance(delta)
-
-	var loot = game.loot
-	for id: int in _toys.keys():
-		var toy: GSPropBody = _toys[id]
-		if not is_instance_valid(toy) or toy.body == null or not loot.exists(id):
-			continue
-		var at := toy.body.global_position - Vector3(0.0, float(toy.def["size"].y) * 0.5, 0.0)
-		var e: Dictionary = loot.entries[id]
-		# A resting crate sends nothing; a turning one does, though it has not changed place.
-		if (e["at"] as Vector3).distance_to(at) > MOVE_EPSILON or not _sent.has(id) or toy.body.angular_velocity.length_squared() > 0.01:
-			e["at"] = at
-			_pending[id] = true
-	_since_sync += delta
-	if not _pending.is_empty() and _since_sync >= 1.0 / maxf(game.config.crate_sync_hz, 1.0):
-		_since_sync = 0.0
-		_flush()
+	_ticks.crates_tick(self, delta, MOVE_EPSILON, _lost_modes)
 
 
 var _pending: Dictionary = {}
-
-
-func _flush() -> void:
-	var batch: Array = []
-	for id: int in _pending.keys():
-		var toy: GSPropBody = _toys.get(id)
-		if toy == null or not is_instance_valid(toy) or toy.body == null:
-			continue
-		var at: Vector3 = game.loot.entries[id]["at"] if game.loot.exists(id) else toy.body.global_position
-		batch.append([id, at, toy.body.global_basis.get_rotation_quaternion()])
-		_sent[id] = true
-	_pending.clear()
-	if not batch.is_empty():
-		moved_many.emit(batch)
-
-
-## This tick's walkers against the toys, kept between ticks.
-var _push_rows := preload("zz_push_rows.gd").new()
-
-
-func _push_survivors() -> void:
-	_push_rows.clear()
-	for pid: StringName in game.players:
-		var player = game.players[pid]
-		if not player.is_alive() or player.watching:
-			continue
-		var state = player.controller.state
-		var tunables = player.controller.tunables
-		var radius: float = tunables.radius if tunables != null else 0.35
-		var height: float = lerpf(tunables.stand_height, tunables.crouch_height, state.crouch_fraction) if tunables != null else 1.8
-		_push_rows.add(state.position, state.velocity, radius, height)
-	_push_rows.push(_box)
-
-
-func _push_zombies() -> void:
-	_push_rows.clear()
-	for npc in game.horde.spawner.all_npcs():
-		if not npc.is_alive():
-			continue
-		var v = npc.node.get(&"velocity")
-		if not (v is Vector3) or (v as Vector3).length_squared() < 0.04:
-			continue
-		_push_rows.add(npc.position(), v, 0.34, 1.7)
-	_push_rows.push(_box)
+var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
+var _lost_modes := Vector2i(GSPropBodyBox.LostMode.REMOVE, GSPropBodyBox.LostMode.LAST_REST)
 
 
 ## A blast at [param at]: every crate within [param radius] is thrown away from it.

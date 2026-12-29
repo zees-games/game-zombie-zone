@@ -32,31 +32,8 @@ func on_stack(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature 
 	fx["until"] = -1.0
 
 
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	var data: Dictionary = fx["data"]  # perf-lint: allow all a box event or fx scratch, untyped by the hook interface
-	var now: float = boxes.game.now()
-	var player = boxes.game.player_by_id(data["player"])  # perf-lint: allow all a box event or fx scratch, untyped by the hook interface
-
-	if player == null or not player.is_alive():
-		fx["until"] = now
-		return
-
-	if float(data["flying"]) >= 0.0:
-		_fly(boxes, fx, player, now)
-		return
-
-	if now >= float(data["boom"]):
-		_explode(boxes, fx, player, now)
-		return
-
-	# One area a fuse, never renewed: its sound quickens to the bang and a new one would start it over.
-	var area: int = data["area"]
-
-	if area == 0:
-		data["area"] = boxes.game.hazards.add(ZzHazards.TICKING, player.feet(), TICK_REACH,
-			float(data["boom"]) - now, 0.0, player.entity_id)
-	elif boxes.game.hazards.areas.has(area):
-		boxes.game.hazards.areas[area]["at"] = player.feet()
+func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
+	_box_rules.call(&"time_bomb", self, boxes, fx, ZzHazards.TICKING, TICK_REACH, GSFpsState.Mode.AIR, OFF_GROUND, FIRE_GAP, MAX_FLIGHT)
 
 
 func on_end(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd

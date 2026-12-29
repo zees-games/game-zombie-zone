@@ -6,7 +6,7 @@ extends Node
 ## [codeblock]
 ## tools/server_probe.sh                       # 16 32 64 100 128 at 64 and 33 Hz, one process each
 ## godot --headless --path . res://tools/server_probe.tscn -- --n=64 --rate=64 [--map=zz_stadium]
-##     [--commons=250] [--seconds=12] [--wave=10] [--relevance=off] [--workers=4] [--npc-workers=4] [--acks] [--no-native] [--no-native-interest] [--net=field=value]
+##     [--commons=250] [--seconds=12] [--wave=10] [--relevance=off] [--workers=4] [--npc-workers=4] [--acks] [--net=field=value]
 ##     [--detail] [--cfg=field=value] [--cvar=name=value]
 ## [/codeblock]
 ##
@@ -30,7 +30,6 @@ const ZzConfig := preload("../game/zz_config.gd")
 const ZzGame := preload("../game/zz_game.gd")
 const ZzNetBridge := preload("../game/net/zz_net_bridge.gd")
 const ZzEvents := preload("../game/net/zz_events.gd")
-const Brain := preload("../npcs/zz_zombie_brain.gd")
 
 const SNAPSHOT_RATE := 30
 
@@ -52,25 +51,19 @@ var _relevance := true
 ## sv_threads_net (on) and sv_worker_threads, [method GSServerConfig.net_snapshot_workers]. It was 0, an inline
 ## build no server runs (zz-snapcost, PH, n=32: net_snapshot 9.18 ms a tick inline, 3.98 on the server's 8 workers).
 var _workers := GSServerConfig.new().net_snapshot_workers()
-## --npc-workers=N: GSNpcSpawner.sense_workers, path_workers and think_workers (what sv_threads_npc sets on a server);
+## --npc-workers=N: GSNpcSpawner.path_workers and think_workers (what sv_threads_npc sets on a server);
 ## deferred_paths is on at every N, as on a server.
 var _npc_workers := 0
-## Native snapshots and native interest are on (the shipped setting to measure); --no-native / --no-native-interest turn them off.
-var _native := true
-## --native-interest: also GSNetConfig.native_interest. --net=field=value (repeatable): any other GSNetConfig field.
-var _native_interest := true
+## --net=field=value (repeatable): any GSNetConfig field.
 var _net_fields: Dictionary = {}
 ## --acks: every peer acknowledges each snapshot ACK_LAG snapshots late, as a real client does
 ## (game-airdrift's load_probe LOAD_ACKS=1); without it every peer is the no-ack host.
 var _acks := false
 ## --no-snapshot-auto: keep SNAPSHOT_RATE; by default gs-game's net_snapshot_auto tiers it by --n as a real server does.
 var _snapshot_auto := true
-## --split: the inline snapshot path run here instead of the manager's, lapped as
-## si_relevant, si_thin, si_scores, si_prioritise, si_budget and snap_build (_send_to_peer) per peer.
-var _split := false
 ## --ship: the game's own tick, not the lapped copy below, which leaves out the native lanes. For function-level profiles.
 var _ship := "--ship" in OS.get_cmdline_user_args()
-## Snapshots built, for the prep/join/apply means of a native or pooled run.
+## Snapshots built, for the submit/join/apply means of a native or pooled run.
 var _snaps := 0
 ## --far-every=N --far=M: GSNetInterest thinning, everything past M metres sent every Nth snapshot (unset: the config's net_far_*).
 var _far_every := 0
@@ -131,16 +124,8 @@ func _ready() -> void:
 			_seconds = arg.trim_prefix("--seconds=").to_float()
 		elif arg.begins_with("--lead="):
 			_lead = arg.trim_prefix("--lead=").to_float()
-		elif arg == "--split":
-			_split = true
 		elif arg == "--acks":
 			_acks = true
-		elif arg == "--no-native" or arg == "--no-native-interest":
-			_native = _native and arg != "--no-native"
-			_native_interest = false
-		elif arg == "--native" or arg == "--native-interest":
-			_native = true
-			_native_interest = _native_interest or arg == "--native-interest"
 		elif arg.begins_with("--net=") or arg.begins_with("--cvar="):
 			var kv := arg.split("=", true, 2)
 			if kv.size() == 3:
@@ -201,7 +186,6 @@ func _run() -> void:
 			_acc.clear()
 			_near_hist.clear()
 			Engine.set_meta(&"_prof", {})
-			Brain.prof = {}
 		if measuring:
 			_detail_ticks += 1
 		var t0 := Time.get_ticks_usec()
@@ -241,8 +225,6 @@ func _start_net() -> bool:
 	nc.max_entities_per_snapshot = 0
 	nc.world_extent = ZzGame.NET_WORLD_EXTENT
 	nc.snapshot_workers = _workers
-	nc.native = _native
-	nc.native_interest = _native_interest
 	if _snapshot_auto:
 		var _line := GSGameNetcode.adapt_snapshot_rate(nc, _n)
 	for field: String in _net_fields:
@@ -360,7 +342,7 @@ func _report(measured: int) -> void:
 		var seen := _net.interest.relevant_for(_net._observer_for(peer), all_identities, peer, {"tick": 0, "config": _net.config})
 		told += seen.size()
 		asked += 1
-	var row := {"snapshot_rate": _net.config.snapshot_rate, "staggered": _net.config.stagger_snapshots, "acks": _acks, "relevance": _relevance, "far_every": _net.interest.far_every, "far": _net.interest.far_distance, "far_coherent": _net.interest.far_coherent, "far_tiers": _net.interest.far_tiers, "workers": _workers, "npc_workers": _npc_workers, "native": _net._native_note if _native else "off", "relevant_per_peer": snappedf(float(told) / float(maxi(asked, 1)), 0.1), "entities": all_identities.size(), "n": _n, "rate": _rate, "commons_cap": _cap, "commons": commons, "npcs": npcs, "up": up,
+	var row := {"snapshot_rate": _net.config.snapshot_rate, "staggered": _net.config.stagger_snapshots, "acks": _acks, "relevance": _relevance, "far_every": _net.interest.far_every, "far": _net.interest.far_distance, "far_coherent": _net.interest.far_coherent, "far_tiers": _net.interest.far_tiers, "workers": _workers, "npc_workers": _npc_workers, "native": "on", "relevant_per_peer": snappedf(float(told) / float(maxi(asked, 1)), 0.1), "entities": all_identities.size(), "n": _n, "rate": _rate, "commons_cap": _cap, "commons": commons, "npcs": npcs, "up": up,
 		"budget_ms": snappedf(1000.0 / float(_rate), 0.01), "ticks": measured,
 		"bytes_per_s_per_peer": int(float(_bytes) / secs),
 		"snapshot_ms": _snapshot_split(),
@@ -419,11 +401,6 @@ func _print_detail() -> void:
 	var laps: Dictionary = Engine.get_meta(&"_prof", {})
 	for k: String in laps:
 		prof[k] = snappedf(float(laps[k]) / 1000.0 / float(_detail_ticks), 0.01)
-	# Brain.prof: ms per tick per part of a think, "think.n" the thinks per tick.
-	var thinks: Variant = Brain.prof
-	if thinks != null:
-		for k: String in thinks:
-			prof[k] = snappedf(float(thinks[k]) / (1.0 if k == "think.n" else 1000.0) / float(_detail_ticks), 0.01)
 	print("DETAIL %s" % JSON.stringify({"parts": per, "nearest_survivor_m": _near_hist, "prof": prof}))
 
 
@@ -442,14 +419,16 @@ func _one_tick(tick: int) -> void:
 		_lap["total"] = at - total_start
 		return
 	g._advance_phase(delta)
-	g._refresh_humans()
 	if g.bots != null:
 		g.bots.drive(delta)
 	if g.pins != null:
 		g.pins.steer(delta)
 	at = _add("bots", at)
+	var turns: PackedFloat64Array = g.motor_turns_now(delta)
+	var seat := 0
 	for id: StringName in g.players:
-		_step_player(g, g.players[id], delta)
+		_step_player(g, g.players[id], delta, turns[seat])
+		seat += 1
 	at = _add("players", at)
 	var wt := Time.get_ticks_usec()
 	g._advance_weapons()
@@ -491,7 +470,6 @@ func _tick_horde_npcs(h, delta: float, at: int) -> int:
 	sp._now += delta
 	sp._ticks += 1
 	sp.deferred_paths = true  # as ZzHorde.setup sets it in every game
-	sp.sense_workers = _npc_workers
 	sp.path_workers = _npc_workers
 	sp.think_workers = _npc_workers
 	if _lod == null and not _cvars.is_empty():
@@ -584,23 +562,15 @@ func _tick_net(tick: int, at: int) -> int:
 			_net._ticks_since_snapshot = 0
 			_net.history.record(identities, tick)
 			at = _add("net_history", at)
-			if _split and _workers == 0 and not _native:
-				_split_snapshots(tick, identities)
-			else:
-				_net._send_snapshots(tick, identities)
+			_net._send_snapshots(tick, identities)
 	if tick % ZzNetBridge.CLOCK_EVERY == 0:
 		_bridge._broadcast(ZzEvents.Kind.CLOCK, _bridge._clock_body())
 	at = _add("net_snapshot", at)
 	return at
 
 
-func _step_player(g: ZzGame, player: Object, delta: float) -> void:
+func _step_player(g: ZzGame, player: Object, delta: float, owed: float) -> void:
 	if player.is_alive() and not player.watching:
-		var owed: float = 0.0
-		if g._bot_motor_asleep(player):
-			owed = -1.0
-		else:
-			owed = g._bot_motor_owed(player, delta)
 		if owed < 0.0:
 			g._advance_water(player, delta)
 			g._advance_hands(player, delta)
@@ -628,44 +598,6 @@ func _step_player(g: ZzGame, player: Object, delta: float) -> void:
 			player.simulate(g._tick, delta + owed)
 			g._advance_water(player, delta)
 			g._advance_hands(player, delta)
-
-
-## GSNetManager._send_snapshots' inline path (workers 0), the same calls, lapped by part.
-func _split_snapshots(tick: int, identities: Array[GSNetIdentity]) -> void:
-	var n := _net
-	var context := {"tick": tick, "config": n.config, "now_ms": Time.get_ticks_msec()}
-	var at := Time.get_ticks_usec()
-	n.interest._prepare(identities, context)
-	n._last_snapshot_tick = tick
-	for identity in identities:
-		for behaviour in identity.behaviours:
-			behaviour.begin_snapshot_reads(int(context["now_ms"]), false)
-	at = _add("snap_reads", at)
-	for peer_id in n._peers:
-		n.budget.begin_tick(peer_id)
-		var observer := n._observer_for(peer_id)
-		var relevant := n.interest.relevant_for(observer, identities, peer_id, context)
-		at = _add("si_relevant", at)
-		if n.interest.thins():
-			var kept: Array[GSNetIdentity] = []
-			n.interest.thin_into(kept, observer, relevant, peer_id, context)
-			relevant = kept
-		at = _add("si_thin", at)
-		var scores := {}
-		for identity in relevant:
-			scores[identity.net_id] = n.interest._score(observer, identity, context)
-		at = _add("si_scores", at)
-		relevant = n.interest.prioritise(observer, relevant, n.config.entity_cap(), context, peer_id)
-		at = _add("si_prioritise", at)
-		relevant = n.budget.accumulate(peer_id, relevant, scores)
-		at = _add("si_budget", at)
-		var _sent := n._send_to_peer(peer_id, tick, relevant)
-		at = _add("snap_build", at)
-	for identity in identities:
-		for behaviour in identity.behaviours:
-			behaviour.end_snapshot_reads()
-	at = _add("snap_reads", at)
-	n.snapshot_sent.emit(tick, n._peers.size())
 
 
 ## What a client does with a snapshot, ACK_LAG snapshots late: the ack its encode_ack would send.
@@ -786,10 +718,10 @@ func _think_detail(sp: GSNpcSpawner, delta: float) -> void:
 	_accum("paths", Time.get_ticks_usec() - t1)
 
 
-## Mean ms per snapshot (all peers) spent preparing, joining the workers and applying the results.
+## Mean ms per snapshot (all peers) spent submitting, joining the workers and applying the results.
 func _snapshot_split() -> Dictionary:
 	var n := float(maxi(_snaps, 1))
 	return {"snapshots": _snaps, "interest": snappedf(_net._snapshot_interest_usec_total / n / 1000.0, 0.01),
-		"submit": snappedf(_net._snapshot_submit_usec_total / n / 1000.0, 0.01), "prep": snappedf(_net._snapshot_prep_usec_total / n / 1000.0, 0.01),
+		"submit": snappedf(_net._snapshot_submit_usec_total / n / 1000.0, 0.01),
 		"join": snappedf(_net._snapshot_join_usec_total / n / 1000.0, 0.01),
 		"apply": snappedf(_net._snapshot_apply_usec_total / n / 1000.0, 0.01)}

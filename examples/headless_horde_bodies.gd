@@ -44,9 +44,16 @@ class Watching:
 	extends ZzHorde
 	var looked: Array[int] = []
 
-	func _rescue_if_stuck(npc: GSNpcInstance) -> void:
+	func _rescue_if_stuck(npc: GSNpcInstance, _act: Array) -> void:
 		looked.append(npc.instance_id)
-		var _action := stuck.observe(npc.instance_id, 5.0, _time, 50)
+
+
+## Says the pace itself, so every body is ticked by its script: the comparison.
+class Scripted:
+	extends Watching
+
+	func _body_pace(npc: GSNpcInstance, b: ZzZombieBody, speed: float) -> float:
+		return super(npc, b, speed)
 
 
 class OwnPace:
@@ -95,7 +102,7 @@ class Game:
 	var boxes := Boxes.new()
 
 	func water_pace_at(feet: Vector3) -> float:
-		return water_rules.pace_in(map.water_boxes, null, feet)
+		return water_rules.pace_in(survivors_lane.water_for(map.water_boxes), feet)
 
 
 var _entered := 0
@@ -114,7 +121,7 @@ func _run() -> void:
 	print("the library has the loop")
 	var there := ClassDB.class_exists(ZzHordeBodies.NATIVE_BODIES)
 	_check(there or OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the class is there where it is required",
-		"loaded" if there else "not in this library: script against script")
+		"loaded" if there else "not in this library")
 	_finished += 1
 
 	_entered += 1
@@ -134,10 +141,10 @@ func _run() -> void:
 	_fresh_world()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var own := _horde(OwnPace.new(), Game.new(), true)
-	_fill(own, rng)
+	var own := _horde(OwnPace.new(), Game.new())
+	_fill(own, rng, true)
 	own._tick_bodies(1.0 / 64.0, 1)
-	_check(own.bodies_native == null, "is left to the script loop")
+	_check(own.bodies_scripted, "has every body ticked by its script")
 	_check((own.spawner.all_npcs()[0].node as ZzZombieBody).speed_scale == 0.25, "which asks it")
 	_finished += 1
 
@@ -152,10 +159,9 @@ func _fresh_world() -> void:
 	add_child(_world)
 
 
-func _horde(h: ZzHorde, game: Game, native: bool) -> ZzHorde:
+func _horde(h: ZzHorde, game: Game) -> ZzHorde:
 	h.game = game
 	h.config = ZzConfig.new()
-	h.config.native_brains = native
 	h.spawner = GSNpcSpawner.new()
 	h.stuck.interval = 0.2
 	_world.add_child(h)
@@ -163,10 +169,10 @@ func _horde(h: ZzHorde, game: Game, native: bool) -> ZzHorde:
 	return h
 
 
-func _fill(h: ZzHorde, rng: RandomNumberGenerator) -> void:
+func _fill(h: ZzHorde, rng: RandomNumberGenerator, native: bool) -> void:
 	for i in BODIES:
 		var body: ZzZombieBody = OwnSweep.new() if i % 9 == 8 else Maimed.new() if i % 9 == 7 else ZzZombieBody.new()
-		body.native_step = h.config.native_brains
+		body.native_step = native
 		body.radius = rng.randf_range(0.25, 0.7)
 		body.height = rng.randf_range(1.0, 2.4)
 		_world.add_child(body)
@@ -196,10 +202,10 @@ func _pair(s: int, seen: Dictionary) -> void:
 		game.map.water_boxes = [AABB(Vector3(-20, -1, -20), Vector3(18, 1.6, 40)), AABB(Vector3(4, -1, -20), Vector3(9, 4, 40))]
 	var hordes: Array[Watching] = []
 	for native: bool in [true, false]:
-		var h: Watching = _horde(Watching.new(), game, native)
+		var h: Watching = _horde(Watching.new() if native else Scripted.new(), game)
 		var same := RandomNumberGenerator.new()
 		same.seed = 900 + s
-		_fill(h, same)
+		_fill(h, same, native)
 		if s % 3 == 0:
 			h.box_sprint_speed = 1.6
 			h.box_mutant_speed = 1.3
@@ -243,7 +249,7 @@ func _pair(s: int, seen: Dictionary) -> void:
 				seen["differ"] += 1
 				if seen["differ"] <= 4:
 					print("  differ: seed %d tick %d body %d\n    native %s\n    script %s" % [s, t, id, _state(n), _state(b)])
-	seen["native"] += int(hordes[0].bodies_native != null)
+	seen["native"] += int(not hordes[0].bodies_scripted and hordes[1].bodies_scripted)
 	for h in hordes:
 		h.free()
 

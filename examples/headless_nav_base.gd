@@ -57,18 +57,10 @@ class Crowd:
 	extends RefCounted
 	var count := 0
 
-	class Fake:
-		extends RefCounted
-		var instance_id := 0
-
-	func zombies_near(_at: Vector3, _radius: float) -> Array:
-		var out: Array = []
-
-		for i in count:
-			var z := Fake.new()
-			z.instance_id = i
-			out.append(z)
-
+	func choke_counts(chokes: Array[Dictionary], _passed: Dictionary, _visited: Dictionary) -> PackedInt32Array:
+		var out := PackedInt32Array()
+		out.resize(chokes.size())
+		out.fill(count)
 		return out
 
 

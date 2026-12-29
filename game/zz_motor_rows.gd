@@ -4,7 +4,7 @@ const ROSTER_WALK := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_w
 
 ## The players' loop's motor batch (`zz_motor_batch`): each player's motor tick as one [GSFpsMotorBatch] row, one native call.
 ## A row runs at once, so players still move one after another in roster order and see each other where the loop left them
-## (plain physics bodies: no hull world chains rows). examples/headless_native_motor holds a row to the script motor's bytes.
+## (plain physics bodies: no hull world chains rows).
 
 ## gs-player-controller's roster walk (its API 79): the row with the tick's start, end and edges. Null on an older addon.
 static var walk: RefCounted = null

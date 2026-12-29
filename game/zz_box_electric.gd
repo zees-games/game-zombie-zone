@@ -25,25 +25,5 @@ func height(_boxes, _fx: Dictionary) -> float:  # perf-lint: allow all signature
 	return 3.0
 
 
-func affect(boxes, fx: Dictionary, player: ZzPlayer, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	if player.controller == null or not player.is_alive():
-		return
-
-	var data := fx["data"] as Dictionary
-	var held := player.held_id()
-	var seen := data["held"] as Dictionary
-	var switched: bool = seen.get(player.player_id, held) != held
-	seen[player.player_id] = held
-
-	if not (switched or player.previous_fire or player.controller.state.velocity.length() > float(data["still_speed"])):
-		return
-
-	var now: float = boxes.game.now()
-	player.zapped_until = now + ARC_LINGER
-
-	if now < float((data["next"] as Dictionary).get(player.player_id, 0.0)):
-		return
-
-	var box := StringName(str(fx["box"]))  # perf-lint: allow all once a call, only while this box is live
-	data["next"][player.player_id] = now + boxes.number(box, "interval", 0.5)
-	boxes.game.hazard_damage(player, boxes.number(box, "damage", 12.0), 0, ZzHazards.BOX_ELECTRIC)
+func affect(boxes, fx: Dictionary, player: ZzPlayer, _delta: float) -> void:
+	_box_rules.call(&"electric", boxes, fx, player, ARC_LINGER, ZzHazards.BOX_ELECTRIC)

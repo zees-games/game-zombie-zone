@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Sentry turrets a box deploys: the server's, announced once and fired from there.
 ##
-## [b]The decision is gs-combat's [GSSentry]; this file is the rules.[/b] Where a turret may
+## [b]The state is gs-combat's [GSSentry], its tick is gs-sim's [code]GSSimZzTurrets[/code]; this file is the rules.[/b] Where a turret may
 ## stand ([method deploy] asks [method GSSentry.find_spot]), how many a survivor may have out,
 ## what it shoots (the horde, never a survivor: it has no friendly fire to be wrong about), and
 ## how a shot becomes damage (the same gs-combat path as a survivor's, credited to its owner, so
@@ -41,6 +41,7 @@ var game = null
 var turrets: Dictionary = {}
 
 var _next_id: int = 1
+var _native: Object = preload("zz_native.gd").create(&"GSSimZzTurrets")
 
 
 func _init(p_game: Object) -> void:
@@ -87,28 +88,16 @@ func deploy(player, params: Dictionary) -> GSResult:
 	return GSResult.success(id)
 
 
+## Every turret's turn, aim and shot (gs-sim): calls [method remove] and [method shoot].
 func tick(delta: float) -> void:
-	if turrets.is_empty():
-		return
+	if not turrets.is_empty():
+		_native.tick(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
-	var now: float = game.now()
 
-	for id: int in turrets.keys():
-		var t: Dictionary = turrets[id]
-		var sentry: GSSentry = t["sentry"]
-
-		if sentry.expired(now):
-			remove(id)
-			continue
-
-		var candidates := _candidates(sentry)
-		var shot := sentry.step(delta, now, candidates, game.clear_between)
-
-		if shot.is_empty():
-			continue
-
-		_hit(t, shot["fire"], shot["to"])
-		fired.emit(id, shot["to"])
+## A turret fired at entity [param victim], at [param point].
+func shoot(id: int, victim: int, point: Vector3) -> void:
+	_hit(turrets[id], victim, point)
+	fired.emit(id, point)
 
 
 func remove(id: int) -> void:
@@ -146,34 +135,7 @@ func _make_room(owner: int) -> void:
 		remove(oldest)
 
 
-func _candidates(sentry: GSSentry) -> Array:
-	var out: Array = []
-	var chest := Vector3(0.0, _cfg().turret_chest_height, 0.0)
-
-	if game.horde == null:
-		return out
-
-	var near: Array[GSNpcInstance] = game.horde.zombies_near(sentry.position, sentry.reach)
-	var points := PackedVector3Array()
-	points.resize(near.size())
-	for i in near.size():
-		points[i] = near[i].position() + chest
-
-	# Nearest first: the sentry's pick then asks for no line of sight past the first zombie it sees.
-	var sorted: bool = game.survivors_lane.live and near.size() > 1
-	var order: PackedInt32Array = game.survivors_lane.nearest_first(points, sentry.muzzle(), sentry.min_range, sentry.reach) \
-		if sorted else PackedInt32Array(range(near.size()))
-	for i in order:
-		var entity: int = game.horde.entity_id_for(near[i])
-
-		if entity != 0:
-			out.append({"id": entity, "at": points[i]})
-
-	return out
-
-
-func _hit(t: Dictionary, target: Dictionary, point: Vector3) -> void:
-	var victim := int(target["id"])
+func _hit(t: Dictionary, victim: int, point: Vector3) -> void:
 	var hit := GSDamage.make(int(t["owner"]), victim, float(t["damage"]), game.combat.damage_type(&"strike"))
 	hit.point = point
 	hit.direction = (point - (t["sentry"] as GSSentry).muzzle()).normalized()

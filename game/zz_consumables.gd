@@ -170,39 +170,14 @@ func heal_ok(player, who) -> bool:
 
 ## The friend [param player] aims at: {"who": ZzPlayer or null, "why": refusal text}.
 func aimed_friend(player, reach: float) -> Dictionary:
-	var eye: Vector3 = player.eye_position()
-	var aim: Vector3 = player.aim_direction()
-	var best = null
-	var best_dot: float = game.config.heal_aim_dot
-	var seen_far := false
-	var blocked := false
-
-	for other in game.survivors():
-		if other == player or other.watching or not other.is_alive():
-			continue
-
-		var middle: Vector3 = other.feet() + Vector3(0.0, 1.0, 0.0)
-
-		if eye.distance_to(middle) > reach + 0.8:
-			seen_far = true
-			continue
-
-		var d: float = aim.dot((middle - eye).normalized())
-
-		if d <= best_dot:
-			continue
-
-		if not game.clear_between(eye, middle):
-			blocked = true
-			continue
-
-		best_dot = d
-		best = other
+	var team: RefCounted = game.roster
+	var best: Variant = team.aimed_at(game.players, game.sides, game.SURVIVORS, player, 2, reach, game.config.heal_aim_dot, game.wall_ray(),
+			game.clear_between)
 
 	if best != null:
 		return {"who": best, "why": ""}
 
-	return {"who": null, "why": "No line of sight." if blocked else ("Nobody in reach." if seen_far else "Nobody there.")}
+	return {"who": null, "why": "No line of sight." if team.blocked else ("Nobody in reach." if team.seen_far else "Nobody there.")}
 
 
 ## Hands one pill (what = &"pills") or one medkit (&"medkit") to the friend aimed at. True if it moved.

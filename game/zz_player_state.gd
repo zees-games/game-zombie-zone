@@ -66,8 +66,6 @@ var entity_id: int = 0
 ## interpolator draws a teleport as one rather than as a flight across the map.
 var warps: int = 0
 
-## The same, summed over every survivor: whoever keeps a table of where they stand reads it again when this moves.
-static var all_warps: int = 0
 
 ## Sitting this map out, having joined after it started or died without a rescue.
 var watching: bool = false
@@ -160,13 +158,6 @@ var flash_strength: float = 1.0
 ## How long the last flash was, for the screen. Replicated in tenths.
 var flash_sec: float = 4.0
 
-
-## The replicated flags of the timed statuses, once a server tick.
-func flag_statuses(now_s: float) -> void:
-	biled = biled_until > now_s
-	burning = burning_until > now_s
-	zapped = zapped_until > now_s
-	plagued = plague_until > now_s
 
 ## When they died, for the rescue clock. Simulated seconds.
 var died_at: float = -1.0
@@ -273,6 +264,8 @@ var _view_down_slot: int = 0
 ## Ticks left of the crawl pose after the last movement, so the gun does not flicker out and in.
 var _crawl_ticks: int = 0
 var _rooted: bool = false
+## `GSSimZzAfterMove` for this survivor.
+var _after_step: Object = null
 var _seen_moving_until: int = 0
 const CRAWL_HOLD_TICKS := 15
 const CRAWL_SPEED_MIN := 0.15
@@ -299,10 +292,10 @@ enum WaterLevel { NONE, FEET, WAIST, EYES }
 var water: Array[AABB] = []:
 	set(value):
 		water = value
+		water_native = null
 		after_move = null
 
-## gs-sim's copy of [member water] when the game keeps one (`share_water` of zz_survivors_lane.gd), else null: the script asks
-## the boxes. Whoever sets the water again starts without one.
+## gs-sim's copy of [member water] (`share_water` of zz_survivors_lane.gd); made here for a survivor no game shared it with.
 var water_native: Object = null
 
 ## Says which volumes are near after a move (zz_after_move_lane.gd), else null: all are asked. New water or another mode
@@ -358,7 +351,8 @@ func level_at(feet: Vector3, eye: Vector3) -> int:
 	if boxes.is_empty():
 		return WaterLevel.NONE
 
-	if water_native != null:
-		return water_native.call(&"level", feet, eye, swim.waist)  # perf-lint: allow dynamic_call one call for every box
+	if water_native == null:
+		water_native = ClassDB.instantiate(&"GSSimWaterBoxes")
+		water_native.call(&"load", boxes)  # perf-lint: allow dynamic_call once a change of water
 
-	return ZzWaterRules.level_in(boxes, feet, eye, swim.waist)
+	return water_native.call(&"level", feet, eye, swim.waist)  # perf-lint: allow dynamic_call one call for every box

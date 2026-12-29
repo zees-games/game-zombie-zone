@@ -7,11 +7,9 @@ extends "zz_zombie_view_tables.gd"
 const CHANNEL := "zz.zombie_view"
 const ZzZombieLod := preload("zz_zombie_lod.gd")
 
-## The world view's shared level-of-detail rules; a view without one makes its own.
+## The world view's shared level-of-detail rules.
 var lod: ZzZombieLod = null
-var _shadowed := true
-var _own_lod := false
-## This frame's batched LOD code from [method ZzZombieLod.classify], or -1 for the view to judge itself.
+## This frame's batched LOD code from [method ZzZombieLod.classify], or -1 for full cost.
 var lod_code := -1
 
 ## Below 1, the mesh switches to its simpler levels sooner. A crowd is small on screen.
@@ -23,9 +21,6 @@ const UAL_FROM := "res://addons/gs_player_char/people/people_matt.glb"
 
 const ZzZombieShader := preload("zz_zombie_shader.gd")
 const ZzRiotGear := preload("zz_riot_gear.gd")
-const ZzCorpseFloor := preload("zz_corpse_floor.gd")
-## Seconds dead after which a death clip has long ended.
-const CORPSE_RESTS := 6.0
 
 ## The client's blood (game/zz_blood.gd): a limb cut off paints the surfaces it was thrown at. Null on a server.
 var blood: GSFxBlood = null
@@ -35,16 +30,15 @@ var variant: int = -1
 ## The body this look was built on, for a suite to read.
 var body_id: StringName = &""
 
+## gs-sim draws the frame: clip, stride, pose, feet, flinch and death.
+var _core: RefCounted = ClassDB.instantiate(&"GSSimZombieView")
 var _model: Node3D = null
 var _anim: AnimationPlayer = null
 var _skeleton: Skeleton3D = null
-var _legs_gone := 0
-var _trail_from := Vector3.INF
 var _mesh: MeshInstance3D = null
 var _bones: Dictionary = {}
 var _shape_bones: Dictionary = {}
 var _dead_bones: Dictionary = {}
-var _clip: StringName = &""
 var _look: Dictionary = {}
 var _material: ShaderMaterial = null
 var _fade := 1.0
@@ -52,72 +46,8 @@ static var _fade_shader: Shader = null
 var _fire: CPUParticles3D = null
 var _eyes: OmniLight3D = null
 var _drip: CPUParticles3D = null
-var _shield: ZzRiotGear = null
-var _floor: ZzCorpseFloor = null
-var _last_at: Vector3 = Vector3.INF
-var _last_y: float = 0.0
-var _speed: float = 0.0
-var _gait: StringName = GAIT_SHAMBLE
-var _shamble: float = 0.0
+var _shield: BoneAttachment3D = null
 var _limbs: Dictionary = {}
-var _climb: float = 0.0
-## Seconds the body has been leaving the floor fast, and seconds it has been rising steadily on the spot (a ladder).
-var _airborne_for: float = 0.0
-var _rising_for: float = 0.0
-## Off the floor: a climb rate over JUMP_RATE that the ground speed does not explain (stairs and ramps rise JUMP_SLOPE
-## of it at most), held for JUMP_AFTER so one step snapped up or down is not a jump.
-const JUMP_RATE := 2.5
-const JUMP_SLOPE := 0.75
-const JUMP_AFTER := 0.12
-## A ladder: rising between these rates, barely moving across the floor, for LADDER_AFTER.
-const LADDER_RISE_MIN := 1.0
-const LADDER_RISE_MAX := 4.5
-const LADDER_FLAT_MAX := 0.8
-const LADDER_AFTER := 0.2
-## Metres climbed in one hand-over-hand cycle.
-const LADDER_CYCLE := 0.9
-## The body's ground velocity, smoothed like [member _speed], and the rate the clip last played at.
-var _velocity := Vector3.ZERO
-var _rate := 1.0
-var _want_clip: StringName = &"idle"
-var _want_rate := 1.0
-## Speed below which a body counts as at rest, so a start from it is not eased in.
-const START_SPEED := 0.15
-## A swinging foot's height, and the share of its swing it spends rising and settling before and after it moves forward.
-const LIFT := 0.2
-const SETTLE := 0.25
-## Gait cycles walked, from the ground covered ([method ZzZombieView.step_length]); the shamble's feet follow it.
-var _stride_phase := 0.0
-## How much the planted feet hold the legs: whole while the body shambles, fading with [member _shamble] after.
-var _legs_held := 0.0
-## The clip is a run and the planted feet carry it ([method _carry_legs]): the clip then keeps time with the feet.
-var _running := false
-## The yaw the standing feet were put down at, and how far the body turns before they are put down again.
-var _hold_yaw: float = 0.0
-const HOLD_TURN := 0.35
-## Where each foot of a body standing still is held on the floor ([method _ground_feet]), world space; INF where free.
-var _hold: Array[Vector3] = []
-## A foot this near the floor in the clip is planted, and held.
-const HOLD_HEIGHT := 0.05
-## Each foot planted on the floor through the shamble ([method _plant_feet]).
-var _plant := GSFootPlant.new()
-## Per side: [upper, lower, ankle in the lower bone's frame, rest ankle, leg length], skeleton space.
-var _legs: Array = []
-var _dead_for: float = -1.0
-var _owed: float = 0.0
-var _frame: int = 0
-var _flinch: float = 0.0
-var _flinch_side: float = 1.0
-## How far through its loop the clip was when a hit clip took over (see _play).
-var _resume_phase := 0.0
-## Where the flinch's shot landed ([constant ZzZombieLimbs.HIT_CHEST] and kin): 3 an arm, 4 a leg buckles the knee.
-var _flinch_region: int = 2
-var _hunch: float = 0.0
-## Seconds since the attack state began, and where in the swing that puts it (0 to 1).
-var _strike_t: float = 0.0
-var _strike_phase: float = 0.0
-## How far into the kneeling ground strike the body is, 0 standing to 1 knelt: the pose eases in instead of snapping.
-var _kneel: float = 1.0
 var _scale: float = 1.0
 
 ## A death being drawn: the reaction's id, which way the hit pushed, how hard, and the seed.
@@ -126,8 +56,6 @@ var _death_from: Transform3D = Transform3D.IDENTITY
 
 static var _scenes: Dictionary = {}
 static var _libraries: Dictionary = {}
-## Per clip, per bone name: its position track ([method pelvis_track]).
-static var _pelvis_tracks: Dictionary = {}
 ## Per-kind bruises and sores on the specials' flat skin (`zz_zombie_detail`; 0 draws the plain look).
 static var detail := true
 ## Which standing swing the commons use (`zz_attack_anim`): 0 a mix by body, 1 always the swipe, 2 always the grapple.
@@ -216,22 +144,9 @@ static func look_for(p_kind: StringName, p_variant: int) -> Dictionary:
 	return look
 
 
-## After a pose: a living shield bearer holds its shield up, a body playing a death clip is kept on the floor.
-# hot-script: poses one body through engine skeleton calls
-func _settle_gear(dead: bool) -> void:
-	if not dead:
-		if _shield != null:
-			_shield.hold()
-	elif not _death.is_empty():
-		if _floor == null:
-			_floor = ZzCorpseFloor.new(self, _model, _skeleton)
-
-		_floor.settle(_death_from.origin.y - position.y, _dead_for > CORPSE_RESTS)
-
-
 ## The speed the body is drawn moving at, along the ground: what its ragdoll starts with.
 func drawn_velocity() -> Vector3:
-	return _velocity
+	return _core.call(&"read", &"velocity")
 
 
 ## Called before a ragdoll copies the body: a bone drawn long only in life (the strangler's tongue) goes back to its own

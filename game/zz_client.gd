@@ -24,12 +24,13 @@ func _ready() -> void:
 	gate.hold(&"map", "Loading the map")
 	# Connected, the cover waits for the server's word on what this survivor holds, so the view model is drawn (and its materials warmed) before the player is shown; the gate's timeout is the backstop.
 	# The survivor is on the map (its first server position applied), not at a mirror's default in the void.
+	_setup_frame()
 	gate.require(&"placed", _is_placed, "Placing you")
 	gate.require(&"weapon", func() -> bool: return _offline or _armed_told, "Arming")
 	# And for the server's map: until it is built from the server's document the world is this end's own default map, which the survivor (placed on the server's) is not standing in.
 	gate.require(&"server_map", func() -> bool: return _offline or _server_map_told, "Loading the map")
 	# Judged again right before each draw, after everything that moves the survivor this frame.
-	RenderingServer.frame_pre_draw.connect(_guard_placed)
+	RenderingServer.frame_pre_draw.connect(_frame.guard_placed.bind(self))
 	ZzLateArt.begin(gate)
 	var config := ZzConfig.new()
 	var loaded := ZzConfig.boot(config, config_file)
@@ -162,30 +163,12 @@ var _server_map_told: bool = false
 
 ## The local survivor stands inside the built map's bounds and above its kill height.
 func _is_placed() -> bool:
-	if _offline:
-		return true
-
-	if player == null or game == null or game.map == null:
-		return false
-
-	var at := player.global_position
-	var bounds := game.map.bounds()
-	return at.y > game.map.kill_height() and (bounds.size == Vector3.ZERO or bounds.grow(8.0).has_point(at))
+	return _frame.is_placed(self)
 
 
-## Connected, the survivor standing outside the built map (the server moved them to the next map's
-## start before that map's document arrived, so the old map shows an empty void) puts the cover
-## back until [method _is_placed] holds again.
-func _guard_placed() -> void:
-	if not is_inside_tree():
-		return
-
-	if _offline or gate == null or not gate.is_open() or player == null or game == null or game.map == null:
-		return
-
-	if not player.is_alive() or _is_placed():
-		return
-
+## Puts the cover back: connected, the survivor stands outside the built map (the server moved them
+## to the next map's start before that map's document arrived). `GSSimZzFrame.guard_placed` judges it.
+func _hold_for_placement() -> void:
 	GSLog.info(CHANNEL, "the survivor is outside the built map; covering until placed", {"at": player.global_position})
 	gate.require(&"placed", _is_placed, "Placing you")
 
@@ -950,49 +933,14 @@ func _on_defib(session_id: int, by: int) -> void:
 		chat.say_locally("%s was shocked back by %s" % [_name_of(session_id), _name_of(by)], Color(0.6, 0.95, 0.6))
 
 
-## The defibrillator under the camera in first person while it is being charged at a body.
-func _present_defib_hands(delta: float) -> void:
-	if defib_hands == null or not is_instance_valid(defib_hands) or defib_hands.get_parent() != camera:
-		if defib_hands != null and is_instance_valid(defib_hands):
-			defib_hands.queue_free()
+## The defibrillator's hands under the camera, made once; `GSSimZzFrame` shows them while one charges.
+func _make_defib_hands() -> void:
+	if defib_hands != null and is_instance_valid(defib_hands):
+		defib_hands.queue_free()
 
-		defib_hands = ZzDefibHands.new()
-		defib_hands.name = "DefibHands"
-		camera.add_child(defib_hands)
-
-	var out := player.using == &"defib" and player.is_alive() and not third_person and not is_spectating()
-	defib_hands.present(out, player.use_fraction, delta)
-
-	if out and not _defib_sound and audio != null:
-		var _charge := audio.play(ZzAudio.DEFIB_CHARGE)
-
-	_defib_sound = out
-	_hear_defib_charges()
-
-
-## The charge of a defibrillator in somebody else's hands, once as they start, from where they stand,
-## for whoever is within `defib_hear_range` of them. They are the ones whose `using` the net carries.
-func _hear_defib_charges() -> void:
-	var reach: float = game.config.defib_hear_range
-	var now := _defib_scratch
-	now.clear()
-
-	for key: Variant in game.players:
-		var other: ZzPlayer = game.players[key]
-
-		if other == null or other == player or other.using != &"defib" or not other.is_alive():
-			continue
-
-		now[key] = true
-
-		if _defib_heard.has(key) or audio == null or reach <= 0.0:
-			continue
-
-		if other.feet().distance_to(player.feet()) <= reach:
-			var _charge := audio.defib(ZzAudio.DEFIB_CHARGE, other.feet() + Vector3(0.0, 1.0, 0.0))
-
-	_defib_scratch = _defib_heard
-	_defib_heard = now
+	defib_hands = ZzDefibHands.new()
+	defib_hands.name = "DefibHands"
+	camera.add_child(defib_hands)
 
 
 func _on_rescue(session_id: int) -> void:
@@ -1400,15 +1348,9 @@ func toggle_view() -> void:
 
 
 ## Everybody but this player, for the camera fade.
+# native-twin: GSSimZzOnlookers.others
 func _other_players() -> Array:
-	var out: Array = []
-	if game == null:
-		return out
-	for id in game.players:
-		var other: Node3D = game.players[id]
-		if other != player and is_instance_valid(other):
-			out.append(other)
-	return out
+	return _onlookers.others(game.players if game != null else {}, player)
 
 
 ## The server changed `mp_forceview`: the view it allows now.
@@ -1687,42 +1629,26 @@ func _on_flash_switch(_want: bool) -> void:
 	_flash_msec = Time.get_ticks_msec()
 
 
-func _present_flashlights() -> void:
+func _make_flash() -> void:
 	var cfg := game.flashlight_conf()
+	flash = GSFlashlight.new()
+	flash.name = "Flashlight"
+	flash.config = cfg
+	flash.handle_input = false
+	flash.authoritative = false
+	flash.allowed = GSFlashlightRules.allowed_on(cfg, String(game.map_doc.get("id", "")))
+	flash.audio = _flash_audio_ref()
+	if not flash.switch_requested.is_connected(_on_flash_switch):
+		flash.switch_requested.connect(_on_flash_switch)
+	camera.add_child(flash)
 
-	if flash == null or not is_instance_valid(flash):
-		flash = GSFlashlight.new()
-		flash.name = "Flashlight"
-		flash.config = cfg
-		flash.handle_input = false
-		flash.authoritative = false
-		flash.allowed = GSFlashlightRules.allowed_on(cfg, String(game.map_doc.get("id", "")))
-		flash.audio = _flash_audio_ref()
-		if not flash.switch_requested.is_connected(_on_flash_switch):
-			flash.switch_requested.connect(_on_flash_switch)
-		camera.add_child(flash)
 
-	if flash.get_parent() != camera:
-		flash.reparent(camera, false)
-
-	if Time.get_ticks_msec() - _flash_msec > 400:
-		flash.apply_state({"on": player.flashlight and player.is_alive()})
-
-	if flash_crowd == null:
-		flash_crowd = GSFlashlightCrowd.new()
-		flash_crowd.name = "Flashlights"
-		flash_crowd.config = cfg
-		flash_crowd.audio = _flash_audio_ref()
-		add_child(flash_crowd)
-
-	flash_crowd.set_viewer(camera.global_position)
-
-	for key: Variant in game.players:
-		var other: ZzPlayer = game.players[key]
-		flash_crowd.set_lit(key, other != player and other.flashlight and other.is_alive())
-		flash_crowd.place(key, other.eye_position(), other.aim_direction())
-
-	flash_crowd.retain(game.players.keys())
+func _make_flash_crowd() -> void:
+	flash_crowd = GSFlashlightCrowd.new()
+	flash_crowd.name = "Flashlights"
+	flash_crowd.config = game.flashlight_conf()
+	flash_crowd.audio = _flash_audio_ref()
+	add_child(flash_crowd)
 
 
 ## The hands' bits for this tick, from the held keys.
@@ -1837,124 +1763,66 @@ func _drive_view_model(_command: GSFpsCommand) -> void:
 		_aim_sent())
 
 
-## Whether the player sees their own legs in first person: the client-only `cl_legs` setting.
-## True while the overlay should be down: a menu or the shop has the screen, input is blocked, or this player watches.
-func _touch_busy() -> bool:
-	return is_spectating() or is_shop_open() or (platform != null and platform.is_input_blocked())
-
-
-func _gun_in_hand() -> GSWeaponDef:
-	return weapons.arsenal.current_def() if weapons != null and weapons.arsenal != null else null
-
-
 func _own_legs() -> bool:
 	return settings != null and settings.settings != null and settings.settings.get_bool(GSOwnBodySetting.KEY, GSOwnBodySetting.DEFAULT)
 
 
+## The frame: gs-sim draws the survivors, camera, hands, arms, water, light and watching camera in one
+## call, and calls back only to build a node it misses or to word the HUD.
 func _process(delta: float) -> void:
-	if _touch != null:
-		_touch.call(&"sync", _touch_busy(), _gun_in_hand())
-	var cost := GSFrameCost.now()  # spans for the process scripts, 6.8 ms a frame no span named (zz-physics-spikes)
-	var _shown := present_frame(net, game, player, not third_person, delta, -1.0, _watched_through_eyes(), _own_legs())
-	GSFrameCost.add(&"zz.client.survivors", cost)
-	# After the frame's poses, so the position the server just applied is the one judged and no frame of the void is drawn.
-	_guard_placed()
-
-	if killcam != null and game != null:
-		killcam.frame()
-
-	if camera == null or player == null:
-		return
-
-	_present_flashlights()
-
-	cost = GSFrameCost.now()
-	if world_view != null:
-		world_view.present(delta, camera.global_position)
-	GSFrameCost.add(&"zz.client.world", cost)
-
-	_follow_daylight(delta)
-	_present_water()
-	_present_aim()
-
-	if _drive_spectator_camera(delta):
-		_present_effects(delta)
-		return
-
-	var state := player.controller.state
-	var pitch := deg_to_rad(state.pitch)
-	var yaw := deg_to_rad(state.yaw)
-	var rig: Node3D = _arm if _arm != null and is_instance_valid(_arm) else camera
-
-	if weapons != null:
-		var punch := weapons.view_punch()
-		pitch += deg_to_rad(punch.x)
-		yaw += deg_to_rad(punch.y)
-
-	# Down, the view tips over a little and drops to the floor; standing, the motion cues roll, tip and dip it.
-	var drawn := player.controller.render_state()
-	var down := _ease_down(delta)
-	var cue := _motion_cues(drawn, delta)
-	rig.rotation = Vector3(pitch + cue.y, yaw, deg_to_rad(12.0) * down + cue.x)
-	# Follows the crouch: the height taken when the camera was placed is the standing one.
-	_rig_height = player.eye_position().y - state.position.y
-	rig.global_position = drawn.position + Vector3(0.0, lerpf(_rig_height, ZzPlayer.EYE_DOWN, down) + cue.z, 0.0)
-	_present_end_camera(delta, drawn.position + Vector3(0.0, _rig_height, 0.0))
-
-	if weapons != null:
-		var speed := Vector2(state.velocity.x, state.velocity.z).length()
-		weapons.drive_view(Vector2(state.yaw, state.pitch), speed, state.mode != GSFpsState.Mode.AIR, state.crouch_fraction > 0.5)
-
-	if view_model != null and is_instance_valid(view_model):
-		view_model.visible = not third_person and not player.is_held() and _end_weight < 0.3
-
-	_present_defib_hands(delta)
-
-	_present_box_hands(delta)
-	_present_view_arms(delta, yaw)
-
-	if hud != null:
-		var prompt := _prompt()
-		if prompt == "" and _near_trader() and not (_shop_menu != null and _shop_menu.is_open()):
-			prompt = _use_line(Vector2i(-7, 0), "{k} — trade")
-		hud.set_prompt(prompt)
-		_follow_shop_menu()
-
-	_present_effects(delta)
+	_frame.process(self, delta)
 
 
-## The box in the hands, drawn under the camera in first person while one is out.
-func _present_box_hands(delta: float) -> void:
-	if box_hands == null or not is_instance_valid(box_hands) or box_hands.get_parent() != camera:
-		if box_hands != null and is_instance_valid(box_hands):
-			box_hands.queue_free()
+## The statics and constants the frame reads, handed over once.
+func _setup_frame() -> void:
+	_frame.setup({
+		"survivors_side": ZzGame.SURVIVORS,
+		"eye_down": ZzPlayer.EYE_DOWN,
+		"down_ease": DOWN_EASE_SECONDS,
+		"waist": ZzPlayer.WaterLevel.WAIST,
+		"splat": ZzAudio.SPLAT,
+		"defib_charge": ZzAudio.DEFIB_CHARGE,
+		"possess_up": POSSESS_UP,
+		"possess_back": POSSESS_BACK,
+		"box_colour": ZzBoxHands.DEFAULT_COLOUR,
+		"air_mode": GSFpsState.Mode.AIR,
+		"first_person_mode": GSSpectatorView.Mode.FIRST_PERSON,
+		"freeze_cam_mode": GSSpectatorView.Mode.FREEZE_CAM,
+		"held_available": held_arms_available(),
+		"shared_fit": shared_fit_available(),
+		"possession": preload("zz_possession.gd"),
+		"scope_prefs": ScopePrefs,
+		"cost_now": GSFrameCost.now,
+		"cost_add": GSFrameCost.add,
+		"presenter": ZzPlayer.presenter(),
+		"survivor_batch": _survivor_batch,
+		"tag_batch": _tag_batch,
+	})
 
-		box_hands = ZzBoxHands.new()
-		box_hands.name = "BoxHands"
-		camera.add_child(box_hands)
 
-	var out := player.box_out and player.carried_count > 0 and player.is_alive() and not third_person \
-		and not player.is_down() and not is_spectating()
-	box_hands.present(out, player.use_fraction if player.using == &"deploy" else 0.0, carried_colour(player), delta)
-
-
-## The colour of the box [param who] carries: its type's when the server tells it, a crate's own otherwise.
-func carried_colour(who: ZzPlayer) -> Color:
-	if who.carried_index > 0 and who.carried_index <= _box_order.size():
-		return _box_colours.get(_box_order[who.carried_index - 1], ZzBoxHands.DEFAULT_COLOUR)
-
-	return ZzBoxHands.DEFAULT_COLOUR
+## The prompt line's words, and the shop menu that follows them.
+func _present_prompt() -> void:
+	var prompt := _prompt()
+	if prompt == "" and _near_trader() and not (_shop_menu != null and _shop_menu.is_open()):
+		prompt = _use_line(Vector2i(-7, 0), "{k} — trade")
+	hud.set_prompt(prompt)
+	_follow_shop_menu()
 
 
-## Down the sights: the hands come up while the Aim key is held, the lens zooms by what the
+## The box in the hands under the camera, made once; `GSSimZzFrame` shows it while one is out.
+func _make_box_hands() -> void:
+	if box_hands != null and is_instance_valid(box_hands):
+		box_hands.queue_free()
+
+	box_hands = ZzBoxHands.new()
+	box_hands.name = "BoxHands"
+	camera.add_child(box_hands)
+
+
 ## Whether the Aim key counts: nobody aims with the pointer free, in third person, held, down,
 ## dead or watching.
 func _aim_allowed() -> bool:
-	return _pointer_ours() and not third_person and not is_spectating() \
-		and not (_hit_flinch != null and _hit_flinch.blocked()) \
-		and player != null and player.is_alive() and not player.is_down() and not player.is_held() \
-		and not (player.controller != null and player.controller.state.sprinting \
-			and player.controller.tunables != null and player.controller.tunables.sprint_blocks_aim)
+	return _frame.aim_allowed(self)
 
 
 ## What the command says about the sights: the view model's own state, so a toggle in the rules
@@ -1964,63 +1832,9 @@ func _aim_sent() -> bool:
 	return _aim_allowed() and (hands.is_aim_held() if hands != null else _aiming)
 
 
-## The main camera's field-of-view multiplier for [param hands], with this machine's scope prefs given to them first. A scope drawn as a lens zooms in its own camera, so the main one stays at the hip's.
-## Duck-typed: zee-weapons gained `resolve_scope_mode` and `view_fov_scale` without raising its API level, and an older copied addons/zee_weapons has neither (calling them raised two script errors every frame); such hands get the old full-screen zoom.
+## The main camera's field-of-view multiplier for [param hands], with this machine's scope prefs given to them first.
 static func scope_view_zoom(hands: Object) -> float:
-	if hands.has_method(&"resolve_scope_mode"):
-		ScopePrefs.apply(hands)
-	if hands.has_method(&"view_fov_scale"):
-		return float(hands.call(&"view_fov_scale"))
-	return float(hands.call(&"aim_fov_scale"))
-
-
-## weapon's art says (`aim_fov_scale`, from [member base_fov] so nothing compounds), and the HUD
-## fades its dot and shows a scope. Nobody aims down, held, dead, watching, in third person or
-## with the pointer free. Presentation only, as in Fatal Contact: the server's shot ignores it.
-func _present_aim() -> void:
-	var hands := view_model if view_model != null and is_instance_valid(view_model) else null
-	if hands != null:
-		hands.aim_input(_aiming and _aim_allowed())
-	var zoom := 1.0
-	var view_zoom := 1.0
-	if hands != null and not is_spectating():
-		zoom = hands.aim_fov_scale()
-		view_zoom = scope_view_zoom(hands)
-	camera.fov = base_fov * view_zoom + _motion_fov
-	if _sampler != null:
-		_sampler.look_scale = zoom
-	if player != null and player.sampler != null:
-		player.sampler.look_scale = zoom
-	if hud != null:
-		hud.follow_hands(hands, camera)
-		if weapons != null and weapons.arsenal != null:
-			hud.set_spread(weapons.arsenal.spread_now(), camera.fov, weapons.arsenal.crosshair_scale())
-
-
-## What water does to the screen and the ears, presentation only: the map's murk when the CAMERA (a third-person or spectator one included) is inside a volume,
-## a splash as the local survivor goes in or climbs out past the waist, and the effects muffled under the surface.
-func _present_water() -> void:
-	if game == null or game.map == null:
-		return
-
-	var under := false
-
-	if game.water_rules.is_on():
-		for box in game.map.water_boxes:
-			if box.has_point(camera.global_position):
-				under = true
-				break
-
-	game.map.set_underwater(under)
-	_muffle(under)
-	var level: int = player.water_level if player != null else 0
-	var swimming := level >= ZzPlayer.WaterLevel.WAIST
-	var was := _last_water_level >= ZzPlayer.WaterLevel.WAIST
-
-	if swimming != was and audio != null:
-		var _splash := audio.at(ZzAudio.SPLAT, player.global_position, 0.7)
-
-	_last_water_level = level
+	return ZzNative.create(&"GSSimZzFrame").view_zoom(hands, ScopePrefs)
 
 
 ## A low-pass on the SFX bus while the camera is under water; added once, taken off on the way out.
@@ -2038,20 +1852,6 @@ func _muffle(under: bool) -> void:
 	elif not under and _muffler_slot >= 0:
 		AudioServer.remove_bus_effect(bus, _muffler_slot)
 		_muffler_slot = -1
-
-
-func _follow_daylight(delta: float) -> void:
-	if game == null or game.map == null:
-		return
-
-	var hold: Dictionary = game.survival_state()
-	var wanted := maxf(float(hold.get("daylight", -1.0)), 0.0) if not hold.is_empty() else 0.0
-	var now_light: float = game.map.daylight()
-
-	if is_equal_approx(now_light, wanted):
-		return
-
-	game.map.set_daylight(move_toward(now_light, wanted, delta * 0.35))
 
 
 func _on_shop_json(json: String) -> void:
@@ -2103,109 +1903,11 @@ func _shop_item_state(item: Dictionary) -> String:
 	return ""
 
 
-func _watched_through_eyes() -> ZzPlayer:
-	if not is_spectating():
-		return null
-
-	var mode := game.spectate.mode_of(player.player_id)
-
-	if mode != GSSpectatorView.Mode.FIRST_PERSON and mode != GSSpectatorView.Mode.FREEZE_CAM:
-		return null
-
-	return game.players.get(StringName(game.spectate.watching(player.player_id)))
-
-
 ## The zombie body the server gave this client to drive, by net id; 0 when none.
 var _possessed_net_id := 0
 ## How far behind and above a driven body the camera rides.
 const POSSESS_BACK := 3.6
 const POSSESS_UP := 2.1
-
-
-## The camera on a zombie this client drives: behind it, looking the way the player's own yaw and
-## pitch say, since that is what the server is steering by. False when there is no body to follow.
-func _drive_possessed_camera() -> bool:
-	if _possessed_net_id == 0 or bridge == null:
-		return false
-
-	var body := bridge.zombie_mirror(_possessed_net_id)
-
-	if body == null or not is_instance_valid(body):
-		return false
-
-	if camera.get_parent() != self:
-		camera.get_parent().remove_child(camera)
-		add_child(camera)
-		camera.current = true
-
-		if _arm != null and is_instance_valid(_arm):
-			_arm.queue_free()
-			_arm = null
-
-	if view_model != null and is_instance_valid(view_model):
-		view_model.visible = false
-
-	var state := player.controller.state
-	var look := Basis.from_euler(Vector3(deg_to_rad(state.pitch), deg_to_rad(state.yaw), 0.0))
-	var focus := body.global_position + Vector3(0.0, POSSESS_UP, 0.0)
-	camera.global_transform = preload("zz_possession.gd").camera_at(camera, game.world_mask(), focus, look, POSSESS_BACK, [player.get_rid()])
-
-	if hud != null:
-		hud.set_watching("You are a zombie")
-
-	return true
-
-
-func _drive_spectator_camera(delta: float) -> bool:
-	if _drive_possessed_camera():
-		return true
-
-	if not is_spectating():
-		if camera.get_parent() == self:
-			_place_camera()
-
-		if hud != null:
-			hud.set_watching("")
-
-		return false
-
-	if camera.get_parent() != self:
-		camera.get_parent().remove_child(camera)
-		add_child(camera)
-		camera.current = true
-
-		if _arm != null and is_instance_valid(_arm):
-			_arm.queue_free()
-			_arm = null
-
-	if view_model != null and is_instance_valid(view_model):
-		view_model.visible = false
-
-	# Chase and death cameras pulled out of the street by gs-spectate, given the level.
-	var manager: GSSpectatorManager = game.spectate.manager
-	if manager != null and manager.camera_world == null:
-		manager.camera_world = camera.get_world_3d()
-		manager.camera_mask = game.world_mask()
-
-	var where := game.spectate.camera_for(player.player_id)
-
-	if where != Transform3D.IDENTITY:
-		camera.global_transform = where
-		_present_end_camera(delta, _spectator_focus(where))
-
-	if hud != null:
-		hud.set_watching(game.spectate.line_for(player.player_id))
-
-	return true
-
-
-## What a spectator's ending camera looks at: the player being watched, else a point in front of the spectator camera.
-func _spectator_focus(where: Transform3D) -> Vector3:
-	var target := StringName(game.spectate.watching(player.player_id))
-	var who: Variant = game.players.get(target) if target != &"" else null
-	if who != null and is_instance_valid(who) and who.has_method("eye_position"):
-		return who.eye_position()
-	return where.origin - where.basis.z * 3.0
 
 
 func spectate_step(direction: int) -> void:
@@ -2223,69 +1925,6 @@ func spectate_step(direction: int) -> void:
 
 	if not moved.ok and chat != null:
 		chat.notice(moved.error.message)
-
-
-## How near (metres, level) another survivor may stand to your first-person eye before it is not drawn.
-const NEAR_EYE := 1.2
-
-
-## Everything a frame draws for the survivors, in this order: the netcode's interpolation, then
-## every survivor, then every beacon. Returns how many are shown. Static so the net suite drives
-## exactly this and not a copy of it.
-static func present_frame(
-	p_net: GSNetManager,
-	p_game: ZzGame,
-	own: ZzPlayer,
-	first_person: bool,
-	delta: float,
-	alpha: float = -1.0,
-	watched: ZzPlayer = null,
-	own_legs: bool = false
-) -> int:
-	var networked := p_net != null and p_net.is_running()
-
-	if networked:
-		p_net.interpolate_frame(alpha)
-
-	# Your own player is drawn at the clock's render alpha, not the engine's fraction: the clock stretches and shrinks its ticks while it settles on the server, so at the engine's fraction the eye stood still on one frame and moved double on the next.
-	# `GSFpsController.render_state` reads it from `render_clock` (gs-player-controller); by name both ways, so an older shell draws as before. Null offline, where every physics frame is one tick.
-	if own != null and own.controller != null:
-		own.controller.set(&"render_clock", p_net.clock if networked else null)
-
-	if p_game == null:
-		return 0
-
-	var shown := 0
-	var colour := p_game.side_colour(ZzGame.SURVIVORS)
-	var camera: Camera3D = own.get_viewport().get_camera_3d() if own != null and own.is_inside_tree() else null
-	var batch := _survivor_batch  # every figure queued, then animated in one go: each native bone step once for all
-
-	for key: StringName in p_game.players:
-		var body: ZzPlayer = p_game.players[key]
-
-		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
-			continue
-
-		var mine := body == own
-		var at := drawn_position(body, networked and not mine)
-		var legs := mine and first_person and own_legs and body != watched and body.is_alive()
-		var hidden := (mine and first_person and not legs) or body == watched
-
-		# A body standing in your head is not drawn: from the eye it is a wall of skin and hair (zz-look-model-survivors).
-		if first_person and own != null and not mine and own.is_inside_tree() \
-				and Vector2(at.x - own.global_position.x, at.z - own.global_position.z).length() < NEAR_EYE:
-			hidden = true
-
-		var drawn := body.present_body(hidden, at, colour, legs, batch)
-		shown += int(drawn)
-
-		# The others' names and health over their heads; your own, never.
-		body.present_tag(drawn and not mine and body != watched, at, camera, delta)
-
-		var _pinged := body.present_beacon(delta, at, mine and first_person, 2.0)
-
-	var _animated := batch.flush()
-	return shown
 
 
 func _unhandled_input(event: InputEvent) -> void:

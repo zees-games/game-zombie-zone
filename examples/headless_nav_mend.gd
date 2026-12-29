@@ -264,7 +264,7 @@ func _test_hop_wedge() -> void:
 	watched.set(&"_watch_for", 2.0)
 	hop_body.set(&"wish", Vector3(3.0, 0.0, 0.0))
 	hop_body.call(&"leap", Vector3(0.0, 7.0, 0.0))
-	watched.call(&"_unstick_watch", 0.1)
+	(watched.call(&"mind") as Object).call(&"unstick_watch", watched, 0.1)
 	_check(is_equal_approx(float(watched.get(&"_watch_for")), 2.0), "a hop pauses the unstick watchdog instead of restarting it",
 		"watched %.2f s at %s" % [float(watched.get(&"_watch_for")), watched.get(&"_watch_at")])
 
@@ -670,7 +670,7 @@ func _check_warm_main_thread(data: GSNpcNavData, low: PackedInt32Array, high: Pa
 		metas.append(0 if held == null else int(held.has_meta(&"gs_search")) + int(held.has_meta(&"gs_line")))
 		if landed:
 			break
-	var sim := GSNpcNavNativeSearch.available() and GSNpcNavLine.native_available()
+	var sim := GSNpcNavNativeSearch.available() and ClassDB.class_exists(&"GSSimNavLine")
 	_check(ticks == 9 and metas[0] == 0 and (not sim or metas.slice(0, 3) == [0, 1, 2]),
 		"and the main thread adopts it, then loads each native search and line walker one tick each%s"
 			% ("" if sim else " (no gs-sim here: the order only)"),

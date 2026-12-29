@@ -12,10 +12,6 @@ const SIZE := Vector3(0.40, 0.22, 0.28)
 const CHEST_WIDTH := 0.592
 const OPEN_DEGREES := 112.0
 
-## Fraction of the deploy spent setting the crate down before the lid starts to open.
-const SET_DOWN_END := 0.4
-const OPEN_START := 0.55
-
 static var _accents: Dictionary[Color, StandardMaterial3D] = {}
 
 
@@ -59,16 +55,6 @@ static func set_open(crate: Dictionary, open: float) -> void:
 	var lid: Node3D = crate["lid"]
 	lid.rotation.x = deg_to_rad(OPEN_DEGREES) * open
 	(crate["glow"] as Node3D).visible = open > 0.05
-
-
-## How far down the set-down is at [param fraction] of the deploy, 0..1.
-static func lowered(fraction: float) -> float:
-	return smoothstep(0.0, SET_DOWN_END, fraction)
-
-
-## How far open the lid is at [param fraction] of the deploy, 0..1.
-static func opened(fraction: float) -> float:
-	return smoothstep(OPEN_START, 1.0, fraction)
 
 
 ## A lying box on [param node]: the chest turned about the body's centre (what a tipped box turns

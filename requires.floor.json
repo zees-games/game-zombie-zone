@@ -6,11 +6,11 @@
     "gs_bot": 61,
     "gs_lighting": 11,
     "gs_map": 61,
-    "gs_npc": 20,
+    "gs_npc": 21,
     "gs_player_char": 65,
     "gs_player_controller": 66,
     "gs_props": 18,
-    "gs_sim": 232,
+    "gs_sim": 320,
     "gs_ui": 37,
     "gs_weapon": 71,
     "zee_weapons": 14

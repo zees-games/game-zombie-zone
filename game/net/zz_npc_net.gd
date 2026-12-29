@@ -14,6 +14,8 @@ const ZzZombieBody := preload("../../npcs/zz_zombie_body.gd")
 ## NPC event that announces it; a per-tick field would send the same sixteen bits forty times a
 ## second per zombie for ever.
 
+static var _mirror: Object = null
+
 var npc: GSNpcInstance = null
 
 ## The body this moves: the server's zombie, or a client's mirror of it.
@@ -32,11 +34,20 @@ var net_limbs: int = 0
 var net_hit: int = 0
 ## Client: wall-clock msec of the last snapshot that carried or listed this zombie.
 var state_msec: int = 0
-## Client: the newest interpolator tick seen for this zombie (see [method is_stale]).
+## Client: the newest interpolator tick seen for this zombie (`GSSimZzMirrors` keeps it: a new tick counts as heard from, though no value changed).
 var seen_tick: int = -1
 
 
+## `GSSimBodyMirror`, which reads and draws these without a call to this script.
+static func mirror() -> Object:
+	if _mirror == null:
+		_mirror = preload("../zz_native.gd").create(&"GSSimBodyMirror")
+	return _mirror
+
+
 func _register_net_vars() -> void:
+	mirror().call(&"bind", self, "zz_npc_net.gd", &"zz_npc")  # perf-lint: allow dynamic_call a native class reached by name
+
 	for spec in GSNpcNetSync.specs():
 		var field := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 
@@ -54,55 +65,6 @@ func _register_net_vars() -> void:
 	replicate(&"net_hit", GSNetVar.Type.UINT).bits(5)
 
 
+## Authority only: the zombie's state into the replicated fields.
 func pull() -> void:
-	if npc == null or not npc.is_alive() or body == null:
-		return
-
-	GSNpcNetSync.pull(npc, self, GSNpcNetSync.State.ATTACKING if npc.has_target() else GSNpcNetSync.State.IDLE)
-	net_anim = clampi(body.anim, 0, 31)
-	net_flags = body.flags & 31
-	net_hit = body.hit_code & 31
-	net_limbs = body.limb_mask & ((1 << GSNpcNetSync.LIMB_BITS) - 1)
-
-
-func _net_simulate(_tick: int, _delta: float) -> void:
-	if identity != null and identity.is_authoritative:
-		pull()
-
-
-## Client: whether no snapshot has carried or listed this zombie for [param after_msec]. A snapshot
-## that lists it with no changed value skips [method _net_state_applied] (gs-net API 26) but still
-## adds an interpolator sample, so a new newest tick counts as heard from too.
-func is_stale(now: int, after_msec: int, interpolator: GSNetInterpolator, net_id: int) -> bool:
-	if interpolator != null:
-		var tick := interpolator.newest_tick(net_id)
-		if tick != seen_tick:
-			seen_tick = tick
-			state_msec = now
-	return now - state_msec > after_msec
-
-
-func _net_state_applied(_tick: int) -> void:
-	state_msec = Time.get_ticks_msec()
-	_draw()
-
-	if body != null and identity != null and not identity.is_authoritative:
-		body.anim = net_anim
-		body.flags = net_flags
-		body.hit_code = net_hit
-		body.limb_mask = net_limbs
-		body.health = float(net_health)
-
-
-func _net_interpolated(_tick: int) -> void:
-	_draw()
-
-
-func _draw() -> void:
-	if body == null or not is_instance_valid(body):
-		return
-
-	if identity != null and identity.is_authoritative:
-		return
-
-	GSNpcNetSync.apply(body, self)
+	mirror().call(&"pull", self)  # perf-lint: allow dynamic_call a native class reached by name

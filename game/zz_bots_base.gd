@@ -1,18 +1,6 @@
 extends RefCounted
 
-const ZzBotLadders := preload("zz_bot_ladders.gd")
-
-const ZzLoot := preload("zz_loot.gd")
-
-const ZzMapDoc := preload("zz_map_doc.gd")
-
-const ZzNetCommand := preload("net/zz_net_command.gd")
-
-const ZzNpcs := preload("zz_npcs.gd")
-
 const ZzPlayer := preload("zz_player.gd")
-
-const ZzUnstick := preload("zz_unstick.gd")
 
 const ZzWeapons := preload("zz_weapons.gd")
 
@@ -21,11 +9,6 @@ const ZzWeapons := preload("zz_weapons.gd")
 ## graph (`ZzHorde.nav`), so it goes round a car rather than into it. [b]It aims and shoots like the family's bots[/b]: gs-bot's [GSBotAim], one per stand-in, on the game's [GSBotSettings] (`bot_difficulty` and every `bot_*` setting, the same names as every game's). So its view turns at `bot_turn_rate` rather than snapping, its first shots at a new zombie miss by `bot_aim_error` and settle, and it fires only `bot_reaction` after it first saw that zombie -- a stand-in that turns and fires on the tick a leaper lands is a stand-in a player can tell is a machine.
 
 const CHANNEL := "zz.bots"
-## What a stand-in with no memory yet reads: one shared empty one, not a new one a stand-in a tick.
-const _NO_MEMORY: Dictionary = {}
-
-## Metres from the eye within which any friend makes a stand-in hold fire, whichever way it aims.
-const FRIEND_NEAR := 0.5
 
 ## The survivors stand-ins are named after, solo and on a server; past the end of the list
 ## gs-bot's [GSBotNames] numbers them.
@@ -37,42 +20,20 @@ const BOT_NAMES := ["Rook", "Marlow", "Juno", "Hask", "Petra", "Odell", "Sable",
 ## The game (`zz_game.gd`), untyped: it preloads this file.
 var game = null
 
-const Lane := preload("zz_survivors_lane.gd")
-
-## The survivors, and which are pinned or down, read once per [method drive]: every stand-in asks, so
-## at a hundred of them the list was rebuilt and walked ten thousand times a tick. Null outside a drive.
+## The survivors of the running [method drive], read once: at a hundred stand-ins the list was rebuilt thousands of times.
 var _roster: Array[ZzPlayer] = []
 
+## Whether a drive is running, and [member _roster] is this tick's.
 var _roster_live := false
 
-## Which survivors are pinned or down, read once per [method drive] beside [member _roster].
-var _pinned: Array[ZzPlayer] = []
-
-var _downed: Array[ZzPlayer] = []
-
-## Feet of the humans at the keyboard (up, not watching), read once per drive: they do not move while the stand-ins decide.
-var _human_feet := PackedVector3Array()
-
-## [member _roster]'s feet and "up, not watching", index for index, read once per drive: nobody moves while the
-## stand-ins decide (a command only lands on the controller), so the team loops read these instead of asking each survivor.
-var _roster_feet := PackedVector3Array()
-
-var _roster_standing := PackedByteArray()
-
-## Whether the searches over the team, the pickups and the puddles go to the game's `survivors_lane` in this drive.
-var _native_team := false
-
-## player id -> {path, path_at, goal, aim (GSBotAim), now, target_at, stuck_at, stuck_tick}
+## player id -> what a stand-in remembers: {path, path_at, goal, aim (GSBotAim), now, target_at, stuck_at, stuck_time}
 var _state: Dictionary = {}
 
 var _rng := RandomNumberGenerator.new()
 
-## Whether this tick's command has been aimed at something: walking then must not turn the view
-## toward where it is going, or a stand-in fleeing a crowd shoots the way it runs.
-var _aiming: bool = false
-
-## Seconds since this stand-in last thought, for its aim's turn.
-var _dt: float = 0.0
+## Every decision and step of the stand-ins (gs-sim's `GSSimZzBots`); it asks this script's methods for what a mod may
+## change and for what only the engine or an addon knows.
+var _bots: RefCounted = preload("zz_native.gd").create(&"GSSimZzBots")
 
 func _init(p_game: Object) -> void:
 	game = p_game
@@ -133,113 +94,5 @@ func redraw_personas() -> void:
 	for id: StringName in _state:
 		_apply_persona(id, _state[id])
 
-## Whether a friend's hitboxes hold the eye with room to spare, not by a hair: the decision to fire is made a tick before
-## the shot and both stand-ins keep walking, so an eye near the edge counts as not held and the line test below runs
-## (the friendly-fire failure this fixed: docs/comment-notes.md).
-func _holds_muzzle(set_node: GSHitboxSet, eye: Vector3) -> bool:
-	if not set_node.contains_point(eye):
-		return false
-
-	for offset in [Vector3(game.config.bot_muzzle_margin, 0.0, 0.0), Vector3(-game.config.bot_muzzle_margin, 0.0, 0.0),
-			Vector3(0.0, 0.0, game.config.bot_muzzle_margin), Vector3(0.0, 0.0, -game.config.bot_muzzle_margin)]:
-		if not set_node.contains_point(eye + offset):
-			return false
-
-	return true
-
 func _team() -> Array[ZzPlayer]:
 	return _roster if _roster_live else game.survivors()
-
-## [param team]'s feet, index for index: the drive's copy, or read now outside a drive.
-func _team_feet(team: Array[ZzPlayer]) -> PackedVector3Array:
-	if _roster_live:
-		return _roster_feet
-
-	var out := PackedVector3Array()
-	out.resize(team.size())
-
-	for i in team.size():
-		out[i] = team[i].feet()
-
-	return out
-
-## 1 where [param team]'s survivor is up and not watching, index for index: the drive's copy, or read now outside a drive.
-func _team_standing(team: Array[ZzPlayer]) -> PackedByteArray:
-	if _roster_live:
-		return _roster_standing
-
-	var out := PackedByteArray()
-	out.resize(team.size())
-
-	for i in team.size():
-		out[i] = 1 if team[i].is_up() and not team[i].watching else 0
-
-	return out
-
-## Whether [param player] is one of the stand-ins that go to [param friend], pinned or down. On a survival map only the
-## `bot_helpers` nearest standing survivors and anybody within `bot_helper_radius` do (everyone walking over left the
-## posts empty and downed the team at one door). Elsewhere the team stays together and all answer.
-func _answers(player: ZzPlayer, friend: ZzPlayer) -> bool:
-	if not game.is_survival() or game.config.bot_helpers <= 0:
-		return true
-
-	var at: Vector3 = friend.feet()
-	var mine: float = player.feet().distance_to(at)
-
-	if mine <= game.config.bot_helper_radius:
-		return true
-
-	if _native_team:
-		return game.survivors_lane.closer(at, mine, player, friend) < game.config.bot_helpers
-
-	var closer := 0
-
-	var team := _team()
-	var feet_of := _team_feet(team)
-
-	# Not down, not pinned and alive is up and not pinned (Life is UP, DOWN or DEAD).
-	for i in team.size():
-		var other := team[i]
-
-		if other == friend or other == player or not other.is_up() or other.is_pinned():
-			continue
-		if feet_of[i].distance_to(at) < mine:
-			closer += 1
-
-	return closer < game.config.bot_helpers
-
-func _pinned_now() -> Array[ZzPlayer]:
-	return _pinned if _roster_live else _team()
-
-func _downed_now() -> Array[ZzPlayer]:
-	return _downed if _roster_live else _team()
-
-func _pinned_friend(player: ZzPlayer) -> ZzPlayer:
-	var best: ZzPlayer = null
-	var feet: Vector3 = player.feet()
-	var best_gap := INF
-
-	for other in _pinned_now():
-		if other != player and other.is_pinned() and other.is_alive():
-			var gap: float = other.feet().distance_to(feet)
-			if best == null or gap < best_gap:
-				best = other
-				best_gap = gap
-
-	return best
-
-func _downed_friend(player: ZzPlayer) -> ZzPlayer:
-	var best: ZzPlayer = null
-	var feet: Vector3 = player.feet()
-	var best_gap := INF
-
-	for other in _downed_now():
-		if other != player and other.is_down() and not other.is_pinned():
-			var gap: float = other.feet().distance_to(feet)
-			if gap > 40.0:
-				continue
-			if best == null or gap < best_gap:
-				best = other
-				best_gap = gap
-
-	return best

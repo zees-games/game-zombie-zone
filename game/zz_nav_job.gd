@@ -56,6 +56,7 @@ var _finished := false
 var _cancelled := false
 var _shown := 0.0
 var _stage_name := "preparing"
+var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
 
 
 ## Runs to the end on this thread. What a suite and a tool use.
@@ -149,41 +150,7 @@ func stage() -> String:
 
 ## Works for about [param budget_ms] (0 = to the end); true when finished.
 func step(budget_ms: float) -> bool:
-	var deadline := Time.get_ticks_usec() + int(budget_ms * 1000.0) if budget_ms > 0.0 else -1
-
-	while _step != Step.DONE:
-		if _cancelled:
-			return false
-
-		match _step:
-			Step.CACHE:
-				_do_cache()
-			Step.STRICT:
-				if _drive(strict_heights, deadline):
-					_strict = _builder.result()
-					_after_build()
-					_step = Step.SAVE if int(_info["rejected"]) == 0 else Step.KEPT
-					if _step == Step.SAVE:
-						nav = _strict
-			Step.KEPT:
-				if _drive([], deadline):
-					_kept = _builder.result()
-					_after_build()
-					_step = Step.REACH_KEPT
-			Step.REACH_KEPT:
-				_kept_reach = reach.call(_kept)
-				_step = Step.TRY
-			Step.TRY:
-				_do_try(deadline)
-			Step.SAVE:
-				_do_save()
-				_stage_name = "done"
-				_step = Step.DONE
-
-		if deadline >= 0 and Time.get_ticks_usec() >= deadline and _step != Step.DONE:
-			return false
-
-	return true
+	return _ticks.nav_step(self, budget_ms)
 
 
 func _do_cache() -> void:
@@ -203,59 +170,12 @@ func _do_cache() -> void:
 		_step = Step.DONE
 
 
-## Steps the current builder, making it first from [param heights]; true when it finished.
-func _drive(heights: Array, deadline: int) -> bool:
-	if _builder == null:
-		var made: GSNpcNavBuilder = make_builder.call(heights, _info)
-		made.workers = workers
-		made.log_summary = false
-		made.begin(map_id, digest)
-		_lock.lock()
-		_builder = made
-		if _builds_done == 0:
-			# Links were dropped, so the later passes may build again: the bar is shared out up front.
-			_builds_expected = 1 if int(_info["rejected"]) == 0 else 3
-		_lock.unlock()
-
-	var budget := 0.0
-
-	if deadline >= 0:
-		budget = maxf(float(deadline - Time.get_ticks_usec()) / 1000.0, 0.05)
-
-	return _builder.step(budget)
-
-
 func _after_build() -> void:
 	_lock.lock()
 	_builds_done += 1
 	_reports[_builder.result().get_instance_id()] = _builder.link_report()
 	_builder = null
 	_lock.unlock()
-
-
-## The strictest link test that loses no post and under 1% of the ground, else the loose graph.
-func _do_try(deadline: int) -> void:
-	var tried: GSNpcNavData = _strict
-
-	if _try == 1:
-		if not _drive([strict_heights[-1]], deadline):
-			return
-
-		tried = _builder.result()
-		_after_build()
-
-	var found: Vector2i = reach.call(tried)
-
-	if found.x >= _kept_reach.x and found.y * 100 >= _kept_reach.y * 99:
-		nav = tried
-		_step = Step.SAVE
-		return
-
-	_try += 1
-
-	if _try > 1:
-		nav = _kept
-		_step = Step.SAVE
 
 
 ## Main thread: writes [param data] over the cache (the pruned graph, so the next load skips the physics pass).

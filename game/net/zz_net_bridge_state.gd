@@ -10,6 +10,7 @@ const ZzEventsText := preload("zz_events_text.gd")
 const ZzClasses := preload("../zz_classes.gd")
 const ZzNetCommand := preload("zz_net_command.gd")
 const ZzNetLink := preload("zz_net_link.gd")
+const ZzSeatWire := preload("zz_seat_wire.gd")
 const ZzPlayerNet := preload("zz_player_net.gd")
 const ZzNpcNet := preload("zz_npc_net.gd")
 const ZzToyNet := preload("zz_toy_net.gd")
@@ -29,7 +30,7 @@ const Interest := preload("zz_net_interest.gd")
 
 ## Joins a [ZzGame] to a [GSNetManager]: the netcode seam, and the only file that names both.
 ## Survivors are predicted; zombies are server-owned entities (`NPC`, snapshots, `NPC_GONE`); the map arrives once as `MAP`; a joiner learns the current world on READY.
-## gs-net ticks per entity but this game's tick is the whole world, so [method ensure_game_ticked] runs it on the first behaviour through.
+## gs-net ticks per entity but this game's tick is the whole world, so `GSSimZzTicks.server_tick` runs it once a tick.
 
 const CHANNEL := "zz.net"
 

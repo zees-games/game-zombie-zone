@@ -618,7 +618,6 @@ func _repeat_run(workers: int, path_workers: int) -> Array:
 
 	game.start()
 	var spawner: GSNpcSpawner = game.horde.spawner
-	spawner.sense_workers = workers
 	spawner.path_workers = path_workers
 	spawner.think_workers = workers
 	var h := 0

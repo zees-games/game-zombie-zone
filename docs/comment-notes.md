@@ -6,21 +6,9 @@ The longer reasoning that used to sit above code in the files below, kept here w
 
 - The game as a deployed server runs it. What neither of the other suites can reach: `headless_run` drives a world by hand and `headless_net` joins two halves with no server; this is the only place [ZzModule] loads, [GSGameModule]'s order runs, a cvar is typed at a console and a round is played by nothing but the stand-ins the module seats itself.
 
-## `examples/headless_native_brains.gd`
-
-- The zombies' brains in gs-sim decide as the script over seeded worlds, to the bit. The commons' chase plan (whom, whether the forced survivor is spent, where, how fast, how far, how near a swing lands) under Hard Box stacks, Angry runners, downed, dead and missing survivors, crawlers and burning bodies, and every zombie's spaced heading off the native crowd, stacked bodies included. The script plan is checked against the calls it replaced (quarry, survivor_at, _chase_speed, strikes_down) too. The fused steer ([code]steer_walk[/code], and [code]steer_step[/code] that reads and writes the brain itself: the heading, wish, eased turn, look and progress watch) leaves every body, character and brain as the script's steer does, stuck ones and paths gone rough included. The native decide (`chase`: the plan and what the common does with it, whether it asks for a slot; `barricade_in_way` off the horde's barricades; `nearest`) answers as `_chase_choice`, `ZzHorde.barricade_in_way` and `nearest_survivor_distance` do, pressed against boards, inside them and clear, mid-swing or not. A far zombie's move in the open (`GSSimZombieBody.open_move`) moves or leaves to the sweep as `_cheap_move` does, to the same place, over seeded boxes, slopes and ledges.
-
 ## `examples/headless_horde_bodies.gd`
 
 - The horde's body loop in gs-sim (`GSSimHordeBodies`) leaves every body as `zz_horde_bodies.gd`'s script loop does, to the bit. Two hordes of the same bodies over the same seeded ground: walking, strided, shoved, leaping, hovering, climbing, held, wading, maimed and with a `_sweep` of their own, one of them freed half way. The stuck watch is shown the same zombies on the same ticks, and a horde that says a pace itself is left to the script loop. Without the class it compares script with script; `GS_SIM_REQUIRE_NATIVE=1` fails instead.
-
-## `examples/headless_native_nav.gd`
-
-- The horde's navigation graph built in gs-sim is the script build's on real maps. The whole job (strict pass, prune, reach) gives the same points, areas, flags, edges and cover. The shared switches: on by default, the builder follows `npc_native_nav`, and gs-game's `npc_native_nav` and `npc_native_avoid` rows each name a static that is there.
-
-## `examples/headless_native_think.gd`
-
-- The zombies' think glue in gs-sim (`GSSimZombieThink`) answers as its script twin to the bit. The script twin `zz_think_core.gd` is what the brains run without the library. Compared: ten thousand random-walk rows of the swing clock, the stuck watchdog and the think rate (boundary values and INF included), every state against every condition of the common's kind machine, and replays of random condition streams through both, state and action for state and action. The brains' wiring is covered by the other zombie suites.
 
 ## `examples/headless_native_threat.gd`
 
@@ -34,7 +22,7 @@ The longer reasoning that used to sit above code in the files below, kept here w
 
 - No single tick may stall while a map's navigation is built. The owner's native build froze for about two minutes at "Navigation regenerating 99%" on gm_balkans: the build itself runs on a thread, but the graph's physics prune (a shape query along every edge of a 50 000 point graph) ran in one call on the main thread when the build ended.
 
-## `game/zz_bots_base.gd`
+## `game/zz_bots_sight.gd`
 
 - Whether a friend's hitboxes hold the eye with room to spare, not by a hair. An eye 2 cm inside a friend's capsule when it decided was 2 cm outside when the pellets left, so the pass-through no longer applied and a shotgun volley hit that friend at 7 mm (86 damage in one shot, the "102 friendly damage" that failed headless_run whenever the loot pool let a stand-in pick the shotgun up).
 

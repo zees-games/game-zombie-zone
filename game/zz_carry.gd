@@ -10,6 +10,7 @@ const ZzConfig := preload("zz_config.gd")
 const ZzPlayerState := preload("zz_player_state.gd")
 const ZzPacks := preload("zz_packs.gd")
 const MODIFIER_PREFIX := "fx_"
+const NOTHING := []
 ## Weight by tier (kilograms, the scale of the packs' ymls) when no yml names the weapon.
 const TIER_WEIGHT := {&"sidearm": 1.0, &"primary": 4.0, &"heavy": 7.0, &"melee": 1.5, &"thrown": 0.4}
 
@@ -21,7 +22,9 @@ var mirror: bool = false
 ## Where the kit weights are read (`zz_weight_medkit`, `zz_weight_pills`); set by [method configured].
 var kits: ZzConfig = null
 
-var _signature: String = ""
+## Tells when the rules moved and whose load to weigh again (`GSSimZzCarryWatch`).
+var watch: RefCounted = preload("zz_native.gd").create(&"GSSimZzCarryWatch")
+
 var _prices := PackedInt32Array()
 
 
@@ -33,21 +36,10 @@ func configured(config: ZzConfig) -> RefCounted:
 
 ## Follows [param config] (and, on the server, [param boxes]); cheap to call every tick.
 func sync(config: Object, boxes: Object = null) -> bool:
-	var specs := parse_modifiers(String(config.get(&"weight_modifiers")))
-	var parts: PackedStringArray = [
-		str(config.get(&"weight_enabled")), str(ZzClasses.carry_limit(float(config.get(&"weight_limit")))), str(config.get(&"weight_multiplier")),
-		str(config.get(&"weight_slot_capacity")), String(config.get(&"weight_over_limit")), str(config.get(&"weight_slow_floor")),
-		String(config.get(&"weight_backpack_tiers")), String(config.get(&"weight_backpack_prices")),
-	]
-	var stacks := PackedStringArray()
-	if boxes != null:
-		for name: String in specs:
-			stacks.append("%s%d" % [name, boxes.stacks_of(StringName(name))])
-	var sig := "|".join(parts) + "#" + String(config.get(&"weight_modifiers")) + "#" + ",".join(stacks)
-	if sig == _signature:
+	if not watch.moved(config, boxes.effects if boxes != null else NOTHING):
 		return false
-	_signature = sig
 
+	var specs := parse_modifiers(String(config.get(&"weight_modifiers")))
 	carry.enabled = bool(config.get(&"weight_enabled")) and not mirror
 	carry.base_limit = ZzClasses.carry_limit(float(config.get(&"weight_limit")))
 	carry.multiplier = float(config.get(&"weight_multiplier"))

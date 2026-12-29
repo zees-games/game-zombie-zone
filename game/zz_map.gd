@@ -265,6 +265,7 @@ func clear() -> void:
 	_bounds = AABB()
 	terrain = null
 	_lamps.clear()
+	_lamp_budget.clear()
 	baked = null
 	world_drawn = false
 	_ground_pending = false
@@ -1048,7 +1049,7 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 
 	if camera != null and _drawn != null:
-		_lamp_budget.update(_lamps, _drawn.to_local(camera.global_position), delta)
+		_lamp_budget.update(_drawn.to_local(camera.global_position), delta)
 
 ## Whether the host's gs-lighting can lay a bake (API level 5: GSLightBake, GSLightmapSheet). Those
 ## classes are reached by path, never by name: a host shell with an older gs-lighting would fail to
@@ -1410,6 +1411,7 @@ func _attach_world_now(world: RefCounted, dir: String, drawn_for: Node3D) -> boo
 			lit_node.set(&"sun", _sun)
 			lit_node.set(&"min_sun_energy", sun_floor)
 		_lamps.clear()
+		_lamp_budget.clear()
 	lap = _lap(stages, "light_lit", lap)
 	_dress_panorama_sky(world)
 	# The document stands up the gates and movers the horde and the objectives drive; a global pack's own

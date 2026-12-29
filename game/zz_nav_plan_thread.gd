@@ -41,7 +41,7 @@ func _build() -> void:
 	_put.call(_twin)
 	# Where a worker may not touch GameSpice Sim (the web), the routes go by the engine's AStar3D: a held-off mark that
 	# [method _adopt] takes away again, so the main thread loads the native search on first use.
-	if not _Warm.native_on_workers and _twin.use_native_search and _twin.is_ready():
+	if not _Warm.native_on_workers and _twin.is_ready():
 		_twin._native_for(null).set_meta(GSNpcNavNativeSearch._META, false)
 	routes_on(_twin, _origins, _homes, _found)
 	# The brutes' two searches, which the adoption drops with the plain one (the stand-ins' is kept).

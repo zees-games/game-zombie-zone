@@ -11,7 +11,10 @@ const GaitSoles := preload("../tools/gait_soles.gd")
 ## zombie at a walking or slow chasing pace shambles and only one at running pace runs.
 
 const SECTIONS := 9
-const CHECKS := 137
+const CHECKS := 117
+## The speeds (m/s) under which a body shambles and from which it runs, as the native view has them.
+const SHAMBLE_BELOW := 2.7
+const RUN_FROM := 3.1
 ## The least a standing zombie's knees are open (degrees, 180 is straight) and its hips are high (of the rest pose's).
 const STAND_KNEE_MIN := 160.0
 const STAND_HIP_MIN := 0.95
@@ -64,14 +67,24 @@ func _run() -> void:
 func _test_bands() -> void:
 	_sections_entered += 1
 	print("the style follows the speed, with a margin so the edge does not flicker")
-	var shamble := ZzZombieView.GAIT_SHAMBLE
-	var run := ZzZombieView.GAIT_RUN
-	_check(ZzZombieView.gait_for(1.1, run) == shamble, "a walking pace shambles")
-	_check(ZzZombieView.gait_for(2.2, run) == shamble, "a slow chase shambles")
-	_check(ZzZombieView.gait_for(6.3, shamble) == run, "a sprint runs")
-	_check(ZzZombieView.gait_for(2.9, shamble) == shamble and ZzZombieView.gait_for(2.9, run) == run, "between the bands it keeps what it did")
-	_check(ZzZombieView.gait_for(4.0, shamble, {"shamble_below": 4.5, "run_from": 5.0}) == shamble, "a kind's own gait moves the bands")
+	# 2.9 m/s lies between the bands, reached from below and from above.
+	for c: Array in [[1.1, true], [6.3, false]]:
+		var view := _drive(c[0], 1.5)
+		var from := view.global_position.x
+
+		for i in int(1.0 / STEP):
+			view.global_position = Vector3(from + 2.9 * STEP * float(i + 1), 0.0, 0.0)
+			view.present(STEP, ZzZombieBody.Anim.RUN, 0)
+
+		_check(bool(_says(view, &"shambles")) == bool(c[1]), "at 2.9 m/s it keeps what it did at %.1f" % c[0])
+		view.queue_free()
+
 	_sections_finished += 1
+
+
+## What the native half of a view says of itself.
+func _says(view: ZzZombieView, what: StringName) -> Variant:
+	return view._core.call(&"read", what)
 
 
 ## Drives a real view along the ground the way the brain does: RUN as the state, whatever the pace.
@@ -91,15 +104,15 @@ func _test_view() -> void:
 	_sections_entered += 1
 	print("a common told to RUN at a walking pace draws the shamble; at a run it draws the run")
 	var slow := _drive(1.1, 1.5)
-	_check(slow._gait == ZzZombieView.GAIT_SHAMBLE, "at 1.1 m/s the gait is the shamble")
-	_check(slow._clip in [&"walk", ZzZombieView.UAL_FOR[&"walk"]], "at 1.1 m/s the clip is the walk, not the run cycle slowed down")
-	_check(slow._shamble > 0.95, "the shamble pose is fully applied")
+	_check(bool(_says(slow, &"shambles")), "at 1.1 m/s the gait is the shamble")
+	_check(slow.clip() in [&"walk", &"ual_zombie_walk"], "at 1.1 m/s the clip is the walk, not the run cycle slowed down")
+	_check(float(_says(slow, &"shamble")) > 0.95, "the shamble pose is fully applied")
 	var chase := _drive(2.2, 1.5)
-	_check(chase._gait == ZzZombieView.GAIT_SHAMBLE and chase._clip in [&"walk", ZzZombieView.UAL_FOR[&"walk"]], "at the slow chase speed (2.2 m/s) it still shambles")
+	_check(bool(_says(chase, &"shambles")) and chase.clip() in [&"walk", &"ual_zombie_walk"], "at the slow chase speed (2.2 m/s) it still shambles")
 	var fast := _drive(6.3, 1.5)
-	_check(fast._gait == ZzZombieView.GAIT_RUN, "at 6.3 m/s the gait is the run")
-	_check(fast._clip in [&"run_arms", ZzZombieView.UAL_FOR[&"run_arms"]], "at 6.3 m/s the clip is the run cycle")
-	_check(fast._shamble < 0.01, "the shamble pose is gone at a run")
+	_check(not bool(_says(fast, &"shambles")), "at 6.3 m/s the gait is the run")
+	_check(fast.clip() in [&"run_arms", &"ual_sprint"], "at 6.3 m/s the clip is the run cycle")
+	_check(float(_says(fast, &"shamble")) < 0.01, "the shamble pose is gone at a run")
 
 	for view: ZzZombieView in [slow, chase, fast]:
 		view.queue_free()
@@ -117,8 +130,6 @@ func _foot_band(kind: StringName, speed: float) -> Vector2:
 
 	for i in 150:
 		view.global_position = Vector3(speed * STEP * float(i), 0.0, 0.0)
-		# Every step here is inside one process frame, which the leg turn limit would read as one frame's turn for the whole walk.
-		view._bone_prev.clear()
 		view.present(STEP, ZzZombieBody.Anim.RUN, 0)
 
 		if i < 45:
@@ -157,7 +168,7 @@ func _test_feet() -> void:
 	for i in 45:
 		brute.global_position = Vector3(6.1 * STEP * float(i), 0.0, 0.0)
 		brute.present(STEP, ZzZombieBody.Anim.RUN, 0)
-	_check(brute._clip == &"ual_jog", "a brute at 6.1 m/s jogs", "%s" % brute._clip)
+	_check(brute.clip() == &"ual_jog", "a brute at 6.1 m/s jogs", "%s" % brute.clip())
 	brute.queue_free()
 	_sections_finished += 1
 
@@ -181,7 +192,7 @@ func _foot_gaps(kind: StringName) -> Vector2:
 		if i < 45 or (running and i < 240):
 			continue
 
-		for leg: Array in view._leg_chains():
+		for leg: Array in GaitSoles.legs(view):
 			var ankle: Vector3 = GSHumanoidIk.global_pose(skeleton, leg[1]) * (leg[2] as Vector3)
 			var gap := (skeleton.global_basis * (ankle - GSHumanoidIk.global_pose(skeleton, leg[5]).origin)).length()
 
@@ -198,8 +209,8 @@ func _test_speeds() -> void:
 	_sections_entered += 1
 	print("the game's own speeds land in the right band")
 	var c := ZzConfig.new()
-	var below: float = ZzZombieView.GAIT["shamble_below"]
-	var from: float = ZzZombieView.GAIT["run_from"]
+	var below := SHAMBLE_BELOW
+	var from := RUN_FROM
 	_check(c.common_walk_speed < below, "the walking speed is a shamble")
 	_check(ZzNpcs.common_chase_speed(c, 0, false) < below, "the base chase speed is a shamble")
 	_check(ZzNpcs.common_chase_speed(c, 0, true) >= from, "a runner's speed is a run")
@@ -209,13 +220,9 @@ func _test_speeds() -> void:
 
 func _test_looks() -> void:
 	_sections_entered += 1
-	var common := ZzZombieView.shamble_numbers(ZzZombieView.look_for(&"common", 0))
-	var brute := ZzZombieView.shamble_numbers(ZzZombieView.look_for(&"brute", 0))
-	_check(common["swing"] == ZzZombieView.SHAMBLE["swing"], "a look without its own numbers gets the defaults")
-	_check(brute["stoop"] != common["stoop"], "the brute has its own stoop")
-	_check(float(brute["drag"]) > float(common["drag"]), "the brute drags less than the common: a heavy lurch, not a limp")
-	_check(float(common["swing"]) < 1.0 and float(common["drag"]) < float(common["swing"]), "the common's stride is cut short and the dragged leg is cut further")
-	_check(not ZzZombieView.SHAMBLE.is_empty() and float(ZzZombieView.SHAMBLE["stoop"]) == float(common["stoop"]), "the defaults are not overwritten by a look")
+	var common: Dictionary = ZzZombieView.look_for(&"common", 0).get("shamble", {})
+	var brute: Dictionary = ZzZombieView.look_for(&"brute", 0).get("shamble", {})
+	_check(brute.has("stoop") and brute["stoop"] != common.get("stoop"), "the brute has its own stoop")
 	_sections_finished += 1
 
 
@@ -244,9 +251,9 @@ func _test_poses() -> void:
 	_sections_entered += 1
 	print("each attack pose moves bones")
 	var cases := [
-		[&"common", &"_pose_ground_strike"], [&"crawler", &"_pose_lunge"], [&"crawler", &"_pose_reach"],
-		[&"rider", &"_pose_hold"], [&"strangler", &"_pose_hold"], [&"ram", &"_pose_hold"], [&"leaper", &"_pose_hold"],
-		[&"strangler", &"_pose_reel"], [&"leaper", &"_pose_leap"], [&"brute", &"_pose_leap"],
+		[&"common", ZzZombieBody.Anim.STRIKE_DOWN], [&"crawler", ZzZombieBody.Anim.ATTACK], [&"crawler", ZzZombieBody.Anim.GRAB],
+		[&"rider", ZzZombieBody.Anim.PIN], [&"strangler", ZzZombieBody.Anim.PIN], [&"ram", ZzZombieBody.Anim.PIN], [&"leaper", ZzZombieBody.Anim.PIN],
+		[&"strangler", ZzZombieBody.Anim.TONGUE], [&"leaper", ZzZombieBody.Anim.LEAP], [&"brute", ZzZombieBody.Anim.LEAP],
 	]
 
 	for c in cases:
@@ -254,19 +261,19 @@ func _test_poses() -> void:
 		add_child(view)
 		view.build(c[0], 2)
 		view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
-		view._strike_phase = ZzZombieView.HIT_AT + 0.05
-		# present() leaves a body that is not kneeling at _kneel 0, where the kneel eases in from the clip's own pose and moves nothing; the
-		# poses are checked at the settled kneel (_kneel 1), which is what a strike_down holds a moment after it starts.
-		view._kneel = 1.0
 		var before := _snapshot(view)
-		view.call(c[1])
+
+		# The kneel eases in: half a second is past it.
+		for i in int(0.5 / STEP):
+			view.present(STEP, c[1], 0)
+
 		var arms := 0
 
 		for bone in ["UpperArm.L", "UpperArm.R", "UpperLeg.L", "UpperLeg.R"]:
 			var index: int = view._limbs.get(bone, -1)
 			arms += 1 if index >= 0 and not (before[index] as Quaternion).is_equal_approx(view._skeleton.get_bone_pose_rotation(index)) else 0
 
-		_check(_moved(view, before) > 0 and arms > 0, "%s %s moves a limb" % [c[0], c[1]], "%d bones, %d limbs" % [_moved(view, before), arms])
+		_check(_moved(view, before) > 0 and arms > 0, "%s %s moves a limb" % [c[0], ZzZombieBody.Anim.find_key(c[1])], "%d bones, %d limbs" % [_moved(view, before), arms])
 		view.queue_free()
 
 	_sections_finished += 1
@@ -297,7 +304,6 @@ func _footing(kind: StringName, speed: float, turn: float) -> Vector4:
 	for i in 150:
 		view.rotation.y += turn * STEP
 		view.global_position += -view.global_basis.z * speed * STEP
-		view._bone_prev.clear()
 		view.present(STEP, ZzZombieBody.Anim.RUN, 0)
 		var now := PackedVector3Array()
 
@@ -329,7 +335,7 @@ func _footing(kind: StringName, speed: float, turn: float) -> Vector4:
 
 	slides.sort()
 	_slide_p90 = slides[int(0.9 * float(slides.size() - 1))] if not slides.is_empty() else INF
-	_cycle_heights = view._cycle_metres() / float(view._look.get("height", 1.75))
+	_cycle_heights = float(_says(view, &"cycle_metres")) / float(view._look.get("height", 1.75))
 	view.queue_free()
 	return Vector4(sunk, slides[slides.size() / 2] if not slides.is_empty() else INF, top - bottom, thrown)
 
@@ -388,46 +394,39 @@ func _test_standing() -> void:
 	_sections_entered += 1
 	print("a zombie that stops stands on its legs, not in a crouch")
 
-	for native: bool in [true, false]:
-		ZzZombieView.native_legs = native
-		var legs_by := "native" if native else "script"
-		for kind: StringName in [&"common", &"brute", &"spitter", &"rider"]:
-			var view := ZzZombieView.new()
-			add_child(view)
-			view.build(kind, 3)
-			var skeleton := view._skeleton
-			var legs: Array = view._leg_chains()
-			var rest_hip := skeleton.get_bone_global_rest(int(legs[0][0])).origin.y
-			var knee := 180.0
-			var hip := INF
+	for kind: StringName in [&"common", &"brute", &"spitter", &"rider"]:
+		var view := ZzZombieView.new()
+		add_child(view)
+		view.build(kind, 3)
+		var skeleton := view._skeleton
+		var legs: Array = GaitSoles.legs(view)
+		var rest_hip := skeleton.get_bone_global_rest(int(legs[0][0])).origin.y
+		var knee := 180.0
+		var hip := INF
 
-			for i in int(1.0 / STEP):
-				view.global_position = Vector3(1.1 * STEP * float(i), 0.0, 0.0)
-				view._bone_prev.clear()
-				view.present(STEP, ZzZombieBody.Anim.RUN, 0)
+		for i in int(1.0 / STEP):
+			view.global_position = Vector3(1.1 * STEP * float(i), 0.0, 0.0)
+			view.present(STEP, ZzZombieBody.Anim.RUN, 0)
 
-			# Seven seconds standing, the longest one was seen crouched; the first second is the stop easing in.
-			for i in int(8.0 / STEP):
-				view._bone_prev.clear()
-				view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
+		# Seven seconds standing, the longest one was seen crouched; the first second is the stop easing in.
+		for i in int(8.0 / STEP):
+			view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
 
-				if i * STEP < 1.0:
-					continue
+			if i * STEP < 1.0:
+				continue
 
-				for leg: Array in legs:
-					var top := skeleton.get_bone_global_pose(int(leg[0])).origin
-					var middle := skeleton.get_bone_global_pose(int(leg[1])).origin
-					var ankle: Vector3 = skeleton.get_bone_global_pose(int(leg[1])) * (leg[2] as Vector3)
-					knee = minf(knee, rad_to_deg((top - middle).angle_to(ankle - middle)))
-					hip = minf(hip, top.y / rest_hip)
+			for leg: Array in legs:
+				var top := skeleton.get_bone_global_pose(int(leg[0])).origin
+				var middle := skeleton.get_bone_global_pose(int(leg[1])).origin
+				var ankle: Vector3 = skeleton.get_bone_global_pose(int(leg[1])) * (leg[2] as Vector3)
+				knee = minf(knee, rad_to_deg((top - middle).angle_to(ankle - middle)))
+				hip = minf(hip, top.y / rest_hip)
 
-			_check(knee >= STAND_KNEE_MIN, "%s standing keeps its knees open (%s legs)" % [kind, legs_by], "%.0f deg" % knee)
-			_check(hip >= STAND_HIP_MIN, "%s standing keeps its hips up (%s legs)" % [kind, legs_by], "%.2f of rest" % hip)
-			var idle := view._anim.get_animation(view._qualified(view._clip))
-			_check(idle.loop_mode != Animation.LOOP_NONE, "%s standing keeps breathing (%s legs)" % [kind, legs_by], "%s plays once and freezes" % view._clip)
-			view.queue_free()
-
-	ZzZombieView.native_legs = true
+		_check(knee >= STAND_KNEE_MIN, "%s standing keeps its knees open" % kind, "%.0f deg" % knee)
+		_check(hip >= STAND_HIP_MIN, "%s standing keeps its hips up" % kind, "%.2f of rest" % hip)
+		var idle := view._anim.get_animation(_clip_path(view))
+		_check(idle.loop_mode != Animation.LOOP_NONE, "%s standing keeps breathing" % kind, "%s plays once and freezes" % view.clip())
+		view.queue_free()
 
 	_sections_finished += 1
 
@@ -448,7 +447,7 @@ func _test_climbs() -> void:
 			var t := float(i) * STEP
 			view.global_position = Vector3(0.0, float(c[2]) * t + float(c[3]) * floorf(t), -float(c[1]) * t)
 			view.present(STEP, ZzZombieBody.Anim.RUN, 0)
-			popped += 1 if view._want_clip == &"jump_idle" else 0
+			popped += 1 if _says(view, &"want_clip") == &"jump_idle" else 0
 
 		_check(popped == 0, "%s at %.1f m/s keeps its gait clip" % [c[0], c[1]], "%d of 120 frames in the jump pose" % popped)
 		view.queue_free()
@@ -461,7 +460,7 @@ func _test_climbs() -> void:
 	for i in 30:
 		faller.global_position = Vector3(0.0, -10.0 * float(i * i) * STEP * STEP, -2.0 * float(i) * STEP)
 		faller.present(STEP, ZzZombieBody.Anim.RUN, 0)
-		fell += 1 if faller._want_clip == &"jump_idle" else 0
+		fell += 1 if _says(faller, &"want_clip") == &"jump_idle" else 0
 
 	_check(fell > 10, "a drop off a ledge still takes the jump pose", "%d of 30 frames" % fell)
 	faller.queue_free()
@@ -483,13 +482,12 @@ func _test_ladder() -> void:
 
 		for i in 120:
 			view.global_position = Vector3(0.0, 3.0 * float(i) * STEP, 0.0)
-			view._bone_prev.clear()
 			view.present(STEP, ZzZombieBody.Anim.RUN, 0)
 
 			if i < 15:
 				continue
 
-			jumping += 1 if view._want_clip == &"jump_idle" else 0
+			jumping += 1 if _says(view, &"want_clip") == &"jump_idle" else 0
 			var at: Array[float] = []
 
 			for b in 4:
@@ -509,26 +507,21 @@ func _test_ladder() -> void:
 
 
 func _test_half_turn() -> void:
-	for native: bool in [true, false]:
-		ZzZombieView.native_legs = native
-		var view := ZzZombieView.new()
-		add_child(view)
-		view.build(&"common", 1)
-		var worst := INF
+	var view := ZzZombieView.new()
+	add_child(view)
+	view.build(&"common", 1)
+	var worst := INF
 
-		for i in 90:
-			view.rotation.y = PI * clampf(float(i - 15) * STEP / 2.0, 0.0, 1.0)
-			view._bone_prev.clear()
-			view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
-			worst = minf(worst, _ankle_of(view, 0).x - _ankle_of(view, 1).x) if i >= 5 else worst
+	for i in 90:
+		view.rotation.y = PI * clampf(float(i - 15) * STEP / 2.0, 0.0, 1.0)
+		view.present(STEP, ZzZombieBody.Anim.IDLE, 0)
+		worst = minf(worst, _ankle_of(view, 0).x - _ankle_of(view, 1).x) if i >= 5 else worst
 
-		var legs: Array = view._leg_chains()
-		var rest := (legs[0][3] as Vector3).x - (legs[1][3] as Vector3).x
-		_check(worst * signf(rest) >= absf(rest) * 0.5, "a half turn on the spot keeps the feet apart (%s legs)" % ("native" if native else "script"),
-				"%.2f m at the narrowest, %.2f at rest" % [worst, rest])
-		view.queue_free()
-
-	ZzZombieView.native_legs = true
+	var legs: Array = GaitSoles.legs(view)
+	var rest := (legs[0][3] as Vector3).x - (legs[1][3] as Vector3).x
+	_check(worst * signf(rest) >= absf(rest) * 0.5, "a half turn on the spot keeps the feet apart",
+			"%.2f m at the narrowest, %.2f at rest" % [worst, rest])
+	view.queue_free()
 
 
 func _test_knees() -> void:
@@ -542,7 +535,6 @@ func _test_knees() -> void:
 
 		for i in 120:
 			view.global_position = Vector3(0.0, 0.0, -float(c[1]) * float(i) * STEP)
-			view._bone_prev.clear()
 			view.present(STEP, ZzZombieBody.Anim.RUN, 0)
 
 			if i < 30:
@@ -560,6 +552,15 @@ func _test_knees() -> void:
 
 		_check(back >= -0.04, "%s at %.1f m/s bends its knees forward" % [c[0], c[1]], "%.2f m backward at worst, chest %.0f deg forward" % [back, lean])
 		view.queue_free()
+
+
+## The playing clip's path in the player's libraries.
+func _clip_path(view: ZzZombieView) -> StringName:
+	for path: String in view._anim.get_animation_list():
+		if path.get_file() == String(view.clip()):
+			return StringName(path)
+
+	return view.clip()
 
 
 ## Where a bone starts, in the skeleton's space (the kit faces +Z).
@@ -581,7 +582,7 @@ func _tip_of(view: ZzZombieView, bone: String) -> Vector3:
 
 
 func _ankle_of(view: ZzZombieView, side: int) -> Vector3:
-	var leg: Array = view._leg_chains()[side]
+	var leg: Array = GaitSoles.legs(view)[side]
 	return view._skeleton.get_bone_global_pose(int(leg[1])) * (leg[2] as Vector3)
 
 

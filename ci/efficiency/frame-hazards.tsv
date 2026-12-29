@@ -4,7 +4,6 @@ game/zz_game.gd::_begin_play::string_build	1
 game/zz_game.gd::_carry_update::string_build	1
 game/zz_game.gd::_clock::string_build	1
 game/zz_game.gd::_defib_revive::string_build	1
-game/zz_game.gd::_feed_map_uis::alloc_dict	1
 game/zz_game.gd::_gap_exit::alloc_array	2
 game/zz_game.gd::_objective_used::string_build	1
 game/zz_game.gd::_tell_horde_barricades::alloc_dict	1

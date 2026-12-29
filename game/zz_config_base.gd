@@ -312,50 +312,6 @@ func setup_seconds() -> float:
 ## where it asked, instead of asking the graph again each thought. 0 (the default) asks every thought: on the 56-zombie
 ## bench 4 moved brains -6%, +1%, -3% and -3% on three boxes, inside the noise (docs/survival.md). `zz_path_reuse_thoughts`.
 @export_range(0, 64, 1, "or_greater") var path_reuse_thoughts: int = 0
-## Whether the horde's crowd grid (spacing and who is near, rebuilt each tick) runs in gs-sim's native
-## `GSSimCrowdGrid` when the library is loaded: the same indices and pushes to the bit as gs-npc-ai's
-## script grid, which false (or no library, the web) keeps. `zz_native_crowd`.
-@export var native_crowd: bool = true
-## Whether the stand-in survivors' look at the crowd (the ten zombies they would rather shoot, and how many commons
-## stand within reach) runs in gs-sim's native `GSSimBotThreat` when the library is loaded and the crowd grid is native:
-## the same ranking off the grid's tick-start positions; false keeps the script. `zz_native_threat`.
-@export var native_threat: bool = true
-
-## gs-npc's perception pass (ranking, sight, hearing, smoke, rays, commitment) in gs-sim's `GSSimSenses`
-## when the library is loaded: the same targets at the same moments as the script, which false (or no
-## library, the web) keeps. `zz_native_senses`.
-@export var native_senses: bool = true
-
-## The commons' chase plan (whom, where, how fast, how near) and every zombie's spaced heading in gs-sim's
-## `GSSimZombieBrains` and `GSSimCrowdGrid.spaced_direction` when the library is loaded: the same decisions as
-## the script, which false (or no library, the web) keeps. `zz_native_brains`.
-@export var native_brains: bool = true
-
-## gs-npc's think pacing (which zombies think this tick, and with how much time) counted in one batch per tick in
-## gs-sim's `GSSimThinkPacer` when the library is loaded, calling only the zombies due: the same thoughts with the
-## same seconds as each brain counting its own ticks, which false (or no library, the web) keeps. `zz_native_pacing`.
-@export var native_pacing: bool = true
-
-## [method ZzGame.clear_between] (the horde's, the stand-ins' and the turrets' line of sight) asked through gs-sim's
-## `GSSimSightRay` when the library is loaded: the same ray with the same mask, to the bit, without a query and a
-## result Dictionary built per ask; false (or no library, the web) keeps the script ray. `zz_native_sight`.
-@export var native_sight: bool = true
-
-## Each idle weapon tick (no button, no switch) joined into one gs-sim `GSSimWeaponIdleBatch` per tick when the library
-## is loaded, with the posture read straight from the controller: the same weapon state to the bit as each rig's own
-## tick, which false (or no library, the web) keeps. `zz_native_weapon_idle`.
-@export var native_weapon_idle: bool = true
-
-## Which map triggers, auto doors and hurt, push or teleport volumes have somebody near asked of gs-sim's `GSSimVolumes`
-## when the library is loaded, so the exact test runs on those alone: the same doors, outputs and hits, which false (or no
-## library, the web) keeps testing one by one. `zz_native_mechanics`.
-@export var native_mechanics: bool = true
-
-## Who stands in a puddle or on a rock's path, the stand-ins' searches over friends, pickups and puddles, the water's depth
-## and a sentry's nearest zombies are asked of gs-sim's `GSSimSurvivors` and `GSSimWaterBoxes` when the library is loaded:
-## the same answers, which false (or no library, the web) keeps in script. `zz_native_team`.
-@export var native_team: bool = true
-
 ## Most stand-ins a server keeps at once (people not counted); 0 is no cap. Each costs about 0.2 ms a tick at 64 Hz, so a big
 ## team on a small box is people plus this many. `zz_bot_max`.
 @export_range(0, 256, 1, "or_greater") var bot_max: int = 0
@@ -384,8 +340,8 @@ func setup_seconds() -> float:
 
 ## Players' motors tick through gs-player-controller's motor batch: each motor's whole tick in one native call, state
 ## resident in GameSpice Sim, in roster order (each row runs before the next player starts, so who blocks whom is unchanged).
-## Off (default) runs the script motor per player: row by row the batch measured slower; it pays once rows chain. `zz_motor_batch`.
-@export var motor_batch: bool = false
+## Off ticks each player's own controller instead. `zz_motor_batch`.
+@export var motor_batch: bool = true
 
 ## A drawn solo world moves the horde once per drawn frame, with up to this many ticks' time,
 ## rather than once per physics step: a slow frame then pays for the crowd once, not once per

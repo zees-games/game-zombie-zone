@@ -15,16 +15,12 @@ func _configure() -> void:
 
 
 ## The client boots into the catalogue's first map: change to the pinned one the way the map menu does, then wait for its world.
-## `--weapon-idle 0|1` then sets [member ZzConfig.native_weapon_idle] (the idle weapon ticks' gs-sim batch) for an A/B.
 func _select(game: Object) -> void:
 	if map != "" and String(game.get("map").call("id")) != map:
 		var changed: GSResult = await game.call("change_map_now", StringName(map))
 		say("map %s: %s" % [map, "ok" if changed.ok else changed.error.message])
 		await wait_gate(120.0)
 	await _wait_nav(game, 120.0)
-	if args.has("weapon-idle"):
-		game.get("config").set("native_weapon_idle", int(args["weapon-idle"]) != 0)
-		say("native_weapon_idle %s" % game.get("config").get("native_weapon_idle"))
 	if args.has("set"):
 		_set_config(game.get("config"), String(args["set"]))
 
@@ -62,13 +58,8 @@ func _set_config(config: Object, pairs: String) -> void:
 		say("config %s = %s" % [key, config.get(key)])
 
 
-## Motor A/B switches (all default to the game's own settings): `--native 1` GSFpsMotor.native_tick, `--native-full 1`
-## GSFpsMotor.native_full, `--motor-us 1` the controller's and motor's phase timers (they cost a little), totals in the sidecar.
+## `--motor-us 1`: the controller's and motor's phase timers (they cost a little), totals in the sidecar.
 func _record_begin() -> void:
-	if args.has("native"):
-		GSFpsMotor.native_tick = int(args["native"]) != 0
-	if args.has("native-full"):
-		GSFpsMotor.native_full = int(args["native-full"]) != 0
 	if int(args.get("motor-us", 0)) != 0:
 		GSFpsMotor.profile = true
 		GSFpsController.phase_us.fill(0)
@@ -88,5 +79,4 @@ func _sidecar_extra(game: Object) -> Dictionary:
 		for i in GSFpsMotor.PHASES.size():
 			if GSFpsMotor.PHASES[i] != "":
 				phases["motor." + GSFpsMotor.PHASES[i]] = GSFpsMotor.phase_us[i] / 1000.0
-	return {"phases_total_ms": phases, "survivors": (game.call("survivors") as Array).size(),
-		"native_tick": GSFpsMotor.native_tick, "native_full": GSFpsMotor.native_full}
+	return {"phases_total_ms": phases, "survivors": (game.call("survivors") as Array).size()}

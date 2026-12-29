@@ -1,17 +1,15 @@
 extends GSGameCheckSuite
 
-const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd")
 const ZzConfig := preload("../game/zz_config.gd")
 const ZzHorde := preload("../game/zz_horde.gd")
 const ZzSightRay := preload("../game/zz_sight_ray.gd")
 const ZzWatchCull := preload("../game/zz_watch_cull.gd")
 
-## gs-sim's look at the crowd ([member ZzConfig.native_threat]) answers as the script `_threat` ranking and
-## `_crowd_within` count in `zz_bots.gd` (the reference below), picks past a wall and smoke, and watches `all_npcs()`.
+## gs-sim's look at the crowd answers as the script ranking and count (the reference below), picks past a wall and smoke, and watches `all_npcs()`.
 ## Without the library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
 const SECTIONS := 5
-const CHECKS := 14
+const CHECKS := 12
 const NATIVE := &"GSSimBotThreat"
 const GRID_CLASS := &"GSSimCrowdGrid"
 const GRID := 4.0
@@ -30,13 +28,12 @@ func _run() -> void:
 	print("zombiezone native threat")
 	print("")
 	_entered += 1
-	print("the threat ranking is native by default, and the library is there")
-	_check(ZzConfig.new().native_threat, "ZzConfig.native_threat is on by default")
+	print("the library is there")
 	if not ClassDB.class_exists(NATIVE) or not ClassDB.class_exists(GRID_CLASS):
 		print("  gs-sim's threat module is not loaded: the native half is skipped")
 		_check(OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_finished += 1
-		_report_sections(_entered, _finished, SECTIONS - 2, 2)
+		_report_sections(_entered, _finished, SECTIONS - 2, 1)
 		return
 	_check(true, "the library has the threat ranking")
 	_finished += 1
@@ -63,9 +60,6 @@ func _run() -> void:
 	h.config = ZzConfig.new()
 	h._pick_crowd()
 	_check(h.threat_is_native() and h.threat_native != null, "a default horde asks gs-sim")
-	h.config.native_threat = false
-	h._pick_crowd()
-	_check(not h.threat_is_native(), "native_threat off hands it back to the script")
 	h.free()
 	_finished += 1
 
@@ -110,16 +104,11 @@ func _compare(rng: RandomNumberGenerator, bad: Dictionary, counted: Dictionary) 
 		native.call(&"register", ids[i], height[i], kind[i] | (sit if sitting[i] else 0))
 	grid.call(&"fill", ids, at)
 
-	var script_grid := CrowdGrid.new(GRID)
-	for i in n:
-		var _a := script_grid.add(ids[i], at[i])
-
 	var forgotten := {}
 	for _f in rng.randi_range(0, n / 4):
 		var k := rng.randi() % n
 		forgotten[k] = true
 		grid.call(&"forget", k)
-		script_grid.forget(k)
 		native.call(&"forget", ids[k])
 
 	var scratch := PackedInt32Array()
@@ -128,7 +117,7 @@ func _compare(rng: RandomNumberGenerator, bad: Dictionary, counted: Dictionary) 
 		var eye := feet + Vector3(0.0, 1.6, 0.0)
 		var radius: float = [12.0, 25.0, 40.0][q % 3]
 		var calm_radius: float = [1.5, 3.0, 6.0][(q / 3) % 3]
-		var near := script_grid.near(feet, radius, scratch)
+		var near: PackedInt32Array = grid.call(&"near", feet, radius, scratch)
 		var want := _script_rank(near, at, height, kind, sitting, forgotten, feet, eye, calm_radius)
 		var got: PackedInt32Array = native.call(&"rank", grid, feet, eye, radius, calm_radius)
 		counted["queries"] += 1
@@ -141,7 +130,7 @@ func _compare(rng: RandomNumberGenerator, bad: Dictionary, counted: Dictionary) 
 			bad["calm"] += 1
 		var reach: float = [2.0, 6.0, 15.0][q % 3]
 		var commons := 0
-		for i in script_grid.near(feet, reach, scratch):
+		for i in grid.call(&"near", feet, reach, scratch):
 			if kind[i] == common:
 				commons += 1
 		if commons != int(native.call(&"commons", grid, feet, reach)):
@@ -215,7 +204,7 @@ func _pick_section() -> void:
 			for share: float in [0.72, 0.9]:
 				var to := at[i] + Vector3(0.0, height[i] * share, 0.0)
 				if want < 0 and not senses.sight_blocked(eye, to) \
-						and rays.clear_script(space, wall.collision_layer, eye, to):
+						and rays.clear(space, wall.collision_layer, eye, to):
 					want = i
 					second += 1 if n > 0 else 0
 

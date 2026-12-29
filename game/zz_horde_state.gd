@@ -107,57 +107,37 @@ var wave_index: int = 0
 var barricades: Dictionary = {}
 
 ## Every living zombie by four-metre cell, built once a tick ([method _rebuild_grid]) for spacing and threat scans.
-## The script grid (by path: an old pack shell lacks the class name), or gs-sim's `GSSimCrowdGrid` (same answers
-## to the bit) while [member ZzConfig.native_crowd] is on and the library is loaded: untyped, so either answers.
-const CrowdGrid := preload("res://addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd")
+## gs-sim's `GSSimCrowdGrid`, made by [method _pick_crowd]'s first call or here when the library is loaded.
 const NATIVE_CROWD := &"GSSimCrowdGrid"
-var crowd: Variant = CrowdGrid.new(GRID)
-## Whether [member crowd] is the native grid now.
-var crowd_native: bool = false
+var crowd: Variant = _new_crowd()
+## gs-sim's `GSSimZzHorde`: the survivor facts, the living zombies behind [member crowd] and the searches over both.
+var tables: Object = preload("zz_native.gd").create(&"GSSimZzHorde")
+## Whether [member crowd] is there (false only without the library).
+var crowd_native: bool = crowd != null
 
-## gs-sim's `GSSimBotThreat` while [member ZzConfig.native_threat] is on, the crowd grid is native and the library is
-## loaded, else null: the bots' ranking of the crowd ([code]zz_bots.gd[/code] `_threat`), off a table of each zombie's height and kind.
+
+static func _new_crowd() -> Variant:
+	if not ClassDB.class_exists(NATIVE_CROWD):
+		return null
+	var grid: Object = ClassDB.instantiate(NATIVE_CROWD)
+	grid.call(&"setup", GRID)
+	return grid
+
+## gs-sim's `GSSimBotThreat` while the crowd grid is native, else null: the stand-ins' ranking of the crowd
+## ([code]zz_bots.gd[/code] `_look`), off a table of each zombie's height and kind.
 const NATIVE_THREAT := &"GSSimBotThreat"
 var threat_native: Object = null
 
-## gs-sim's `GSSimZombieBrains` while [member ZzConfig.native_brains] is on and the library is loaded, else null:
-## the commons' chase plan off a survivor table fed once a tick ([code]_feed_brains[/code]).
+## gs-sim's `GSSimZombieBrains`, null until the first [method _pick_crowd]:
+## the survivor table, chase rules, ladders and barricades the brains (`GSSimZzBrains`) think over, fed once a tick
+## ([code]_feed_brains[/code]).
 const NATIVE_BRAINS := &"GSSimZombieBrains"
 var brains_native: Object = null
-## What the brains' think glue asks (swing clock, stuck watchdog, think rate, the commons' kind machine): gs-sim's
-## `GSSimZombieThink` while [member ZzConfig.native_brains] is on and the library has it, else the script twin
-## (`zz_think_core.gd`, the same answers to the bit; `headless_native_think`). Never null.
-const NATIVE_THINK := &"GSSimZombieThink"
-var think_core: Object = preload("../npcs/zz_think_core.gd").new()
-var think_native: bool = false
-
-## What a brain asks while the brains think in [method tick] (null outside it, so a tool or suite that calls a brain
-## by hand gets the script): [member brains_native], and the native crowd for the spaced heading when it is on too.
-var brains_now: Object = null
-var brains_crowd: Variant = null
-## [member brains_now] while its library steers too ([code]steer_step[/code]; an older one only plans), else null.
-var brains_steer: Object = null
-## [member brains_now] while it holds this map's barricades ([code]set_barricades[/code]; an older library has none),
-## else null: what [code]_bash_if_barred[/code] asks instead of [method barricade_in_way].
-var brains_barred: Object = null
-## The native brains [method set_barricades] last handed the barricades to, so a new one gets them too.
-var _barricades_native: Object = null
-## The bash reach it was handed with: the script reads the config's each time, so a changed one leaves it to the script.
-var _barricades_reach: float = 0.0
-## Re-run the script beside every native answer and count; the script's answer is the one used (bench
-## `--brains-verify`, `headless_native_brains`).
-var brains_verify: bool = false
-var brains_decided: int = 0
-var brains_mismatches: int = 0
-var _brain_ids: Array[StringName] = []
-var _brain_at := PackedVector3Array()
-var _brain_flags := PackedInt32Array()
-var _crowd_npcs: Array[GSNpcInstance] = []
-var _near_scratch := PackedInt32Array()
+## The bash reach the native brains last had the barricades with: a changed one hands them over again.
+var _barricades_reach: float = -1.0
 const GRID := 4.0
 
-## Grid cell -> barricade ids near it, so a zombie asks only about the ones beside it.
-var _barricade_cells: Dictionary = {}
+## Metres a side of the native barricade grid, so a zombie asks only about the ones beside it.
 const BARRICADE_CELL := 4.0
 
 ## Multipliers boxes stack: how often mobs come, how hard specials are, how big mobs are.
@@ -201,11 +181,6 @@ var _world: Node3D = null
 var _by_entity: Dictionary = {}
 var _candidates: Array = []
 var _survivors: Dictionary = {}
-## Per survivor id, the [member _survivors] facts and the perception candidate, refilled in place each tick
-## (nothing holds either past the tick). A new nine-key dictionary and Candidate per survivor per tick
-## was most of _rebuild_candidates' 2.9 ms on PH with 100 survivors.
-var _facts_of: Dictionary = {}
-var _cand_of: Dictionary = {}
 var _doc: Dictionary = {}
 ## The server-only `hulls/<id>.nav.json` of a map whose boxes the wire budget cut ([method ZzMap.read_nav_extra]).
 var _nav_extra: Dictionary = {}
@@ -216,7 +191,7 @@ var _populated: bool = true
 var _time: float = 0.0
 
 ## Infected that make no progress toward the survivors: repath, then relocate near them out of sight.
-var stuck := GSNpcStuckRescue.new()
+var stuck: RefCounted = preload("zz_native.gd").create(&"GSSimStuckRescue")
 ## Sideways nudges given to stuck infected (a repath step), for [method describe].
 var stuck_nudges: int = 0
 
@@ -253,23 +228,9 @@ var _bile: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
-## Swaps [member think_core] to gs-sim's when [param native] asks and the library has it, else to the script twin.
-func _pick_think(native: bool) -> void:
-	var think := native and ClassDB.class_exists(NATIVE_THINK)
-	if think != think_native:
-		think_native = think
-		think_core = ClassDB.instantiate(NATIVE_THINK) if think else preload("../npcs/zz_think_core.gd").new()
-
-
 ## Whether a living zombie stands inside [param zone]: `zombies_near`'s answer for the zone, without its list.
 func any_zombie_in(zone: AABB) -> bool:
-	for i in crowd.near(zone.get_center(), zone.size.length() * 0.5, _near_scratch):
-		var npc := _crowd_npcs[i]
-
-		if npc.is_alive() and zone.has_point(npc.position()):
-			return true
-
-	return false
+	return tables.any_in(crowd, zone)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## The share of commons running now: an Angry Box's, plus a Horde Box's rush.
 func runner_fraction() -> float:

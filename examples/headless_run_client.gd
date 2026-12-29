@@ -107,7 +107,7 @@ func _check_solo_kill_leaves_a_body(client: ZzClient) -> void:
 	var horde: ZzHorde = client.game.horde
 	var world: ZzWorldView = client.world_view
 	var at := client.player.global_position + Vector3(3.0, 0.0, 0.0)
-	var bodies := func() -> int: return world.ragdolls.standing_count() + world._corpses.size()
+	var bodies := func() -> int: return world.ragdolls.standing_count() + int(world.describe()["corpses"])
 	var before: int = bodies.call()
 	var tidied := horde.spawner.spawn(&"common", at, &"test")
 	var _gone := horde.spawner.remove(tidied.instance_id)

@@ -66,7 +66,6 @@ func _test_bot_ladders() -> void:
 	_check(links.size() >= TRIES, "the graph has ladder links to ride (%d tall ones, %d links)" % [links.size(), nav.ladder_count])
 	var bots := game.bots
 	game.bots = null
-	bots._dt = TICK
 	var failed := PackedStringArray()
 	var step := maxi(links.size() / TRIES, 1)
 
@@ -171,7 +170,6 @@ func _ride(game: ZzGame, bots, bot: ZzPlayer, memory: Dictionary, to: Vector3) -
 		command.yaw = bot.controller.state.yaw
 		var aim: GSBotAim = memory["aim"]
 		aim.view_from(command.yaw, command.pitch)
-		bots._aiming = false
 		bots._walk_to(bot, command, to, memory)
 		bot.controller.apply_command(command)
 		game.simulate(TICK)

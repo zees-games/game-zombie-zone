@@ -21,17 +21,10 @@ func height(_boxes, fx: Dictionary) -> float:  # perf-lint: allow all signature 
 	return float(fx["data"].get("height", 2.8))  # perf-lint: allow all a dictionary lookup
 
 
-func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	player.burning_until = maxf(player.burning_until, boxes.game.now() + LINGER)
-	boxes.game.hazard_damage(player, float(fx["data"]["dps"]) * delta, 0, ZzHazards.BOX_FIRE)
+func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:
+	_box_rules.call(&"fire", boxes, fx, player, delta, LINGER, ZzHazards.BOX_FIRE)
 
 
-func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
+func on_tick(boxes, fx: Dictionary, delta: float) -> void:
 	super(boxes, fx, delta)
-
-	if boxes.game.horde == null:
-		return
-
-	for spot: Vector4 in (fx["data"] as Dictionary).get("spots", []):
-		for npc: GSNpcInstance in boxes.game.horde.zombies_near(Vector3(spot.x, spot.y, spot.z), spot.w):
-			boxes.game.hazards.ignite(npc)
+	_box_rules.call(&"ignite", boxes, fx)

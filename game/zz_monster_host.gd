@@ -5,6 +5,7 @@ extends RefCounted
 ## downs, stats and team rules apply. Server only. No `class_name`: a mounted pack calls it by method name.
 
 const ZzController := preload("zz_controller.gd")
+const ZzPlayer := preload("zz_player.gd")
 
 ## Blows that throw the victim; the rest are plain bites.
 const KNOCKING: Array[StringName] = [&"tail", &"slam", &"charge", &"pounce", &"maul"]
@@ -14,6 +15,9 @@ const SLOWING: Array[StringName] = [&"stun", &"slow"]
 var horde: Object = null
 ## victim -> game time the slow ends.
 var _slowed: Dictionary = {}
+var _holds: Variant = ClassDB.instantiate(&"GSSimZzHolds") if ClassDB.class_exists(&"GSSimZzHolds") else null
+## Whether the game's script finds players itself; -1 before it is asked.
+var _own_lookup: int = -1
 
 
 func _init(p_horde: Object = null) -> void:
@@ -48,15 +52,14 @@ func zhm_status(victim: StringName, st: StringName, seconds: float, _info: Dicti
 
 ## Once a tick: keeps the slowed survivors slowed until their time is up.
 func tick() -> void:
-	if _slowed.is_empty():
+	if _slowed.is_empty() or _holds == null:
 		return
-	var now: float = horde.game.now()
-	for victim: StringName in _slowed.keys():
-		var player: Object = horde.game.player_by_id(victim)
-		if now >= float(_slowed[victim]) or player == null or not player.is_alive():
-			_slowed.erase(victim)
-		elif player.is_up():
-			var _on: Variant = player.controller.add_modifier(ZzController.TAGGED)
+	var game: Object = horde.game
+	if _own_lookup < 0:
+		_own_lookup = int(GSNativeHooks.overridden(game, load((ZzPlayer as Script).resource_path.get_base_dir().path_join("zz_game.gd")), PackedStringArray(["player_by_id"]), "monster slows"))
+	_holds.slowed(
+		_slowed, game.players, game if _own_lookup == 1 else null, game.now(), ZzPlayer.Life.DEAD, ZzPlayer.Life.UP, ZzController.TAGGED
+	)
 
 
 func slowed(victim: StringName) -> bool:

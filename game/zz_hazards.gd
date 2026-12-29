@@ -71,6 +71,9 @@ signal exploded(at: Vector3, radius: float, kind: StringName)
 ## The game (`zz_game.gd`), untyped: it preloads this file.
 var game = null
 
+## The tick's loops: what flies, the areas on the ground, who burns.
+var _native: RefCounted = ClassDB.instantiate(&"GSSimZombieHazards")
+
 ## id -> {kind, at, radius, until, since, amount, owner}
 var areas: Dictionary = {}
 
@@ -252,74 +255,10 @@ func strike(at: Vector3, delay: float, amount: float, owner: int = 0) -> int:
 
 func tick(delta: float) -> void:
 	pool.tick(game.now(), delta)
-	_advance_flying(delta)
-	_advance_areas(delta)
-	_advance_burning(delta)
+	_native.call(&"advance", self, _cfg(), GRAVITY, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-func _advance_flying(delta: float) -> void:
-	for id: int in flying.keys():
-		var p: Dictionary = flying[id]
-
-		# A fused grenade goes off on time, in the air or on the ground.
-		if float(p.get("detonate_at", -1.0)) >= 0.0 and game.now() >= float(p["detonate_at"]):
-			flying.erase(id)
-			game.explode(p["at"], float(p["radius"]), float(p["amount"]), int(p["owner"]), p["kind"], 0.5)
-			continue
-
-		if bool(p.get("rest", false)):
-			continue
-
-		# A pipe on the ground: beeping, then a bang.
-		if float(p["fuse"]) >= 0.0:
-			p["fuse"] = float(p["fuse"]) - delta
-
-			if float(p["fuse"]) <= 0.0:
-				flying.erase(id)
-				game.explode(p["at"], 6.0, float(p["amount"]), int(p["owner"]), PIPE, 0.0)
-			continue
-
-		var from: Vector3 = p["at"]
-		var velocity: Vector3 = p["velocity"]
-		velocity.y -= GRAVITY * float(p.get("gravity", 1.0)) * delta
-		var to := from + velocity * delta
-		p["velocity"] = velocity
-
-		if p["kind"] == ROCK:
-			var victim: StringName = game.survivor_near_segment(from, to, _cfg().hazard_rock_hit_radius)
-
-			if victim != &"":
-				flying.erase(id)
-				game.rock_hit(victim, to, float(p["amount"]), int(p["owner"]))
-				landed.emit(id, ROCK, to)
-				continue
-
-		if p["kind"] == GOO_SPIT:
-			var struck: StringName = game.survivor_near_segment(from, to, _cfg().hazard_goo_hit_radius)
-
-			if struck != &"":
-				flying.erase(id)
-				game.goo_hit(struck, float(p["amount"]), int(p["owner"]))
-				var _g := add(GOO, to, -1.0, -1.0, -1.0, int(p["owner"]))
-				landed.emit(id, GOO_SPIT, to)
-				continue
-
-		# A rocket goes off on the first zombie it meets, not on the wall behind the crowd: the
-		# world ray does not see zombies.
-		if p["kind"] == ROCKET and game.horde != null and not game.horde.zombies_near(to + Vector3(0.0, -1.0, 0.0), 1.1).is_empty():
-			_land(id, p, to)
-			continue
-
-		var hit: Vector3 = game.ray_hit(from, to)
-
-		if hit == Vector3.INF and float(p["since"]) + 8.0 > game.now():
-			p["at"] = to
-			continue
-
-		var at := hit if hit != Vector3.INF else to
-		_land(id, p, at)
-
-
+## Something thrown came down at [param at] (called by the native tick).
 func _land(id: int, p: Dictionary, at: Vector3) -> void:
 	landed.emit(id, p["kind"], at)
 
@@ -357,64 +296,6 @@ func _land(id: int, p: Dictionary, at: Vector3) -> void:
 			game.horde.lure(at, _cfg().hazard_pipe_fuse, _cfg().hazard_pipe_lure)
 		_:
 			flying.erase(id)
-
-
-func _advance_areas(delta: float) -> void:
-	var now: float = game.now()
-
-	for id: int in areas.keys():
-		var a: Dictionary = areas[id]
-
-		if profiles.has(a["kind"]):
-			continue
-
-		if float(a["until"]) <= now:
-			areas.erase(id)
-			area_ended.emit(id)
-			continue
-
-		var at: Vector3 = a["at"]
-		# A pool spreads over its first second rather than appearing whole.
-		var radius: float = float(a["radius"]) * clampf((now - float(a["since"])) / 1.0, 0.2, 1.0)
-
-		match a["kind"]:
-			FIRE:
-				for player in game.survivors_within(at, radius, 1.0):
-					game.hazard_damage(player, float(a["amount"]) * delta, int(a["owner"]), FIRE)
-					player.burning_until = maxf(player.burning_until, now + 0.6)
-
-				for npc in game.horde.zombies_near(at, radius + 0.4):
-					_burning[npc.instance_id] = now + _cfg().hazard_afterburn_seconds
-			HEAL:
-				for player in game.survivors_within(at, radius, 1.0):
-					var _healed: float = player.heal_real(float(a["amount"]) * delta)
-
-
-
-func _advance_burning(delta: float) -> void:
-	if _burning.is_empty():
-		return
-
-	var now: float = game.now()
-
-	for instance_id: int in _burning.keys():
-		var npc: GSNpcInstance = game.horde.spawner.get_npc(instance_id)
-
-		if npc == null or not npc.is_alive():
-			_burning.erase(instance_id)
-			continue
-
-		var body := npc.node as ZzZombieBody
-		var on := float(_burning[instance_id]) > now
-		body.set_flag(ZzZombieBody.FLAG_BURNING, on)
-
-		if not on:
-			_burning.erase(instance_id)
-			continue
-
-		# The brute burns slower: it is meant to be lit and then run from.
-		var rate: float = _cfg().hazard_burn_dps * (0.5 if npc.def.id == &"brute" else 1.0)
-		game.burn_zombie(npc, rate * delta)
 
 
 ## Sets [param npc] alight for [param seconds].
