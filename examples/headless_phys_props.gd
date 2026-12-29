@@ -218,7 +218,8 @@ func _test_a_shot_barrel_explodes() -> void:
 	_check(is_equal_approx(health, 25.0), "a whole barrel before", "%.0f" % health)
 	_check(_gone(_server_game, BARREL), "six pulls at it and it is gone", "health %.1f" % float(_field(_server_game).native().call(&"health_of", BARREL)))
 	_check(_gone(_server_game, NEXT_BARREL) and _blasts.size() == 2, "it set off the one three metres on", str(_blasts))
-	_check(not npc.is_alive() and _kills >= 1, "the zombie beside it is the shooter's kill", "%d credited" % _kills)
+	_check(not npc.is_alive() and _kills >= 1, "the zombie beside it is the shooter's kill",
+		"%d credited, alive %s at %s with %.0f health, blasts at %s" % [_kills, npc.is_alive(), npc.position(), npc.health, _blasts])
 	_check(is_equal_approx(_server_me().health.health, far), "eleven metres off the shooter is unhurt")
 	_check(_gone(_client_game, BARREL) and _gone(_client_game, NEXT_BARREL), "both are gone on the client")
 	_finished()

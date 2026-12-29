@@ -1576,6 +1576,8 @@ func _attach_world_extras(world: RefCounted, node: Node3D) -> void:
 			store = ProjectSettings.globalize_path(store)
 		if DirAccess.dir_exists_absolute(store):
 			world.set(&"model_library", store)
+	# A caller with only a world and a node (the map suites) never went through attach_world.
+	phys_props.configure_world(world)
 	if not await phys_props.draw(node, world_slice_msec):
 		return
 	lap = _lap(stages, "props", lap)
