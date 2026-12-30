@@ -945,8 +945,7 @@ var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
 
 
 func tick(delta: float) -> void:
-	var now: float = game.now()
-	var due: PackedInt32Array = _timers.call(&"rows_due", effects, "until", "", now)  # perf-lint: allow dynamic_call a native class reached by name
+	var due: PackedInt32Array = _timers.call(&"rows_due", effects, "until", "", game.now())  # perf-lint: allow dynamic_call a native class reached by name
 	if not due.is_empty():
 		_on_due(due)
 	for e in effects:

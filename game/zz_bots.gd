@@ -173,7 +173,7 @@ func _relocate(player: ZzPlayer, goal: Vector3, yaw_degrees: float) -> bool:
 
 ## What a stand-in weighs about a weapon; empty for one nobody knows.
 # hot-script: hook the weapon table answers
-func _weapon_facts(id: StringName) -> Dictionary:
+func _weapon_facts(id: StringName) -> Dictionary:  # perf-lint: allow untyped_array read by gs-sim
 	var def := ZzWeapons.def_of(id)
 
 	if def == null:

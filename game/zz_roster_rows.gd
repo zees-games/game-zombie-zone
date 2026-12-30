@@ -28,7 +28,7 @@ func step(game: Object, tick_number: int, delta: float, bodies_only: bool) -> vo
 
 
 ## Somebody joined, left or got another controller.
-func _bind_seats(players: Dictionary) -> void:
+func _bind_seats(players: Dictionary) -> void:  # perf-lint: allow untyped_array the game's own table
 	var controllers: Array[GSFpsController] = []  # perf-lint: allow untyped_array a roster change only
 	var nodes: Array[Node3D] = []  # perf-lint: allow untyped_array a roster change only
 	for id: Variant in players:
