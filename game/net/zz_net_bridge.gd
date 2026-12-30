@@ -183,14 +183,12 @@ func _serve_player_events() -> void:
 	ZzEventsProps.attach(self)
 	game.player_classed.connect(announce_classed)
 	# To the one who asked, never broadcast: a refusal is that person's business.
-	game.refused.connect(func(id: StringName, why: String) -> void:
+	var tell_one := func(id: StringName, text: String) -> void:
 		var peer_id := peer_for_player(session_of(id))
 		if peer_id > 0:
-			notice(peer_id, why))
-	game.told.connect(func(id: StringName, text: String) -> void:
-		var peer_id := peer_for_player(session_of(id))
-		if peer_id > 0:
-			notice(peer_id, text))
+			notice(peer_id, text)
+	game.refused.connect(tell_one)
+	game.told.connect(tell_one)
 	game.carry_changed.connect(func(id: StringName) -> void:
 		var peer_id := peer_for_player(session_of(id))
 		var who: ZzPlayer = game.players.get(id)

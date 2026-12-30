@@ -175,7 +175,7 @@ game/net/zz_net_bridge.gd::_remember_sound::hot_gdscript	3
 game/net/zz_net_bridge.gd::_resync_fitting::hot_gdscript	3
 game/net/zz_net_bridge.gd::_send::hot_gdscript	8
 game/net/zz_net_bridge.gd::_serve_item_events::hot_gdscript	40
-game/net/zz_net_bridge.gd::_serve_player_events::hot_gdscript	18
+game/net/zz_net_bridge.gd::_serve_player_events::hot_gdscript	17
 game/net/zz_net_bridge.gd::_session_or_zero::hot_gdscript	1
 game/net/zz_net_bridge.gd::_spectate_step::hot_gdscript	6
 game/net/zz_net_bridge.gd::_tell_the_world::hot_gdscript	61
@@ -374,7 +374,6 @@ game/zz_boxes.gd::_pair::hot_gdscript	1
 game/zz_boxes.gd::_pick::hot_gdscript	9
 game/zz_boxes.gd::_places::hot_gdscript	5
 game/zz_boxes.gd::_product::hot_gdscript	9
-game/zz_boxes.gd::_read_schema::hot_gdscript	27
 game/zz_boxes.gd::_sounds_for::hot_gdscript	2
 game/zz_boxes.gd::_start_one::hot_gdscript	27
 game/zz_boxes.gd::_who::hot_gdscript	26

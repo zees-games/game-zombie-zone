@@ -66,7 +66,7 @@ func _deciding() -> Array[Variant]:
 
 ## Steers [param player] one tick toward [param goal], into [param command].
 # native-twin: GSSimZzBots.walk_to
-func _walk_to(player: ZzPlayer, command: GSFpsCommand, goal: Vector3, memory: Dictionary) -> void:
+func _walk_to(player: ZzPlayer, command: GSFpsCommand, goal: Vector3, memory: Dictionary) -> void: # perf-lint: allow untyped_array gs-sim reads the bot's memory as a plain dictionary
 	_bots.walk_to(self, player, command, goal, memory)
 
 ## Whether the graph has a way from [param player] to [param at]; true when there is no graph to ask.
@@ -76,12 +76,12 @@ func _can_walk_to(player: ZzPlayer, at: Vector3) -> bool:
 
 ## Whether [param player] may fire at [param npc] now.
 # native-twin: GSSimZzBots.fire_ok
-func _fire_ok(player: ZzPlayer, memory: Dictionary, npc: GSNpcInstance) -> bool:
+func _fire_ok(player: ZzPlayer, memory: Dictionary, npc: GSNpcInstance) -> bool: # perf-lint: allow untyped_array gs-sim reads the bot's memory as a plain dictionary
 	return _bots.fire_ok(self, _stock_ray(), player, memory, npc)
 
 ## Walks to the best thing to pick up nearby, and takes it. False when there is nothing to fetch.
 # native-twin: GSSimZzBots.pick_up
-func _pick_up(player: ZzPlayer, command: GSFpsCommand, memory: Dictionary) -> bool:
+func _pick_up(player: ZzPlayer, command: GSFpsCommand, memory: Dictionary) -> bool: # perf-lint: allow untyped_array gs-sim reads the bot's memory as a plain dictionary
 	return _bots.pick_up(self, _stock_ray(), player, command, memory)
 
 ## Whether [param player] would swap what it carries for weapon [param id].
