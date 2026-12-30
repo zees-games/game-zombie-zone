@@ -140,11 +140,27 @@ Anybody pinned needs a friend: shoot what holds them or shove it off. Every spec
 
 **Downs.** At zero health you go down, not out: you can still shoot your pistol while you bleed out, and a friend holding **E** on you gets you up on borrowed health that drains away. Go down a third time and you are dead. Dead survivors are rescued beside the team after a while. A medkit heals most of what is missing and clears your downs; pills give borrowed health now.
 
-**Drops.** Every zombie can leave ammunition and health (pills, and now and then a medkit) where it falls: about one common in six leaves one small pile, a mutant (any special, the sleeper, the brute) leaves more, each type with its own odds and its own lean towards ammo or health, and the brute always leaves several. A drop lies 90 seconds. All of it is `cfg/addon/zombie_zone/drops.yml` (the keys are listed there; a server keeps its changes in `cfg/server/addons/zombie_zone/90-drops.yml`, or sets `ZOMBIE_ZONE_DROPS_MULTIPLIER=2`): `enabled`, `multiplier` (times every chance), `despawn_seconds`, `max_lying`, `ammo_fraction`, the global `categories` (`ammo`, `health`) and `items` (`ammo`, `pills`, `medkit`) weights, then `classes.common` / `classes.mutant` and `types.<zombie id>` (a pack's monster too) each with `chance`, `min`, `max`, `ammo_fraction`, `categories` and `items`. A type's setting beats its class's, which beats the top level. The defaults are in `game/zz_drops.gd`. Boxes are separate (`zz_box_drops`).
+**Drops.** A dead zombie can leave things where it falls:
 
-**Boxes.** Zombies sometimes drop a box; specials often drop several and a brute usually drops a pile. A box does not say what it is until it is opened; then the chat and a notice bottom right name who opened which. A box you pick up (E) comes straight into your hands in place of the gun: hold primary fire to set it down and open it (about a second, `box_deploy_seconds`; stay put, and let go, walk off or ask for another weapon to cancel). X puts it away and takes it out again. Both keys are rebindable on the Controls page. A few boxes now and then come out wild, extreme or doubled.
+| Who | Chance per kill | Items | What it can leave |
+| --- | --- | --- | --- |
+| Common zombie, sleeper | 20% | 1 | ammunition |
+| Special, brute | 100% | 1 to 5 | ammunition, health, now and then a weapon the shop does not sell, a box or a backpack |
 
-The box set is being rebuilt: 32 types are defined in `boxes/boxes.json`, and today Instant Kill, Turret, Lifeline and Depression are built. A type with no outcome built yet is never dropped or sold. A server owner tunes every number with `zz_box_*` cvars or the `box` profiles.
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `zz_drop_common_chance` | 0.2 | chance a common leaves something |
+| `zz_drop_mutant_chance` | 1.0 | the same for a special or brute |
+| `zz_drop_mutant_min` / `_max` | 1 / 5 | items per drop |
+| `zz_drop_multiplier` | 1.0 | times every chance; 0 turns drops off |
+| `zz_drop_despawn_seconds` | 90 | how long a drop lies |
+| `zz_drop_max_lying` | 40 | most drops on the ground; the oldest goes first |
+
+Per-type odds are in `cfg/addon/zombie_zone/drops.yml` (a server keeps its changes in `cfg/server/addons/zombie_zone/90-drops.yml`).
+
+**Boxes.** Specials often drop boxes. A box does not say what it is until it is opened; then the chat and a notice bottom right name who opened which. A box you pick up (E) comes into your hands in place of the gun: hold primary fire to set it down and open it (about a second, `zz_box_deploy_seconds`; walk off, let go or switch weapon to cancel). X puts it away and takes it out again. Both keys are rebindable on the Controls page.
+
+`boxes/boxes.json` defines 34 box types and 19 of them are built; a type with no built outcome is never dropped or sold. A server owner tunes the numbers with `zz_box_*` cvars or the `box` profiles.
 
 **Friendly fire is on**, at a tenth of the damage on normal and much more on expert. Stand-ins fill the team when there are not enough people (four, or the team the map is built for), and they shoot, revive, heal, mend and pick things up, and they do not shoot through you.
 
