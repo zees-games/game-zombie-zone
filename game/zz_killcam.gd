@@ -168,7 +168,7 @@ func _on_started(_kill: Dictionary) -> void:
 
 
 # native-twin: GSSimZzSmallTicks.replay
-func _apply(s: Dictionary) -> void:
+func _apply(s: Dictionary[Variant, Variant]) -> void:
 	_ticks.call(&"replay", self, s)  # perf-lint: allow dynamic_call a native class reached by name
 
 

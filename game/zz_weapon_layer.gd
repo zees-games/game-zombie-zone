@@ -275,16 +275,9 @@ func hook_shots() -> void:
 	var trace: GSTrace = game.combat.trace
 	if trace.ray_observer.is_valid():
 		return
-	var layer := drops
-	trace.ray_observer = func(from: Vector3, dir: Vector3, dist: float) -> void:
-		if layer.count() == 0:
-			return
-		var found := layer.raycast(from, from + dir * dist)
-		if not found.is_empty():
-			var _pushed := layer.hit(int(found["id"]), found["point"], dir, 3.0)
-	trace.sphere_observer = func(centre: Vector3, radius: float) -> void:
-		if layer.count() > 0:
-			var _n := layer.blast(centre, radius, 8.0)
+	var shots := GSNativeHooks.make(&"GSSimDropShots", "shots and blasts do not push dropped weapons")
+	if shots != null:
+		shots.hook(trace, drops)
 
 
 ## Called as [param player] dies, before the arsenal is disabled (a dead arsenal gives up nothing).
