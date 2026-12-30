@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # What the zombies look like
 
 Why `npcs/zz_zombie_view.gd` draws zombies the way it does, and why the obvious alternative is wrong in each case. The classes are `ZzZombieView` (the picture), `ZzZombieBody` (what is replicated: `kind`, `variant`, `anim`, `flags`, `health`, and `death` once it is dead) and `tools/build_zombie_models.py` (the models).

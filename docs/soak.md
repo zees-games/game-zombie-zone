@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Bot soak
 
 `./game.sh soak [map] [minutes]` runs `tools/soak.tscn`: the map's team of stand-in survivors (`survivors` in the map document; `--bots N` overrides) holds the map in the real `ZzGame` for the given simulated minutes through gs-bot's `GSBotSoak`, with gs-spawn's `GSSpawnWatch` for the stuck and fell-out verdicts. The default map is `zz_high_school`. The world is stepped by hand (`ZzGame.simulate` at 64 Hz), so no `--fixed-fps` is needed and the tick cost is the harness's own time around the step. A stand-in has a goal by `StuckMeter._standin_walks` (a fresh path to somewhere further than a post's reach), so a holder at its post is not stuck. Kills, deaths and damage come from the game's signals, so the harness's kill check is live. The report is `.godot/test-logs/soak-<map>.json` plus one `SOAK {...}` line, and the exit code is 1 on failure. Extra flags (`--soak-max-stuck-sec` and the rest of `GSBotSoakConfig`) pass through.

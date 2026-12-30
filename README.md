@@ -366,6 +366,21 @@ These games run on the same GameSpice addons as Zombie Zone. They are the best p
 
 Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
+## Documentation
+
+- [`docs/ambience-audit.md`](docs/ambience-audit.md): python3 -I tools/audit_ambience.py --md docs/ambience-audit.md measures every file of gs-audio's stock/moods/ with ffmpeg (ebur128 loudness and...
+- [`docs/comment-notes.md`](docs/comment-notes.md): The longer reasoning that used to sit above code in the files below, kept here when the comment was cut to its summary.
+- [`docs/design.md`](docs/design.md): The decisions behind the rules in CLAUDE.md: the netcode split, the zombies' ground, the director, downs, boxes, weapon packs, stand-ins, the HUD,...
+- [`docs/history.md`](docs/history.md): Bug stories worth keeping because the bug could come back.
+- [`docs/hud-judge-brief.md`](docs/hud-judge-brief.md): The HUD spec the visual judge reads first (gs_game_visual_judge.sh --shots ...
+- [`docs/hud-loadout.md`](docs/hud-loadout.md): GSLoadoutBar (gs-ui hud/gs_loadout_bar.gd, a GSHudPiece, API 26; promoted from this game on 2026-11-26) draws one horizontal row of slots, with...
+- [`docs/not-yet.md`](docs/not-yet.md): What this game does not do yet, each with where the detail is.
+- [`docs/operators.md`](docs/operators.md): Everything here is configuration.
+- [`docs/soak.md`](docs/soak.md): ./game.sh soak [map] [minutes] runs tools/soak.tscn: the map's team of stand-in survivors (survivors in the map document; --bots N overrides)...
+- [`docs/survival.md`](docs/survival.md): Survival maps: the schedule, the breather, barricades, team size, the light by day, the crowd's cost, and ten waves played and tuned.
+- [`docs/visual-qa.md`](docs/visual-qa.md): Zombie Zone's use of the family's visual QA loop.
+- [`docs/zombies.md`](docs/zombies.md): The animated zombie models: where they come from, rigs, what a special wears, how it moves and falls, what a horde costs.
+
 ## Status
 
 - This game is still a big work in progress and in development. A lot of it works, but it is not ready for general release or use yet.

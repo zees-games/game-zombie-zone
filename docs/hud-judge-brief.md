@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 The HUD spec the visual judge reads first (`gs_game_visual_judge.sh --shots ... --brief docs/hud-judge-brief.md`). Written for a judge who has never seen the game. Rendering: `tools/hud_shots.sh` on a GPU box (`heavy -- tools/hud_shots.sh`), 720p, 1080p and 1440p, states pickup, downed, loading, crawl and heal.
 
 ## Must be on screen

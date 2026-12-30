@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The loadout row (bottom right)
 
 `GSLoadoutBar` (gs-ui `hud/gs_loadout_bar.gd`, a `GSHudPiece`, API 26; promoted from this game on 2026-11-26) draws one horizontal row of slots, with the weight bar over it. It takes values only, never a game object. `ZzHud._draw_loadout` feeds it from the weapon arsenal each frame; an equal row is a no-op.

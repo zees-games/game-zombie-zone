@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Design
 
 Why game-zombie-zone is shaped the way it is: the decisions behind the rules in `CLAUDE.md`, one section each. Survival maps are in [survival.md](survival.md), the zombies' models and animation in [zombies.md](zombies.md), and bug stories in [history.md](history.md).
@@ -18,7 +20,7 @@ A map document carries `nav.floors` (rectangles), and `ZzNpcs.nav_for` lays gs-n
 
 **A mob is only spawned where it can reach somebody** (`ZzHorde._reaches_somebody`, by the graph's pieces, which are one-way for a zombie: a spawn above a ledge reaches the ground below, not the other way round), and **never inside a safe room** (`_keep_out_of_safe_rooms`). Both were found by `dedicated`: the hold-out's mob spawned behind the barrier the hold-out was opening (`headless_run` arms it: 40 of 40 spawns stranded without the check), and six wanderers stood waiting in the end room. Nothing errored; the stand-ins held the switch with nothing to shoot.
 
-**gs-npc changed for this game**, and its [navigation](../gs-npc/docs/navigation.md) and [history](../gs-npc/docs/history.md) docs have each: bucketed indexes for thousands of points, a binary-heap A*, de-duplication by distance (the old grid key split the graph at doorways and cut the start room off), partial paths that wait instead of repathing every tick (100 ms a tick with a crowd at a shut gate), connected-piece labels so an unreachable goal costs nothing, and `eye_height` (sight was cast from the feet, which start on the floor, so every NPC was blind).
+**gs-npc changed for this game**, and its [navigation](../../gs-npc/docs/navigation.md) and [history](../../gs-npc/docs/history.md) docs have each: bucketed indexes for thousands of points, a binary-heap A*, de-duplication by distance (the old grid key split the graph at doorways and cut the start room off), partial paths that wait instead of repathing every tick (100 ms a tick with a crowd at a shut gate), connected-piece labels so an unreachable goal costs nothing, and `eye_height` (sight was cast from the feet, which start on the floor, so every NPC was blind).
 
 ## Decision 3: the director paces, the commons crowd, the specials wait
 
@@ -111,11 +113,11 @@ From the first play test (survivor bots' faces filling the screen): `mp_solidpla
 
 - **H is help** (gs-menu's stock key; `ZzSettings._fill_help` writes the goal and rules), so nothing in `ZzBindings` may default to H; the medkit moved to G on 2026-10-11 and `headless_run` checks it.
 - **M is the map list** (gs-menu's map menu): `ZzGame.map_rows()` and `change_map_now()` (the next map plus gs-match's `begin_round_now`) serve both solo and the server, where gs-vote's map menu lets the owner's `sv_map_menu_flag` change it now and gives anybody else a vote. Nothing in `ZzBindings` may default to M; `headless_run` and `dedicated` check it.
-- **Every `ZzEvents.Kind` must fit `ZzEvent.KIND_BITS`** (6 bits, 64 kinds); at 5, HURT and AMMO went out as HELLO and MAP for a day. `headless_net` checks it ([history](docs/history.md)).
-- **A brain seeds from `npc.seed`, never `npc.instance_id`** (an object id moves with every allocation); `seed_base` is `config.seed_value`. Suites wait for a zombie's state, never time its seeded choice ([history](docs/history.md)).
-- **Your gun is two rigs**: the world's (`ZzPlayer.weapons`, decides) and the client's drawn one (`ZzPlayer.view_rig`, what the HUD counts and the view model plays). Both take `ZzWeapons.command_for` (held hands, an empty magazine reloading itself); offline the buttons go onto the world's sample through `ZzPlayer.command_stamp`, never onto `controller.current_command` (sampled over); the drawn rig is corrected by `correct_view_rig` once quiet. `headless_weapons` presses the client's buttons ([history](docs/history.md)).
+- **Every `ZzEvents.Kind` must fit `ZzEvent.KIND_BITS`** (6 bits, 64 kinds); at 5, HURT and AMMO went out as HELLO and MAP for a day. `headless_net` checks it ([history](history.md)).
+- **A brain seeds from `npc.seed`, never `npc.instance_id`** (an object id moves with every allocation); `seed_base` is `config.seed_value`. Suites wait for a zombie's state, never time its seeded choice ([history](history.md)).
+- **Your gun is two rigs**: the world's (`ZzPlayer.weapons`, decides) and the client's drawn one (`ZzPlayer.view_rig`, what the HUD counts and the view model plays). Both take `ZzWeapons.command_for` (held hands, an empty magazine reloading itself); offline the buttons go onto the world's sample through `ZzPlayer.command_stamp`, never onto `controller.current_command` (sampled over); the drawn rig is corrected by `correct_view_rig` once quiet. `headless_weapons` presses the client's buttons ([history](history.md)).
 - **A thrown knife** (the aim key with `zz_knife` in hand) is gs-weapon's `GSWeaponKnives`, built by `ZzWeaponLayer` (`knife_input` before the weapons simulate, `knife_tick` after everybody moved; `ZzEvents.Kind.KNIFE` carries it to clients). `zz_knife_throw`, `_throw_speed`, `_throw_pickup`, `_throw_damage` (a 120 hit, not a kill); no spawn protection. Suite: `headless_weapon_knife`.
-- **A shot starting inside a survivor skips them** (gs-combat's `pass_through_sets`); stand-ins test a friend's hitboxes, and `headless_run` measures them over the first round, not at 60 s ([history](docs/history.md)).
+- **A shot starting inside a survivor skips them** (gs-combat's `pass_through_sets`); stand-ins test a friend's hitboxes, and `headless_run` measures them over the first round, not at 60 s ([history](history.md)).
 
 ## Look, and project.godot
 
@@ -129,7 +131,7 @@ Without `maps/` linked in (CI clones this repository alone) `headless_maps` chec
 
 ## Delivery and the map vote
 
-The maps are their own repository and pack, [zombie-zone-maps](../zombie-zone-maps): `maps/` here is a gs-bootstrap link, and `game.yml` does not name the pack; the server owner names `gamemann/zombie-zone-maps` (or their own) in their deployment's map config, and `ZzModule` adds every mount's `maps/` to the catalogue at load and after every `zz_reload`. A client is sent the one document being played. No `class_name` anywhere in `game/` or `npcs/`, because a mounted pack cannot register one; the brains are named by path.
+The maps are their own repository and pack, [zombie-zone-maps](../../zombie-zone-maps): `maps/` here is a gs-bootstrap link, and `game.yml` does not name the pack; the server owner names `gamemann/zombie-zone-maps` (or their own) in their deployment's map config, and `ZzModule` adds every mount's `maps/` to the catalogue at load and after every `zz_reload`. A client is sent the one document being played. No `class_name` anywhere in `game/` or `npcs/`, because a mounted pack cannot register one; the brains are named by path.
 
 **`cfg/maps.yml` says which maps rotate** (gs-map's `GSMapRotationFile`, looked for in the `--config` directory; `sv_map_rotation_file` names it, `zz_maps_reload` re-reads it, `zz_rotation <name>` switches). `ZzCatalogue` holds documents, not `GSMapDef`s, so it keeps a mirror of the ids for the file to mark `in_rotation` on. `rotating()` (the draw, the ballot, nominations) honours the mark; `playable()` does not, so `zz_map <id>` and the map menu still load a map the file leaves out, and the menu marks it "not in rotation". A rotation in the file replaces `zz_shuffle`; `commands:` renames gs-vote's roles and `zz_map`, `zz_maps`, `zz_reload`. With no file nothing changes. Subscribed pack maps (solo) are matched by id only. `dedicated` section "rotation file".
 

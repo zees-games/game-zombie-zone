@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Visual QA
 
 Zombie Zone's use of the family's visual QA loop. The loop (three views at 60 fps, sheets and clips, the report, posting, the defect checklist, notes until clean) is written down once in gs-game's `docs/visual-qa.md`, and its driver, shot and post tools are gs-game's (`addons/gs_game/tools/gs_game_visual_qa*.sh`). This page says only what is different here. The question for every clip is: **does this look like a real game?**
