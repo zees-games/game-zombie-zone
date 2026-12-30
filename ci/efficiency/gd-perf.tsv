@@ -711,7 +711,6 @@ game/zz_grenades.gd::_go_off::untyped_array	1
 game/zz_grenades.gd::_victims_at_large::untyped_array	1
 game/zz_grenades.gd::throw::alloc	1
 game/zz_grenades.gd::throw::dynamic_call	2
-game/zz_grenades.gd::tick::dynamic_call	1
 game/zz_hazards.gd::<members>::untyped_array	4
 game/zz_hazards.gd::<members>::untyped_var	1
 game/zz_hazards.gd::_cfg::no_return_type	1
@@ -896,11 +895,6 @@ game/zz_killcam.gd::_on_started::untyped_array	1
 game/zz_killcam.gd::_place_body::alloc	2
 game/zz_killcam.gd::_place_body::dynamic_call	7
 game/zz_killcam.gd::_player::dynamic_call	1
-game/zz_killcam.gd::_record::alloc	1
-game/zz_killcam.gd::_record::dynamic_call	4
-game/zz_killcam.gd::_state_of::alloc	2
-game/zz_killcam.gd::_state_of::dynamic_call	3
-game/zz_killcam.gd::_state_of::untyped_array	1
 game/zz_killcam.gd::map_ended::alloc	3
 game/zz_killcam.gd::map_ended::dynamic_call	6
 game/zz_killcam.gd::note_moment::alloc	1

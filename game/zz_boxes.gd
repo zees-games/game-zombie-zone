@@ -898,25 +898,13 @@ func end_round() -> void:
 		return float(e["until"]) < 0.0 or (str(e.get("impact", "game")) == "game" and not bool(e.get("survives_round", false)))))
 
 
-## Finds the effects whose time is up.
-var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
+var _ticks: RefCounted = preload("zz_native.gd").create(&"GSSimZzSmallTicks")
 
 
+## Ends the effects whose time is up and ticks the handlers of the others.
+# native-twin: GSSimZzSmallTicks.boxes
 func tick(delta: float) -> void:
-	var due: PackedInt32Array = _timers.call(&"rows_due", effects, "until", "", game.now())  # perf-lint: allow dynamic_call a native class reached by name
-	if not due.is_empty():
-		_on_due(due)
-	for e in effects:
-		if e.has("handler"):
-			(e["handler"] as Object).on_tick(self, e, delta)
-
-
-## The effects at the rows [param due] ran out.
-func _on_due(due: PackedInt32Array) -> void:
-	var gone: Array = []  # perf-lint: allow untyped_array effects are plain dictionaries
-	for at in due:
-		gone.append(effects[at])
-	_end(gone)
+	_ticks.call(&"boxes", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Takes [param gone] out of the list, tells each one's handler, undoes the old invulnerability.

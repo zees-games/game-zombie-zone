@@ -44,61 +44,25 @@ func clear() -> void:
 	_runs.clear()
 
 
-## Finds what has landed (and the planes whose pass is over).
-var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
-
-
-func tick(_delta: float) -> void:
-	if _runs.is_empty():
-		return
-
-	var now: float = field.game.now()
-
-	for id: int in _runs.keys():  # perf-lint: allow all a strike or two at once
-		var run: Dictionary = _runs[id]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
-		var live: bool = now < float(run["until"])
-
-		if live:
-			_fly(run, now)
-
-			if now >= float(run["next"]):
-				run["next"] = now + maxf(0.05, field.draw(ZzSkyField.span(run["params"], "interval", 0.3, 1.2)))
-				_release(run, now)
-
-		var falling: Array = run["falling"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
-
-		var due: PackedInt32Array = _timers.call(&"rows_due", falling, "at_time", "", now)  # perf-lint: allow dynamic_call a native class reached by name
-		for k in range(due.size() - 1, -1, -1):
-			_impact(run, falling[due[k]])
-			falling.remove_at(due[k])
-
-		if not live and falling.is_empty():
-			var _gone := _runs.erase(id)
-
-
-## Sends every plane that has finished its pass on another one.
-func _fly(run: Dictionary, now: float) -> void:  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
-	var planes: Array = run["planes"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
-	for at: int in _timers.call(&"rows_due", planes, "start", "seconds", now):  # perf-lint: allow dynamic_call a native class reached by name
-		var plane: Dictionary = planes[at]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
-
-		var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
-		var over := field.around(run["center"], float(run["radius"]))
-		var heading := field.rng.randf() * TAU
-		var dir := Vector3(cos(heading), 0.0, sin(heading))
-		var sky := field.extent()
-		var half := clampf(maxf(sky.size.x, sky.size.z) * 0.5, float(run["radius"]) + 25.0, 140.0)
-		var height := field.altitude() + field.rng.randf_range(0.0, 2.0)  # never under the picked floor (10 m at least)
-		var mid := Vector3(over.x, height, over.z)
-		var from := field.run_end(mid, mid - dir * half)
-		var to := field.run_end(mid, mid + dir * half)
-		var seconds := from.distance_to(to) / maxf(5.0, field.draw(ZzSkyField.span(params, "speed", 40.0, 70.0)))
-		plane["from"] = from
-		plane["to"] = to
-		plane["start"] = now
-		plane["seconds"] = seconds + field.draw(ZzSkyField.span(params, "pass_gap", 0.5, 2.0))
-		plane["flight"] = seconds
-		field.send(ZzSkyField.PLANE, from, to, seconds, 1.0)
+## Sends [param plane], whose pass is over, on another one. gs-sim calls these when they fall due.
+func _fly(run: Dictionary, plane: Dictionary, now: float) -> void:  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
+	var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a box airstrike is live, a few shots a second
+	var over := field.around(run["center"], float(run["radius"]))
+	var heading := field.rng.randf() * TAU
+	var dir := Vector3(cos(heading), 0.0, sin(heading))
+	var sky := field.extent()
+	var half := clampf(maxf(sky.size.x, sky.size.z) * 0.5, float(run["radius"]) + 25.0, 140.0)
+	var height := field.altitude() + field.rng.randf_range(0.0, 2.0)  # never under the picked floor (10 m at least)
+	var mid := Vector3(over.x, height, over.z)
+	var from := field.run_end(mid, mid - dir * half)
+	var to := field.run_end(mid, mid + dir * half)
+	var seconds := from.distance_to(to) / maxf(5.0, field.draw(ZzSkyField.span(params, "speed", 40.0, 70.0)))
+	plane["from"] = from
+	plane["to"] = to
+	plane["start"] = now
+	plane["seconds"] = seconds + field.draw(ZzSkyField.span(params, "pass_gap", 0.5, 2.0))
+	plane["flight"] = seconds
+	field.send(ZzSkyField.PLANE, from, to, seconds, 1.0)
 
 
 ## One missile or bomb from one of the planes in the air.

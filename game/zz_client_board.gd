@@ -10,13 +10,6 @@ static var _survivor_batch := GSHumanoidFigureBatch.new()
 static var _tag_batch := GSHealthTagBatch.new()
 
 
-static func drawn_position(body: ZzPlayer, remote: bool) -> Vector3:
-	if remote or body.controller == null:
-		return body.global_position
-
-	return body.controller.render_position()
-
-
 ## Seconds between two sweeps that keep the survivors' name pills off each other, on a [Timer]: a frame without one runs no script for it.
 const TAG_SWEEP_SEC := 0.1
 ## The gs-ui API level with the sweep (`GSTagDeclutter`); an older one draws its pills as before.
@@ -192,7 +185,7 @@ func _build_killcam() -> void:
 	killcam.replaying_fn = func(on: bool) -> void:
 		if world_view != null:
 			world_view.set_replaying(on)
-	killcam.feet_fn = func(p: ZzPlayer) -> Vector3: return drawn_position(p, net != null and net.is_running() and p != player)
+	killcam.client = self
 	killcam.colour_fn = func(_p: ZzPlayer) -> Color: return game.side_colour(ZzGame.SURVIVORS)
 	_killcam_icons = ZzShopIcons.new()
 	add_child(_killcam_icons)

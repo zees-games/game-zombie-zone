@@ -244,12 +244,11 @@ game/zz_addon_check.gd::_show::hot_gdscript	14
 game/zz_addon_check.gd::declared_addons::hot_gdscript	15
 game/zz_addon_check.gd::message::hot_gdscript	4
 game/zz_addon_check.gd::missing_addons::hot_gdscript	16
-game/zz_airstrike.gd::_fly::hot_gdscript	20
+game/zz_airstrike.gd::_fly::hot_gdscript	17
 game/zz_airstrike.gd::_impact::hot_gdscript	6
 game/zz_airstrike.gd::_release::hot_gdscript	19
 game/zz_airstrike.gd::start::hot_gdscript	10
 game/zz_airstrike.gd::stop::hot_gdscript	2
-game/zz_airstrike.gd::tick::hot_gdscript	18
 game/zz_ambient_rules.gd::cvar_types::hot_gdscript	5
 game/zz_audio.gd::_add_real::hot_gdscript	31
 game/zz_audio.gd::_duck_music::hot_gdscript	4
@@ -404,7 +403,6 @@ game/zz_boxes.gd::roll_duration::hot_gdscript	18
 game/zz_boxes.gd::run::hot_gdscript	5
 game/zz_boxes.gd::shown_item::hot_gdscript	1
 game/zz_boxes.gd::stacks_of::hot_gdscript	1
-game/zz_boxes.gd::tick::hot_gdscript	6
 game/zz_boxes.gd::title_of::hot_gdscript	1
 game/zz_boxes.gd::use_audio::hot_gdscript	5
 game/zz_boxes.gd::zombie_damage::hot_gdscript	4
@@ -533,7 +531,6 @@ game/zz_client_board.gd::_screen_furniture::hot_gdscript	1
 game/zz_client_board.gd::_seconds_here::hot_gdscript	1
 game/zz_client_board.gd::board_snapshot::hot_gdscript	6
 game/zz_client_board.gd::downs_text::hot_gdscript	4
-game/zz_client_board.gd::drawn_position::hot_gdscript	3
 game/zz_client_board.gd::health_text::hot_gdscript	9
 game/zz_client_boot.gd::_become_sim_server::hot_gdscript	8
 game/zz_client_boot.gd::_link_sim_host::hot_gdscript	4
@@ -841,7 +838,6 @@ game/zz_grenades.gd::count::hot_gdscript	1
 game/zz_grenades.gd::handles::hot_gdscript	1
 game/zz_grenades.gd::has_senses::hot_gdscript	1
 game/zz_grenades.gd::throw::hot_gdscript	6
-game/zz_grenades.gd::tick::hot_gdscript	6
 game/zz_hands_sounds.gd::_draw::hot_gdscript	5
 game/zz_hands_sounds.gd::_muted::hot_gdscript	1
 game/zz_hands_sounds.gd::_process::hot_gdscript	1
@@ -1011,9 +1007,6 @@ game/zz_killcam.gd::_apply_zombies::hot_gdscript	20
 game/zz_killcam.gd::_ghost::hot_gdscript	10
 game/zz_killcam.gd::_place_body::hot_gdscript	16
 game/zz_killcam.gd::_player::hot_gdscript	4
-game/zz_killcam.gd::_record::hot_gdscript	10
-game/zz_killcam.gd::_state_of::hot_gdscript	6
-game/zz_killcam.gd::frame::hot_gdscript	5
 game/zz_killcam.gd::is_playing::hot_gdscript	1
 game/zz_killcam.gd::map_ended::hot_gdscript	21
 game/zz_killcam.gd::note_moment::hot_gdscript	2
@@ -1252,7 +1245,6 @@ game/zz_meteors.gd::_drop::hot_gdscript	11
 game/zz_meteors.gd::_impact::hot_gdscript	25
 game/zz_meteors.gd::start::hot_gdscript	7
 game/zz_meteors.gd::stop::hot_gdscript	2
-game/zz_meteors.gd::tick::hot_gdscript	18
 game/zz_module.gd::_admin_stream::hot_gdscript	4
 game/zz_module.gd::_announce::hot_gdscript	5
 game/zz_module.gd::_apply_gore::hot_gdscript	4
@@ -1326,8 +1318,6 @@ game/zz_monster_host.gd::slowed::hot_gdscript	1
 game/zz_monster_host.gd::zhm_hit::hot_gdscript	6
 game/zz_monster_host.gd::zhm_status::hot_gdscript	2
 game/zz_monster_host.gd::zhm_targets::hot_gdscript	8
-game/zz_motor_rows.gd::at::hot_gdscript	6
-game/zz_motor_rows.gd::tick::hot_gdscript	15
 game/zz_movement_cvars.gd::set_cvar::hot_gdscript	11
 game/zz_nav_bake.gd::_between::hot_gdscript	28
 game/zz_nav_bake.gd::_joined::hot_gdscript	30
@@ -1609,7 +1599,6 @@ game/zz_player.gd::retune::hot_gdscript	5
 game/zz_player.gd::retune_slide::hot_gdscript	2
 game/zz_player.gd::set_water::hot_gdscript	10
 game/zz_player.gd::simulate::hot_gdscript	5
-game/zz_player.gd::step_controller::hot_gdscript	9
 game/zz_player.gd::tunables_for::hot_gdscript	25
 game/zz_player.gd::view_look::hot_gdscript	1
 game/zz_player.gd::weapon_still::hot_gdscript	5
@@ -1619,7 +1608,6 @@ game/zz_possession.gd::camera_spot::hot_gdscript	9
 game/zz_possession.gd::is_holding::hot_gdscript	1
 game/zz_possession.gd::possess::hot_gdscript	9
 game/zz_possession.gd::release::hot_gdscript	8
-game/zz_possession.gd::tick::hot_gdscript	13
 game/zz_practice_street.gd::_practice_boxes::hot_gdscript	36
 game/zz_practice_street.gd::_practice_layout::hot_gdscript	44
 game/zz_practice_street.gd::_practice_lights::hot_gdscript	5
@@ -1746,7 +1734,6 @@ game/zz_sky_field.gd::send::hot_gdscript	1
 game/zz_sky_field.gd::sight::hot_gdscript	10
 game/zz_sky_field.gd::span::hot_gdscript	9
 game/zz_sky_field.gd::warm::hot_gdscript	14
-game/zz_sky_systems.gd::tick::hot_gdscript	3
 game/zz_sky_view.gd::_land::hot_gdscript	1
 game/zz_sky_view.gd::_looped::hot_gdscript	3
 game/zz_sky_view.gd::_meteor_roar::hot_gdscript	3

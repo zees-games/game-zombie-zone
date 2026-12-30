@@ -15,6 +15,7 @@ const SMOKE := &"smoke"
 var game = null
 ## The native flight: every grenade in the air, one call a tick.
 var _native: RefCounted = ClassDB.instantiate(&"GSSimZombieHazards")
+var _ticks: RefCounted = preload("zz_native.gd").create(&"GSSimZzSmallTicks")
 var rules: GSGrenadeRules = GSGrenadeRules.new()
 
 ## Victims, line of sight, blind ledger and fire pulses as the thrower.
@@ -63,15 +64,9 @@ func throw(player: Object, spawn: GSWeaponSpawn, def: GSWeaponDef) -> void:
 	game.hazards.launched.emit(id, ZzHazards.GRENADE, spawn.origin, spawn.velocity)
 
 
+# native-twin: GSSimZzSmallTicks.grenades
 func tick() -> void:
-	var now: float = game.now()
-	if not _spots.is_empty():
-		_spots = _spots.filter(func(spot: Dictionary) -> bool: return float(spot["until"]) > now)
-
-	if zones != null:
-		zones.call(&"tick", 1.0 / float(maxi(game.tick_rate, 1)))
-
-	_native.call(&"fly_grenades", self, maxi(game.tick_rate, 1))  # perf-lint: allow dynamic_call a native class reached by name
+	_ticks.call(&"grenades", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func clear() -> void:

@@ -14,6 +14,7 @@ var holds: Dictionary = {}
 var game = null
 
 var _native: Variant = ClassDB.instantiate(&"GSSimZzHolds") if ClassDB.class_exists(&"GSSimZzHolds") else null
+var _ticks: RefCounted = preload("zz_native.gd").create(&"GSSimZzSmallTicks")
 
 ## Called with (player_id, npc instance id or 0) when a hold starts or ends; the net layer tells the player.
 signal changed(player_id: StringName, npc_id: int)
@@ -61,27 +62,22 @@ func release(player_id: StringName) -> void:
 	changed.emit(player_id, 0)
 
 
+# native-twin: GSSimZzSmallTicks.possession
 func tick(_delta: float) -> void:
-	if holds.is_empty() or _native == null:
-		return
+	_ticks.call(&"possession", self, ZzNetCommand.BUTTON_FIRE, ZzNetCommand.BUTTON_SHOVE)  # perf-lint: allow dynamic_call a native class reached by name
 
-	var spawner: GSNpcSpawner = game.horde.spawner if game.horde != null else null
-	var npcs: Dictionary = {}  # perf-lint: allow all handed to gs-sim
-	if spawner != null:
-		npcs = spawner._npcs
 
-	# The drive is fed natively; a body that is gone comes back here for the rules.
-	var lost: Array = _native.possessed(holds, game.players, npcs, ZzNetCommand.BUTTON_FIRE, ZzNetCommand.BUTTON_SHOVE)  # perf-lint: allow untyped_array an answer of gs-sim
+## The body [param player_id] held is gone.
+# hot-script: rules a body that died, not a tick
+func _body_lost(player_id: StringName) -> void:
+	var player: Object = game.players.get(player_id)
+	var last: Vector3 = player.global_position if player != null else Vector3.ZERO
+	release(player_id)
 
-	for player_id: StringName in lost:
-		var player: Object = game.players.get(player_id)
-		var last: Vector3 = player.global_position if player != null else Vector3.ZERO
-		release(player_id)
-
-		# The body is gone and the player with it: the death camera starts over where the
-		# body fell, instead of carrying on from where the player first died.
-		if player != null and player.life == ZzPlayer.Life.DEAD and game.spectate != null and game.authoritative:
-			game.spectate.on_died(player_id, &"", false, last, game.map.kill_height() + 8.0, game.current_tick())
+	# The body is gone and the player with it: the death camera starts over where the
+	# body fell, instead of carrying on from where the player first died.
+	if player != null and player.life == ZzPlayer.Life.DEAD and game.spectate != null and game.authoritative:
+		game.spectate.on_died(player_id, &"", false, last, game.map.kill_height() + 8.0, game.current_tick())
 
 
 ## How far a driven body's camera keeps off a wall it was pulled in by.

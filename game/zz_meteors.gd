@@ -40,38 +40,7 @@ func clear() -> void:
 	_runs.clear()
 
 
-## Finds what has landed (and the planes whose pass is over).
-var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
-
-
-func tick(_delta: float) -> void:
-	if _runs.is_empty():
-		return
-
-	var now: float = field.game.now()
-
-	for id: int in _runs.keys():  # perf-lint: allow all a shower or two at once
-		var run: Dictionary = _runs[id]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
-		var live: bool = now < float(run["until"])
-
-		if live and now >= float(run["next"]):
-			var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
-			run["next"] = now + maxf(0.05, field.draw(ZzSkyField.span(params, "interval", 0.6, 2.0)))
-
-			for i in maxi(1, roundi(field.draw(ZzSkyField.span(params, "count", 1.0, 3.0)))):
-				_drop(run, now)
-
-		var falling: Array = run["falling"]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
-
-		var due: PackedInt32Array = _timers.call(&"rows_due", falling, "at_time", "", now)  # perf-lint: allow dynamic_call a native class reached by name
-		for k in range(due.size() - 1, -1, -1):
-			_impact(run, falling[due[k]])
-			falling.remove_at(due[k])
-
-		if not live and falling.is_empty():
-			var _gone := _runs.erase(id)
-
-
+## One rock. gs-sim calls this and [method _impact] when they fall due.
 func _drop(run: Dictionary, now: float) -> void:  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 	var params: Dictionary = run["params"]  # perf-lint: allow all runs only while a meteor box is live, a few rocks a second
 	var limit := roundi(field.draw(ZzSkyField.span(params, "max_live", 0.0, 0.0)))

@@ -11,6 +11,7 @@ const ZzMeteors := preload("zz_meteors.gd")
 var field: ZzSkyField = null
 var airstrike: ZzAirstrike = null
 var meteors: ZzMeteors = null
+var _ticks: RefCounted = preload("zz_native.gd").create(&"GSSimZzSmallTicks")
 
 
 func _init(game: Node) -> void:
@@ -19,10 +20,9 @@ func _init(game: Node) -> void:
 	meteors = ZzMeteors.new(field)
 
 
-func tick(delta: float) -> void:
-	field.warm()
-	airstrike.tick(delta)
-	meteors.tick(delta)
+# native-twin: GSSimZzSmallTicks.sky
+func tick(_delta: float) -> void:
+	_ticks.call(&"sky", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func clear() -> void:

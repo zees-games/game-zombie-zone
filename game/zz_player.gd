@@ -165,13 +165,13 @@ static func _has_key(action: StringName, keycode: Key) -> bool:
 
 
 ## One simulated tick. On the server and offline; a client predicts through its behaviour.
-func simulate(tick: int, delta: float, batch: GSFpsMotorBatch = null) -> void:
+func simulate(tick: int, delta: float) -> void:
 	# The world calls this by name, so a body the load gate froze is skipped here.
 	if is_inside_tree() and not can_process():
 		return
 
 	sample_input(delta)
-	step_controller(tick, delta, batch)
+	step_controller(tick, delta)
 	global_position = controller.state.position
 
 
@@ -193,20 +193,9 @@ func sample_input(delta: float) -> void:
 ## predicting client all come through here and read the same rig rule, so the prediction agrees.
 ## The top speed is scaled for the one tick on the motor's [code]max_speed_scale[/code] and put back
 ## (every motor modifier slot is taken: gs-player-controller's admin set fills the 32).
-func step_controller(tick: int, delta: float, batch: GSFpsMotorBatch = null) -> void:
-	var rig := weapons if weapons != null else view_rig
-	var scale := rig.ads_move_scale() if rig != null else 1.0
-
-	if controller.tunables == null or scale >= 1.0:
-		ZzMotorRows.tick(controller, tick, delta, batch)
-		return
-
-	# The aim pace on the motor (gs-player-controller API 66): the same bits as max_speed set to the product, with no
-	# tunables revision bump, so the native caches and a batch's slot keep. Back to 1.0 after, as the replays expect.
-	var motor := controller.motor
-	motor.max_speed_scale = clampf(scale, 0.05, 1.0)
-	ZzMotorRows.tick(controller, tick, delta, batch)
-	motor.max_speed_scale = 1.0
+# native-twin: GSSimZzSmallTicks.step
+func step_controller(tick: int, delta: float) -> void:
+	_ticks.call(&"step", self, tick, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func delta_for_tick() -> float:

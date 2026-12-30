@@ -27,8 +27,8 @@ var players_fn: Callable = Callable()
 ## `func(key: StringName) -> ZzPlayer` or null.
 var player_for_fn: Callable = Callable()
 
-## `func(p: ZzPlayer) -> Vector3`: where this frame draws the player's feet.
-var feet_fn: Callable = Callable()
+## The [ZzClient] this draws for: its `player` is recorded where it is drawn, a remote one where it stands.
+var client: Node = null
 
 ## `func() -> Array`: the zombies near the survivors this frame, `ZzWorldView.snapshot` rows.
 var zombies_fn: Callable = Callable()
@@ -52,6 +52,7 @@ var now_fn: Callable = func() -> float: return Time.get_ticks_usec() / 1000000.0
 var hide_while_playing: Array = []
 
 var buffer := GSKillcamBuffer.new()
+var _ticks: RefCounted = preload("zz_native.gd").create(&"GSSimZzSmallTicks")
 var killcam: GSKillcam = null
 var camera: Camera3D = null
 
@@ -92,12 +93,9 @@ func is_playing() -> bool:
 
 ## Records this frame, once a frame after every body is presented; while the replay runs it
 ## re-applies the replayed frame instead, over what presentation just drew.
+# native-twin: GSSimZzSmallTicks.killcam
 func frame() -> void:
-	if is_playing():
-		if killcam.state == GSKillcam.State.WAITING:
-			_record()
-		return
-	_record()
+	_ticks.call(&"killcam", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## A moment worth replaying: [param subject] is whose eyes the replay is behind, [param what]
@@ -148,29 +146,6 @@ func _player(key: StringName) -> Node:
 		return null
 	var p: Variant = player_for_fn.call(key)
 	return p as Node if p is Node and is_instance_valid(p) else null
-
-
-func _record() -> void:
-	if not players_fn.is_valid():
-		return
-	var shot := {}
-	for p: Node in players_fn.call():
-		var row := _state_of(p)
-		if not row.is_empty():
-			shot[String(p.get(&"player_id"))] = row
-	if zombies_fn.is_valid():
-		shot[ZOMBIES] = zombies_fn.call()
-	var _kept := buffer.push_frame(now_fn.call(), shot)
-
-
-# [feet, yaw, pitch, alive, ground speed, downed]: where the body was drawn, not where the tick put it.
-func _state_of(p: Node) -> Array:
-	var controller: Object = p.get(&"controller")
-	if controller == null or not feet_fn.is_valid():
-		return []
-	var st: GSFpsState = controller.get(&"state")
-	var speed := Vector2(st.velocity.x, st.velocity.z).length()
-	return [feet_fn.call(p), st.yaw, st.pitch, bool(p.call(&"is_alive")), speed, bool(p.call(&"is_down"))]
 
 
 func _on_started(_kill: Dictionary) -> void:
