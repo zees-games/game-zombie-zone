@@ -11,7 +11,7 @@ extends RefCounted
 ## Every hook gets the registry ([param boxes], untyped: it preloads this file) and the active
 ## effect [param fx], a dictionary: `what`, `who` ("" for the whole game), `stacks`, `until`
 ## (-1: this round), `data` (the handler's own scratch space), `params` (the box's, from the file).
-## No hook is required; the defaults do nothing.
+## No hook is required.
 
 ## The box's duration spec {mode, min, max}, adjusted by this handler's cvars. The base leaves it.
 func duration(_config, spec: Dictionary) -> Dictionary:
@@ -37,9 +37,10 @@ func on_stack(_boxes, _fx: Dictionary) -> void:
 	pass
 
 
-## Every server tick it is active.
-func on_tick(_boxes, _fx: Dictionary, _delta: float) -> void:
-	pass
+## Every server tick it is active. A stock box's tick is gs-sim's, which calls this only on a handler that declares it.
+# native-twin: GSSimZzBoxRules.tick
+func on_tick(boxes, fx: Dictionary, delta: float) -> void:
+	_box_rules.call(&"tick", self, boxes, fx, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## It ended: timed out, the round ended, or the registry was reset. Undo anything on_start did.

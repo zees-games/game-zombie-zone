@@ -2,7 +2,7 @@ extends "zz_box_effect.gd"
 
 ## The boxes that leave something on the floor (acid, lava, fire, electric): one [ZzHazards] area per opening,
 ## plus `satellites` smaller ones round it, so every end draws it from the hazard messages it already hears.
-## The area deals no damage of its own; a subclass does in [method affect].
+## The area deals no damage of its own: a stock kind's is gs-sim's, a new kind says [method affect] again.
 
 const ZzPlayer := preload("zz_player.gd")
 
@@ -16,13 +16,15 @@ func kind() -> StringName:
 
 
 ## How far above or below the floor a survivor is still in it.
-func height(_boxes, _fx: Dictionary) -> float:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	return 0.9
+# native-twin: GSSimZzBoxRules.reach
+func height(_boxes, fx: Dictionary) -> float:  # perf-lint: allow all signature fixed by zz_box_effect.gd
+	return _box_rules.call(&"reach", self, fx)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## One survivor inside it, once a tick.
-func affect(_boxes, _fx: Dictionary, _player: ZzPlayer, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	pass
+# native-twin: GSSimZzBoxRules.touch
+func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
+	_box_rules.call(&"touch", self, boxes, fx, player, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Rolls this opening's numbers into `fx.data`.
@@ -65,10 +67,6 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 
 	data["spots"] = spots
 	data["ids"] = ids
-
-
-func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	_box_rules.call(&"area", self, boxes, fx, delta)
 
 
 func on_end(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd

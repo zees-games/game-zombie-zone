@@ -281,6 +281,7 @@ const VIEW_RIG_SETTLE_SEC := 0.6
 var _turn: RefCounted = ZzWeapons.turn()
 ## gs-sim's drawn-gun tick, one for every player.
 static var _view_tick: Object = preload("zz_native.gd").create(&"GSSimZzClientTick")
+static var _ticks: RefCounted = preload("zz_native.gd").create(&"GSSimZzSmallTicks")
 
 ## Offline only: puts the client's buttons on the command [member sampler] has just made.
 ## Stamped after sampling inside [method simulate], never on the command before it, or simulate's fresh

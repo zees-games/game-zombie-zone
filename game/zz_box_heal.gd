@@ -14,7 +14,3 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 	var data: Dictionary = fx["data"]  # perf-lint: allow all box framework is untyped; box event
 	data["left"] = maxi(boxes.count(box, "pulses", 2, 3), 1)
 	data["next"] = boxes.game.now()
-
-
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	_box_rules.call(&"heal", boxes, fx)

@@ -3,12 +3,6 @@ extends "zz_box_effect.gd"
 ## 9 Lives: for the rest of the round, each stack brings its holder back after a death, near
 ## another survivor who is still alive.
 
-const ZzPlayer := preload("zz_player.gd")
-
-
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	_box_rules.call(&"nine_lives", self, boxes, fx, ZzPlayer.Life.DEAD)
-
 
 ## Moves [param player] from beside one survivor to `params.distance` metres from a random one,
 ## when there is floor and a clear line there; else they stay where the rescue put them.

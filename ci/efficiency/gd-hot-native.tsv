@@ -313,7 +313,6 @@ game/zz_bots_sight.gd::_sees_from::hot_gdscript	6
 game/zz_box_9_lives.gd::_scatter::hot_gdscript	13
 game/zz_box_acid.gd::kind::hot_gdscript	1
 game/zz_box_acid.gd::roll::hot_gdscript	1
-game/zz_box_area.gd::height::hot_gdscript	1
 game/zz_box_area.gd::kind::hot_gdscript	1
 game/zz_box_crate.gd::set_open::hot_gdscript	3
 game/zz_box_danger_close.gd::_keys::hot_gdscript	1
@@ -322,10 +321,8 @@ game/zz_box_depression.gd::_draw_price::hot_gdscript	2
 game/zz_box_effect.gd::available::hot_gdscript	1
 game/zz_box_effect.gd::duration::hot_gdscript	1
 game/zz_box_effect.gd::modify_zombie_damage::hot_gdscript	1
-game/zz_box_electric.gd::height::hot_gdscript	1
 game/zz_box_electric.gd::kind::hot_gdscript	1
 game/zz_box_electric.gd::roll::hot_gdscript	5
-game/zz_box_fire.gd::height::hot_gdscript	1
 game/zz_box_fire.gd::kind::hot_gdscript	1
 game/zz_box_fire.gd::roll::hot_gdscript	3
 game/zz_box_hands.gd::_rebuild::hot_gdscript	8
@@ -349,7 +346,6 @@ game/zz_box_sfx.gd::path::hot_gdscript	1
 game/zz_box_sfx.gd::slots_for::hot_gdscript	12
 game/zz_box_speed.gd::_modifier::hot_gdscript	2
 game/zz_box_speed.gd::available::hot_gdscript	3
-game/zz_box_time_bomb.gd::_fly::hot_gdscript	9
 game/zz_box_time_bomb.gd::_patch::hot_gdscript	7
 game/zz_box_time_bomb.gd::_rearm::hot_gdscript	4
 game/zz_box_zombies.gd::special::hot_gdscript	10
@@ -1002,10 +998,7 @@ game/zz_horde_state.gd::runner_fraction::hot_gdscript	6
 game/zz_impact_marks.gd::add_def::hot_gdscript	11
 game/zz_impact_marks.gd::place::hot_gdscript	10
 game/zz_infection.gd::turn::hot_gdscript	24
-game/zz_killcam.gd::_apply::hot_gdscript	38
-game/zz_killcam.gd::_apply_zombies::hot_gdscript	20
 game/zz_killcam.gd::_ghost::hot_gdscript	10
-game/zz_killcam.gd::_place_body::hot_gdscript	16
 game/zz_killcam.gd::_player::hot_gdscript	4
 game/zz_killcam.gd::is_playing::hot_gdscript	1
 game/zz_killcam.gd::map_ended::hot_gdscript	21

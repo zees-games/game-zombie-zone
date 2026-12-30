@@ -7,12 +7,7 @@ extends "zz_box_effect.gd"
 const ZzController := preload("zz_controller.gd")
 const ZzHazards := preload("zz_hazards.gd")
 
-## Smaller than a planted bomb's: a client tells the two apart by it ([ZzWorldView]).
-const TICK_REACH := 0.3
-const FIRE_GAP := 1.5
 const FIRE_DROP := Vector3(0.0, -30.0, 0.0)
-const OFF_GROUND := 0.2
-const MAX_FLIGHT := 6.0
 
 
 func on_start(boxes, fx: Dictionary, ctx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
@@ -30,10 +25,6 @@ func on_start(boxes, fx: Dictionary, ctx: Dictionary) -> void:  # perf-lint: all
 func on_stack(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
 	fx["data"]["left"] = int(fx["data"]["left"]) + maxi(boxes.count(fx["box"], "explosions", 1, 4), 1)
 	fx["until"] = -1.0
-
-
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	_box_rules.call(&"time_bomb", self, boxes, fx, ZzHazards.TICKING, TICK_REACH, GSFpsState.Mode.AIR, OFF_GROUND, FIRE_GAP, MAX_FLIGHT)
 
 
 func on_end(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
@@ -82,20 +73,6 @@ func _explode(boxes, fx: Dictionary, player, now: float) -> void:  # perf-lint: 
 
 		data["flying"] = now
 	else:
-		_rearm(boxes, fx, now)
-
-
-func _fly(boxes, fx: Dictionary, player, now: float) -> void:  # perf-lint: allow all boxes is untyped: it preloads this file
-	var data: Dictionary = fx["data"]  # perf-lint: allow all a box event or fx scratch, untyped by the hook interface
-	var airtime := now - float(data["flying"])
-	var feet: Vector3 = player.feet()
-	var landed: bool = airtime > OFF_GROUND and player.controller.state.mode != GSFpsState.Mode.AIR
-
-	if feet.distance_squared_to(data["last"]) >= FIRE_GAP * FIRE_GAP:
-		_patch(boxes, fx, feet, player.entity_id)
-
-	if landed or airtime >= MAX_FLIGHT:
-		data["flying"] = -1.0
 		_rearm(boxes, fx, now)
 
 

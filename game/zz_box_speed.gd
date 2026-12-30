@@ -14,7 +14,7 @@ const ZzController := preload("zz_controller.gd")
 ## what boxes.json says with `"stacks": false`.
 ##
 ## The registry owns the clock and the round's end. This file only keeps the modifier on whoever
-## is alive: [method on_tick] gives it to a survivor who joined, was rescued or came back after
+## is alive: gs-sim's tick gives it to a survivor who joined, was rescued or came back after
 ## the box was opened, and [method on_end] takes it off every survivor.
 
 func _modifier(fx: Dictionary) -> StringName:
@@ -31,10 +31,6 @@ func available(boxes, params: Dictionary) -> bool:
 
 
 func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:
-	_give(boxes, fx)
-
-
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
 	_give(boxes, fx)
 
 

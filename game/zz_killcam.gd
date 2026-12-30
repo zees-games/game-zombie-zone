@@ -5,9 +5,6 @@ const ZzZombieView := preload("../npcs/zz_zombie_view.gd")
 const ZzWorldView := preload("zz_world_view.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
 
-## Row key of the zombies in a recorded frame (a player's key is never this).
-const ZOMBIES := "~zombies"
-
 ## The killcam at a map's end. Client side: every frame drawn goes into gs-replay's
 ## [GSKillcamBuffer], each decisive moment (the last death, the final wave cleared) is
 ## noted, and at the map's end [GSKillcam] replays it from that survivor's eyes.
@@ -170,105 +167,28 @@ func _on_started(_kill: Dictionary) -> void:
 	GSLog.info(CHANNEL, "map killcam", killcam.describe())
 
 
+# native-twin: GSSimZzSmallTicks.replay
 func _apply(s: Dictionary) -> void:
-	var a: Dictionary = s["a"]
-	var b: Dictionary = s["b"]
-	var alpha: float = s["alpha"]
-	var subject := String(killcam.kill()["data"].get("subject", ""))
-	var behind := int(camera_mode_fn.call()) == GSKillViewRules.Camera.BEHIND
-	var eye := Transform3D.IDENTITY
-	var target: Variant = null
-	var seen := false
-	if not camera.current:
-		camera.make_current()
-	_apply_zombies(a.get(ZOMBIES, []), b.get(ZOMBIES, []), alpha)
-	for id: Variant in b:
-		if String(id) == ZOMBIES:
-			continue
-		var p := _player(StringName(String(id)))
-		if p == null:
-			continue
-		var rb: Array = b[id]
-		var ra: Array = a.get(id, rb)
-		var feet: Vector3 = (ra[0] as Vector3).lerp(rb[0], alpha)
-		var yaw := rad_to_deg(lerp_angle(deg_to_rad(ra[1]), deg_to_rad(rb[1]), alpha))
-		var pitch := lerpf(ra[2], rb[2], alpha)
-		var alive: bool = rb[3] if alpha >= 0.5 else ra[3]
-		if String(id) == subject:
-			var downed: bool = rb[5] if alpha >= 0.5 else ra[5]
-			eye = Transform3D(Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(yaw), 0.0)),
-				feet + Vector3(0.0, ZzPlayer.EYE_DOWN if downed else ZzPlayer.EYE_HEIGHT, 0.0))
-			seen = true
-			# Behind the killer its own body is in shot, so it is drawn.
-			_place_body(p, feet, yaw, behind, pitch if behind else 0.0, lerpf(ra[4], rb[4], alpha) if behind else 0.0, downed)
-		else:
-			_place_body(p, feet, yaw, alive, pitch, lerpf(ra[4], rb[4], alpha), rb[5] if alpha >= 0.5 else ra[5])
-	if seen:
-		if _framing == null:
-			_framing = GSKillcamFraming.new(camera.get_world_3d() if is_inside_tree() else null, world_mask)
-		_framing.probe.collision_mask = world_mask
-		var v := _framing.place(int(camera_mode_fn.call()), eye, _base_fov, target, get_process_delta_time())
-		camera.global_transform = v["transform"]
-		camera.fov = v["fov"]
+	_ticks.call(&"replay", self, s)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-# Zombies are drawn as ghosts of the recorded rows: the live bodies are where the map ended.
-func _apply_zombies(a: Array, b: Array, alpha: float) -> void:
-	var now := Time.get_ticks_usec() / 1000000.0
-	var delta := clampf(now - _last_real, 0.0, 0.1)
-	_last_real = now
-	var before := {}
-	for row: Array in a:
-		before[row[0]] = row
-	var seen := {}
-	for rb: Array in b:
-		var key: int = rb[0]
-		seen[key] = true
-		var ra: Array = before.get(key, rb)
-		var ghost := _ghost(key, rb[1], rb[2])
-		var holder: Node3D = ghost["root"]
-		holder.global_position = (ra[3] as Vector3).lerp(rb[3], alpha)
-		holder.global_rotation = Vector3(0.0, lerp_angle(ra[4], rb[4], alpha), 0.0)
-		(ghost["view"] as ZzZombieView).present(delta, rb[5], rb[6])
-	# Gone from the frame: it died, so it falls where it stood and stays down.
-	for key: Variant in _ghosts:
-		if not seen.has(key):
-			var g: Dictionary = _ghosts[key]
-			(g["view"] as ZzZombieView).present(delta, ZzZombieBody.Anim.DEAD, 0)
+func _make_framing() -> GSKillcamFraming:
+	_framing = GSKillcamFraming.new(camera.get_world_3d() if is_inside_tree() else null, world_mask)
+	return _framing
 
 
+# hot-script: rules once a zombie, when the replay first shows it
 func _ghost(key: int, kind: StringName, variant: int) -> Dictionary:
-	if not _ghosts.has(key):
-		var holder := Node3D.new()
-		_ghost_root.add_child(holder)
-		var view: ZzZombieView = ZzWorldView.view_for(kind)
-		holder.add_child(view)
-		view.build(kind, variant)
-		# A view built this frame is in its bind pose (arms out) until a clip has run.
-		view.present(0.1, ZzZombieBody.Anim.IDLE, 0)
-		view.present(0.1, ZzZombieBody.Anim.IDLE, 0)
-		_ghosts[key] = {"root": holder, "view": view}
+	var holder := Node3D.new()
+	_ghost_root.add_child(holder)
+	var view: ZzZombieView = ZzWorldView.view_for(kind)
+	holder.add_child(view)
+	view.build(kind, variant)
+	# A view built this frame is in its bind pose (arms out) until a clip has run.
+	view.present(0.1, ZzZombieBody.Anim.IDLE, 0)
+	view.present(0.1, ZzZombieBody.Anim.IDLE, 0)
+	_ghosts[key] = {"root": holder, "view": view}
 	return _ghosts[key]
-
-
-func _place_body(p: Node, feet: Vector3, yaw: float, shown: bool, pitch: float, speed: float, downed: bool) -> void:
-	var figure: Node3D = p.get(&"figure")
-	if figure == null and shown:
-		# Builds the figure the way a normal frame would, then this frame's pose overrides it.
-		var _built: Variant = p.call(&"present_body", false, feet, colour_fn.call(p))
-		figure = p.get(&"figure")
-	if figure == null:
-		return
-	if not _touched.has(p):
-		_touched[p] = [figure.transform, figure.visible]
-		var person: Object = figure.get(&"person")
-		if shown and person != null:
-			person.call(&"animate", speed, 0.1)
-	figure.visible = shown
-	if not shown:
-		return
-	figure.call(&"set_motion", {"on_floor": true, "downed": downed, "aim": deg_to_rad(pitch)})
-	figure.call(&"pose", feet, deg_to_rad(yaw), speed)
 
 
 func _on_finished(skipped: bool) -> void:

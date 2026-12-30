@@ -41,7 +41,3 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 		player.flash_sec = seconds
 		player.flash_strength = clampf(remap(facing, cone, 1.0, 0.6, 1.0), 0.6, 1.0)
 		stunned.append(player.player_id)
-
-
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
-	_box_rules.call(&"flashbang", boxes, fx)

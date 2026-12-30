@@ -176,17 +176,9 @@ func simulate(tick: int, delta: float) -> void:
 
 
 ## Hands the controller the command this machine's own input makes for [param delta] seconds.
-# hot-script: hook the sampler and the stamp are script the game or a mod replaces
+# native-twin: GSSimZzSmallTicks.sample
 func sample_input(delta: float) -> void:
-	if sampler != null:
-		# Settling under the cover runs the body with its input off (falls, lands, no keys).
-		var gate := GSLoadGate.of(self) if is_inside_tree() else null
-		var sampled := sampler.sample(delta) if gate == null or gate.is_open() else GSFpsCommand.new()
-
-		if command_stamp.is_valid():
-			command_stamp.call(sampled)  # perf-lint: allow dynamic_call a hook the game sets
-
-		controller.apply_command(sampled)
+	_ticks.call(&"sample", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The motor's tick at the weapon's ADS pace while the rig says it is aimed. Server, offline and a

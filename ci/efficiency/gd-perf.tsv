@@ -255,8 +255,6 @@ game/zz_box_speed.gd::on_end::untyped_array	1
 game/zz_box_speed.gd::on_end::untyped_param	1
 game/zz_box_speed.gd::on_start::untyped_array	1
 game/zz_box_speed.gd::on_start::untyped_param	1
-game/zz_box_speed.gd::on_tick::untyped_array	1
-game/zz_box_speed.gd::on_tick::untyped_param	1
 game/zz_box_zombies.gd::special::alloc	1
 game/zz_box_zombies.gd::special::string_build	1
 game/zz_box_zombies.gd::special::untyped_array	1
@@ -883,17 +881,9 @@ game/zz_infection.gd::turn::alloc	3
 game/zz_infection.gd::turn::dynamic_call	1
 game/zz_infection.gd::turn::untyped_var	1
 game/zz_killcam.gd::<members>::untyped_array	4
-game/zz_killcam.gd::_apply::alloc	2
-game/zz_killcam.gd::_apply::dynamic_call	3
-game/zz_killcam.gd::_apply::singleton_lookup	1
-game/zz_killcam.gd::_apply::untyped_array	5
-game/zz_killcam.gd::_apply_zombies::alloc	2
-game/zz_killcam.gd::_apply_zombies::untyped_array	3
 game/zz_killcam.gd::_ghost::alloc	1
 game/zz_killcam.gd::_ghost::untyped_array	1
 game/zz_killcam.gd::_on_started::untyped_array	1
-game/zz_killcam.gd::_place_body::alloc	2
-game/zz_killcam.gd::_place_body::dynamic_call	7
 game/zz_killcam.gd::_player::dynamic_call	1
 game/zz_killcam.gd::map_ended::alloc	3
 game/zz_killcam.gd::map_ended::dynamic_call	6
