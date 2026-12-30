@@ -547,7 +547,7 @@ func retune_slide() -> void:
 
 ## Builds the beacon an admin's flag asks for. gs-sim places and advances it, and frees it with the flag.
 # hot-script: hook an admin flag went up
-func _new_marker() -> void:
+func _make_marker() -> void:
 	beacon_marker = GSFxBeacon.new()
 	beacon_marker.name = "Beacon"
 	beacon_marker.period = 2.0
