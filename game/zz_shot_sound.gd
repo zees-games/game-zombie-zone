@@ -66,12 +66,6 @@ func fire(weapon_id: StringName, kind: int, at: Vector3) -> bool:
 	return played.ok and int(played.value_or(0)) > 0
 
 
-## Measures the room round the listener for the tail; once a frame.
-func probe(delta: float, eye: Vector3, space: PhysicsDirectSpaceState3D) -> void:
-	if enclosure != null and space != null:
-		enclosure.step(delta, eye, space)
-
-
 static func _pack_classes() -> Dictionary:
 	if _classes_read:
 		return _classes

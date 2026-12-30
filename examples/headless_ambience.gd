@@ -220,14 +220,14 @@ func _check_roof(audio: ZzAudio) -> void:
 	var space := get_viewport().world_3d.direct_space_state
 	audio.on_map_doc(&"zz_new_map", _dict_doc())
 	for _i in 12:
-		audio.follow_roof(0.25, Vector3(0, 1.5, 0), space, 1)
+		audio.ambient.follow_roof(0.25, Vector3(0, 1.5, 0), space, 1)
 	_check(audio.ambient.ambient.indoors(), "standing under a slab the ambience is indoors")
 	for _i in 12:
-		audio.follow_roof(0.25, Vector3(30, 1.5, 0), space, 1)
+		audio.ambient.follow_roof(0.25, Vector3(30, 1.5, 0), space, 1)
 	_check(not audio.ambient.ambient.indoors(), "walking out into the open it is not")
 	gate.set_cvar("zz_ambient_indoor", "0")
 	for _i in 12:
-		audio.follow_roof(0.25, Vector3(0, 1.5, 0), space, 1)
+		audio.ambient.follow_roof(0.25, Vector3(0, 1.5, 0), space, 1)
 	_check(not audio.ambient.ambient.indoors(), "with the cvar off the slab changes nothing")
 	slab.free()
 

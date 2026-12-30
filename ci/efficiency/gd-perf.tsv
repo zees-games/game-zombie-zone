@@ -180,7 +180,6 @@ game/zz_audio.gd::add_recipes::untyped_array	1
 game/zz_audio.gd::cue::alloc	1
 game/zz_audio.gd::cue::string_build	1
 game/zz_audio.gd::describe::untyped_array	1
-game/zz_audio.gd::keep_walkers::untyped_array	1
 game/zz_audio.gd::mood_for_map::untyped_array	1
 game/zz_audio.gd::on_map_doc::untyped_array	2
 game/zz_audio.gd::on_world_sounds::untyped_array	1

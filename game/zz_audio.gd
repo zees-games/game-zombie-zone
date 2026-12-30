@@ -510,12 +510,6 @@ func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible
 	return GSAudioStock.gear_of_weapon(who.held_id()) if who != null else &""
 
 
-## Everybody this client knows steps, once a frame: players and bots alike.
-func keep_walkers(bodies: Array) -> void:
-	if steps != null:
-		steps.keep(bodies)
-
-
 ## A converted map's `sounds` block (soundscapes and ambient sounds) arrived with its world; they
 ## vote for the mood unless the document or the hand table named one.
 func on_world_sounds(sounds: Dictionary) -> void:
@@ -531,14 +525,6 @@ func mood_for_map() -> Dictionary:
 ## The mood under a roof on this map.
 func indoor_mood_for_map() -> StringName:
 	return ambient.indoor_mood_for_map() if ambient != null else DEFAULT_MOOD
-
-
-## Once a frame with the listener's eye: under a roof the ambience crosses to the indoor mood and back.
-func follow_roof(delta: float, eye: Vector3, space: PhysicsDirectSpaceState3D, world_mask: int) -> void:
-	if ambient != null:
-		ambient.follow_roof(delta, eye, space, world_mask)
-	if shots != null:
-		shots.probe(delta, eye, space)
 
 
 ## The server's cvars and the player's own sliders, multiplied (see [GSAmbienceDirector.follow_settings]).

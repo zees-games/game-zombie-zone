@@ -268,12 +268,10 @@ game/zz_audio.gd::cue::hot_gdscript	6
 game/zz_audio.gd::cue_at::hot_gdscript	2
 game/zz_audio.gd::defib::hot_gdscript	2
 game/zz_audio.gd::deny::hot_gdscript	1
-game/zz_audio.gd::follow_roof::hot_gdscript	4
 game/zz_audio.gd::follow_settings::hot_gdscript	2
 game/zz_audio.gd::gore_at::hot_gdscript	1
 game/zz_audio.gd::ids::hot_gdscript	1
 game/zz_audio.gd::indoor_mood_for_map::hot_gdscript	1
-game/zz_audio.gd::keep_walkers::hot_gdscript	2
 game/zz_audio.gd::mood_for_map::hot_gdscript	1
 game/zz_audio.gd::move::hot_gdscript	2
 game/zz_audio.gd::music::hot_gdscript	14
@@ -1705,7 +1703,6 @@ game/zz_shot_sound.gd::_pack_classes::hot_gdscript	12
 game/zz_shot_sound.gd::class_of::hot_gdscript	5
 game/zz_shot_sound.gd::fire::hot_gdscript	8
 game/zz_shot_sound.gd::is_ready::hot_gdscript	1
-game/zz_shot_sound.gd::probe::hot_gdscript	2
 game/zz_sight_ray.gd::hit::hot_gdscript	5
 game/zz_sim_host.gd::forwarded::hot_gdscript	9
 game/zz_sim_host.gd::start::hot_gdscript	3
