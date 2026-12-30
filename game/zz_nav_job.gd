@@ -149,6 +149,7 @@ func stage() -> String:
 
 
 ## Works for about [param budget_ms] (0 = to the end); true when finished.
+# native-twin: GSSimZzTicks.nav_step
 func step(budget_ms: float) -> bool:
 	return _ticks.nav_step(self, budget_ms)
 

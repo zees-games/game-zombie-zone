@@ -298,11 +298,13 @@ func index_of_body(ground_id: int) -> int:
 	return int(_by_body.get(ground_id, -1))
 
 ## Where mover [param index] is along its travel (0 at rest) at [param tick].
+# native-twin: GSSimZzMechanics.fraction
 func fraction_at(index: int, tick: int) -> float:
 	return float(native.call(&"fraction", self, index, tick))  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The mover's world transform at [param tick].
+# native-twin: GSSimZzMechanics.transform
 func transform_at(index: int, tick: int) -> Transform3D:
 	return native.call(&"transform", self, index, fraction_at(index, tick))  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -365,11 +367,13 @@ func _read_path(m: Dictionary, mv: Variant) -> void:
 
 
 ## Poses every body at [param tick], before a motor sweeps against them.
+# native-twin: GSSimZzMechanics.pose
 func pose_at(tick: int) -> void:
 	native.call(&"pose", self, tick)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## What standing on [param ground_id] does to somebody at [param at] over tick [param tick].
+# native-twin: GSSimZzMechanics.carry
 func carry(ground_id: int, at: Vector3, tick: int) -> Vector3:
 	return native.call(&"carry", self, ground_id, at, tick)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -454,6 +458,7 @@ func reset(tick: int) -> void:
 		state_changed.emit(i)
 
 ## One tick: the delayed outputs, doors, volumes. A client only poses.
+# native-twin: GSSimZzMechanics.step
 func step(tick: int) -> void:
 	native.call(&"step", self, tick)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -784,6 +789,7 @@ static func unpack_push(packed: int) -> Vector3:
 	return Vector3(cos(pitch) * cos(yaw), sin(pitch), cos(pitch) * sin(yaw)) * speed
 
 ## The push in m/s a survivor whose column stands at [param feet] feels from the live push volumes. Pure of the tick, so prediction and the server agree.
+# native-twin: GSSimZzMechanics.push_at
 func push_at(feet: Vector3, height: float) -> Vector3:
 	return native.call(&"push_at", self, feet, height)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -797,6 +803,7 @@ func push_volumes() -> Array[GSMapVolume]:
 	return out
 
 ## The gravity scale a survivor at [param feet] is under (1 outside every gravity volume).
+# native-twin: GSSimZzMechanics.gravity_at
 func gravity_at(feet: Vector3, height: float) -> float:
 	return float(native.call(&"gravity_at", self, feet, height))  # perf-lint: allow dynamic_call a native class reached by name
 

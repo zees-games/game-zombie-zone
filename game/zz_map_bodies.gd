@@ -39,12 +39,14 @@ func lane(occupants: Callable, points: Callable, bodies: Callable) -> Lane:
 
 
 ## The running map's lane counters as one line, for a match's log.
+# native-twin: GSSimZzMechanics.describe
 func counters() -> String:
 	var mechanics: ZzMechanics = _game.map.mechanics if _game.map != null else null
 	return str(mechanics.native.call(&"describe")) if mechanics != null else "native mechanics: no map mechanics"  # perf-lint: allow all one line for a match log
 
 
 ## Every body's row, for a script that asks for the whole list.
+# native-twin: GSSimZzMechanics.bodies
 func all() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []  # perf-lint: allow alloc a script asked for the whole list
 	var native: Object = preload("zz_native.gd").create(&"GSSimZzMechanics")

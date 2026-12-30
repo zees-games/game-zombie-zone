@@ -608,6 +608,7 @@ func announce_classed(player_id: StringName, class_id: StringName, skin: StringN
 
 # Server: the tick
 
+# native-twin: GSSimZzTicks.server_tick
 func server_tick(tick: int) -> void:
 	_ticks.server_tick(self, tick, _tick_ctx)
 
@@ -631,6 +632,7 @@ func _clock_body() -> PackedByteArray:
 
 # The client tick
 
+# native-twin: GSSimZzTicks.client_tick
 func client_tick(tick: int, command: GSFpsCommand, slot: int = 0, actions: int = 0) -> void:
 	_ticks.client_tick(self, tick, command, slot, actions, _client_ctx)
 
@@ -1016,6 +1018,7 @@ func _weapon_drop_body(id: int, state: Dictionary, at: Transform3D, velocity: Ve
 		int(state.get("reserve", 0)), at, velocity, seconds, rest)
 
 
+# native-twin: GSSimZzTicks.broadcast
 func _broadcast(kind: int, body: PackedByteArray) -> void:
 	_ticks.broadcast(self, ZzEvent, kind, body)
 
@@ -1110,6 +1113,7 @@ func _marks_to_all(marks: Array) -> void:
 
 
 ## One peer, and never zero: `net.send(msg, 0)` is a BROADCAST in gs-net. A peer not yet READY is counted and dropped.
+# native-twin: GSSimZzTicks.tell
 func _tell(peer_id: int, kind: int, body: PackedByteArray) -> void:
 	_ticks.tell(self, ZzEvent, peer_id, kind, body)
 
@@ -1521,6 +1525,7 @@ var _frame_ctx := {"interest": Interest, "stale_msec": STALE_MSEC, "near_kept": 
 
 ## The server follows its net_* interest settings; a client hides the zombies it stopped being told about (a mirror is
 ## made by an event sent to everybody, but its position comes in snapshots, and one past its radius gets none).
+# native-twin: GSSimZzTicks.bridge_frame
 func _process(delta: float) -> void:
 	_ticks.bridge_frame(self, delta, _frame_ctx)
 

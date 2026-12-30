@@ -674,6 +674,7 @@ func held_by(seat: int) -> int:
 
 ## Where a zombie keyed [param key] at [param from] should go on its way to [param goal]: a choke
 ## it was given, the least used of those on the way, until it is through; the goal when none.
+# native-twin: GSSimZzTicks.choke_waypoint
 func waypoint_for(key: int, from: Vector3, goal: Vector3) -> Vector3:
 	return _ticks.choke_waypoint(self, key, from, goal, State.READY)
 
@@ -693,6 +694,7 @@ func assigned_counts() -> Dictionary:
 
 ## Once a tick, from the horde: forgets zombies not asked about for a while, and reads which
 ## chokes are overrun.
+# native-twin: GSSimZzTicks.nav_notes_update
 func update(delta: float, horde) -> void:
 	_ticks.nav_notes_update(self, delta, horde, State.READY)
 

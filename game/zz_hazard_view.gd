@@ -116,11 +116,13 @@ static func see(world: Node, game: Object) -> void:
 	world.add_child(view)
 
 
+# native-twin: GSSimZzWorn.frame
 func _process(_delta: float) -> void:
 	if _worn != null:
 		_worn.frame(self, _game, _game.SURVIVORS)
 
 
+# native-twin: GSSimZzWorn.ride
 func _ride(node: Node3D) -> void:
 	if _worn != null:
 		_worn.ride(node, _game, _game.SURVIVORS)

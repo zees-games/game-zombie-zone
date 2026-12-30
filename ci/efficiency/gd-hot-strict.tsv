@@ -236,7 +236,6 @@ npcs/zz_zombie_limbs.gd::land_hit::unported_gdscript	9
 npcs/zz_zombie_limbs.gd::prebake::unported_gdscript	7
 npcs/zz_zombie_limbs.gd::warm_gib_items::unported_gdscript	7
 npcs/zz_zombie_limbs.gd::zone_of::unported_gdscript	9
-npcs/zz_zombie_view.gd::clip::unported_gdscript	1
 npcs/zz_zombie_view.gd::die::unported_gdscript	14
 npcs/zz_zombie_view.gd::sever_limb::unported_gdscript	7
 npcs/zz_zombie_view.gd::wound_at::unported_gdscript	2
@@ -245,7 +244,6 @@ npcs/zz_zombie_view_base.gd::_lin::unported_gdscript	2
 npcs/zz_zombie_view_base.gd::_material_for::unported_gdscript	55
 npcs/zz_zombie_view_base.gd::_raw::unported_gdscript	2
 npcs/zz_zombie_view_base.gd::common_variety::unported_gdscript	1
-npcs/zz_zombie_view_base.gd::drawn_velocity::unported_gdscript	1
 npcs/zz_zombie_view_base.gd::go_limp::unported_gdscript	6
 npcs/zz_zombie_view_fade.gd::_fade_meshes::unported_gdscript	19
 npcs/zz_zombie_view_fade.gd::_fade_new_parts::unported_gdscript	17

@@ -86,6 +86,7 @@ func shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) ->
 		_flight.add(node, kind, from, to, seconds, size, engine, spin)
 
 
+# native-twin: GSSimZzSkyFlight.advance
 func _process(delta: float) -> void:
 	if _flight != null:
 		_flight.advance(self, delta)

@@ -289,6 +289,7 @@ func note_round_end() -> void:
 
 
 ## One tick.
+# native-twin: GSSimZzRules.vote_advance
 func advance(delta: float) -> void:
 	_rules.call(&"vote_advance", self, delta)
 

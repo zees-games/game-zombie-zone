@@ -145,6 +145,7 @@ static func look_for(p_kind: StringName, p_variant: int) -> Dictionary:
 
 
 ## The speed the body is drawn moving at, along the ground: what its ragdoll starts with.
+# native-twin: GSSimZombieView.read
 func drawn_velocity() -> Vector3:
 	return _core.call(&"read", &"velocity")
 

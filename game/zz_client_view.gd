@@ -136,5 +136,6 @@ static func held_arms_available() -> bool:
 	return GSAddonApi.build_level("gs_player_char") >= HELD_ARMS_LEVEL and ResourceLoader.exists(HELD_ARMS_SCRIPT)
 
 
+# native-twin: GSSimZzFrame.held_hands
 func _present_held_hands() -> void:
 	_frame.held_hands(self)

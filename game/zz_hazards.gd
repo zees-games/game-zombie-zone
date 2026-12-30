@@ -253,6 +253,7 @@ func strike(at: Vector3, delay: float, amount: float, owner: int = 0) -> int:
 	return launch(SHELL, from, Vector3.ZERO, owner, amount)
 
 
+# native-twin: GSSimZombieHazards.advance
 func tick(delta: float) -> void:
 	pool.tick(game.now(), delta)
 	_native.call(&"advance", self, _cfg(), GRAVITY, delta)  # perf-lint: allow dynamic_call a native class reached by name

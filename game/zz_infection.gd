@@ -22,6 +22,7 @@ func _init(p_game: Object) -> void:
 	_rng.seed = int(game.config.seed_value) ^ int(game.round_number) * 977
 
 
+# native-twin: GSSimZzWaves.infection_tick
 func tick(delta: float) -> void:
 	_rules.call(&"infection_tick", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 

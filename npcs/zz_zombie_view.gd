@@ -409,6 +409,7 @@ func dead_for() -> float:
 
 
 ## The clip playing now, without the library's prefix; for a suite and a contact sheet.
+# native-twin: GSSimZombieView.read
 func clip() -> StringName:
 	return StringName(_core.call(&"read", &"clip"))
 

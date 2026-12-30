@@ -47,15 +47,18 @@ func _body() -> Node:
 
 ## The pack brain's movement on this body is `GSSimZzPackBrain`'s. The native callers go to it without coming
 ## through here; these are for the scripts that call them.
+# native-twin: GSSimZzPackBrain.steer_toward
 func steer_toward(to: Vector3, speed: float, _delta: float) -> void:
 	_pack_mind.call(&"steer_toward", self, to, speed)
 
 
+# native-twin: GSSimZzPackBrain.halt
 func halt() -> void:
 	_pack_mind.call(&"halt", self)
 
 
 ## `GSSimZzPackBrain` does what surrounds the pack's own think: 0 the thought is over, 2 that brain thinks too.
+# native-twin: GSSimZzPackBrain.begin
 func _npc_think(delta: float) -> void:
 	var step: int = _pack_mind.call(&"begin", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 	if step == 2:
@@ -65,6 +68,7 @@ func _npc_think(delta: float) -> void:
 
 
 ## The horde's shove or blast: knocked back, and it does not act for the length.
+# native-twin: GSSimZzPackBrain.stagger
 func stagger(direction: Vector3, seconds: float, strength: float = 4.0) -> void:
 	_pack_mind.call(&"stagger", self, direction, seconds, strength)
 
@@ -81,10 +85,12 @@ func lure_to(at: Vector3) -> void:
 	lure = at
 
 
+# native-twin: GSSimZzPackBrain.enter_leap
 func _enter_leap(_c: GSNpcAiContext) -> void:
 	_pack_mind.call(&"enter_leap", self)
 
 
+# native-twin: GSSimZzPackBrain.leap
 func _tick_leap(_c: GSNpcAiContext) -> void:
 	_pack_mind.call(&"leap", self)
 """

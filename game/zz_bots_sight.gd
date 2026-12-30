@@ -14,6 +14,7 @@ var _no_hook := Callable()
 
 ## The most dangerous zombie this bot can see: a special within reach first, then the nearest. A drive looks for the whole
 ## team at once ([method _look]); a stand-in with no look behind it yet looks here.
+# native-twin: GSSimZzBots.threat
 func _threat(player: ZzPlayer) -> GSNpcInstance:
 	return _bots.threat(self, _stock_ray(), player, _memory(player)) as GSNpcInstance
 
@@ -56,6 +57,7 @@ func _head_point(npc: GSNpcInstance) -> Vector3:
 	return npc.position() + Vector3(0.0, height * 0.9, 0.0)
 
 ## Whether [param player] sees the place [param at].
+# native-twin: GSSimZzBots.sees
 func _sees(player: ZzPlayer, at: Vector3) -> bool:
 	return _bots.sees(self, _stock_ray(), player, at)
 
@@ -74,5 +76,6 @@ func _sees_from(flashed: bool, eye: Vector3, at: Vector3) -> bool:
 
 ## Whether another survivor stands in the line from [param player]'s eye to [param at]: by hitbox, or by angle past
 ## the target; a friend holding the eye is skipped. Nobody is in the way at `mp_teammate_passthrough` 2.
+# native-twin: GSSimZzBots.friend_in_way
 func _friend_in_the_way(player: ZzPlayer, at: Vector3) -> bool:
 	return _bots.friend_in_way(self, _stock_ray(), player, at)

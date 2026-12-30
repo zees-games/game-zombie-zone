@@ -333,6 +333,7 @@ var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
 
 
 ## What has lain past its end goes.
+# native-twin: GSSimZzTicks.loot_tick
 func tick(_delta: float) -> void:
 	_ticks.loot_tick(self)
 

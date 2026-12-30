@@ -218,6 +218,7 @@ func _game_hibernation(hibernating: bool) -> void:
 ## Keeps enough people in the round for there to be one: the downs and specials assume a team of four,
 ## so a server with one person fills the rest with stand-ins and takes one out when a person
 ## takes the place.
+# native-twin: GSSimZzRules.game_tick
 func _game_tick(_tick: int, delta: float) -> void:
 	_rules.call(&"game_tick", self, delta, ROSTER_INTERVAL)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -235,6 +236,7 @@ func _follow_npc_threads() -> void:
 		var _lod := attach_npc_lod(world.horde.spawner)
 
 ## Each session's ping onto its player, for the Tab board. gs-server already keeps it.
+# native-twin: GSSimZzRules.note_pings
 func _note_pings() -> void:
 	_rules.call(&"note_pings", self)  # perf-lint: allow dynamic_call a native class reached by name
 

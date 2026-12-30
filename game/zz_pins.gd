@@ -143,12 +143,14 @@ func kind_of(victim: StringName) -> StringName:
 
 
 ## Before the survivors move: every victim's velocity toward where they are being taken.
+# native-twin: GSSimZzPins.steer
 func steer(_delta: float) -> void:
 	if _native != null and not pins.is_empty():
 		_native.steer(self)
 
 
 ## After the survivors move: the special sits where it should on its victim, and the damage.
+# native-twin: GSSimZzPins.advance
 func advance(delta: float) -> void:
 	if _native != null and not pins.is_empty():
 		_native.advance(self, delta)

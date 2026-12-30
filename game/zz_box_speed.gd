@@ -46,5 +46,6 @@ func on_end(boxes, fx: Dictionary) -> void:
 			var _off: bool = p.controller.remove_modifier(id)
 
 
+# native-twin: GSSimZzBoxRules.give_modifier
 func _give(boxes, fx: Dictionary) -> void:
 	_box_rules.call(&"give_modifier", boxes, _modifier(fx))  # perf-lint: allow dynamic_call a native class reached by name

@@ -229,6 +229,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 ## Whether a living zombie stands inside [param zone]: `zombies_near`'s answer for the zone, without its list.
+# native-twin: GSSimZzHorde.any_in
 func any_zombie_in(zone: AABB) -> bool:
 	return tables.any_in(crowd, zone)  # perf-lint: allow dynamic_call a native class reached by name
 

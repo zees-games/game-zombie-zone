@@ -51,6 +51,7 @@ func zhm_status(victim: StringName, st: StringName, seconds: float, _info: Dicti
 
 
 ## Once a tick: keeps the slowed survivors slowed until their time is up.
+# native-twin: GSSimZzHolds.slowed
 func tick() -> void:
 	if _slowed.is_empty() or _holds == null:
 		return

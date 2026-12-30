@@ -200,6 +200,7 @@ var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
 
 
 ## The weapon spawner, the trader's window, and the shelves due a restock.
+# native-twin: GSSimZzTicks.spawners_tick
 func tick() -> void:
 	_ticks.spawners_tick(self, GSLog)
 

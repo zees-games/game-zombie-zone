@@ -113,6 +113,7 @@ func _ensure() -> bool:
 	return true
 
 
+# native-twin: GSSimZzTicks.box_rules
 func _apply_rules() -> void:
 	_ticks.box_rules(_box, game.config, _lost_modes)
 
@@ -230,6 +231,7 @@ func _on_removed(id: int, _by: StringName) -> void:
 
 ## One server tick: due bombs, survivors and zombies push, the box steps, the loot follows the bodies, and the
 ## moved ones go out at `crate_sync_hz`.
+# native-twin: GSSimZzTicks.crates_tick
 func tick(delta: float) -> void:
 	_ticks.crates_tick(self, delta, MOVE_EPSILON, _lost_modes)
 

@@ -31,6 +31,7 @@ func _suspend_input(suspended: bool) -> void:
 
 
 ## Whether the local survivor stands within reach of an open trader.
+# native-twin: GSSimZzFrame.near_trader
 func _near_trader(only_open := true) -> bool:
 	return _frame.near_trader(self, only_open)
 

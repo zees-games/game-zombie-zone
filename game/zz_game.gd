@@ -601,16 +601,19 @@ func _mechanics_of_map() -> Variant:
 
 
 ## Living survivors' body points, for the map's triggers.
+# native-twin: GSSimZzTeam.points
 func _mechanics_points() -> PackedVector3Array:
 	return roster.points(players)
 
 
 ## Whether a survivor or a zombie is inside [param zone]; doors wait for nobody in their way.
+# native-twin: GSSimZzTeam.anybody_in
 func _mechanics_occupied(zone: AABB) -> bool:
 	return roster.anybody_in(players, zone) or (horde != null and horde.any_zombie_in(zone))
 
 
 ## Where whoever stands in [param zone] is, the one nearest its centre (a survivor or a zombie), or null.
+# native-twin: GSSimZzTeam.opener
 func _mechanics_opener(zone: AABB) -> Variant:
 	return roster.opener(players, horde.zombies_near(zone.get_center(), zone.size.length() * 0.5) if horde != null else NOBODY, zone)
 
@@ -1089,6 +1092,7 @@ func side_colour(side: int) -> Color:
 	return TEAM_COLOURS[side - 1] if side == SURVIVORS or side == INFECTED else Color(0.7, 0.7, 0.7)
 
 
+# native-twin: GSSimZzTeam.on_side
 func players_on(side: int) -> Array[ZzPlayer]:
 	var out: Array[ZzPlayer] = []
 	out.assign(roster.on_side(players, sides, side))
@@ -1118,6 +1122,7 @@ func key_for_entity(entity: int) -> StringName:
 
 
 ## How many survivors are alive (up or down) and in the map.
+# native-twin: GSSimZzTeam.standing
 func alive_on(side: int) -> int:
 	if not authoritative and remote_alive >= 0:
 		return remote_alive
@@ -1690,10 +1695,12 @@ func _survival_goal() -> float:
 	return asked if asked > 0.0 else config.survive_seconds
 
 
+# native-twin: GSSimZzRules.advance_phase
 func _advance_phase(delta: float) -> void:
 	_rules.call(&"advance_phase", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# native-twin: GSSimZzTeam.left_start
 func _anybody_left_start() -> bool:
 	var left: int = roster.left_start(players, sides, SURVIVORS, map_doc)
 	return left == 1 or (left < 0 and phase_elapsed >= 3.0)
@@ -1793,6 +1800,7 @@ func survival_state() -> Dictionary:
 
 
 ## Lost, won, or neither yet.
+# native-twin: GSSimZzRules.check_round
 func _check_round() -> void:
 	_rules.call(&"check_round", self)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -1875,6 +1883,7 @@ func current_objective() -> int:
 	return -1
 
 
+# native-twin: GSSimZzRules.advance_objectives
 func _advance_objectives(_delta: float) -> void:
 	_rules.call(&"advance_objectives", self)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -2336,6 +2345,7 @@ func _begin_heal(player: ZzPlayer) -> void:
 
 ## The dead teammate's body [param player] could shock back: the nearest within the defibrillator's
 ## reach, or null (also when they carry none).
+# native-twin: GSSimZzTeam.nearest_dead
 func _body_to_defib(player: ZzPlayer) -> ZzPlayer:
 	if player.defibs <= 0:
 		return null
@@ -2459,6 +2469,7 @@ func cancel_use(player: ZzPlayer) -> void:
 
 
 ## The survivor [param player] is looking at within [param reach]: one who is down when [param down] is true, one who is up otherwise.
+# native-twin: GSSimZzTeam.aimed_at
 func _looked_at_survivor(player: ZzPlayer, reach: float, down: bool) -> ZzPlayer:
 	return roster.aimed_at(players, sides, SURVIVORS, player, 1 if down else 0, reach, 0.82, wall_ray(),
 			clear_between)
@@ -3471,6 +3482,7 @@ func _roll_into_survivors(delta: float) -> void:
 
 
 ## Whether any rolling kind of toy is past the speed that hurts; false is the usual tick.
+# native-twin: GSSimZzWalkers.any_fast
 func _toy_moving_fast() -> bool:
 	var floor_speed := minf(rolling.min_speed, rolling_zombies.min_speed)
 	return walkers.any_fast(map.toys.toys, floor_speed)
@@ -3566,6 +3578,7 @@ func ray_hit(from: Vector3, to: Vector3) -> Vector3:
 
 
 ## The nearest acid or fire within [param radius], or INF. For a rider steering its victim.
+# native-twin: GSSimZzTeam.nearest_hazard
 func nearest_hazard(at: Vector3, radius: float) -> Vector3:
 	return roster.nearest_hazard(hazards.areas, ZzHazards.HEAL, at, radius) if hazards != null else Vector3.INF
 

@@ -448,6 +448,7 @@ func _keep_out_of_safe_rooms() -> int:
 	return kept.size()
 
 ## The graph's point at each survivor's feet, for "can a zombie from there reach anybody".
+# native-twin: GSSimZzHorde.alive_places
 func _survivor_nodes() -> PackedInt32Array:
 	if spawner.nav == null or spawner.nav.data == null:
 		return PackedInt32Array()
@@ -705,6 +706,7 @@ func tick(delta: float, ticks: int = 1) -> void:
 	_advance_panic()
 
 ## The survivors, as perception candidates and as facts a brain asks about.
+# native-twin: GSSimZzHorde.read_survivors
 func _rebuild_candidates() -> void:
 	tables.read_survivors(self, GSNpcSenses.Candidate)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -716,6 +718,7 @@ func hard_stacks() -> int:
 func common_chase_speed(roll: float) -> float:
 	return ZzNpcs.common_chase_speed(config, hard_stacks(), is_runner(roll))
 
+# native-twin: GSSimZzHorde.alive_count
 func _survivor_count() -> int:
 	return maxi(tables.alive_count(_survivors), 1)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -748,6 +751,7 @@ func survivor_is(id: StringName, what: StringName) -> bool:
 	return info != null and bool((info as Dictionary).get(what, false))
 
 ## Every living survivor's id.
+# native-twin: GSSimZzHorde.alive_ids
 func survivor_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.assign(tables.alive_ids(_survivors))  # perf-lint: allow dynamic_call a native class reached by name
@@ -787,6 +791,7 @@ func note_fallen(npc: GSNpcInstance) -> void:
 		"last_on_floor": str(from.snappedf(0.1)), "at": str(npc.position().snappedf(0.1)), "how": how})
 
 ## Living zombies within [param radius] of [param point] (in 3D), from this tick's grid.
+# native-twin: GSSimZzHorde.zombies_near
 func zombies_near(point: Vector3, radius: float) -> Array[GSNpcInstance]:
 	var out: Array[GSNpcInstance] = []
 	out.assign(tables.zombies_near(crowd, point, radius))  # perf-lint: allow dynamic_call a native class reached by name
@@ -798,6 +803,7 @@ func choke_counts(chokes: Array[Dictionary], passed: Dictionary, visited: Dictio
 	return tables.choke_counts(crowd, chokes, 4.5, passed, visited)
 
 ## Hostile zombies alive that count as "infected left": everything but a sleeper still sitting. Cached for a second.
+# native-twin: GSSimZzHorde.left
 func infected_left() -> int:
 	if _time - _left_at < 1.0:
 		return _left
@@ -808,6 +814,7 @@ func infected_left() -> int:
 
 ## The live zombie nearest [param point], or null: a stand-in told to hunt the rest of the horde asks this.
 ## A sleeper still sitting is left alone, and so is one the survivors cannot reach.
+# native-twin: GSSimZzHorde.nearest_zombie
 func nearest_zombie(point: Vector3) -> GSNpcInstance:
 	return tables.nearest_zombie(self, point) as GSNpcInstance  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -891,6 +898,7 @@ func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:  # perf-lint: all
 		"to": str(spot.snappedf(0.1)), "edge": edge, "survivor_gap": snappedf(nearest, 0.1), "left": infected_left(), "map": String(_doc.get("id", ""))})
 
 ## The distance to, and the id of, the survivor nearest [param at] (INF and an empty id with none).
+# native-twin: GSSimZzHorde.nearest_survivor
 func _nearest_survivor(at: Vector3) -> Array:
 	return tables.nearest_survivor(_survivors, at)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -979,6 +987,7 @@ func throw_zombie(npc: GSNpcInstance, velocity: Vector3) -> void:
 
 ## Where the zombies round [param npc] are (gs-npc-ai's `neighbours`); spacing itself goes
 ## through [member crowd] without this array ([method ZzZombieBrain.separation]).
+# native-twin: GSSimZzHorde.neighbours
 func neighbour_positions(npc: GSNpcInstance, radius: float) -> Array:
 	return tables.neighbours(crowd, npc, radius)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -996,14 +1005,17 @@ func ladder_speed() -> float:
 
 
 ## Metres from [param at] to the nearest living survivor, flat; INF with nobody.
+# native-twin: GSSimZzHorde.flat_gap
 func nearest_survivor_distance(at: Vector3) -> float:
 	return tables.flat_gap(_survivors, at)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## How many survivors are within [param radius] of [param at], up and on their feet.
+# native-twin: GSSimZzHorde.up_near
 func survivors_near(at: Vector3, radius: float, exclude: StringName = &"") -> int:
 	return tables.up_near(_survivors, at, radius, exclude)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## Whether any living survivor can see [param point] (eye to eye height).
+# native-twin: GSSimZzHorde.seen_by
 func seen_by_survivors(point: Vector3, height: float = 1.4) -> bool:
 	return tables.seen_by(self, _survivors, point + Vector3(0.0, height, 0.0))  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -1207,6 +1219,7 @@ func bile_on(victim: StringName, seconds: float) -> void:
 	if fresh:
 		spawn_mob(int(round(float(_mob_size()) * 0.8)), victim)
 
+# native-twin: GSSimZzHorde.expire_bile
 func _advance_bile() -> void:
 	if not _bile.is_empty():
 		tables.expire_bile(_bile, _time)  # perf-lint: allow dynamic_call a native class reached by name
@@ -1229,6 +1242,7 @@ func _mob_size() -> int:
 
 	return maxi(int(round(size * mob_size_scale)), 1)
 
+# native-twin: GSSimZzHordeRules.mobs
 func _advance_mobs() -> void:
 	_horde_rules.call(&"mobs", self)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -1606,6 +1620,7 @@ func specials_alive() -> int:
 
 	return n
 
+# native-twin: GSSimZzHordeRules.specials
 func _advance_specials() -> void:
 	_horde_rules.call(&"specials", self)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -1672,6 +1687,7 @@ func spawn_special(kind: StringName, at: Vector3 = Vector3.INF, owner: StringNam
 	GSLog.debug(CHANNEL, "a special", {"kind": String(kind), "at": str(where)})
 	return npc
 
+# native-twin: GSSimZzHordeRules.brute
 func _advance_brute() -> void:
 	_horde_rules.call(&"brute", self)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -1763,6 +1779,7 @@ func mob_incoming() -> bool:
 func panicking() -> bool:
 	return _time < _panic_until
 
+# native-twin: GSSimZzHordeRules.panic
 func _advance_panic() -> void:
 	_horde_rules.call(&"panic", self)  # perf-lint: allow dynamic_call a native class reached by name
 

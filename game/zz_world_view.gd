@@ -134,6 +134,7 @@ func _core_of(view: ZzZombieView) -> RefCounted:
 
 ## What the killcam records: [key, kind, variant, position, yaw, anim, flags] for each zombie
 ## within [param radius] of [param centre].
+# native-twin: GSSimZombieViews.around
 func snapshot(centre: Vector3, radius: float) -> Array:
 	return _views.call(&"around", centre, radius)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -342,6 +343,7 @@ func set_loot_price(id: int, price: int) -> void:
 
 ## Crates that moved on the server: `[id, at, rotation]` each. The pose is eased to a frame at a time,
 ## so ten updates a second are not ten steps.
+# native-twin: GSSimZombieScene.move_loot
 func move_loot_many(rows: Array) -> void:
 	_scene.call(&"move_loot", _loot, rows)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -482,6 +484,7 @@ func throw(id: int, kind: StringName, from: Vector3, velocity: Vector3) -> void:
 		var _woosh := audio.at(ZzAudio.WOOSH, from)
 
 ## The server's grenade struck the world: start its arc again from there with the velocity it left with.
+# native-twin: GSSimZombieScene.bounce
 func bounce(id: int, at: Vector3, velocity: Vector3) -> void:
 	_scene.call(&"bounce", id, at, velocity)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -655,6 +658,7 @@ func present(delta: float, listener: Vector3) -> void:
 	_scene.call(&"present", delta, camera, self, GRAVITY)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## A shot landed at [param point]: the nearest zombie within reach gets a wound mark there (client only).
+# native-twin: GSSimZombieViews.nearest
 func wound_near(point: Vector3) -> void:
 	var hit: Variant = _views.call(&"nearest", point, 1.4)  # perf-lint: allow dynamic_call a native class reached by name
 	if hit != null:

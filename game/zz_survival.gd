@@ -181,6 +181,7 @@ func is_done() -> bool:
 
 
 ## One tick: the schedule, and what it releases.
+# native-twin: GSSimZzWaves.survival_tick
 func tick(delta: float) -> void:
 	_rules.call(&"survival_tick", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 

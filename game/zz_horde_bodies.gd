@@ -36,7 +36,7 @@ func _tick_bodies(step: float, ticks: int) -> void:
 
 
 ## The tick of a body a script has a say in.
-# native-twin: GSSimHordeBodies.next
+# hot-script: hook runs only for a body a script has a say in; gs-sim ticks the rest
 func _tick_body(npc: GSNpcInstance, step: float, ticks: int, speed: float) -> void:
 	var b := npc.node as ZzZombieBody
 	b.speed_scale = _body_pace(npc, b, speed)
@@ -44,7 +44,7 @@ func _tick_body(npc: GSNpcInstance, step: float, ticks: int, speed: float) -> vo
 
 
 ## What [param npc]'s pace is multiplied by: the round's [param speed], the Angry Box's, its lost legs' and the water's.
-# native-twin: GSSimHordeBodies.next
+# hot-script: hook runs only for a body a script has a say in; gs-sim ticks the rest
 func _body_pace(npc: GSNpcInstance, b: ZzZombieBody, speed: float) -> float:
 	return speed * (_box_pace(npc) if box_sprint_speed + box_mutant_speed != 2.0 else 1.0) * b.limb_speed_scale() \
 			* (game.water_pace_at(b.global_position) if game != null else 1.0)

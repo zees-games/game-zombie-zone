@@ -116,6 +116,7 @@ func _go_off(id: int, g: Object, def: GSWeaponDef) -> void:
 
 
 ## Every survivor and zombie near a going-off grenade or a fire still burning, as GSUtilityZones wants them.
+# native-twin: GSSimZombieHazards.victims
 func _victims_at_large() -> Array:
 	return _native.call(&"victims", self)  # perf-lint: allow dynamic_call a native class reached by name, once per pulse or bang
 

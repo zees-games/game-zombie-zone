@@ -161,6 +161,7 @@ var _server_map_told: bool = false
 
 
 ## The local survivor stands inside the built map's bounds and above its kill height.
+# native-twin: GSSimZzFrame.is_placed
 func _is_placed() -> bool:
 	return _frame.is_placed(self)
 
@@ -1769,6 +1770,7 @@ func _own_legs() -> bool:
 
 ## The frame: gs-sim draws the survivors, camera, hands, arms, water, light and watching camera in one
 ## call, and calls back only to build a node it misses or to word the HUD.
+# native-twin: GSSimZzFrame.process
 func _process(delta: float) -> void:
 	_frame.process(self, delta)
 
@@ -1822,6 +1824,7 @@ func _make_box_hands() -> void:
 
 ## Whether the Aim key counts: nobody aims with the pointer free, in third person, held, down,
 ## dead or watching.
+# native-twin: GSSimZzFrame.aim_allowed
 func _aim_allowed() -> bool:
 	return _frame.aim_allowed(self)
 

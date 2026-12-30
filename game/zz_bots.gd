@@ -36,6 +36,7 @@ func describe_personas() -> Dictionary:
 	return out
 
 ## One tick of every stand-in's decisions, as commands on their controllers.
+# native-twin: GSSimZzBots.drive
 func drive(_delta: float) -> void:
 	var cost := GSFrameCost.now()
 	_roster = game.survivors()
@@ -64,34 +65,42 @@ func _deciding() -> Array[Variant]:
 # One stand-in, for suites, probes and tools
 
 ## Steers [param player] one tick toward [param goal], into [param command].
+# native-twin: GSSimZzBots.walk_to
 func _walk_to(player: ZzPlayer, command: GSFpsCommand, goal: Vector3, memory: Dictionary) -> void:
 	_bots.walk_to(self, player, command, goal, memory)
 
 ## Whether the graph has a way from [param player] to [param at]; true when there is no graph to ask.
+# native-twin: GSSimZzBots.can_walk_to
 func _can_walk_to(player: ZzPlayer, at: Vector3) -> bool:
 	return _bots.can_walk_to(self, player, at)
 
 ## Whether [param player] may fire at [param npc] now.
+# native-twin: GSSimZzBots.fire_ok
 func _fire_ok(player: ZzPlayer, memory: Dictionary, npc: GSNpcInstance) -> bool:
 	return _bots.fire_ok(self, _stock_ray(), player, memory, npc)
 
 ## Walks to the best thing to pick up nearby, and takes it. False when there is nothing to fetch.
+# native-twin: GSSimZzBots.pick_up
 func _pick_up(player: ZzPlayer, command: GSFpsCommand, memory: Dictionary) -> bool:
 	return _bots.pick_up(self, _stock_ray(), player, command, memory)
 
 ## Whether [param player] would swap what it carries for weapon [param id].
+# native-twin: GSSimZzBots.wants_weapon
 func _wants_weapon(player: ZzPlayer, id: StringName) -> bool:
 	return _bots.wants_weapon(self, player, id)
 
 ## Holds the carried gun that suits [param danger] (null when nothing is in sight).
+# native-twin: GSSimZzBots.choose_slot
 func _choose_slot(player: ZzPlayer, danger: GSNpcInstance) -> void:
 	_bots.choose_slot(self, _stock_ray(), player, _memory(player), danger)
 
 ## Where [param player] stands on a survival map: a choke on the horde's route (`zz_bot_hold_chokes`), else its post.
+# native-twin: GSSimZzBots.hold_of
 func _hold_of(player: ZzPlayer) -> Vector3:
 	return _bots.hold_of(self, player)
 
 ## One tick of acting by persona. False when there is nothing for it to do.
+# native-twin: GSSimZzBots.persona_act
 func persona_act(player: ZzPlayer, command: GSFpsCommand, memory: Dictionary) -> bool:
 	return _bots.persona_act(self, _stock_ray(), player, command, memory)
 

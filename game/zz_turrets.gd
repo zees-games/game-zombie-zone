@@ -89,12 +89,14 @@ func deploy(player, params: Dictionary) -> GSResult:
 
 
 ## Every turret's turn, aim and shot (gs-sim): calls [method remove] and [method shoot].
+# native-twin: GSSimZzTurrets.tick
 func tick(delta: float) -> void:
 	if not turrets.is_empty():
 		_native.tick(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## A turret fired at entity [param victim], at [param point].
+# hot-script: rules runs when a turret fires, not every tick
 func shoot(id: int, victim: int, point: Vector3) -> void:
 	_hit(turrets[id], victim, point)
 	fired.emit(id, point)

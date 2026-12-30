@@ -24,6 +24,7 @@ var _box_count := -1
 # Puddles and projectiles
 
 ## [method ZzGame.survivors_within] over [param survivors].
+# native-twin: GSSimZzAround.within
 func within(survivors: Array[ZzPlayer], at: Vector3, radius: float, vertical: float) -> Array[ZzPlayer]:
 	var out: Array[ZzPlayer] = []  # perf-lint: allow alloc the answer, the caller keeps it
 	calls += 1
@@ -32,6 +33,7 @@ func within(survivors: Array[ZzPlayer], at: Vector3, radius: float, vertical: fl
 
 
 ## [method ZzGame.survivor_near_segment] over [param survivors].
+# native-twin: GSSimZzAround.near_segment
 func near_segment(survivors: Array[ZzPlayer], from: Vector3, to: Vector3, radius: float) -> StringName:
 	calls += 1
 	return _around.call(&"near_segment", survivors, from, to, radius)  # perf-lint: allow dynamic_call a native class reached by name
