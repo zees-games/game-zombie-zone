@@ -5,7 +5,6 @@ const ZzHorde := preload("../game/zz_horde.gd")
 const ZzHordeBodies := preload("../game/zz_horde_bodies.gd")
 const ZzWaterRules := preload("../game/zz_water_rules.gd")
 const ZzZombieBody := preload("../npcs/zz_zombie_body.gd")
-const MoveCases := preload("zz_native_move_cases.gd")
 
 ## The horde's body loop in gs-sim (`GSSimHordeBodies`) leaves every body as the script loop does, to the bit: two hordes
 ## of the same bodies over the same seeded ground, walking, strided, shoved, leaping, hovering, climbing, held, wading,
@@ -16,6 +15,7 @@ const CHECKS := 7
 const SEEDS := 10
 const BODIES := 28
 const TICKS := 260
+const GROUND := 30.0
 const SPECIALS: Array[StringName] = [&"common", &"common", &"common", &"hunter"]
 
 
@@ -142,7 +142,7 @@ func _run() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var own := _horde(OwnPace.new(), Game.new())
-	_fill(own, rng, true)
+	_fill(own, rng)
 	own._tick_bodies(1.0 / 64.0, 1)
 	_check(own.bodies_scripted, "has every body ticked by its script")
 	_check((own.spawner.all_npcs()[0].node as ZzZombieBody).speed_scale == 0.25, "which asks it")
@@ -169,10 +169,9 @@ func _horde(h: ZzHorde, game: Game) -> ZzHorde:
 	return h
 
 
-func _fill(h: ZzHorde, rng: RandomNumberGenerator, native: bool) -> void:
+func _fill(h: ZzHorde, rng: RandomNumberGenerator) -> void:
 	for i in BODIES:
 		var body: ZzZombieBody = OwnSweep.new() if i % 9 == 8 else Maimed.new() if i % 9 == 7 else ZzZombieBody.new()
-		body.native_step = native
 		body.radius = rng.randf_range(0.25, 0.7)
 		body.height = rng.randf_range(1.0, 2.4)
 		_world.add_child(body)
@@ -192,11 +191,31 @@ func _fill(h: ZzHorde, rng: RandomNumberGenerator, native: bool) -> void:
 		h.spawner._npcs[npc.instance_id] = npc
 
 
+func _ground(rng: RandomNumberGenerator, world: Node3D) -> void:
+	_box(world, Vector3(0, -0.5, 0), Vector3(GROUND * 1.6, 1, GROUND * 1.6), Vector3.ZERO)
+	for i in 40:
+		var at := Vector3(rng.randf_range(-GROUND, GROUND), rng.randf_range(-0.3, 1.0), rng.randf_range(-GROUND, GROUND))
+		var size := Vector3(rng.randf_range(0.5, 8), rng.randf_range(0.1, 2), rng.randf_range(0.5, 8))
+		_box(world, at, size, Vector3(rng.randf_range(-1.2, 1.2) if i % 3 == 0 else 0.0, rng.randf_range(-PI, PI), 0))
+
+
+func _box(world: Node3D, at: Vector3, size: Vector3, turn: Vector3) -> void:
+	var solid := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	solid.add_child(shape)
+	solid.position = at
+	solid.rotation = turn
+	world.add_child(solid)
+
+
 func _pair(s: int, seen: Dictionary) -> void:
 	_fresh_world()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6100 + s
-	MoveCases._ground(rng, _world)
+	_ground(rng, _world)
 	var game := Game.new()
 	if s % 2 == 0:
 		game.map.water_boxes = [AABB(Vector3(-20, -1, -20), Vector3(18, 1.6, 40)), AABB(Vector3(4, -1, -20), Vector3(9, 4, 40))]
@@ -205,7 +224,7 @@ func _pair(s: int, seen: Dictionary) -> void:
 		var h: Watching = _horde(Watching.new() if native else Scripted.new(), game)
 		var same := RandomNumberGenerator.new()
 		same.seed = 900 + s
-		_fill(h, same, native)
+		_fill(h, same)
 		if s % 3 == 0:
 			h.box_sprint_speed = 1.6
 			h.box_mutant_speed = 1.3

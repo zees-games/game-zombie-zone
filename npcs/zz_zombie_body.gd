@@ -111,18 +111,10 @@ const FALL_FASTEST := 25.0
 ## steering) for 1804 ticks, then fell out of the map.
 const LEAP_LONGEST := 64 * 3
 
-## The highest lip a grounded mover is lifted over (a converted map's stair rise is 0.42), and how far past it the lift goes.
+## The highest lip a grounded mover is lifted over (a converted map's stair rise is 0.42).
 const STEP_UP := 0.45
-const STEP_REACH := 0.2
-## The lifts [method _step_up] tries, lowest first (a constant, so no Array is built per try).
-const STEP_RISES: Array[float] = [0.15, 0.3, STEP_UP]
 
 var _shape: CollisionShape3D = null
-
-## Where and which way the last lift over a lip found no tread. The world there has not moved,
-## so a body pressed against the same wall does not test it again every tick until it has.
-var _no_step_at := Vector3.INF
-var _no_step_dir := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -209,6 +201,7 @@ func set_stride(ticks: int) -> void:
 ## The horde's call every tick: moves now, or counts the tick toward the next strided move. A
 ## body in the air or being shoved moves every tick whatever its stride.
 ## [param count] steps of [param delta] each at once (a horde moved once per drawn frame).
+# hot-script: hook runs only for a body whose own script overrides a step; gs-sim ticks the rest
 func tick(delta: float, count: int = 1) -> void:
 	_waited += count
 	ticks_since_leap += count
@@ -224,7 +217,7 @@ func tick(delta: float, count: int = 1) -> void:
 
 ## One move of [param ticks] ticks' worth ([param delta] is their whole time), on the server only.
 ## move_and_slide moves by the engine's own tick: a strided move scales the velocity for the sweep, then restores it.
-# native-twin: GSSimZombieBody.walk
+# hot-script: hook runs only for a body whose own script overrides a step; gs-sim ticks the rest
 func advance(delta: float, ticks: int = 1) -> void:
 	landed_this_tick = false
 
@@ -265,175 +258,41 @@ func advance(delta: float, ticks: int = 1) -> void:
 
 		return
 
-	if native_step and _walk_native(horizontal, delta, ticks):
-		return
-
-	# Standing still on the floor (tearing at a barricade, swinging, waiting its turn on the
-	# ring): nothing to move, so no sweep. Half a big wave stands at the windows, and a
-	# move_and_slide for each of them every tick was a quarter of the horde's tick.
-	if horizontal.length_squared() < 0.0004 and is_on_floor() and absf(velocity.y) < 0.01:
-		velocity = Vector3.ZERO
-		return
-
-	velocity.x = horizontal.x
-	velocity.z = horizontal.z
-
-	if is_on_floor():
-		velocity.y = minf(velocity.y, 0.0)
-	else:
-		velocity.y = maxf(velocity.y - GRAVITY * delta, -FALL_FASTEST)
-
-	if cheap_step and is_on_floor() and _open_move(Vector3(horizontal.x, 0.0, horizontal.z) * delta):
-		last_floor_at = global_position
-		return
-
-	var before := global_position
-	var _moved := _sweep(ticks)
-
-	if is_on_floor() and horizontal.length_squared() > 0.04:
-		var flat := global_position - before
-		flat.y = 0.0
-
-		if flat.length() < horizontal.length() * delta * 0.3:
-			_step_up(horizontal.normalized())
-
-	if is_on_floor():
-		last_floor_at = global_position
-
-	push = push.move_toward(Vector3.ZERO, PUSH_DECAY * delta * maxf(push.length(), 1.0))
+	_walk_native(horizontal, delta, ticks)
 
 
-## Lifts a body stopped by a low lip (a stair foot's 0.15 m) over it. A capsule's round bottom does
-## not climb one by itself, and the nav does not know a lip that low; taller than STEP_UP is a wall.
-func _step_up(direction: Vector3) -> void:
-	# A barricade is meant to stop it, however low its boards.
-	for i in get_slide_collision_count():
-		var hit := get_slide_collision(i).get_collider() as Object
-
-		if hit != null and hit.has_meta(&"barricade"):
-			return
-
-	if global_position.distance_squared_to(_no_step_at) < 0.0025 and direction.dot(_no_step_dir) > 0.97:
-		return
-
-	# Lowest lift first: a low lip under a ceiling slab has no room for the full height.
-	for rise: float in STEP_RISES:
-		var lifted := global_transform
-		lifted.origin.y += rise
-
-		if test_move(global_transform, Vector3(0.0, rise, 0.0)) or test_move(lifted, direction * STEP_REACH):
-			continue
-
-		lifted.origin += direction * STEP_REACH
-
-		# Set back down on the tread, so a 0.1 m lip is not a 0.45 m pop.
-		var landing := KinematicCollision3D.new()
-
-		if test_move(lifted, Vector3(0.0, -rise, 0.0), landing):
-			lifted.origin.y -= landing.get_travel().length()
-
-		global_transform = lifted
-		_no_step_at = Vector3.INF
-		return
-
-	_no_step_at = global_position
-	_no_step_dir = direction
-
-
-## Set by the brain past `zz_body_cheap_from`: [method advance] tries [method _cheap_move] first.
+## Set by the brain past `zz_body_cheap_from`: a move on the ground tries two rays ahead and one down before the sweep.
 var cheap_step: bool = false
-var _ray: PhysicsRayQueryParameters3D = null
-## False keeps [method _cheap_move] (a suite that compares the two).
-var native_step: bool = true
-## gs-sim's `GSSimZombieBody.open_move` bound to this body; invalid without the library or where a mod overrides a hook.
-var _native_move: Callable = Callable()
-## `GSSimZombieBody.walk`, invalid on an older library or where a mod overrides one of [constant WALK_HOOKS].
-var _native_walk: Callable = Callable()
-var _native_asked: bool = false
 var _native: Object = null
 
 const NATIVE_BODY := &"GSSimZombieBody"
-const MOVE_HOOKS: PackedStringArray = ["_cheap_move", "_blocked_ahead"]
-const WALK_HOOKS: PackedStringArray = ["_open_move", "_sweep", "_step_up"]
 ## The bits `GSSimZombieBody.walk` answers with.
 const WALK_STOOD := 1
 const WALK_DECAYS := 2
 
 
-## The rest of [method advance] on the ground in one native call. False, having moved nothing, where the script has to.
+## The rest of [method advance] on the ground (or falling to it), in one native call: the fall, the open move or the
+## sweep, and the lift over a lip.
 # native-twin: GSSimZombieBody.walk
-func _walk_native(horizontal: Vector3, delta: float, ticks: int) -> bool:
-	if not _native_asked:
+func _walk_native(horizontal: Vector3, delta: float, ticks: int) -> void:
+	if _native == null:
 		_bind_native()
-	if not _native_walk.is_valid():
-		return false
-	var done: int = _native_walk.call(horizontal, delta, ticks, radius, height, cheap_step)  # perf-lint: allow dynamic_call a native class reached by name
+	var done: int = _native.walk(horizontal, delta, ticks, radius, height, cheap_step)  # perf-lint: allow dynamic_call a native class reached by name
 	if done < 0:
-		return false
+		return
 	if done & WALK_STOOD:
 		last_floor_at = global_position
 	if done & WALK_DECAYS:
 		push = push.move_toward(Vector3.ZERO, PUSH_DECAY * delta * maxf(push.length(), 1.0))
-	return true
-
-
-## [method _cheap_move], in one native call where the library has it.
-func _open_move(motion: Vector3) -> bool:
-	if native_step and not _native_asked:
-		_bind_native()
-	if native_step and _native_move.is_valid():
-		return _native_move.call(motion, radius, height)  # perf-lint: allow dynamic_call a native class reached by name
-	return _cheap_move(motion)
 
 
 func _bind_native() -> void:
-	_native_asked = true
-	if not ClassDB.class_exists(NATIVE_BODY) \
-			or GSNativeHooks.overridden(self, preload("zz_zombie_body.gd"), MOVE_HOOKS, "zombie moves in the open"):
-		return
-	_native = ClassDB.instantiate(NATIVE_BODY)
-	_native.call(&"bind", self, STEP_UP)
-	_native_move = Callable(_native, &"open_move")
-	if _native.has_method(&"walk") \
-			and not GSNativeHooks.overridden(self, preload("zz_zombie_body.gd"), WALK_HOOKS, "zombie moves on the ground"):
-		_native_walk = Callable(_native, &"walk")
+	_native = preload("../game/zz_native.gd").create(NATIVE_BODY)
+	_native.bind(self, STEP_UP)
 
 
-## A move in the open by rays: two ahead (above a step's lip, and at the chest) and one down onto
-## the floor there. False, having moved nothing, when either ray ahead hits or there is no walkable
-## floor; the caller then sweeps, so walls, ledges and barricades behave exactly as before.
-func _cheap_move(motion: Vector3) -> bool:
-	var length := motion.length()
-	if length < 0.0001:
-		return true
-	if _ray == null:
-		_ray = PhysicsRayQueryParameters3D.new()
-	_ray.collision_mask = collision_mask
-	var space := get_world_3d().direct_space_state
-	var at := global_position
-	var ahead := motion * ((length + radius) / length)
-	if _blocked_ahead(space, at + Vector3(0.0, STEP_UP + 0.05, 0.0), ahead):
-		return false
-	if _blocked_ahead(space, at + Vector3(0.0, height * 0.8, 0.0), ahead):
-		return false
-	var to := at + motion
-	_ray.from = to + Vector3(0.0, STEP_UP + 0.05, 0.0)
-	_ray.to = to - Vector3(0.0, floor_snap_length, 0.0)
-	var hit := space.intersect_ray(_ray)
-	if hit.is_empty() or (hit["normal"] as Vector3).y < cos(floor_max_angle):
-		return false
-	global_position = Vector3(to.x, (hit["position"] as Vector3).y, to.z)
-	return true
-
-
-## Whether the ray from [param from] along [param ahead] hits anything (one of [method _cheap_move]'s two rays ahead).
-func _blocked_ahead(space: PhysicsDirectSpaceState3D, from: Vector3, ahead: Vector3) -> bool:
-	_ray.from = from
-	_ray.to = from + ahead
-	return not space.intersect_ray(_ray).is_empty()
-
-
-## Starts a leap with [param launch] as its velocity.
+## `move_and_slide` for [param ticks] ticks at once.
+# hot-script: hook runs only for a body whose own script overrides a step; gs-sim ticks the rest
 func _sweep(ticks: int) -> bool:
 	if ticks <= 1:
 		return move_and_slide()
@@ -444,6 +303,7 @@ func _sweep(ticks: int) -> bool:
 	return hit
 
 
+## Starts a leap with [param launch] as its velocity.
 func leap(launch: Vector3) -> void:
 	climb_top = -INF
 	ticks_since_leap = 0

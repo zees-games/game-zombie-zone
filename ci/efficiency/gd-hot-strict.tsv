@@ -218,8 +218,6 @@ npcs/zz_pack_ragdoll.gd::dies_as_ragdoll::unported_gdscript	11
 npcs/zz_pack_ragdoll.gd::drop_ragdoll::unported_gdscript	35
 npcs/zz_pack_ragdoll.gd::ragdoll_bone_name::unported_gdscript	4
 npcs/zz_riot_gear.gd::_drawn::unported_gdscript	9
-npcs/zz_zombie_body.gd::_walk_native::unported_gdscript	12
-npcs/zz_zombie_body.gd::advance::unported_gdscript	53
 npcs/zz_zombie_body.gd::chest::unported_gdscript	1
 npcs/zz_zombie_body.gd::head::unported_gdscript	1
 npcs/zz_zombie_body.gd::leap::unported_gdscript	5

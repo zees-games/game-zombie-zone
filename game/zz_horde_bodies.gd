@@ -9,8 +9,7 @@ const BODY_PLAIN := 1
 const BODY_SPECIAL := 2
 const BODY_TICK := 1
 const BODY_LOOK := 2
-const BODY_HOOKS: PackedStringArray = ["tick", "advance", "climbing", "leap", "_walk_native", "_cheap_move", "_blocked_ahead",
-	"_open_move", "_sweep", "_step_up"]
+const BODY_HOOKS: PackedStringArray = ["tick", "advance", "climbing", "leap", "_walk_native", "_sweep"]
 const PACE_HOOKS: PackedStringArray = ["_box_pace", "is_runner", "_body_pace"]
 
 var bodies_native: Object = preload("zz_native.gd").create(NATIVE_BODIES)

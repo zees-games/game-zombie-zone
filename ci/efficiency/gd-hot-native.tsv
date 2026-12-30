@@ -2069,10 +2069,4 @@ game/zz_world_view_things.gd::remove_turret::hot_gdscript	1
 game/zz_zombie_reads.gd::drop::hot_gdscript	2
 game/zz_zombie_reads.gd::pending::hot_gdscript	1
 game/zz_zombie_reads.gd::release::hot_gdscript	1
-npcs/zz_zombie_body.gd::_blocked_ahead::hot_gdscript	3
-npcs/zz_zombie_body.gd::_cheap_move::hot_gdscript	21
-npcs/zz_zombie_body.gd::_open_move::hot_gdscript	5
-npcs/zz_zombie_body.gd::_step_up::hot_gdscript	20
-npcs/zz_zombie_body.gd::_sweep::hot_gdscript	6
 npcs/zz_zombie_body.gd::climbing::hot_gdscript	1
-npcs/zz_zombie_body.gd::tick::hot_gdscript	8
