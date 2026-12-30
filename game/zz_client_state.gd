@@ -127,6 +127,8 @@ var _defib_sound: bool = false
 var _onlookers: RefCounted = preload("zz_native.gd").create(&"GSSimZzOnlookers")
 ## The client's frame in gs-sim (`zz_frame.rs`).
 var _frame: RefCounted = preload("zz_native.gd").create(&"GSSimZzFrame")
+## A physics tick of this client: the command, the hands' bits and the drawn gun.
+var _tick_native: Object = preload("zz_native.gd").create(&"GSSimZzClientTick")
 ## The crate in the hands while a box is out, a sibling of the gun under the camera.
 var box_hands: Node3D = null
 

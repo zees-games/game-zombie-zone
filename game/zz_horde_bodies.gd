@@ -19,20 +19,9 @@ var _bodies_asked := false
 
 
 ## Gives every living zombie its pace and [param ticks] ticks of [param step] seconds, and shows the stuck watch those due.
-# hot-script: walks only the rows a script has to see
+# native-twin: GSSimZzHordeTick.bodies
 func _tick_bodies(step: float, ticks: int) -> void:
-	var speed := zombie_speed_scale * wave_speed_scale
-	var now := spawner.all_npcs()
-	_begin_bodies(now, step, ticks, speed)
-
-	var at: int = bodies_native.next()  # perf-lint: allow dynamic_call runs every row up to one a script has to see
-	while at >= 0:
-		var npc := now[at >> 2]
-		if at & BODY_TICK and npc.is_alive():
-			_tick_body(npc, step, ticks, speed)
-		if at & BODY_LOOK and npc.is_alive():
-			_rescue_if_stuck(npc, bodies_native.rescue_act())  # perf-lint: allow dynamic_call only when the watch wants something done
-		at = bodies_native.next()  # perf-lint: allow dynamic_call as above
+	tick_native.bodies(self, step, ticks)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The tick of a body a script has a say in.

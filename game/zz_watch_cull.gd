@@ -43,36 +43,6 @@ func _init(p_horde: Object, kill_y: float) -> void:
 	cull.despawn_fn = _despawn
 
 
-## Once a horde tick: tells the watch who lives and where they are, and applies what the cull decides. The watch says whose
-## sample is due (a thirtieth of the horde a tick); only those are asked where they are and whether they walk.
-func tick(delta: float) -> void:
-	var here: PackedVector3Array = _horde.tables.alive_places(_horde._survivors)  # perf-lint: allow dynamic_call a native class reached by name
-	watch.set_players(here)
-
-	# Asked each tick, as a mod may put its own watch in its place: one with its own report() or advance() is told of each.
-	if GSNativeHooks.overridden(watch, GSSpawnWatch, WATCH_HOOKS, "zz.watch"):
-		var ids := _living()
-		var state: Array = _horde.tables.watched(_horde, ids, here)  # perf-lint: allow all an answer of gs-sim, once a tick
-		for i in ids.size():
-			watch.report(ids[i], state[0][i], state[2][i], state[1][i] == 1)
-		for id in _watched:
-			if not ids.has(id):
-				watch.forget(id)
-				cull.forget(id)
-		_watched = ids
-		var _applied := cull.apply(cull.process(watch.advance(delta)))
-		return
-
-	var due := watch.open(_living(), delta)
-
-	for id: int in watch.gone():
-		cull.forget(id)
-
-	var seen: Array = _horde.tables.watched(_horde, due, here)  # perf-lint: allow all an answer of gs-sim, once a tick
-	_kinds.assign(seen[2])
-	var _culled := cull.apply(cull.process(watch.judge(seen[0], seen[1], _kinds)))
-
-
 ## The ids of the horde's living zombies.
 # native-twin: GSSimSpawnWatch.living
 func _living() -> PackedInt64Array:

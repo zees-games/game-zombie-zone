@@ -285,6 +285,7 @@ func _drop_nav_job() -> void:
 		_nav_job = null
 
 ## Once a tick: lets a sliced build work for its budget, and takes a finished graph in.
+# hot-script: rules only while the map's navigation builds
 func _poll_nav() -> void:
 	if _warming != null and _warming.advance(config.nav_budget_ms):
 		_warming = _warming.land(sections)
@@ -392,7 +393,7 @@ func _add_hinted_spawns() -> void:
 	for p: Array in _doc.get("zombie_spawns", []):
 		director.spawn_points.append(ZzMapDoc.v3(p))
 
-## The kept spawn points become [member spawn_ground], and each one's graph point is looked up once for [method _keep_reaching].
+## The kept spawn points become [member spawn_ground], and each one's graph point is looked up once for gs-sim's reach pass.
 func _set_spawn_ground() -> void:
 	spawn_ground = director.spawn_points
 	_spawn_ground_nodes = PackedInt32Array()
@@ -402,23 +403,6 @@ func _set_spawn_ground() -> void:
 		_spawn_ground_nodes.append(spawner.nav.data.nearest_point(p, 3.0))
 
 	_reach_due = 0.0
-
-## The director spawns only where a zombie can walk to a survivor (one way, as it walks): one drawn on an island,
-## or on a deck it can only drop from, never arrives. The ground as a whole when none reaches anybody.
-func _keep_reaching() -> void:
-	if _time < _reach_due or spawner.nav == null:
-		return
-
-	_reach_due = _time + REACH_REFRESH
-	var nodes := _survivor_nodes()
-	var kept := PackedVector3Array()
-
-	if not nodes.is_empty():
-		# One connected() pass per piece of the ground, not per point (4 000 points by 33 survivors was 136 000 calls).
-		var reaches := spawner.nav.reaching(_spawn_ground_nodes, nodes)
-		kept = tables.reached(spawn_ground, reaches)  # perf-lint: allow dynamic_call a native class reached by name
-
-	director.spawn_points = kept if not kept.is_empty() else spawn_ground
 
 ## Drops every spawn point inside a start or end area, and a metre round it. The graph puts
 ## points wherever there is floor, and a safe room is floor: the first dedicated run had six
@@ -641,69 +625,9 @@ func plan_pending() -> bool:
 
 ## One tick, or [param ticks] ticks of [param delta] at once. After the survivors moved and shot,
 ## before anything reads where a zombie is.
+# native-twin: GSSimZzHordeTick.horde
 func tick(delta: float, ticks: int = 1) -> void:
-	if spawner == null:
-		return
-
-	var lap := Time.get_ticks_usec()
-	_poll_nav()
-	lap = ZzLaps.lap(sections, &"poll_nav", lap)
-
-	if _map_nav_pending:
-		return
-
-	var step := delta
-	delta *= ticks
-	_time += delta
-
-	# The plan (routes, chokes) runs the tick after the annotations arrive, not in it: the two
-	# together were one 1.1 s tick at round start.
-	if _plan_due:
-		_plan_due = false
-		_plan_notes()
-		lap = ZzLaps.lap(sections, &"plan_notes", lap)
-
-	if notes.tick() or notes.land_plan() < 0:  # A worker's plan lands; a graph changed meanwhile plans again.
-		_plan_due = true
-
-	lap = ZzLaps.lap(sections, &"notes_tick", lap)
-
-	notes.update(delta, self)
-	_rebuild_candidates()
-	_keep_reaching()
-	_rebuild_grid()
-	_feed_brains()
-	spawner.set_candidates(_candidates)
-	_land_alerts()
-	_advance_lures()
-	_advance_bile()
-	monster_host.tick()
-	spawner.tick(delta)
-
-	_tick_bodies(step, ticks)
-
-	if wcull != null:
-		wcull.tick(delta)
-
-	squads.prune()
-	_release_pending()
-
-	if not pacing:
-		return
-
-	if waves_mode:
-		_advance_panic()
-		return
-
-	tables.report_survivors(self)
-
-	director.rules.absolute_cap = config.commons_cap(_survivor_count())
-	director.tick(delta)
-
-	_advance_mobs()
-	_advance_specials()
-	_advance_brute()
-	_advance_panic()
+	tick_native.horde(self, delta, ticks)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## The survivors, as perception candidates and as facts a brain asks about.
 # native-twin: GSSimZzHorde.read_survivors
@@ -758,8 +682,14 @@ func survivor_ids() -> Array[StringName]:
 	return out
 
 ## The native brains' survivors, chase rules, ladders and barricades for this tick.
+# native-twin: GSSimZzHordeTick.feed
 func _feed_brains() -> void:
-	ZzBrainsFeed.feed(self)
+	tick_native.feed(self)  # perf-lint: allow dynamic_call a native class reached by name
+
+## The barricades told to the native brains again.
+# hot-script: rules only when the bash reach changed
+func _push_barricades() -> void:
+	ZzBrainsFeed.push_barricades(self)
 
 ## Where zombies that fell out of the map last stood on its floor, newest last (a few kept), for
 ## a tool or a console asking how they got there.
@@ -1151,18 +1081,9 @@ func scream(npc: GSNpcInstance, victim: StringName, size: int) -> int:
 	GSLog.debug(CHANNEL, "a scream", {"victim": String(victim), "mob": grown})
 	return spawn_mob(maxi(int(round(float(grown) * mob_size_scale)), 0), victim)
 
+# native-twin: GSSimZzHordeTick.land_alerts
 func _land_alerts() -> void:
-	if _alerts.is_empty():
-		return
-
-	var split: Array = tables.split_alerts(_alerts, _time)  # perf-lint: allow dynamic_call a native class reached by name
-	_alerts = split[0]
-
-	for alert: Array in split[1]:
-		var npc := spawner.get_npc(int(alert[0]))
-
-		if npc != null and npc.is_alive() and npc.brain != null and npc.brain.has_method(&"wake"):
-			npc.brain.call(&"wake", alert[2], alert[3], 0.0)
+	tick_native.land_alerts(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## Something that draws the crowd: a beeping charge, a flare. Commons within [param radius]
 ## go to it and stay there until [param seconds] pass.
@@ -1177,17 +1098,9 @@ func lure(at: Vector3, seconds: float, radius: float = 40.0) -> void:
 func _heeds_lures(kind: StringName) -> bool:
 	return kind == ZzNpcs.COMMON or ZzPackList.is_pack_kind(kind)
 
+# native-twin: GSSimZzHordeTick.lures
 func _advance_lures() -> void:
-	if _lures.is_empty():
-		return
-
-	var split: Array = tables.split_lures(_lures, _time)  # perf-lint: allow dynamic_call a native class reached by name
-	_lures = split[0]
-
-	for l: Dictionary in split[1]:
-		for npc in spawner.npcs_near(l["at"], float(l["radius"]) + 10.0):
-			if npc.brain != null and npc.brain.has_method(&"lure_to"):
-				npc.brain.call(&"lure_to", Vector3.INF)
+	tick_native.lures(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## A survivor is covered in bile: every common in reach comes for them, and a mob is called.
 ## A bile jar broken at [param at]: every common within [param radius] comes to it for
@@ -1287,37 +1200,9 @@ func spawn_common_at(at: Vector3, maker: int = -1) -> bool:
 	_pending.append([ZzNpcs.COMMON, at, ids[_rng.randi() % ids.size()], ZzZombieBody.FLAG_MOB, &"mob", maker])
 	return true
 
+# native-twin: GSSimZzHordeTick.release_pending
 func _release_pending() -> void:
-	if _pending.is_empty() or _time < _next_pending:
-		return
-
-	_next_pending = _time + config.mob_burst_seconds
-
-	for i in mini(config.mob_burst, _pending.size()):
-		var entry: Array = _pending.pop_front()
-		var at: Vector3 = entry[1]
-		var owner: StringName = entry[4] if entry.size() > 4 else &"mob"
-		var npc := spawner.spawn(entry[0], nav.snap(at + Vector3(_rng.randf_range(-2.0, 2.0), 0.0, _rng.randf_range(-2.0, 2.0)), 2.5), owner)
-
-		var maker: int = int(entry[5]) if entry.size() > 5 else -1
-
-		if npc == null:
-			if owner == WAVE:
-				refused_wave += 1
-			if maker >= 0:
-				maker_child_gone.emit(maker)
-			continue
-
-		if maker >= 0:
-			_maker_of[npc.instance_id] = maker
-
-		(npc.node as ZzZombieBody).set_flag(int(entry[3]), true)
-
-		if owner == WAVE and wave_health_scale != 1.0:
-			_rescale_health(npc, wave_health_scale)
-
-		if npc.brain != null and entry[2] != &"":
-			npc.brain.call(&"force_target", entry[2])
+	tick_native.release_pending(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## A point out of every survivor's sight between [param near] and [param far] metres from the
 ## nearest of them, ahead along the route when there is one. INF when there is none.

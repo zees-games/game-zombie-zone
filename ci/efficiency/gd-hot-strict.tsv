@@ -62,7 +62,6 @@ game/zz_drops.gd::_cvar::unported_gdscript	1
 game/zz_drops.gd::_lay::unported_gdscript	48
 game/zz_drops.gd::_weapon::unported_gdscript	6
 game/zz_drops.gd::rolls_for::unported_gdscript	4
-game/zz_game.gd::_advance_fire::unported_gdscript	2
 game/zz_game.gd::_lay_out_map::unported_gdscript	13
 game/zz_game.gd::_throw::unported_gdscript	24
 game/zz_game.gd::fit_weapon::unported_gdscript	11
@@ -82,7 +81,6 @@ game/zz_held_grips.gd::grip::unported_gdscript	17
 game/zz_held_grips.gd::hold::unported_gdscript	24
 game/zz_horde_bodies.gd::_begin_bodies::unported_gdscript	11
 game/zz_horde_bodies.gd::_enrol_bodies::unported_gdscript	11
-game/zz_horde_bodies.gd::_tick_bodies::unported_gdscript	11
 game/zz_hurt_view.gd::_hurt::unported_gdscript	7
 game/zz_hurt_view.gd::_shoved::unported_gdscript	3
 game/zz_hurt_view.gd::wire_bridge::unported_gdscript	8

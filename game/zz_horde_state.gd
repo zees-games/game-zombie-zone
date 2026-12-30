@@ -56,11 +56,11 @@ var spawner: GSNpcSpawner = null
 var monster_host: MonsterHost = null
 var director: GSNpcDirector = null
 ## Every spawn point the graph gave, safe rooms left out: the wanderers' and the notes' ground. The
-## director's own `spawn_points` are those a zombie can walk to a survivor from ([code]_keep_reaching[/code]).
+## director's own `spawn_points` are those a zombie can walk to a survivor from (gs-sim's reach pass).
 var spawn_ground: PackedVector3Array = PackedVector3Array()
 var _spawn_ground_nodes: PackedInt32Array = PackedInt32Array()
 var _near_ground := ZzSpawnGround.new()
-## Seconds between [code]_keep_reaching[/code] passes, and the horde time of the next one.
+## Seconds between reach passes, and the horde time of the next one.
 const REACH_REFRESH := 1.0
 var _reach_due: float = 0.0
 var senses: GSNpcSenses = null
@@ -112,6 +112,8 @@ const NATIVE_CROWD := &"GSSimCrowdGrid"
 var crowd: Variant = _make_crowd()
 ## gs-sim's `GSSimZzHorde`: the survivor facts, the living zombies behind [member crowd] and the searches over both.
 var tables: Object = preload("zz_native.gd").create(&"GSSimZzHorde")
+## The whole horde tick, in the order the horde has it.
+var tick_native: Object = preload("zz_native.gd").create(&"GSSimZzHordeTick")
 ## Whether [member crowd] is there (false only without the library).
 var crowd_native: bool = crowd != null
 

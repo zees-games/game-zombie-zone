@@ -823,15 +823,15 @@ func _test_supports() -> void:
 	var zhp := func() -> float: return zed.health
 	zed.node.global_position = feet
 	barrel.body.linear_velocity = Vector3(0.5, 0.0, 0.0)
-	game._roll_into_zombies(0.1)
+	game._roll_into_survivors(0.1)
 	var h_nudge: float = zhp.call()
 	_check(h_nudge == hp0, "a nudged barrel does not hurt a zombie", "%.1f -> %.1f" % [hp0, h_nudge])
 	barrel.body.linear_velocity = Vector3(8.0, 0.0, 0.0)
-	game._roll_into_zombies(0.1)
+	game._roll_into_survivors(0.1)
 	var h_hit: float = zhp.call()
 	_check(h_hit < hp0, "a barrel rolling at speed hurts a zombie", "%.1f -> %.1f" % [hp0, h_hit])
 	barrel.body.linear_velocity = Vector3(8.0, 0.0, 0.0)
-	game._roll_into_zombies(0.1)
+	game._roll_into_survivors(0.1)
 	_check(is_equal_approx(float(zhp.call()), h_hit), "the same barrel hits the same zombie once per cooldown", "%.1f" % float(zhp.call()))
 	game.config.roll_damage_zombies = false
 	game.rolling_zombies.reset()

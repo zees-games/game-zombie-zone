@@ -283,32 +283,16 @@ func _load_view_hands() -> RefCounted:
 
 ## One tick of [member view_rig] from the client's own buttons, by the same rule the server's rig
 ## follows (`ZzWeapons.command_for`). [param delta] is the tick's simulated length.
+# native-twin: GSSimZzClientTick.drive_view_rig
 func drive_view_rig(fire: bool, reload: bool, slot: int, tick: int, delta: float, aim: bool = false) -> GSWeaponOutcome:
-	if view_rig == null or view_rig.arsenal == null:
-		return GSWeaponOutcome.nothing("No drawn rig.")
+	var drawn: GSWeaponOutcome = view_tick().drive_view_rig(self, fire, reload, slot, tick, delta, aim)  # perf-lint: allow dynamic_call a native class reached by name
+	return drawn if drawn != null else GSWeaponOutcome.nothing("No drawn rig.")
 
-	var state := controller.state if controller != null else null
 
-	if is_down() and downed_rules != null:
-		if _view_down_slot == 0:
-			_view_down_slot = ZzWeapons.downed_slot(view_rig.arsenal, downed_rules, downed_default)
-
-		slot = _view_down_slot
-	else:
-		_view_down_slot = 0
-
-	var command := ZzWeapons.command_for(fire, reload, is_held(), state.yaw if state != null else 0.0,
-		state.pitch if state != null else 0.0, slot, view_rig.arsenal, aim)
-	var outcome: GSWeaponOutcome = _load_view_hands().drive(view_rig, command, tick)
-	var arsenal := view_rig.arsenal
-
-	if command.is_pressed(GSWeaponCommand.BUTTON_ATTACK) or command.is_pressed(GSWeaponCommand.BUTTON_RELOAD) \
-			or arsenal.is_reloading() or arsenal.is_switching():
-		_view_rig_quiet = 0.0
-	else:
-		_view_rig_quiet += maxf(delta, 0.0)
-
-	return outcome
+## The slot a downed survivor draws from.
+# hot-script: rules once a down
+func _pick_down_slot() -> int:
+	return ZzWeapons.downed_slot(view_rig.arsenal, downed_rules, downed_default)
 
 
 ## Brings [member view_rig]'s count to the server's, once the drawn gun has been quiet long
@@ -318,27 +302,9 @@ func drive_view_rig(fire: bool, reload: bool, slot: int, tick: int, delta: float
 ## the server refused, an ammo pile, a box, a map's fresh rig: each left the counter on the drawn
 ## gun's own sum for the rest of the map. Correcting on every snapshot instead would undo the
 ## shots still in flight and make the counter flicker up while you fire.
+# native-twin: GSSimZzClientTick.correct_view_rig
 func correct_view_rig(magazine: int, reserve: int, slot: int, server_busy: bool) -> bool:
-	if view_rig == null or view_rig.arsenal == null or server_busy:
-		return false
-
-	var arsenal := view_rig.arsenal
-	var held := arsenal.current()
-
-	if held == null or slot != arsenal.current_slot() or _view_rig_quiet < VIEW_RIG_SETTLE_SEC:
-		return false
-
-	var changed := false
-
-	if held.def.uses_magazine() and held.magazine != magazine:
-		held.magazine = clampi(magazine, 0, held.def.magazine)
-		changed = true
-
-	if held.def.ammo_type != &"" and not held.def.infinite_reserve and arsenal.ammo().count(held.def.ammo_type) != reserve:
-		arsenal.ammo().set_count(held.def.ammo_type, reserve)
-		changed = true
-
-	return changed
+	return view_tick().correct_view_rig(self, magazine, reserve, slot, server_busy)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Up, free, and not holding E on anything: able to do things with their hands.

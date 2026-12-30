@@ -432,7 +432,6 @@ game/zz_client.gd::_draw_world::singleton_lookup	1
 game/zz_client.gd::_draw_world::string_build	2
 game/zz_client.gd::_fill_offline_team::alloc	2
 game/zz_client.gd::_fill_offline_team::string_build	1
-game/zz_client.gd::_fire_held::dynamic_call	1
 game/zz_client.gd::_follow_server_rules::dynamic_call	3
 game/zz_client.gd::_hear_the_world::alloc	1
 game/zz_client.gd::_key_event::singleton_lookup	1
@@ -600,8 +599,6 @@ game/zz_game.gd::_begin_use::untyped_array	1
 game/zz_game.gd::_blame::alloc	1
 game/zz_game.gd::_blame::string_build	1
 game/zz_game.gd::_build_stamp::untyped_array	1
-game/zz_game.gd::_carry_update::emit_in_loop	1
-game/zz_game.gd::_carry_update::string_build	1
 game/zz_game.gd::_clock::string_build	1
 game/zz_game.gd::_decide::alloc	1
 game/zz_game.gd::_decision::alloc	1
@@ -631,12 +628,9 @@ game/zz_game.gd::_objective_used::dynamic_call	1
 game/zz_game.gd::_objective_used::string_build	1
 game/zz_game.gd::_objective_used::untyped_array	1
 game/zz_game.gd::_on_map_logic_event::untyped_array	1
-game/zz_game.gd::_roll_into_survivors::alloc	3
-game/zz_game.gd::_roll_into_survivors::emit_in_loop	1
 game/zz_game.gd::_rotation_next::alloc	1
 game/zz_game.gd::_rotation_next::string_build	1
 game/zz_game.gd::_set_phase::alloc	1
-game/zz_game.gd::_simulate::dynamic_call	1
 game/zz_game.gd::_stop_survival::alloc	1
 game/zz_game.gd::_survival_goal::dynamic_call	1
 game/zz_game.gd::_tell_horde_barricades::alloc	1
@@ -738,8 +732,6 @@ game/zz_horde.gd::_add_hinted_spawns::alloc	1
 game/zz_horde.gd::_add_hinted_spawns::dynamic_call	1
 game/zz_horde.gd::_adopt_links::alloc	1
 game/zz_horde.gd::_adopt_links::singleton_lookup	1
-game/zz_horde.gd::_advance_lures::dynamic_call	2
-game/zz_horde.gd::_advance_lures::untyped_array	1
 game/zz_horde.gd::_allowed_specials::alloc	1
 game/zz_horde.gd::_apply_nav::alloc	1
 game/zz_horde.gd::_apply_nav::dynamic_call	1
@@ -756,8 +748,6 @@ game/zz_horde.gd::_finish_map_build::string_build	1
 game/zz_horde.gd::_keep_out_of_safe_rooms::alloc	3
 game/zz_horde.gd::_keep_out_of_safe_rooms::dynamic_call	1
 game/zz_horde.gd::_keep_out_of_safe_rooms::untyped_array	1
-game/zz_horde.gd::_land_alerts::dynamic_call	2
-game/zz_horde.gd::_land_alerts::untyped_array	1
 game/zz_horde.gd::_mark_stall::dynamic_call	1
 game/zz_horde.gd::_mark_stall::string_build	1
 game/zz_horde.gd::_nearest_survivor::untyped_array	1
@@ -770,9 +760,6 @@ game/zz_horde.gd::_place_wanderers::dynamic_call	2
 game/zz_horde.gd::_place_wanderers::string_build	1
 game/zz_horde.gd::_planned_team::dynamic_call	1
 game/zz_horde.gd::_poll_nav::alloc	1
-game/zz_horde.gd::_release_pending::dynamic_call	1
-game/zz_horde.gd::_release_pending::emit_in_loop	1
-game/zz_horde.gd::_release_pending::untyped_array	1
 game/zz_horde.gd::_required_spots::alloc	2
 game/zz_horde.gd::_required_spots::dynamic_call	2
 game/zz_horde.gd::_rescale_health::node_lookup	1

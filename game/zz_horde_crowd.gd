@@ -28,10 +28,9 @@ func _register_threat(npc: GSNpcInstance) -> void:
 	threat_native.register(npc.instance_id, float(npc.def.meta.get("height", 1.7)), flags)
 
 ## Refills [member crowd] with the living zombies; one below the map is the watch's to remove and is left out.
-# native-twin: GSSimZzHorde.read_crowd
+# native-twin: GSSimZzHordeTick.grid
 func _rebuild_grid() -> void:
-	_pick_crowd()
-	tables.read_crowd(self, float(_doc.get("kill_y", -30.0)))  # perf-lint: allow dynamic_call a native class reached by name
+	tick_native.grid(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## Makes the horde's native tables and turns the senses and the think pacing over to gs-sim.
 func _pick_crowd() -> void:

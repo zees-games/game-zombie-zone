@@ -581,6 +581,8 @@ func ui_holds(player: ZzPlayer) -> bool:
 
 var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
 var _rules: Object = preload("zz_native.gd").create(&"GSSimZzRules")
+## The whole server tick, in the order the game has it.
+var _tick_native: Object = preload("zz_native.gd").create(&"GSSimZzTick")
 ## The buttons a held map UI reads: fire, aim, use, jump.
 var _ui_bits := PackedInt32Array([ZzNetCommand.BUTTON_FIRE, ZzNetCommand.ACT_AIM, ZzNetCommand.ACT_USE, GSFpsCommand.BUTTON_JUMP])
 
@@ -2974,12 +2976,9 @@ func rescue(player: ZzPlayer) -> bool:
 
 
 ## Every tick on the authority: bleeding, limping, borrowed health, bile, burning, the rescue, the footing net.
+# native-twin: GSSimZzTick.bodies
 func _advance_bodies(delta: float) -> void:
-	var plane := ZzFooting.floor_plane(map) if map != null else -INF
-	var told: Array[Variant] = bodies.advance(self, hazards.pool._slow if hazards != null else NO_MEMORIES, now(), delta,
-		plane, map.kill_height() if map != null else -INF)
-	for i in range(0, told.size(), 3):
-		_body_told(told[i], told[i + 1], told[i + 2])
+	_tick_native.bodies(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## What [member bodies] leaves to the rules: a survivor, what happened to them and a place.
@@ -3152,15 +3151,17 @@ func wear_backpack(player: ZzPlayer, tier: int) -> bool:
 
 ## Follows the rules each tick, then each player's weight: drops what is over the limit (DROP mode), sets the
 ## speed scale (SLOW mode) and tells the owner when anything moved.
+# native-twin: GSSimZzTick.carry
 func _carry_update() -> void:
-	for player: ZzPlayer in carry.watch.due(players, carry.sync(config, boxes)):
-		var arsenal := player.weapons.arsenal
-		if carry.carry.enabled and carry.carry.over_limit == GSWeaponCarry.OverLimit.DROP:
-			for dropped in arsenal.enforce_limit():
-				told.emit(player.player_id, "Too heavy: you dropped %s." % ZzWeapons.title_of(dropped))
-				if loot != null:
-					var _laid := loot.add(ZzLoot.WEAPON, dropped, player.global_position, 120.0)
-		_weigh(player, arsenal)
+	_tick_native.carry(self)  # perf-lint: allow dynamic_call a native class reached by name
+
+
+## [param player] dropped [param dropped] over the weight limit: told, and laid on the floor.
+# hot-script: rules only when a load went over the limit
+func _too_heavy(player: ZzPlayer, dropped: StringName) -> void:
+	told.emit(player.player_id, "Too heavy: you dropped %s." % ZzWeapons.title_of(dropped))
+	if loot != null:
+		var _laid := loot.add(ZzLoot.WEAPON, dropped, player.global_position, 120.0)
 
 
 ## The speed the load of [param player] leaves them, told to who draws it.
@@ -3186,20 +3187,10 @@ func _disarm(player: ZzPlayer) -> void:
 	player_disarmed.emit(player.player_id)
 
 
-# hot-script: order only, gs-weapon's bullet world does the flying
-func _advance_fire() -> void:
-	_advance_weapons()
-	if ballistics != null: ballistics.native.step(float(_tick))
-
-
 ## Everybody's guns. Down, you still shoot; pinned or busy, you do not.
+# native-twin: GSSimZzTick.weapons
 func _advance_weapons() -> void:
-	if combat == null:
-		return
-	var cost := GSFrameCost.now()
-	_carry_update()
-	arms.step(self, ui_holders.values(), _tick)
-	GSFrameCost.add(&"zz.weapons", cost)
+	_tick_native.weapons(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## What a weapon put into the world, as one of [ZzHazards]' projectiles (gs-weapon spawns nothing): a throwable is
@@ -3246,46 +3237,21 @@ func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
 
 # The tick
 
+# native-twin: GSSimZzTick.physics
 func _physics_process(delta: float) -> void:
-	if not authoritative or match_node == null or external_tick:
-		return
-
-	simulate(delta)
+	_tick_native.physics(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## One tick, counted by this world. What an offline client and the suite use.
+# native-twin: GSSimZzTick.simulate
 func simulate(delta: float) -> void:
-	var began := Time.get_ticks_usec()
-	_simulate(delta)
-	tick_us_total += Time.get_ticks_usec() - began
-
-
-func _simulate(delta: float) -> void:
-	_tick += 1
-	tick_gate.open()
-
-	if hold_clock.is_valid() and bool(hold_clock.call()):
-		_step_bodies_only(delta)
-		return
-
-	_step(delta)
-
-
-## A tick under a cover: the bodies move and settle, nothing else happens. A body the gate has
-## frozen skips itself (see [method ZzPlayer.simulate]).
-func _step_bodies_only(delta: float) -> void:
-	player_rows.step(self, _tick, delta, true)
+	_tick_native.simulate(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## One tick, numbered by the netcode. What the bridge uses.
+# native-twin: GSSimZzTick.tick_once
 func tick_once(tick: int) -> void:
-	tick_gate.open()
-
-	if match_node == null:
-		return
-
-	_tick = tick
-	_step(delta_for_tick())
+	_tick_native.tick_once(self, tick)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func current_tick() -> int:
@@ -3297,117 +3263,11 @@ func now() -> float:
 	return float(_tick) / float(maxi(tick_rate, 1))
 
 
-func _tick_horde(delta: float) -> void:
-	var most := config.horde_frame_ticks if config != null else 0
-
-	if not horde_per_frame or most <= 0 or external_tick:
-		horde.tick(delta)
-		return
-
-	# Ticks beyond the cap are dropped: under a slow frame the crowd slows instead of spiralling.
-	_horde_owed = mini(_horde_owed + 1, most)
-	var frame := Engine.get_process_frames()
-
-	if frame != _horde_frame:
-		_horde_frame = frame
-		var began := Time.get_ticks_usec()
-		horde.tick(delta, _horde_owed)
-		horde_frame_us = Time.get_ticks_usec() - began
-		_horde_owed = 0
-
-
 ## Per survivor, in the order of [member players]: the seconds its motor owes on top of this tick's, or -1 to skip it.
 # native-twin: GSSimZzMotorTurns.turns
 func motor_turns_now(delta: float) -> PackedFloat64Array:
 	return motor_turns.turns(players, bots._state if bots != null else NO_MEMORIES, config.bot_motor_idle_every,
 		config.bot_motor_stride_far, _tick, delta)
-
-
-func _step(delta: float) -> void:
-	var cost := GSFrameCost.now()
-	_advance_phase(delta)
-	GSFrameCost.add(&"zz.phase", cost)
-
-	if authoritative and bots != null:
-		bots.drive(delta)
-
-	if pins != null:
-		pins.steer(delta)
-
-	cost = GSFrameCost.now()
-	player_rows.step(self, _tick, delta, false)
-	GSFrameCost.add(&"zz.players", cost)
-	_advance_fire()
-
-	if map != null and map.mechanics != null:
-		cost = GSFrameCost.now()
-		map.mechanics.step(_tick)
-		GSFrameCost.add(&"zz.mechanics", cost)
-		if authoritative:
-			_ticks.feed_map_uis(self, _ui_bits)
-
-	if authoritative:
-		_advance_world(delta)
-
-	if combat != null:
-		cost = GSFrameCost.now()
-		combat.tick(_tick, delta)
-		GSFrameCost.add(&"zz.combat", cost)
-
-	if spectate != null:
-		spectate.advance(_tick)
-
-	if not sides_are_playable() and phase == Phase.IDLE:
-		return
-
-	match_node.tick(_tick)
-
-
-# hot-script: rules, the order only: gs-toys, the crates and gs-props do their own work
-## What lies about the map, before the horde walks into it.
-func _advance_things(delta: float) -> void:
-	var cost := GSFrameCost.now()
-	_advance_toys(delta)
-	if crates != null:
-		crates.tick(delta)
-	GSFrameCost.add(&"zz.toys", cost)
-	if map != null:
-		cost = GSFrameCost.now()
-		map.phys_props.step(delta, players, horde.bodies_native if horde != null else null, config.barricade_bash, weather)
-		GSFrameCost.add(&"zz.phys_props", cost)
-
-
-## The server's half of a tick: everything but the survivors, their weapons and the map's mechanics.
-func _advance_world(delta: float) -> void:
-	_advance_things(delta)
-	if horde != null:
-		_tick_horde(delta)
-	var cost := GSFrameCost.now()
-	if pins != null:
-		pins.advance(delta)
-	weapon_layer.knife_tick(_tick, delta)
-	GSFrameCost.add(&"zz.pins", cost)
-	if hazards != null:
-		cost = GSFrameCost.now()
-		hazards.tick(delta)
-		sky.tick(delta)
-		grenades.tick()
-		GSFrameCost.add(&"zz.hazards", cost)
-	if turrets != null:
-		cost = GSFrameCost.now()
-		turrets.tick(delta)
-		GSFrameCost.add(&"zz.turrets", cost)
-	cost = GSFrameCost.now()
-	if boxes != null:
-		boxes.tick(delta)
-	if loot != null:
-		loot.tick(delta)
-	if spawners != null:
-		spawners.tick()
-	GSFrameCost.add(&"zz.items", cost)
-	cost = GSFrameCost.now()
-	_advance_bodies(delta)
-	GSFrameCost.add(&"zz.bodies", cost)
 
 
 # Toys
@@ -3421,13 +3281,9 @@ var _onlookers: RefCounted = preload("zz_native.gd").create(&"GSSimZzOnlookers")
 
 ## Every survivor against the map's toys after they moved: a walk into a barrel or ball sends it
 ## on; then the box's own tick. Server side. Zombies walk through them.
+# native-twin: GSSimZzTick.toys
 func _advance_toys(delta: float) -> void:
-	if map == null or map.toys == null or map.toys.count() == 0:
-		return
-	walkers.push_survivors(players, map.toys)
-	prop_carry.advance(map.toys, self, world_mask())
-	map.toys.advance(delta)
-	_roll_into_survivors(delta)
+	_tick_native.toys(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Lays a JSON text's rows over the shipped force table (the `zz_prop_force` cvar: {"weapon id": {"barrel": 2.0}}); empty restores the file.
@@ -3460,25 +3316,9 @@ var arms := preload("zz_arms.gd").new()
 var survivors_lane := preload("zz_survivors_lane.gd").new()
 
 
+# native-twin: GSSimZzTick.roll
 func _roll_into_survivors(delta: float) -> void:
-	if not _toy_moving_fast():
-		# Still advances the cooldown clocks; no victim list for 100 players and 250 zombies a tick.
-		var _none := rolling.scan(map.toys, [], delta)
-		var _none_z := rolling_zombies.scan(map.toys, [], delta)
-		return
-	var victims: Array[Variant] = walkers.survivor_victims(players)
-	for hit: Dictionary in rolling.scan(map.toys, victims, delta):
-		var player: ZzPlayer = players.get(hit["victim"])
-		if player == null:
-			continue
-		var damage := GSDamage.make(0, player.entity_id, float(hit["damage"]), combat.damage_type(&"strike"))
-		damage.tick = _tick
-		damage.weapon_id = &"barrel"
-		damage.context = {"why": BY_HAZARD}
-		var _applied := combat.apply_damage(damage)
-		player_hurt.emit(player.player_id, float(hit["damage"]), player.feet())
-	if config.roll_damage_zombies:
-		_roll_into_zombies(delta)
+	_tick_native.roll(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Whether any rolling kind of toy is past the speed that hurts; false is the usual tick.
@@ -3486,25 +3326,6 @@ func _roll_into_survivors(delta: float) -> void:
 func _toy_moving_fast() -> bool:
 	var floor_speed := minf(rolling.min_speed, rolling_zombies.min_speed)
 	return walkers.any_fast(map.toys.toys, floor_speed)
-
-
-## The same barrel hurts the zombies it runs into (commons and specials alike), through the zombie damage path with no
-## attacker, so nobody is credited. A second scan keeps its own cooldown clock, so a barrel resting on a zombie is one hit per cooldown.
-func _roll_into_zombies(delta: float) -> void:
-	if horde == null or horde.spawner == null:
-		return
-	var victims: Array[Variant] = walkers.zombie_victims(horde.spawner.all_npcs())
-	for hit: Dictionary in rolling_zombies.scan(map.toys, victims, delta):
-		var npc: GSNpcInstance = hit["victim"]
-		var entity := horde.entity_id_for(npc)
-		if entity == 0:
-			continue
-		var damage := GSDamage.make(0, entity, float(hit["damage"]), combat.damage_type(&"strike"))
-		damage.point = npc.position()
-		damage.direction = hit["direction"]
-		damage.tick = _tick
-		damage.weapon_id = &"barrel"
-		var _applied := combat.apply_damage(damage)
 
 
 ## The force table, loaded on first use.

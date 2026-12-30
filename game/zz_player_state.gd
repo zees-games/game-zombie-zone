@@ -278,6 +278,21 @@ var _view_rig_quiet: float = 0.0
 ## a shot the server has not heard of yet.
 const VIEW_RIG_SETTLE_SEC := 0.6
 
+## gs-sim's rule for what a weapon command says, read by [member _view_tick].
+var _turn: RefCounted = ZzWeapons.turn()
+## gs-sim's drawn-gun tick, one for every player.
+static var _view_tick: Object = null
+
+
+static func view_tick() -> Object:
+	return _view_tick if _view_tick != null else _make_view_tick()
+
+
+static func _make_view_tick() -> Object:
+	_view_tick = preload("zz_native.gd").create(&"GSSimZzClientTick")
+	return _view_tick
+
+
 ## Offline only: puts the client's buttons on the command [member sampler] has just made.
 ## Stamped after sampling inside [method simulate], never on the command before it, or simulate's fresh
 ## sample replaces it and fire and reload never reach the world's rig.

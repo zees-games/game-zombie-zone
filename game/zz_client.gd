@@ -1132,7 +1132,7 @@ func _arm_locally(weapon_id: StringName) -> void:
 		weapons.role = ZeeWeaponRig.Role.LOCAL
 		weapons.authority = false
 		weapons.catalogue = ZzGame.weapon_catalogue()
-		# Ticked once a physics frame (`_drive_view_model`), so timed by that rate: at the
+		# Ticked once a physics frame (`GSSimZzClientTick`), so timed by that rate: at the
 		# server's 64 against a 60 Hz client every reload here ran 7% long, and the counter
 		# sat empty after the server's gun had filled.
 		weapons.tick_rate = Engine.physics_ticks_per_second
@@ -1416,11 +1416,9 @@ func touch_button(id: StringName, down: bool) -> void:
 
 ## Whether the trigger is down: the Fire key or mouse, a thumb on the Fire button, or auto-fire. A phone's emulated
 ## mouse is dropped before it gets here ([method _unhandled_input]), and a spectator never fires.
+# native-twin: GSSimZzClientTick.fire_held
 func _fire_held(any := false) -> bool:
-	# With a supply in the hand the trigger uses it, not the gun ([param any] reads it regardless).
-	if is_spectating() or (_items.held != &"" and not any):
-		return false
-	return _firing or (_touch != null and bool(_touch.call(&"is_held", &"fire")))
+	return _tick_native.fire_held(self, any)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The server's `zz_team_roster`: whether the HUD draws the team-mate list, read now and on
@@ -1653,115 +1651,27 @@ func _make_flash_crowd() -> void:
 
 
 ## The hands' bits for this tick, from the held keys.
+# native-twin: GSSimZzClientTick.actions
 func _actions() -> int:
-	var out: int = _hands.supply_bits(self, _fire_held(true))
-	if _using:
-		out |= ZzNetCommand.ACT_USE
-	if _healing:
-		out |= ZzNetCommand.ACT_HEAL
-	if _pills:
-		out |= ZzNetCommand.ACT_PILLS
-	if _flash_ticks > 0:
-		_flash_ticks -= 1
-		out |= ZzNetCommand.ACT_FLASHLIGHT
-	if _cycle_ticks > 0:
-		_cycle_ticks -= 1
-		out |= ZzNetCommand.ACT_CYCLE
-	if _fire_mode_ticks > 0:
-		_fire_mode_ticks -= 1
-		out |= ZzNetCommand.ACT_FIRE_MODE
-	if _drop_ticks > 0:
-		_drop_ticks -= 1
-		out |= ZzNetCommand.ACT_DROP
-	elif _drop_down:
-		out |= ZzNetCommand.ACT_DROP
-	if _box_key:
-		out |= ZzNetCommand.ACT_BOX
-	if _items.held == &"" and _aim_sent():
-		out |= ZzNetCommand.ACT_AIM
-	if _give_pills_ticks > 0:
-		_give_pills_ticks -= 1
-		out |= ZzNetCommand.ACT_GIVE_PILLS
-	if _give_kit_ticks > 0:
-		_give_kit_ticks -= 1
-		out |= ZzNetCommand.ACT_GIVE_KIT
-	return out
+	return _tick_native.actions(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 # The frame
 
+# native-twin: GSSimZzClientTick.physics
 func _physics_process(delta: float) -> void:
-	if _offline:
-		_drive_offline()
-		return
-
-	if net == null or not net.is_running() or bridge == null:
-		return
-
-	# Snapshots read since the last frame are reconciled before the clock moves: the replay runs to the clock's
-	# tick, and after `advance` that is a tick `predict_tick` has yet to simulate, so it was played twice.
-	net.flush_reconcile()
-
-	# The clock advances; only the sampling waits, so the mouse does not pile up a turn behind
-	# the cover and the server sees an idle body until it lifts.
-	var ticks := net.clock.advance(delta)
-
-	if _covered():
-		return
-
-	var move := _sampler.sample(delta) if _sampler != null else GSFpsCommand.new()
-	_stamp(move)
-
-	for i in range(ticks):
-		if not net.clock.is_synced():
-			continue
-
-		bridge.client_tick(net.clock.input_tick() - (ticks - 1 - i), move, _slot, _actions())
-
-	_drive_view_model(move)
+	_tick_native.physics(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-func _drive_offline() -> void:
-	if player == null or player.sampler == null or _covered():
-		return
-
-	var pending := player.controller.current_command
-
-	if pending != null:
-		player.wanted_slot = _slot
-		player.actions = _actions()
-		player.shove_held = _shoving
-
-	_drive_view_model(pending)
-
-	# The world's rig is the truth offline; the drawn one catches up with it the same way a
-	# connected client's catches up with the server's snapshot.
-	var truth := player.weapons
-
-	if truth != null and truth.arsenal != null and truth.arsenal.current() != null:
-		var held := truth.arsenal.current()
-		var _corrected := player.correct_view_rig(held.magazine,
-			truth.arsenal.ammo().count(held.def.ammo_type) if held.def.ammo_type != &"" else 0,
-			truth.arsenal.current_slot(), truth.arsenal.is_reloading() or truth.arsenal.is_switching())
+## The command of a tick no sampler answers for.
+# hot-script: rules without a sampler only
+func _idle_move() -> GSFpsCommand:
+	return GSFpsCommand.new()
 
 
+# native-twin: GSSimZzClientTick.stamp
 func _stamp(command: GSFpsCommand) -> void:
-	if command == null:
-		return
-
-	command.set_button(ZzNetCommand.BUTTON_FIRE, _fire_held())
-	command.set_button(ZzNetCommand.BUTTON_SHOVE, _shoving)
-	command.set_button(ZzNetCommand.BUTTON_RELOAD, _reloading)
-
-
-## One tick of the gun you see, from the same buttons the server's gun is given this tick.
-func _drive_view_model(_command: GSFpsCommand) -> void:
-	if weapons == null or player == null:
-		return
-
-	var _outcome := player.drive_view_rig(_fire_held(), _reloading, _slot,
-		game.round_number * 100000 + Engine.get_physics_frames(), 1.0 / float(maxi(Engine.physics_ticks_per_second, 1)),
-		_aim_sent())
+	_tick_native.stamp(self, command)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func _own_legs() -> bool:
@@ -1831,9 +1741,9 @@ func _aim_allowed() -> bool:
 
 ## What the command says about the sights: the view model's own state, so a toggle in the rules
 ## reaches the server's spread and pace as it does the picture.
+# native-twin: GSSimZzClientTick.aim_sent
 func _aim_sent() -> bool:
-	var hands := view_model if view_model != null and is_instance_valid(view_model) else null
-	return _aim_allowed() and (hands.is_aim_held() if hands != null else _aiming)
+	return _tick_native.aim_sent(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The main camera's field-of-view multiplier for [param hands], with this machine's scope prefs given to them first.
