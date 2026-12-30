@@ -476,16 +476,11 @@ func _profiled_horde(h, delta: float, at: int) -> int:
 	h._advance_bile()
 	at = _part("h.alerts", at)
 	var sp: GSNpcSpawner = h.spawner
-	sp._now += delta
-	sp._ticks += 1
-	sp._perception.perceive()
-	at = _part("h.senses", at)
 	# The native brains' survivor table, fed here so its cost lands in h.brains.
 	h._feed_brains()
-	sp._think(delta)
+	# Senses, brains, paths and reclaims: one native call.
+	sp.tick(delta)
 	at = _part("h.brains", at)
-	sp._perception.reclaim()
-	at = _part("h.reclaim", at)
 	h._tick_bodies(delta, 1)
 	at = _part("h.bodies", at)
 	h.squads.prune()

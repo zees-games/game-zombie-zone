@@ -464,11 +464,9 @@ func _tick_horde(h, delta: float, at: int) -> int:
 	return _tick_horde_npcs(h, delta, at)
 
 
-## The spawner: senses, brains, the bodies, then the horde's own pacing.
+## The spawner (its senses, brains, paths and reclaims are one native call), the bodies, then the horde's own pacing.
 func _tick_horde_npcs(h, delta: float, at: int) -> int:
 	var sp: GSNpcSpawner = h.spawner
-	sp._now += delta
-	sp._ticks += 1
 	sp.deferred_paths = true  # as ZzHorde.setup sets it in every game
 	sp.path_workers = _npc_workers
 	sp.think_workers = _npc_workers
@@ -481,15 +479,12 @@ func _tick_horde_npcs(h, delta: float, at: int) -> int:
 		_lod = GSGameNpcLod.attach(self, console, sp)
 	if _lod != null:
 		_lod.follow(delta)
-	sp._perception.perceive()
-	at = _add("senses", at)
-	if _detail:
-		_think_detail(sp, delta)
-	else:
-		sp._think(delta)
-	at = _add("brains", at)
-	sp._perception.reclaim()
 	at = _add("horde_other", at)
+	sp.tick(delta)
+	at = _add("brains", at)
+	if _detail:
+		_sample_distances(sp)
+		at = Time.get_ticks_usec()
 	h._tick_bodies(delta, 1)
 	at = _add("bodies", at)
 	var ht := Time.get_ticks_usec()
@@ -674,48 +669,22 @@ func _accum(key: String, usec: int) -> void:
 	a[1] += 1
 
 
-## GSNpcSpawner._think, each brain lapped by its kind; every 64th tick, the NPCs' distances. With the spawner's
-## think pacing on (gs-npc GSNpcPacing) the counters live in the pacer, not the brains, so the tick is run through
-## it as the spawner runs it and lapped whole ("brain.paced"); per kind only with pacing off.
-func _think_detail(sp: GSNpcSpawner, delta: float) -> void:
-	var sample := sp._ticks % 64 == 0
-	var survivors: Array = []
-	if sample:
-		for p in _game.survivors():
-			if p.is_up():
-				survivors.append(p.global_position)
-	sp._pacing.sync()
-	if sp._pacing.active():
-		var split: Array = []
-		var gathered: Array = []
-		var t0 := Time.get_ticks_usec()
-		sp._pacing.think(delta, split, gathered)
-		if not split.is_empty():
-			sp._decide_and_apply(split, gathered)
-		_accum("brain.paced", Time.get_ticks_usec() - t0)
-	for id in sp._npcs.keys():
-		var found: Variant = sp._npcs.get(id)
-		if not (found is GSNpcInstance):
+## Every 64th tick, how far each living NPC is from the nearest standing survivor.
+func _sample_distances(sp: GSNpcSpawner) -> void:
+	if sp._ticks % 64 != 0:
+		return
+	var survivors: Array[Vector3] = []
+	for p in _game.survivors():
+		if p.is_up():
+			survivors.append(p.global_position)
+	for npc: GSNpcInstance in sp.all_npcs():
+		if not npc.is_alive():
 			continue
-		var npc: GSNpcInstance = found
-		if not npc.is_alive() or npc.brain == null:
-			continue
-		if not sp._pacing.active():
-			var t0 := Time.get_ticks_usec()
-			(npc.brain as GSNpcBrain).think(delta)
-			var spent := Time.get_ticks_usec() - t0
-			_accum("brain." + String(npc.def.id), spent)
-			_accum("brain.thought" if int(npc.brain.get(&"_since_thought")) == 0 else "brain.skipped", spent)
-		if sample and npc.node is Node3D:
-			var best := INF
-			var at: Vector3 = (npc.node as Node3D).global_position
-			for q: Vector3 in survivors:
-				best = minf(best, at.distance_to(q))
-			var bucket := "<10" if best < 10.0 else "<20" if best < 20.0 else "<40" if best < 40.0 else "<80" if best < 80.0 else ">=80"
-			_near_hist[bucket] = int(_near_hist.get(bucket, 0)) + 1
-	var t1 := Time.get_ticks_usec()
-	sp.answer_paths()
-	_accum("paths", Time.get_ticks_usec() - t1)
+		var best := INF
+		for q in survivors:
+			best = minf(best, npc.position().distance_to(q))
+		var bucket := "<10" if best < 10.0 else "<20" if best < 20.0 else "<40" if best < 40.0 else "<80" if best < 80.0 else ">=80"
+		_near_hist[bucket] = int(_near_hist.get(bucket, 0)) + 1
 
 
 ## Mean ms per snapshot (all peers) spent submitting, joining the workers and applying the results.
