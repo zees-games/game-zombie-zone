@@ -88,7 +88,7 @@ var _scripts: Dictionary[String, Script] = {}
 var _extreme := false
 
 ## Active effects: {what, scale, until, title, who}. `who` is empty for the whole game.
-var effects: Array[Dictionary] = []
+var effects: Array = []  # perf-lint: allow untyped_array GSSimDeadlines (gs-sim v0.2.78) takes a plain Array
 
 ## Handler instances by effect name, made on first use. A game may add its own with
 ## [method register_handler].
