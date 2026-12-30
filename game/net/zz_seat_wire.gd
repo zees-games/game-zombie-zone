@@ -105,7 +105,7 @@ static var _work: RefCounted = null
 
 
 ## A player's input and tick, one object for every behaviour, or null without the library.
-static func work() -> RefCounted:
+static func make_work() -> RefCounted:
 	if _work == null:
 		_work = GSNativeHooks.make(&"GSSimNetPlayerWork", "players take no input and do not tick")
 		if _work != null:
@@ -124,22 +124,27 @@ static func wire() -> Object:
 
 
 ## What each peer last sent, onto its player. A bot has no peer and is driven by the game itself.
-static func commands(behaviours: Dictionary) -> void:
+# native-twin: GSSimSeatWire.commands
+static func commands(behaviours: Dictionary) -> void:  # perf-lint: allow untyped_array handed to gs-sim, which takes any row
 	wire().call(&"commands", behaviours)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Every survivor as the tick left them.
-static func pull_all(behaviours: Dictionary) -> void:
+# native-twin: GSSimSeatWire.pull_all
+static func pull_all(behaviours: Dictionary) -> void:  # perf-lint: allow untyped_array handed to gs-sim, which takes any row
 	wire().call(&"pull_all", behaviours, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# native-twin: GSSimSeatWire.pull
 static func pull(net: Object) -> void:
 	wire().call(&"pull", net, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# native-twin: GSSimSeatWire.applied
 static func applied(net: Object, tick: int) -> void:
 	wire().call(&"applied", net, tick, GSFpsNetSync.timer_scale, false)  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# native-twin: GSSimSeatWire.interpolated
 static func interpolated(net: Object) -> void:
 	wire().call(&"interpolated", net, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call a native class reached by name

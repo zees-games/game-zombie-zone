@@ -19,7 +19,7 @@ func _threat(player: ZzPlayer) -> GSNpcInstance:
 
 # native-twin: GSSimZzSight.look
 ## Each of [param team] looks at the crowd, into its memory's `threat`, `threat_until` and `calm_until`.
-func _look(team: Array) -> void:
+func _look(team: Array) -> void:  # perf-lint: allow untyped_array handed to gs-sim, which takes any row
 	var horde: Object = game.horde
 
 	if horde == null or not horde.threat_is_native():

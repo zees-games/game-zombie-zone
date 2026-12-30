@@ -946,16 +946,20 @@ var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
 
 func tick(delta: float) -> void:
 	var now: float = game.now()
-	if not effects.is_empty():
-		var due: PackedInt32Array = _timers.call(&"rows_due", effects, "until", "", now)  # perf-lint: allow dynamic_call a native class reached by name
-		if not due.is_empty():
-			var gone: Array = []
-			for at in due:
-				gone.append(effects[at])
-			_end(gone)
+	var due: PackedInt32Array = _timers.call(&"rows_due", effects, "until", "", now)  # perf-lint: allow dynamic_call a native class reached by name
+	if not due.is_empty():
+		_on_due(due)
 	for e in effects:
 		if e.has("handler"):
 			(e["handler"] as Object).on_tick(self, e, delta)
+
+
+## The effects at the rows [param due] ran out.
+func _on_due(due: PackedInt32Array) -> void:
+	var gone: Array = []  # perf-lint: allow untyped_array effects are plain dictionaries
+	for at in due:
+		gone.append(effects[at])
+	_end(gone)
 
 
 ## Takes [param gone] out of the list, tells each one's handler, undoes the old invulnerability.

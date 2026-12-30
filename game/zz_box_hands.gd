@@ -35,8 +35,12 @@ func _rebuild(colour: Color) -> void:
 	_colour = colour
 	_crate = ZzBoxCrate.build(colour)
 	add_child(_crate["root"])
-	_arms = null
+	_build_arms()
+	if _pose != null:
+		_pose.hold(_crate["root"], _crate["lid"], _crate["glow"], _arms, ZzBoxCrate.SIZE.x * 0.5)
 
+
+func _build_arms() -> void:
 	_arms = ZeeViewArms.new()
 	_arms.view_layer = 0
 	add_child(_arms)
@@ -47,6 +51,3 @@ func _rebuild(colour: Color) -> void:
 	else:
 		# The arms' own record of what they reach for; the pose moves them from here on.
 		_arms.reach(Vector3.ZERO, Vector3.ZERO, &"rifle", Vector3.UP, Vector3.UP, 0.04)
-
-	if _pose != null:
-		_pose.hold(_crate["root"], _crate["lid"], _crate["glow"], _arms, ZzBoxCrate.SIZE.x * 0.5)

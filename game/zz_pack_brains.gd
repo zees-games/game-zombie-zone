@@ -57,11 +57,11 @@ func halt() -> void:
 
 ## `GSSimZzPackBrain` does what surrounds the pack's own think: 0 the thought is over, 2 that brain thinks too.
 func _npc_think(delta: float) -> void:
-	var step: int = _pack_mind.call(&"begin", self, delta)
+	var step: int = _pack_mind.call(&"begin", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 	if step == 2:
 		super(delta)
 	if step != 0:
-		_pack_mind.call(&"finish", self, delta)
+		_pack_mind.call(&"finish", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The horde's shove or blast: knocked back, and it does not act for the length.

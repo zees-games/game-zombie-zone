@@ -225,15 +225,20 @@ static var _codec: Object = null
 
 
 ## `GSSimZzEvents`, which writes the frequent events (shots, hits, thrown things, movers, pushed crates) and reads them.
+# hot-script: rules the process's one native object, made on first use
 static func codec() -> Object:
-	if _codec == null:
-		_codec = preload("../zz_native.gd").create(&"GSSimZzEvents")
-		_codec.call(&"configure", WORLD_EXTENT, PackedInt64Array([Kind.LOOT_MOVED, Kind.TURRET_FIRE, Kind.THROW,
-			Kind.BOUNCE, Kind.LANDED, Kind.BLAST, Kind.MOVER, Kind.HURT, Kind.HIT, Kind.SPLAT, Kind.IMPACT]))  # perf-lint: allow dynamic_call a native class reached by name
+	return _codec if _codec != null else _make_codec()
+
+
+static func _make_codec() -> Object:
+	_codec = preload("../zz_native.gd").create(&"GSSimZzEvents")
+	_codec.call(&"configure", WORLD_EXTENT, PackedInt64Array([Kind.LOOT_MOVED, Kind.TURRET_FIRE, Kind.THROW,
+		Kind.BOUNCE, Kind.LANDED, Kind.BLAST, Kind.MOVER, Kind.HURT, Kind.HIT, Kind.SPLAT, Kind.IMPACT]))
 	return _codec
 
 
-static func _read(kind: Kind, r: GSNetReader) -> Dictionary:
+# native-twin: GSSimZzEvents.read
+static func _read(kind: Kind, r: GSNetReader) -> Dictionary:  # perf-lint: allow untyped_array handed to gs-sim, which takes any row
 	return codec().call(&"read", kind, r.get(&"_bytes"), r.get(&"_bit_pos"), r.get(&"_end_bits"))  # perf-lint: allow dynamic_call a native class reached by name
 
 

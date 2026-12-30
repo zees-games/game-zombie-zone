@@ -21,7 +21,8 @@ func _init() -> void:
 
 
 ## Everybody's weapon in [param game]; [param ui_held] are the players whose hands a map panel has.
-func step(game: Node, ui_held: Array, tick: int) -> void:
+# native-twin: GSSimZzArms.step
+func step(game: Node, ui_held: Array, tick: int) -> void:  # perf-lint: allow untyped_array handed to gs-sim, which takes any row
 	if _walk == null:
 		return
 	var resolving: int = _walk.step(game, ui_held, tick, GSWeaponBehaviour.idle_gate != 0)
@@ -30,5 +31,6 @@ func step(game: Node, ui_held: Array, tick: int) -> void:
 
 
 ## Steps [param player]'s weapon when [param command] leaves it idle; false means nothing was done.
+# native-twin: GSSimZzArms.idle
 func idle(player: Object, command: GSWeaponCommand, tick: int) -> bool:
 	return _walk != null and _walk.idle(player, command, tick, GSWeaponBehaviour.idle_gate != 0)

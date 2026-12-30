@@ -11,7 +11,7 @@ func _ready() -> void:
 	controller.admin_abilities = true
 	controller.extra_modes = [swim, ladder]
 	add_child(controller)
-	_connect_after_move()
+	_setup_after_move()
 
 	if samples_input:
 		sampler = make_sampler(controller.tunables)
@@ -45,7 +45,7 @@ func set_water(boxes: Array[AABB], rules: ZzWaterRules) -> void:
 ## its `before` poses the movers ahead of the move.
 ## A script may replace one stock rule by declaring `_before_tick(tick)`, `_ride(tick, state, mechanics)`,
 ## `_volume_forces(state, mechanics)` or `_downed_tick(state)`, or all after the move with `_on_simulated(tick, state)`.
-func _connect_after_move() -> void:
+func _setup_after_move() -> void:
 	var own := has_method(&"_on_simulated")
 	if own:
 		controller.simulated.connect(Callable(self, &"_on_simulated"))
@@ -176,6 +176,7 @@ func simulate(tick: int, delta: float, batch: GSFpsMotorBatch = null) -> void:
 
 
 ## Hands the controller the command this machine's own input makes for [param delta] seconds.
+# hot-script: hook the sampler and the stamp are script the game or a mod replaces
 func sample_input(delta: float) -> void:
 	if sampler != null:
 		# Settling under the cover runs the body with its input off (falls, lands, no keys).
@@ -183,7 +184,7 @@ func sample_input(delta: float) -> void:
 		var sampled := sampler.sample(delta) if gate == null or gate.is_open() else GSFpsCommand.new()
 
 		if command_stamp.is_valid():
-			command_stamp.call(sampled)
+			command_stamp.call(sampled)  # perf-lint: allow dynamic_call a hook the game sets
 
 		controller.apply_command(sampled)
 
@@ -598,6 +599,7 @@ func retune_slide() -> void:
 # Drawing (client side)
 
 ## Builds the beacon an admin's flag asks for. gs-sim places and advances it, and frees it with the flag.
+# hot-script: hook an admin flag went up
 func _new_marker() -> void:
 	beacon_marker = GSFxBeacon.new()
 	beacon_marker.name = "Beacon"
@@ -620,8 +622,13 @@ const NEAR_EYE := 1.2
 static var _presenter: Variant = null
 
 
+# hot-script: rules the process's one native object, made on first use
 static func presenter() -> Variant:
-	if _presenter == null and ClassDB.class_exists(&"GSSimZzPresent"):
+	return _presenter if _presenter != null else _make_presenter()
+
+
+static func _make_presenter() -> Variant:
+	if ClassDB.class_exists(&"GSSimZzPresent"):
 		_presenter = ClassDB.instantiate(&"GSSimZzPresent")
 		_presenter.bind([
 			Life.DEAD, Life.DOWN, GSFpsState.Mode.GROUND, BODY_HEIGHT, CRAWL_SPEED_MIN, GSDownedRules.POSE_CRAWL,
@@ -631,7 +638,12 @@ static func presenter() -> Variant:
 
 
 ## Which of [constant SCRIPT_HOOKS] this script defines, a bit each. Asked by gs-sim.
+# hot-script: hook which drawing rules this script replaces
 func _script_hooks() -> int:
+	return _build_script_hooks()
+
+
+func _build_script_hooks() -> int:
 	var found := 0
 	for i in SCRIPT_HOOKS.size():
 		if GSNativeHooks.overridden(self, preload("zz_player.gd"), PackedStringArray([SCRIPT_HOOKS[i]]), "survivor " + SCRIPT_HOOKS[i]):

@@ -92,11 +92,13 @@ func _process(delta: float) -> void:
 
 
 ## What is in the air now, for a tool that photographs it.
-func live() -> Array:
+# native-twin: GSSimZzSkyFlight.live
+func live() -> Array:  # perf-lint: allow untyped_array handed to gs-sim, which takes any row
 	return _flight.live() if _flight != null else []
 
 
 ## A missile, bomb or meteor at the end of its path.
+# hot-script: hook something from the sky landed
 func _arrived(kind: int, at: Vector3, size: float) -> void:
 	if kind == ZzSkyField.METEOR:
 		_land(at, size)

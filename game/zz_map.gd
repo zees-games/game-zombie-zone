@@ -1354,7 +1354,6 @@ var _world_loading: Node3D = null
 var _world_for: Node3D = null
 
 func _attach_world_now(world: RefCounted, dir: String, drawn_for: Node3D) -> bool:
-
 	var lap := Time.get_ticks_msec()
 	var stages := {}
 	_apply_light_floor()

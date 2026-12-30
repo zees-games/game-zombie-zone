@@ -219,7 +219,7 @@ func _game_hibernation(hibernating: bool) -> void:
 ## so a server with one person fills the rest with stand-ins and takes one out when a person
 ## takes the place.
 func _game_tick(_tick: int, delta: float) -> void:
-	_rules.call(&"game_tick", self, delta, ROSTER_INTERVAL)
+	_rules.call(&"game_tick", self, delta, ROSTER_INTERVAL)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## The horde's path and think workers and level of detail follow the cvars (gs-game's GSGameNpcLod).
 func _follow_npc_threads() -> void:
@@ -236,7 +236,7 @@ func _follow_npc_threads() -> void:
 
 ## Each session's ping onto its player, for the Tab board. gs-server already keeps it.
 func _note_pings() -> void:
-	_rules.call(&"note_pings", self)
+	_rules.call(&"note_pings", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 func _keep_the_round_full() -> void:
 	var world := game as ZzGame

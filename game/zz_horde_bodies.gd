@@ -20,6 +20,7 @@ var _bodies_asked := false
 
 
 ## Gives every living zombie its pace and [param ticks] ticks of [param step] seconds, and shows the stuck watch those due.
+# hot-script: walks only the rows a script has to see
 func _tick_bodies(step: float, ticks: int) -> void:
 	var speed := zombie_speed_scale * wave_speed_scale
 	var now := spawner.all_npcs()
@@ -51,7 +52,7 @@ func _body_pace(npc: GSNpcInstance, b: ZzZombieBody, speed: float) -> float:
 
 
 ## The horde's own, in zz_horde.gd.
-func _rescue_if_stuck(_npc: GSNpcInstance, _act: Array) -> void:
+func _rescue_if_stuck(_npc: GSNpcInstance, _act: Array) -> void:  # perf-lint: allow untyped_array an answer of gs-sim
 	pass
 
 
@@ -78,7 +79,7 @@ func _begin_bodies(now: Array[GSNpcInstance], step: float, ticks: int, speed: fl
 				game.water_rules.zombie_wade, game.water_rules.zombie_deep)
 
 
-# hot-script: asks the scripts once
+# hot-script: hook asks the scripts once
 func _paces_scripted() -> bool:
 	if not _bodies_asked:
 		_bodies_asked = true
@@ -102,9 +103,8 @@ func _enrol_bodies(now: Array[GSNpcInstance]) -> void:
 	var scripted := _paces_scripted()
 	for npc in now:
 		var b := npc.node as ZzZombieBody
-		var plain := b != null and not scripted and not GSNativeHooks.overridden(b, ZzZombieBody, BODY_HOOKS, "zombie bodies")
 		var roll: Variant = npc.brain.get(&"runner_roll") if npc.brain != null else null  # perf-lint: allow dynamic_call a roster change only
 		bodies.append(b)
-		flags.append((BODY_PLAIN if plain else 0) | (BODY_SPECIAL if ZzNpcs.is_special(npc.def.id) else 0))
+		flags.append((BODY_PLAIN if b != null and not scripted and not GSNativeHooks.overridden(b, ZzZombieBody, BODY_HOOKS, "zombie bodies") else 0) | (BODY_SPECIAL if ZzNpcs.is_special(npc.def.id) else 0))
 		rolls.append(float(roll) if roll != null else NAN)
 	bodies_native.enrol(now, bodies, flags, rolls, ZzZombieBody.STEP_UP)  # perf-lint: allow dynamic_call a roster change only

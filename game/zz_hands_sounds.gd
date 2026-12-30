@@ -131,17 +131,19 @@ func watch() -> void:
 	if game == null or _fx == null or _changes == null:
 		return
 	# Three entries a change: the id, what is now held, and 0 drew, 1 a reload began, 2 it ended.
-	var changed: Array = _changes.changed(game.players)
+	var changed: Array = _changes.changed(game.players)  # perf-lint: allow all an answer of gs-sim, once a look
 	for i in range(0, changed.size(), 3):
-		var id: StringName = changed[i]
-		var held: StringName = changed[i + 1]
-		var what: int = changed[i + 2]
-		if mine.is_valid() and bool(mine.call(id)):
-			continue
-		if what == 0:
-			_draw(id, game.players[id] as ZzPlayer, held)
-		else:
-			_reload(id, game.players[id] as ZzPlayer, held, what == 1)
+		_on_change(changed[i], changed[i + 1], changed[i + 2])
+
+
+## [param id] drew [param held] ([param what] 0), or began (1) or ended (2) its reload.
+func _on_change(id: StringName, held: StringName, what: int) -> void:
+	if mine.is_valid() and bool(mine.call(id)):
+		return
+	if what == 0:
+		_draw(id, game.players[id] as ZzPlayer, held)
+	else:
+		_reload(id, game.players[id] as ZzPlayer, held, what == 1)
 
 
 func _draw(id: StringName, who: ZzPlayer, held: StringName) -> void:

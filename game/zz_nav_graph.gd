@@ -208,6 +208,7 @@ var _narrow_changed: bool = false
 
 ## [method mark_narrow] a piece at a time: up to [param budget_usec] of queries (0 for all of them), true when the pass
 ## is whole. A query a point is 2 to 3 s in one frame on gm_fork.
+# native-twin: GSSimZzNarrow.slice
 func mark_narrow_slice(space: PhysicsDirectSpaceState3D, mask: int, radius: float, height: float, budget_usec: int) -> bool:
 	return ZzNative.create(&"GSSimZzNarrow").slice(self, space, mask, NARROW, radius, height, budget_usec)
 
@@ -498,7 +499,7 @@ func _pieces_reached(label: int) -> PackedInt32Array:
 	var sim := GSNpcNavReach.native()
 
 	if sim == null:
-		return PackedInt32Array([label])
+		return PackedInt32Array([label])  # perf-lint: allow alloc only without the library
 
 	return sim.row_pieces(_reach, _reach_words, label)
 

@@ -29,10 +29,12 @@ func clear() -> void:
 
 
 ## Moves toward the [member limit] lamps nearest [param focus]; call it every frame.
+# native-twin: GSSimZzLampBudget.update
 func update(focus: Vector3, delta: float) -> void:
 	if _native != null:
-		_native.call(&"update", focus, delta)
+		_native.call(&"update", focus, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# native-twin: GSSimZzLampBudget.lit_count
 func lit_count() -> int:
-	return _native.call(&"lit_count") if _native != null else 0
+	return _native.call(&"lit_count") if _native != null else 0  # perf-lint: allow dynamic_call a native class reached by name

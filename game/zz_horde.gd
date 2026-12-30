@@ -463,7 +463,7 @@ func _reaches_somebody(p: Vector3, nodes: PackedInt32Array) -> bool:
 	if nodes.is_empty():
 		return true
 
-	var from := PackedInt32Array([spawner.nav.data.nearest_point(p, 3.0)])
+	var from := PackedInt32Array([spawner.nav.data.nearest_point(p, 3.0)])  # perf-lint: allow alloc one point a spawn
 	return spawner.nav.reaching(from, nodes)[0] == 1
 
 ## Opens a gate: the graph is built again without it.
@@ -793,7 +793,8 @@ func zombies_near(point: Vector3, radius: float) -> Array[GSNpcInstance]:
 	return out
 
 ## How many zombies are within 4.5 m of each choke, noting into [param passed] and [param visited] who came by.
-func choke_counts(chokes: Array[Dictionary], passed: Dictionary, visited: Dictionary) -> PackedInt32Array:
+# native-twin: GSSimZzHorde.choke_counts
+func choke_counts(chokes: Array[Dictionary], passed: Dictionary, visited: Dictionary) -> PackedInt32Array:  # perf-lint: allow untyped_array handed to gs-sim, which takes any row
 	return tables.choke_counts(crowd, chokes, 4.5, passed, visited)
 
 ## Hostile zombies alive that count as "infected left": everything but a sleeper still sitting. Cached for a second.
@@ -810,6 +811,7 @@ func infected_left() -> int:
 func nearest_zombie(point: Vector3) -> GSNpcInstance:
 	return tables.nearest_zombie(self, point) as GSNpcInstance  # perf-lint: allow dynamic_call a native class reached by name
 
+# native-twin: GSSimHordeBodies.begin_rescue
 func _begin_rescue() -> void:
 	stuck.repath_after = config.stuck_repath_seconds
 	stuck.relocate_after = config.stuck_relocate_seconds
@@ -819,7 +821,7 @@ func _begin_rescue() -> void:
 
 ## Acts on the stuck watch's answer [param act] (action, metres to the nearest survivor, that survivor): a repath, or a
 ## relocation close to the survivors and out of their sight.
-func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:
+func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:  # perf-lint: allow untyped_array an answer of gs-sim
 	var b := npc.node as ZzZombieBody
 	if b == null or act.is_empty():
 		return
@@ -1228,7 +1230,7 @@ func _mob_size() -> int:
 	return maxi(int(round(size * mob_size_scale)), 1)
 
 func _advance_mobs() -> void:
-	_horde_rules.call(&"mobs", self)
+	_horde_rules.call(&"mobs", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## A mob of [param size] commons that knows where the team is, out of sight, a few at a time.
 ## [param target] chooses whom they all go for; empty spreads them over the team.
@@ -1605,10 +1607,19 @@ func specials_alive() -> int:
 	return n
 
 func _advance_specials() -> void:
-	_horde_rules.call(&"specials", self)
+	_horde_rules.call(&"specials", self)  # perf-lint: allow dynamic_call a native class reached by name
+
+
+func _build_pool(kinds: Array[StringName]) -> Array[StringName]:
+	var fresh: Array[StringName] = []
+	for kind in kinds:
+		if spawner.count_of(kind) == 0:
+			fresh.append(kind)
+	return fresh if not fresh.is_empty() else kinds
 
 
 ## One is due.
+# hot-script: hook a special is due
 func _send_special() -> void:
 	var kinds := _allowed_specials()
 	var packed := ZzPackList.specials(wave_index)
@@ -1618,12 +1629,7 @@ func _send_special() -> void:
 
 	# Prefer a kind that is not already out: two leapers at once is less frightening than a
 	# leaper and a strangler, because the second is a different problem.
-	var fresh: Array[StringName] = []
-	for kind in kinds:
-		if spawner.count_of(kind) == 0:
-			fresh.append(kind)
-
-	var pool := fresh if not fresh.is_empty() else kinds
+	var pool := _build_pool(kinds)
 
 	# Each built-in kind weighs 1.0 and an installed monster its configured weight, so a pack
 	# that is not installed (or weighted 0) changes nothing, including the rolls drawn.
@@ -1667,10 +1673,11 @@ func spawn_special(kind: StringName, at: Vector3 = Vector3.INF, owner: StringNam
 	return npc
 
 func _advance_brute() -> void:
-	_horde_rules.call(&"brute", self)
+	_horde_rules.call(&"brute", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## One is due.
+# hot-script: hook a brute is due
 func _send_brute() -> void:
 	var bosses := ZzPackList.bosses(wave_index)
 
@@ -1757,7 +1764,7 @@ func panicking() -> bool:
 	return _time < _panic_until
 
 func _advance_panic() -> void:
-	_horde_rules.call(&"panic", self)
+	_horde_rules.call(&"panic", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 # --- Shoves, blasts, health ---------------------------------------------------------------------

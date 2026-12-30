@@ -21,10 +21,10 @@ func height(_boxes, fx: Dictionary) -> float:  # perf-lint: allow all signature 
 	return float(fx["data"].get("height", 2.8))  # perf-lint: allow all a dictionary lookup
 
 
-func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:
-	_box_rules.call(&"fire", boxes, fx, player, delta, LINGER, ZzHazards.BOX_FIRE)
+func affect(boxes, fx: Dictionary, player: ZzPlayer, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
+	_box_rules.call(&"fire", boxes, fx, player, delta, LINGER, ZzHazards.BOX_FIRE)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-func on_tick(boxes, fx: Dictionary, delta: float) -> void:
+func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
 	super(boxes, fx, delta)
 	_box_rules.call(&"ignite", boxes, fx)

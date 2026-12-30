@@ -23,13 +23,18 @@ func _init(p_game: Object) -> void:
 
 
 func tick(delta: float) -> void:
-	_rules.call(&"infection_tick", self, delta)
+	_rules.call(&"infection_tick", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The one time the timer runs out.
+# hot-script: hook the timer ran out
 func _strike() -> void:
-	var c = game.config
-	var living: Array = game.survivors().filter(func(p: Object) -> bool: return p.life != p.Life.DEAD)
+	_on_strike()
+
+
+func _on_strike() -> void:
+	var c: Object = game.config
+	var living: Array = game.survivors().filter(func(p: Object) -> bool: return p.life != p.Life.DEAD)  # perf-lint: allow untyped_array survivors, a few
 	# The last human is never turned: a round with nobody left is a wipe, not a mode.
 	var count := mini(c.infect_count, living.size() - 1)
 

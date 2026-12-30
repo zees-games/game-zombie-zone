@@ -14,6 +14,8 @@ const GONE_MSEC := 500
 
 ## The world view is dropping [param node]: a box's place is kept for the opening that follows.
 static func on_box_gone(view: Node3D, node: Node3D) -> void:
+	if node == null or not is_instance_valid(node):
+		return
 	if node.has_meta(&"turn"):
 		view.set_meta(&"gone_at", node.global_position)
 		view.set_meta(&"gone_msec", Time.get_ticks_msec())

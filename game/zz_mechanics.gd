@@ -243,7 +243,7 @@ func rest_blockers() -> Array[AABB]:
 			continue
 
 		# At the start of the path, not where the body is now: the nav cache digest hashes these, and a mover caught mid-ride changed it every run.
-		var to_rest: Vector3 = (native.call(&"transform", self, int(m["idx"]), 0.0) as Transform3D).origin - (body as Node3D).position
+		var to_rest: Vector3 = (native.call(&"transform", self, int(m["idx"]), 0.0) as Transform3D).origin - (body as Node3D).position  # perf-lint: allow dynamic_call a native class reached by name
 
 		for c in (body as Node3D).get_children():
 			if c is CollisionShape3D and (c as CollisionShape3D).shape != null:
@@ -1124,9 +1124,8 @@ func _solidify_copy(c: Dictionary) -> void:
 
 func _drop_copy(id: int, tell: bool = true) -> void:
 	var c: Variant = _copies.get(id)
-	if c == null:
+	if c == null or not _copies.erase(id):
 		return
-	var _gone := _copies.erase(id)
 	var slot := int((c as Dictionary)["mover"])
 	if slot != -1:
 		var _m := _cmovers.erase(slot)

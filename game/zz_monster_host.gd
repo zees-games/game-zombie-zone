@@ -56,7 +56,7 @@ func tick() -> void:
 		return
 	var game: Object = horde.game
 	if _own_lookup < 0:
-		_own_lookup = int(GSNativeHooks.overridden(game, load((ZzPlayer as Script).resource_path.get_base_dir().path_join("zz_game.gd")), PackedStringArray(["player_by_id"]), "monster slows"))
+		_own_lookup = int(GSNativeHooks.overridden(game, load((ZzPlayer as Script).resource_path.get_base_dir().path_join("zz_game.gd")), PackedStringArray(["player_by_id"]), "monster slows"))  # perf-lint: allow alloc asked once
 	_holds.slowed(
 		_slowed, game.players, game if _own_lookup == 1 else null, game.now(), ZzPlayer.Life.DEAD, ZzPlayer.Life.UP, ZzController.TAGGED
 	)

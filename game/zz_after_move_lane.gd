@@ -26,11 +26,11 @@ var _scripted := false
 
 
 ## Whether [param player] runs the stock rules this lane may skip.
-# hot-script: runs once per map or player, not per tick
+# hot-script: hook once per map or player, not per tick
 static func fits(player: Node, swim: GSFpsSwimMode, ladder: GSFpsLadderMode) -> bool:
 	if swim.get_script() != GSFpsSwimMode or ladder.get_script() != GSFpsLadderMode:
 		return false
-	if player.has_method(&"_volume_forces"):
+	if player.has_method(&"_volume_forces"):  # perf-lint: allow dynamic_call once per map or player
 		return false
 	return not GSNativeHooks.overridden(player, preload("zz_player.gd"), PLAYER_HOOKS, "map volumes after a move")
 

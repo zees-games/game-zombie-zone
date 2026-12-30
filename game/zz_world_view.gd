@@ -128,6 +128,7 @@ func add_zombie(key: int, kind: StringName, variant: int, body: Node3D) -> void:
 	_views.call(&"add", key, body, view, _core_of(view), kind, entry["voice"], _rng.randf_range(1.0, 9.0))  # perf-lint: allow dynamic_call a native class reached by name
 
 ## The native half of a view gs-sim may pose by itself; null for a pack's own view, whose `present` is called.
+# hot-script: hook whether a pack drew its own view
 func _core_of(view: ZzZombieView) -> RefCounted:
 	return view._core if view.get_script() == ZzZombieView else null
 
@@ -198,7 +199,6 @@ func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
 	# The view outlives the body: offline the server's body is freed this frame, so the view is
 	# moved out to here and left playing its death.
 	var keep := view.global_transform
-	var death: Variant = old_body.get(&"death") if old_body != null and is_instance_valid(old_body) else null
 	view.get_parent().remove_child(view)
 	add_child(view)
 	view.global_transform = keep
@@ -206,8 +206,8 @@ func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
 
 	# The server's pick of how it falls (gs-player-char's reactions); a body nobody was told
 	# about drops where it stands.
-	if death is GSPlayerDeath:
-		var d := death as GSPlayerDeath
+	if picked is GSPlayerDeath:
+		var d := picked as GSPlayerDeath
 		view.die(d.reaction, d.direction * clampf(d.damage / 40.0, 0.6, 2.2), d.roll_seed)
 	else:
 		view.die(&"limp", Vector3.ZERO, 0)
@@ -355,8 +355,7 @@ func remove_loot(id: int) -> void:
 	_loot.erase(id)
 	_scene.call(&"drop_loot", id)  # perf-lint: allow dynamic_call a native class reached by name
 
-	if node != null and is_instance_valid(node):
-		ZzBoxOpenFx.on_box_gone(self, node)
+	ZzBoxOpenFx.on_box_gone(self, node)
 
 
 # Hazards
@@ -420,6 +419,10 @@ func remove_hazard(id: int) -> void:
 	_hazards.erase(id)
 	_scene.call(&"settle", id)  # perf-lint: allow dynamic_call a native class reached by name
 
+	_on_hazard_gone(node)
+
+
+func _on_hazard_gone(node: Node3D) -> void:
 	if node != null and is_instance_valid(node) and not ZzHazardView.retire(node):
 		node.queue_free()
 
@@ -546,12 +549,16 @@ func pin(victim: Node3D, holder: Node3D, kind: StringName, at_lens: bool = false
 		_lens_view = holder.get_node_or_null(^"View") as Node3D
 		if _lens_view != null:
 			_lens_view.reparent(self, true)
-			var tall := float((_lens_view.call(&"describe") as Dictionary).get("height", 1.6)) if _lens_view.has_method(&"describe") else 1.6
+			var tall := float((_lens_view.call(&"describe") as Dictionary).get("height", 1.6)) if _lens_view.has_method(&"describe") else 1.6  # perf-lint: allow dynamic_call a pack view may lack it, once a grab
 			_scene.call(&"hold_at_lens", _lens_view, holder, tall)  # perf-lint: allow dynamic_call a native class reached by name
 
 	if kind != &"choke":
 		return
 
+	_build_tongue(victim, holder)
+
+
+func _build_tongue(victim: Node3D, holder: Node3D) -> void:
 	var segments: Array[MeshInstance3D] = []
 	var flesh := _material(Color(0.86, 0.36, 0.44))
 
@@ -621,7 +628,7 @@ func _refresh_fade() -> void:
 	if fade_config == null:
 		return
 
-	var now := [hard_stacks, fade_config.get(&"mutant_fade"), fade_config.get(&"mutant_min_alpha"),
+	var now := [hard_stacks, fade_config.get(&"mutant_fade"), fade_config.get(&"mutant_min_alpha"),  # perf-lint: allow alloc one row to compare a tick
 		fade_config.get(&"mutant_fade_per_stack"), fade_config.get(&"common_fade")]
 
 	if now == _fade_seen:

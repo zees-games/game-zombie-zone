@@ -39,9 +39,13 @@ var seen_tick: int = -1
 
 
 ## `GSSimBodyMirror`, which reads and draws these without a call to this script.
+# hot-script: rules the process's one native object, made on first use
 static func mirror() -> Object:
-	if _mirror == null:
-		_mirror = preload("../zz_native.gd").create(&"GSSimBodyMirror")
+	return _mirror if _mirror != null else _make_mirror()
+
+
+static func _make_mirror() -> Object:
+	_mirror = preload("../zz_native.gd").create(&"GSSimBodyMirror")
 	return _mirror
 
 

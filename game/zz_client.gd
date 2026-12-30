@@ -34,7 +34,6 @@ func _ready() -> void:
 	ZzLateArt.begin(gate)
 	var config := ZzConfig.new()
 	var loaded := ZzConfig.boot(config, config_file)
-
 	if not loaded.ok:
 		GSGameConfigBinder.fail_boot(get_tree(), loaded)
 		return
@@ -168,8 +167,9 @@ func _is_placed() -> bool:
 
 ## Puts the cover back: connected, the survivor stands outside the built map (the server moved them
 ## to the next map's start before that map's document arrived). `GSSimZzFrame.guard_placed` judges it.
+# hot-script: hook the cover goes back up
 func _hold_for_placement() -> void:
-	GSLog.info(CHANNEL, "the survivor is outside the built map; covering until placed", {"at": player.global_position})
+	GSLog.info(CHANNEL, "the survivor is outside the built map; covering until placed", {"at": player.global_position})  # perf-lint: allow alloc a log line when the cover goes back up
 	gate.require(&"placed", _is_placed, "Placing you")
 
 
@@ -1801,6 +1801,7 @@ func _setup_frame() -> void:
 
 
 ## The prompt line's words, and the shop menu that follows them.
+# hot-script: hud the prompt line
 func _present_prompt() -> void:
 	var prompt := _prompt()
 	if prompt == "" and _near_trader() and not (_shop_menu != null and _shop_menu.is_open()):

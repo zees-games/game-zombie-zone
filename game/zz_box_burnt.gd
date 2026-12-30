@@ -14,5 +14,5 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 	fx["data"]["slow"] = boxes.number(box, "slow", 0.7)
 
 
-func on_tick(boxes, fx: Dictionary, delta: float) -> void:
+func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
 	_box_rules.call(&"burnt", boxes, fx, delta, LINGER, ZzPlayer.WaterLevel.NONE, ZzHazards.BOX_FIRE)

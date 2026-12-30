@@ -54,5 +54,6 @@ static func build(graph: Variant, wanted: Array, native: bool) -> void:  # perf-
 
 ## Hands [param copy]'s search for [param with] to [param on], with the bad points' weights as [param on] has them now.
 ## Nothing when the copy built none or [param on] has its own already.
+# native-twin: GSSimZzTicks.take_search
 static func take(on: Variant, copy: Variant, with: GSNpcNavFilter) -> void:
 	_ticks.take_search(on, copy, with)

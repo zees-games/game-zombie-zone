@@ -23,5 +23,5 @@ func on_start(boxes, fx: Dictionary, ctx: Dictionary) -> void:  # perf-lint: all
 	data["owner"] = opener.entity_id if opener != null else 0
 
 
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
+func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
 	_box_rules.call(&"bombs_below", boxes, fx, MUZZLE, LIFT, MIN_SLIDE)

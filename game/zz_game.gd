@@ -1691,7 +1691,7 @@ func _survival_goal() -> float:
 
 
 func _advance_phase(delta: float) -> void:
-	_rules.call(&"advance_phase", self, delta)
+	_rules.call(&"advance_phase", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func _anybody_left_start() -> bool:
@@ -1794,7 +1794,7 @@ func survival_state() -> Dictionary:
 
 ## Lost, won, or neither yet.
 func _check_round() -> void:
-	_rules.call(&"check_round", self)
+	_rules.call(&"check_round", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func _decide(won: bool, why: String) -> void:
@@ -1876,7 +1876,7 @@ func current_objective() -> int:
 
 
 func _advance_objectives(_delta: float) -> void:
-	_rules.call(&"advance_objectives", self)
+	_rules.call(&"advance_objectives", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## A survivor finished holding E on objective [param index] (or reached it).
@@ -2170,6 +2170,7 @@ func _advance_hands(player: ZzPlayer, delta: float) -> void:
 
 
 ## The cycle or fire mode key went down.
+# hot-script: hook a key went down
 func _weapon_keys(player: ZzPlayer, pressed: int) -> void:
 	if player.weapons == null or player.is_held():
 		return
@@ -2180,17 +2181,20 @@ func _weapon_keys(player: ZzPlayer, pressed: int) -> void:
 
 
 ## Fire went down: a prop in hand is thrown.
+# hot-script: hook fire went down
 func _throw_prop(player: ZzPlayer) -> void:
 	if prop_carry.carrying(player.player_id) and map != null:
 		var _thrown: int = prop_carry.throw_held(map.toys, player.player_id, player.aim_direction(), _prop_force().multiplier(&"throw", &"default"))
 
 
 ## Down, dead, watching or pinned: a use ends, and a shove or fire press goes to the grab.
+# hot-script: hook a key went down while held
 func _tied_hands(player: ZzPlayer, shove_pressed: bool, fire_pressed: bool) -> void:
 	ZzGrab.hands_tied(self, player, shove_pressed, fire_pressed)
 
 
 ## The pills key or a give key went down.
+# hot-script: hook a key went down
 func _share_keys(player: ZzPlayer, pressed: int) -> void:
 	if (pressed & ZzNetCommand.ACT_PILLS) != 0:
 		consumables.begin_pills(player)
@@ -2414,6 +2418,7 @@ func _use_still_valid(player: ZzPlayer) -> bool:
 
 
 ## The key was held long enough: [param what] was done to [param target].
+# hot-script: hook a held use finished
 func _finish_use(player: ZzPlayer, what: StringName, target: int) -> void:
 	match what:
 		&"revive":

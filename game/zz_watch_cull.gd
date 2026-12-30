@@ -15,7 +15,7 @@ var cull: GSSpawnCull
 ## Zombies the cull took out, by verdict name.
 var removed: Dictionary = {}
 var _horde: Object
-var _watched: Dictionary = {}
+var _watched := PackedInt64Array()
 ## A `GSSimSpawnWatch` asked only for the living ids.
 var _living_of: Object = ZzNative.create(&"GSSimSpawnWatch")
 ## The kinds of the zombies sampled this tick.
@@ -51,7 +51,16 @@ func tick(delta: float) -> void:
 
 	# Asked each tick, as a mod may put its own watch in its place: one with its own report() or advance() is told of each.
 	if GSNativeHooks.overridden(watch, GSSpawnWatch, WATCH_HOOKS, "zz.watch"):
-		_tell_each(here, delta)
+		var ids := _living()
+		var state: Array = _horde.tables.watched(_horde, ids, here)  # perf-lint: allow all an answer of gs-sim, once a tick
+		for i in ids.size():
+			watch.report(ids[i], state[0][i], state[2][i], state[1][i] == 1)
+		for id in _watched:
+			if not ids.has(id):
+				watch.forget(id)
+				cull.forget(id)
+		_watched = ids
+		var _applied := cull.apply(cull.process(watch.advance(delta)))
 		return
 
 	var due := watch.open(_living(), delta)
@@ -59,31 +68,13 @@ func tick(delta: float) -> void:
 	for id: int in watch.gone():
 		cull.forget(id)
 
-	var seen: Array = _horde.tables.watched(_horde, due, here)  # perf-lint: allow dynamic_call a native class reached by name
+	var seen: Array = _horde.tables.watched(_horde, due, here)  # perf-lint: allow all an answer of gs-sim, once a tick
 	_kinds.assign(seen[2])
 	var _culled := cull.apply(cull.process(watch.judge(seen[0], seen[1], _kinds)))
 
 
-## The same for a mod's own watch, which is told of every zombie.
-func _tell_each(here: PackedVector3Array, delta: float) -> void:
-	var ids := _living()
-	var state: Array = _horde.tables.watched(_horde, ids, here)  # perf-lint: allow dynamic_call a native class reached by name
-	var seen := {}
-
-	for i in ids.size():
-		seen[ids[i]] = true
-		watch.report(ids[i], state[0][i], state[2][i], state[1][i] == 1)
-
-	for id: int in _watched.keys():
-		if not seen.has(id):
-			watch.forget(id)
-			cull.forget(id)
-
-	_watched = seen
-	var _applied := cull.apply(cull.process(watch.advance(delta)))
-
-
 ## The ids of the horde's living zombies.
+# native-twin: GSSimSpawnWatch.living
 func _living() -> PackedInt64Array:
 	return _living_of.living(_horde.spawner)  # perf-lint: allow dynamic_call a native class reached by name
 

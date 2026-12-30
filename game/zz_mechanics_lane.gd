@@ -16,5 +16,6 @@ var script_doors := false
 
 
 ## Notes which tests [param mechanics]' own script answers, once its map is built.
+# hot-script: hook once per map
 func note_hooks(mechanics: Node3D) -> void:
 	script_doors = GSNativeHooks.overridden(mechanics, preload("zz_mechanics.gd"), DOOR_HOOKS, "map doors")

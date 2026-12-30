@@ -182,16 +182,18 @@ func is_done() -> bool:
 
 ## One tick: the schedule, and what it releases.
 func tick(delta: float) -> void:
-	_rules.call(&"survival_tick", self, delta)
+	_rules.call(&"survival_tick", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## What a wave owes, spawned within the room the living leave.
+# hot-script: hook a wave began
 func _note_wave(index: int) -> void:
 	ZzWeapons.wave = index
 
 
 ## A special is due: which one, and into the world.
-func _send_special(horde) -> void:
+# hot-script: hook a special is due
+func _send_special(horde: Object) -> void:
 	var kinds: Array[StringName] = horde._allowed_specials()
 	var packed := ZzPackList.specials(waves.index)
 	var pick: ZzPackList.Monster = null
@@ -205,7 +207,7 @@ func _send_special(horde) -> void:
 		if horde.spawn_special(pick.id, Vector3.INF, horde.WAVE) != null:
 			_specials_owed -= 1
 	elif not kinds.is_empty():
-		var made = horde.spawn_special(kinds[_rng.randi_range(0, kinds.size() - 1)], Vector3.INF, horde.WAVE)
+		var made: Object = horde.spawn_special(kinds[_rng.randi_range(0, kinds.size() - 1)], Vector3.INF, horde.WAVE)
 		if made != null:
 			_specials_owed -= 1
 

@@ -310,8 +310,12 @@ static func command_for(fire: bool, reload: bool, held: bool, yaw: float, pitch:
 
 
 ## gs-sim's `GSSimZzTurn`, told this game's command bits.
+# hot-script: rules the process's one native object, made on first use
 static func turn() -> RefCounted:
-	if _turn == null:
-		_turn = ZzNative.create(&"GSSimZzTurn") as RefCounted
-		_turn.call(&"configure", GSWeaponCommand, ZzNetCommand.BUTTON_FIRE, ZzNetCommand.BUTTON_RELOAD, ZzNetCommand.ACT_AIM)  # perf-lint: allow dynamic_call a native class reached by name, once
+	return _turn if _turn != null else _make_turn()
+
+
+static func _make_turn() -> RefCounted:
+	_turn = ZzNative.create(&"GSSimZzTurn") as RefCounted
+	_turn.call(&"configure", GSWeaponCommand, ZzNetCommand.BUTTON_FIRE, ZzNetCommand.BUTTON_RELOAD, ZzNetCommand.ACT_AIM)
 	return _turn

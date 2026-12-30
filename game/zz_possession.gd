@@ -66,12 +66,12 @@ func tick(_delta: float) -> void:
 		return
 
 	var spawner: GSNpcSpawner = game.horde.spawner if game.horde != null else null
-	var npcs: Dictionary = {}
+	var npcs: Dictionary = {}  # perf-lint: allow all handed to gs-sim
 	if spawner != null:
 		npcs = spawner._npcs
 
 	# The drive is fed natively; a body that is gone comes back here for the rules.
-	var lost: Array = _native.possessed(holds, game.players, npcs, ZzNetCommand.BUTTON_FIRE, ZzNetCommand.BUTTON_SHOVE)
+	var lost: Array = _native.possessed(holds, game.players, npcs, ZzNetCommand.BUTTON_FIRE, ZzNetCommand.BUTTON_SHOVE)  # perf-lint: allow untyped_array an answer of gs-sim
 
 	for player_id: StringName in lost:
 		var player: Object = game.players.get(player_id)

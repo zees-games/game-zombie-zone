@@ -294,11 +294,12 @@ func advance(delta: float) -> void:
 
 
 ## The map's one vote.
+# hot-script: hook the vote is due
 func _open_vote() -> void:
 	var opened := director.start_vote(GSVoteClock.REASON_MANUAL)
 
 	if not opened.ok:
-		GSLog.debug(CHANNEL, "no map vote this round", {"why": opened.error.message})
+		GSLog.debug(CHANNEL, "no map vote this round", {"why": opened.error.message})  # perf-lint: allow alloc a log line, once a vote
 
 
 func forget_voter(voter: StringName) -> void:

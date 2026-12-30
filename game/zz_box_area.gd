@@ -67,7 +67,7 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 	data["ids"] = ids
 
 
-func on_tick(boxes, fx: Dictionary, delta: float) -> void:
+func on_tick(boxes, fx: Dictionary, delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
 	_box_rules.call(&"area", self, boxes, fx, delta)
 
 

@@ -15,9 +15,13 @@ var _horde: Object = null
 static var _mind: Object = null
 
 
+# hot-script: rules the process's one native object, made on first use
 static func mind() -> Object:
-	if _mind == null:
-		_mind = ZzNative.create(&"GSSimZzBrains")
+	return _mind if _mind != null else _make_mind()
+
+
+static func _make_mind() -> Object:
+	_mind = ZzNative.create(&"GSSimZzBrains")
 	return _mind
 
 

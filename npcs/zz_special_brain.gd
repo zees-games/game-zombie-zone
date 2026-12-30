@@ -85,6 +85,7 @@ func begin_retreat(seconds: float = 5.0) -> void:
 
 
 ## Who it can catch or knock: everybody but the player who holds it (their body rides this one).
+# native-twin: GSSimZzBrains.hunted
 func _survivors() -> Array:
 	return mind().hunted(self)  # perf-lint: allow dynamic_call a native class reached by name
 

@@ -109,14 +109,14 @@ var barricades: Dictionary = {}
 ## Every living zombie by four-metre cell, built once a tick ([method _rebuild_grid]) for spacing and threat scans.
 ## gs-sim's `GSSimCrowdGrid`, made by [method _pick_crowd]'s first call or here when the library is loaded.
 const NATIVE_CROWD := &"GSSimCrowdGrid"
-var crowd: Variant = _new_crowd()
+var crowd: Variant = _make_crowd()
 ## gs-sim's `GSSimZzHorde`: the survivor facts, the living zombies behind [member crowd] and the searches over both.
 var tables: Object = preload("zz_native.gd").create(&"GSSimZzHorde")
 ## Whether [member crowd] is there (false only without the library).
 var crowd_native: bool = crowd != null
 
 
-static func _new_crowd() -> Variant:
+static func _make_crowd() -> Variant:
 	if not ClassDB.class_exists(NATIVE_CROWD):
 		return null
 	var grid: Object = ClassDB.instantiate(NATIVE_CROWD)

@@ -47,4 +47,4 @@ func on_end(boxes, fx: Dictionary) -> void:
 
 
 func _give(boxes, fx: Dictionary) -> void:
-	_box_rules.call(&"give_modifier", boxes, _modifier(fx))
+	_box_rules.call(&"give_modifier", boxes, _modifier(fx))  # perf-lint: allow dynamic_call a native class reached by name

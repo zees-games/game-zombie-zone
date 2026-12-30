@@ -25,5 +25,5 @@ func height(_boxes, _fx: Dictionary) -> float:  # perf-lint: allow all signature
 	return 3.0
 
 
-func affect(boxes, fx: Dictionary, player: ZzPlayer, _delta: float) -> void:
-	_box_rules.call(&"electric", boxes, fx, player, ARC_LINGER, ZzHazards.BOX_ELECTRIC)
+func affect(boxes, fx: Dictionary, player: ZzPlayer, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
+	_box_rules.call(&"electric", boxes, fx, player, ARC_LINGER, ZzHazards.BOX_ELECTRIC)  # perf-lint: allow dynamic_call a native class reached by name

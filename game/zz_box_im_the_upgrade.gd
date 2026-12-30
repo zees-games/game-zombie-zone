@@ -13,7 +13,7 @@ func on_start(boxes, fx: Dictionary, _ctx: Dictionary) -> void:  # perf-lint: al
 	data["revive"] = maxf(boxes.number(box, "revive_speed", 2.0), 0.01)
 
 
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
+func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
 	_box_rules.call(&"upgrade", boxes, fx)
 
 

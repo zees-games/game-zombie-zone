@@ -42,7 +42,7 @@ func drive(_delta: float) -> void:
 	_roster_live = true
 	_bots.drive(self, _deciding(), _stock_ray(), GSFpsCommand, _state)
 	# A plain copy: the native refuses the typed array, and then no bot sprints or slides.
-	_gait.drive(Array(_roster, TYPE_NIL, &"", null), _state)  # perf-lint: allow untyped_array the native takes a plain one
+	_gait.drive(Array(_roster, TYPE_NIL, &"", null), _state)  # perf-lint: allow all the native takes a plain array, once a tick
 	_roster_live = false
 	GSFrameCost.add(&"zz.bots", cost)
 
@@ -137,6 +137,7 @@ func _clear_of_humans(player: ZzPlayer, post: Vector3) -> Vector3:
 	return post
 
 ## Whether there is a route graph to walk by now.
+# hot-script: hook the horde answers
 func _nav_ready() -> bool:
 	var horde: Object = game.horde
 
@@ -147,7 +148,8 @@ func _nav_ready() -> bool:
 	return nav != null and nav.is_ready()
 
 ## The way between two places on the stand-ins' part of the graph, and whether it ends short: [path, partial].
-func _route(from: Vector3, to: Vector3, partial: bool, horizon: int) -> Array:
+# hot-script: hook a stand-in wants a new way
+func _route(from: Vector3, to: Vector3, partial: bool, horizon: int) -> Array:  # perf-lint: allow untyped_array two answers for gs-sim
 	var nav: GSNpcNavGraph = game.horde.spawner.nav
 	var kept: GSNpcNavFilter = nav.filter
 	var zz_nav := nav as ZzNavGraph
@@ -159,25 +161,33 @@ func _route(from: Vector3, to: Vector3, partial: bool, horizon: int) -> Array:
 	var path: PackedVector3Array = nav.find_smooth_path(from, to, 2.5, partial, horizon)
 	GSFrameCost.add(&"zz.bots.reach", cost)
 	nav.filter = kept
-	return [path, nav.last_partial]
+	return [path, nav.last_partial]  # perf-lint: allow alloc once a way
 
+# hot-script: hook a stuck stand-in
 func _nudge(player: ZzPlayer, heading: Vector3, yaw_degrees: float) -> bool:
 	return ZzUnstick.nudge_player(player, heading, yaw_degrees)
 
+# hot-script: hook a stuck stand-in
 func _relocate(player: ZzPlayer, goal: Vector3, yaw_degrees: float) -> bool:
 	return ZzUnstick.relocate_player(player, goal, yaw_degrees)
 
 ## What a stand-in weighs about a weapon; empty for one nobody knows.
+# hot-script: hook the weapon table answers
 func _weapon_facts(id: StringName) -> Dictionary:
 	var def := ZzWeapons.def_of(id)
 
 	if def == null:
-		return {}
+		return {}  # perf-lint: allow alloc a gun seen for the first time
 
-	return {"explosive": ZzWeapons.explosive(id), "rating": ZzWeapons.rating(id), "slot": def.slot}
+	return {"explosive": ZzWeapons.explosive(id), "rating": ZzWeapons.rating(id), "slot": def.slot}  # perf-lint: allow alloc a gun seen for the first time
 
 ## The slots a primary or heavy gun goes in.
+# hot-script: hook the weapon table answers
 func _primary_slots() -> PackedInt64Array:
+	return _build_primary_slots()
+
+
+func _build_primary_slots() -> PackedInt64Array:
 	var out := PackedInt64Array()
 
 	for id: StringName in ZzWeapons.ids_of(&"primary") + ZzWeapons.ids_of(&"heavy"):
@@ -188,8 +198,9 @@ func _primary_slots() -> PackedInt64Array:
 	return out
 
 ## Where seat [param seat] starts: its post on a map without posts.
+# hot-script: hook the map answers, kept
 func _spawn_post(seat: int) -> Vector3:
-	var key := [game.map.get_instance_id(), seat]
+	var key := [game.map.get_instance_id(), seat]  # perf-lint: allow alloc a two-part key
 
 	# spawn() probes the physics world and scans the map's entities (~3 ms): a start does not move.
 	if not _spawn_posts.has(key):
@@ -197,13 +208,16 @@ func _spawn_post(seat: int) -> Vector3:
 
 	return _spawn_posts[key]
 
+# hot-script: hook the map answers
 func _barricade_box(id: String) -> AABB:
 	return game.map.barricade_bounds(id)
 
+# hot-script: hook a log line on a change
 func _log_behaviour(player: ZzPlayer, persona: GSBotPersona, behaviour: StringName, infected_left: int) -> void:
-	GSLog.debug(CHANNEL, "a stand-in picked a behaviour", {"player": String(player.player_id),
-			"persona": String(persona.id), "behaviour": String(behaviour), "infected_left": infected_left})
+	GSLog.debug(CHANNEL, "a stand-in picked a behaviour", {"player": String(player.player_id),  # perf-lint: allow all a log line on a change
+			"persona": String(persona.id), "behaviour": String(behaviour), "infected_left": infected_left})  # perf-lint: allow all a log line on a change
 
+# hot-script: hook a log line when one gives up
 func _log_idle(player: ZzPlayer, at: Vector3, pick: int, how: String, limit: float) -> void:
-	GSLog.info(CHANNEL, "a stand-in stood still wanting to move; given another goal", {
-		"player": String(player.player_id), "at": str(at.snappedf(0.1)), "pick": pick, "how": how, "seconds": limit})
+	GSLog.info(CHANNEL, "a stand-in stood still wanting to move; given another goal", {  # perf-lint: allow all a log line when one gives up
+		"player": String(player.player_id), "at": str(at.snappedf(0.1)), "pick": pick, "how": how, "seconds": limit})  # perf-lint: allow all a log line when one gives up

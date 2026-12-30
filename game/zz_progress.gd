@@ -417,6 +417,7 @@ func _begin_for(player_id: StringName, body: ZzPlayer) -> StringName:
 
 ## Writes a person's waiting playtime to the progress. The survivors' tick adds the seconds and asks every half
 ## minute, because the tracker marks a save each time.
+# hot-script: hook twice a minute
 func flush_playtime(player_id: StringName) -> void:
 	var body: ZzPlayer = players.get(player_id)
 

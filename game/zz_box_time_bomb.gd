@@ -32,7 +32,7 @@ func on_stack(boxes, fx: Dictionary) -> void:  # perf-lint: allow all signature 
 	fx["until"] = -1.0
 
 
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
+func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
 	_box_rules.call(&"time_bomb", self, boxes, fx, ZzHazards.TICKING, TICK_REACH, GSFpsState.Mode.AIR, OFF_GROUND, FIRE_GAP, MAX_FLIGHT)
 
 

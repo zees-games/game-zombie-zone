@@ -333,7 +333,7 @@ func _prompt() -> String:
 	if _prompts == null:
 		_prompts = ZzNative.create(&"GSSimZzPrompt")
 
-	var hand: Array = _prompts.hand(game.survivors(), player, game.config.revive_range,
+	var hand: Array = _prompts.hand(game.survivors(), player, game.config.revive_range,  # perf-lint: allow untyped_array an answer of gs-sim
 		game.config.defib_range if player.defibs > 0 else -1.0, ZzPlayer.Life.DOWN, ZzPlayer.Life.DEAD)
 
 	if not hand.is_empty():

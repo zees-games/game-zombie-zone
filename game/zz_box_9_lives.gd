@@ -6,7 +6,7 @@ extends "zz_box_effect.gd"
 const ZzPlayer := preload("zz_player.gd")
 
 
-func on_tick(boxes, fx: Dictionary, _delta: float) -> void:
+func on_tick(boxes, fx: Dictionary, _delta: float) -> void:  # perf-lint: allow all signature fixed by zz_box_effect.gd
 	_box_rules.call(&"nine_lives", self, boxes, fx, ZzPlayer.Life.DEAD)
 
 
