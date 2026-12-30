@@ -285,7 +285,7 @@ func _load_view_hands() -> RefCounted:
 ## follows (`ZzWeapons.command_for`). [param delta] is the tick's simulated length.
 # native-twin: GSSimZzClientTick.drive_view_rig
 func drive_view_rig(fire: bool, reload: bool, slot: int, tick: int, delta: float, aim: bool = false) -> GSWeaponOutcome:
-	var drawn: GSWeaponOutcome = view_tick().drive_view_rig(self, fire, reload, slot, tick, delta, aim)  # perf-lint: allow dynamic_call a native class reached by name
+	var drawn: GSWeaponOutcome = _view_tick.drive_view_rig(self, fire, reload, slot, tick, delta, aim)  # perf-lint: allow dynamic_call a native class reached by name
 	return drawn if drawn != null else GSWeaponOutcome.nothing("No drawn rig.")
 
 
@@ -304,7 +304,7 @@ func _pick_down_slot() -> int:
 ## shots still in flight and make the counter flicker up while you fire.
 # native-twin: GSSimZzClientTick.correct_view_rig
 func correct_view_rig(magazine: int, reserve: int, slot: int, server_busy: bool) -> bool:
-	return view_tick().correct_view_rig(self, magazine, reserve, slot, server_busy)  # perf-lint: allow dynamic_call a native class reached by name
+	return _view_tick.correct_view_rig(self, magazine, reserve, slot, server_busy)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Up, free, and not holding E on anything: able to do things with their hands.

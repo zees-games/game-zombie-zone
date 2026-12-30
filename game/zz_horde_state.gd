@@ -60,8 +60,7 @@ var director: GSNpcDirector = null
 var spawn_ground: PackedVector3Array = PackedVector3Array()
 var _spawn_ground_nodes: PackedInt32Array = PackedInt32Array()
 var _near_ground := ZzSpawnGround.new()
-## Seconds between reach passes, and the horde time of the next one.
-const REACH_REFRESH := 1.0
+## The horde time of the next reach pass (gs-sim keeps the step between them).
 var _reach_due: float = 0.0
 var senses: GSNpcSenses = null
 var squads: GSNpcAiSquads = GSNpcAiSquads.new()

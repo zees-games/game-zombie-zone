@@ -3159,7 +3159,7 @@ func _carry_update() -> void:
 ## [param player] dropped [param dropped] over the weight limit: told, and laid on the floor.
 # hot-script: rules only when a load went over the limit
 func _too_heavy(player: ZzPlayer, dropped: StringName) -> void:
-	told.emit(player.player_id, "Too heavy: you dropped %s." % ZzWeapons.title_of(dropped))
+	told.emit(player.player_id, "Too heavy: you dropped %s." % ZzWeapons.title_of(dropped)) # perf-lint: allow string_build only when a gun is dropped
 	if loot != null:
 		var _laid := loot.add(ZzLoot.WEAPON, dropped, player.global_position, 120.0)
 

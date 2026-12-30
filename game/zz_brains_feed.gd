@@ -2,7 +2,6 @@ extends RefCounted
 ## What gs-sim's zombie brains think over, handed to them once a tick: the horde's survivor table, the chase rules, the
 ## ladders and the barricades.
 
-const ZzNpcs := preload("zz_npcs.gd")
 const ZzHordeState := preload("zz_horde_state.gd")
 
 
