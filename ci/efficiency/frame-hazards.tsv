@@ -1,14 +1,5 @@
 # frame-hazards
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-game/zz_game.gd::_begin_play::string_build	1
-game/zz_game.gd::_carry_update::string_build	1
-game/zz_game.gd::_clock::string_build	1
-game/zz_game.gd::_defib_revive::string_build	1
-game/zz_game.gd::_gap_exit::alloc_array	2
-game/zz_game.gd::_objective_used::string_build	1
-game/zz_game.gd::_tell_horde_barricades::alloc_dict	1
-game/zz_game.gd::players_on::alloc_array	1
-game/zz_game.gd::rescue::string_build	1
 tools/filmstrip_capture.gd::_actions::alloc_dict	1
 tools/filmstrip_capture.gd::_find_skeleton::find_children	1
 tools/filmstrip_capture.gd::_finish::string_build	5

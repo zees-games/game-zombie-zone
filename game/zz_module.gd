@@ -222,19 +222,6 @@ func _game_hibernation(hibernating: bool) -> void:
 func _game_tick(_tick: int, delta: float) -> void:
 	_rules.call(&"game_tick", self, delta, ROSTER_INTERVAL)  # perf-lint: allow dynamic_call a native class reached by name
 
-## The horde's path and think workers and level of detail follow the cvars (gs-game's GSGameNpcLod).
-func _follow_npc_threads() -> void:
-	var world := game as ZzGame
-	if world == null or world.horde == null or world.horde.spawner == null:
-		return
-	if server != null and server.config != null and server.config.has_method(&"npc_workers"):
-		var forced := world.horde.forced_npc_workers()
-		var workers := forced if forced >= 0 else int(server.config.call(&"npc_workers"))
-		world.horde.spawner.path_workers = workers
-		world.horde.spawner.think_workers = workers
-	if npc_lod == null or npc_lod.spawner != world.horde.spawner:
-		var _lod := attach_npc_lod(world.horde.spawner)
-
 ## Each session's ping onto its player, for the Tab board. gs-server already keeps it.
 # native-twin: GSSimZzRules.note_pings
 func _note_pings() -> void:

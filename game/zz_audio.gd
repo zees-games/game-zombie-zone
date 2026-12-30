@@ -60,8 +60,6 @@ const DEFIB_CHARGE := &"defib_charge"
 const DEFIB_ZAP := &"defib_zap"
 const VOICE_DUCK_SECONDS := 1.6
 const DEFIB_DUCK_SECONDS := 1.2
-## Seconds the brute stem takes to fade fully in or out.
-const BRUTE_FADE_SECONDS := 3.0
 const UI_CLICK := &"ui_click"
 const UI_DENY := &"ui_deny"
 const HURT := &"hurt"
@@ -711,27 +709,9 @@ func brute_layer(on: bool) -> void:
 
 
 ## Moves the brute stem's level toward its target and keeps its voice alive; call every frame.
+# native-twin: GSSimZzMusic.advance
 func advance_music(delta: float) -> void:
-	if manager == null:
-		return
-	if _brute_level != _brute_target:
-		_brute_level = move_toward(_brute_level, _brute_target, delta / BRUTE_FADE_SECONDS)
-	if _brute_handle != 0 and not manager.is_playing(_brute_handle):
-		_brute_handle = 0
-	if _brute_target > 0.0 and _brute_handle == 0:
-		_brute_handle = manager.play(MUSIC_BRUTE, 0.01)
-	if _brute_handle != 0:
-		if _brute_level <= 0.0 and _brute_target <= 0.0:
-			manager.stop(_brute_handle)
-			_brute_handle = 0
-			if _bed_for_brute and not _horde_wanted:
-				manager.stop_music(2.0)
-				var layer := _mood_layer()
-				if layer != null:
-					layer.unduck(&"music")
-			_bed_for_brute = false
-		else:
-			var _ok := manager.shape(_brute_handle, maxf(_brute_level, 0.01))
+	if ClassDB.class_exists(&"GSSimZzMusic"): ClassDB.class_call_static(&"GSSimZzMusic", &"advance", self, delta)
 
 
 ## The mood layer under the director, which the music ducks.

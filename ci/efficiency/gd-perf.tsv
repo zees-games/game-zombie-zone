@@ -1180,7 +1180,6 @@ game/zz_module.gd::_cmd_rotation::string_build	2
 game/zz_module.gd::_cmd_say::dynamic_call	2
 game/zz_module.gd::_cmd_say::string_build	1
 game/zz_module.gd::_cmd_spawn::dynamic_call	1
-game/zz_module.gd::_follow_npc_threads::dynamic_call	2
 game/zz_module.gd::_game_board_fields::alloc	2
 game/zz_module.gd::_game_board_fields::dynamic_call	1
 game/zz_module.gd::_game_board_fields::untyped_array	1
