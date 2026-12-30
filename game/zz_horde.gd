@@ -748,14 +748,6 @@ func infected_left() -> int:
 func nearest_zombie(point: Vector3) -> GSNpcInstance:
 	return tables.nearest_zombie(self, point) as GSNpcInstance  # perf-lint: allow dynamic_call a native class reached by name
 
-# native-twin: GSSimHordeBodies.begin_rescue
-func _begin_rescue() -> void:
-	stuck.repath_after = config.stuck_repath_seconds
-	stuck.relocate_after = config.stuck_relocate_seconds
-	stuck.low_count = config.stuck_low_count
-	stuck.remove_after_relocations = config.stuck_remove_after
-	bodies_native.begin_rescue(stuck, _survivors, infected_left(), ZzNpcs.SLEEPER)  # perf-lint: allow dynamic_call once a tick
-
 ## Acts on the stuck watch's answer [param act] (action, metres to the nearest survivor, that survivor): a repath, or a
 ## relocation close to the survivors and out of their sight.
 func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:  # perf-lint: allow untyped_array an answer of gs-sim
@@ -927,11 +919,6 @@ func ladders() -> Array[AABB]:
 		return game.map.mechanics.ladder_boxes()
 
 	return [] as Array[AABB]
-
-
-## Metres a second a zombie climbs a ladder (`zz_zombie_ladder_speed`).
-func ladder_speed() -> float:
-	return config.zombie_ladder_speed
 
 
 ## Metres from [param at] to the nearest living survivor, flat; INF with nobody.
@@ -1378,16 +1365,6 @@ func wave_alive() -> int:
 
 	for entry: Array in _pending:
 		if entry.size() > 4 and entry[4] == WAVE:
-			n += 1
-
-	return n
-
-## The brutes of the wave still standing.
-func wave_brutes() -> int:
-	var n := 0
-
-	for npc in spawner.npcs_of(WAVE):
-		if npc.is_alive() and npc.def != null and npc.def.id == ZzNpcs.BRUTE:
 			n += 1
 
 	return n

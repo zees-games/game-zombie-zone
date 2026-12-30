@@ -44,29 +44,6 @@ func _rescue_if_stuck(_npc: GSNpcInstance, _act: Array) -> void:  # perf-lint: a
 	pass
 
 
-## Tells [member bodies_native] this tick's stuck watch; the horde's own, in zz_horde.gd.
-func _begin_rescue() -> void:
-	pass
-
-
-## Starts the tick over [param now].
-# hot-script: four calls a tick for the whole horde, no loop
-func _begin_bodies(now: Array[GSNpcInstance], step: float, ticks: int, speed: float) -> void:
-	if not bodies_native.holds(now):  # perf-lint: allow dynamic_call one call for the whole horde
-		_enrol_bodies(now)
-
-	# A row whose rescue had nothing to measure is asked again after the interval, not on the next tick.
-	bodies_native.begin(step, ticks, speed, _time, stuck.interval if config != null and config.stuck_rescue else -1.0)  # perf-lint: allow dynamic_call once a tick
-	if config != null and config.stuck_rescue:
-		_begin_rescue()
-	if box_sprint_speed + box_mutant_speed != 2.0:
-		bodies_native.begin_boxes(box_sprint_speed, box_mutant_speed, runner_fraction())  # perf-lint: allow dynamic_call once a tick
-	if not bodies_scripted and game != null and game.map != null and not game.map.water_boxes.is_empty() \
-			and game.water_rules.is_on():
-		bodies_native.begin_water(game.survivors_lane.water_for(game.map.water_boxes),  # perf-lint: allow dynamic_call once a tick
-				game.water_rules.zombie_wade, game.water_rules.zombie_deep)
-
-
 # hot-script: hook asks the scripts once
 func _paces_scripted() -> bool:
 	if not _bodies_asked:

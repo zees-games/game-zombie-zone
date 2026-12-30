@@ -84,14 +84,7 @@ func _game_load() -> GSResult:
 	if vote != null:
 		vote.refresh_maps()
 
-	# gs-game's "still loading": a seat behind its client's cover is neither hurt, pinned nor
-	# hunted (see ZzGame.harm_gate). Asked by player id, resolved to a peer through the bridge.
-	world.harm_gate = func(player_id: StringName) -> bool:
-		if bridge == null:
-			return true
-
-		var peer := int((bridge as ZzNetBridge).peer_for_player(ZzNetBridge.session_of(player_id)))
-		return peer <= 0 or can_peer_be_harmed(peer)
+	_harm_gate = preload("zz_native.gd").setup_harm_gate(self, world)
 
 	_bind_config(world)
 	_start_workbench(world)
@@ -189,6 +182,8 @@ var _mirroring_ff := false
 var _admin_rng := RandomNumberGenerator.new()
 
 var _admin_rng_game: Object = null
+## Whether a seat may be hurt, pinned or hunted; kept here because the game holds only its Callable.
+var _harm_gate: Object = null
 
 
 ## Nothing to undo: the commands are the module's own and [GSModule] removes them, the netcode,

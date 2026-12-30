@@ -186,12 +186,6 @@ func tick(delta: float) -> void:
 	_rules.call(&"survival_tick", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-## What a wave owes, spawned within the room the living leave.
-# hot-script: hook a wave began
-func _note_wave(index: int) -> void:
-	ZzWeapons.wave = index
-
-
 ## A special is due: which one, and into the world.
 # hot-script: hook a special is due
 func _send_special(horde: Object) -> void:
@@ -211,10 +205,6 @@ func _send_special(horde: Object) -> void:
 		var made: Object = horde.spawn_special(kinds[_rng.randi_range(0, kinds.size() - 1)], Vector3.INF, horde.WAVE)
 		if made != null:
 			_specials_owed -= 1
-
-
-func _brutes_total() -> int:
-	return _brutes_this_wave
 
 
 ## The schedule moved on.
@@ -271,6 +261,7 @@ func _on_stage(stage: int, index: int) -> void:
 
 
 func _begin_wave(index: int) -> void:
+	ZzWeapons.wave = index
 	var c = game.config
 	var horde = game.horde
 	# A brute's wave plays straight: a brute on top of sprinters or a swarm downed half a team
@@ -287,11 +278,8 @@ func _begin_wave(index: int) -> void:
 		* maxf(float(team) / c.survivors_per_wave_special, 1.0) * float(t["specials"])))
 	_next_special = _time + 6.0
 	_brutes_this_wave = 0
-
-	if c.brute_every_waves > 0 and index % c.brute_every_waves == 0:
-		_brutes_this_wave = 1
-	if waves.is_last() and c.brute_every_waves > 0:
-		_brutes_this_wave = 2
+	if c.brute_every_waves > 0:
+		_brutes_this_wave = 2 if waves.is_last() else int(index % c.brute_every_waves == 0)
 
 	_brutes_owed = _brutes_this_wave
 	horde.start_waves()
