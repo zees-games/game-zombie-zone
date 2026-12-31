@@ -100,8 +100,7 @@ func _setup(client: Node, host: Control, sampler: GSFpsSampler, rules: GSMobileR
 	if rules != null:
 		controls.rules = rules
 	if menu_button != null:
-		controls.ignore_fn = func(at: Vector2) -> bool:
-			return menu_button.visible and menu_button.get_global_rect().has_point(at)
+		controls.ignore_fn = GSSimMobileControls.menu_hit.bind(menu_button)
 	controls.setup(sampler, layout())
 	controls.crosshair_fn = GSSimZzTouch.crosshair.bind(self)
 	controls.targets_fn = GSSimZzTouch.targets.bind(self)
