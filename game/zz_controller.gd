@@ -256,13 +256,7 @@ func set_wade_scale(scale: float) -> void:
 
 ## Registers WEIGHT at [param scale] of a run again (same reason as [method set_wade_scale]) and switches it on below 1.
 func set_weight_scale(scale: float) -> void:
-	var weight := GSFpsModifier.make(WEIGHT)
-	weight.max_speed_scale = clampf(scale, 0.05, 1.0)
-	var _w := motor.register_modifier(weight)
-	if scale < 0.999:
-		var _on := add_modifier(WEIGHT)
-	else:
-		var _off := remove_modifier(WEIGHT)
+	GSSimZzCarryWatch.weight_scale(self, scale)
 
 
 ## Slows to the step nearest [param factor] (a multiple of a run, 1 or more is none) for the next third of a second.
