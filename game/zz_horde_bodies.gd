@@ -15,7 +15,6 @@ const PACE_HOOKS: PackedStringArray = ["_box_pace", "is_runner", "_body_pace"]
 var bodies_native: Object = preload("zz_native.gd").create(NATIVE_BODIES)
 ## Whether a mod says a pace, asked at the first enrolment.
 var bodies_scripted := false
-var _bodies_asked := false
 
 
 ## Gives every living zombie its pace and [param ticks] ticks of [param step] seconds, and shows the stuck watch those due.
@@ -44,32 +43,8 @@ func _rescue_if_stuck(_npc: GSNpcInstance, _act: Array) -> void:  # perf-lint: a
 	pass
 
 
-# hot-script: hook asks the scripts once
-func _paces_scripted() -> bool:
-	if not _bodies_asked:
-		_bodies_asked = true
-		bodies_scripted = GSNativeHooks.overridden(self, preload("zz_horde_bodies.gd"), PACE_HOOKS, "zombie paces") \
-				or (game != null and game.map_bodies.own_water_pace())
-	return bodies_scripted
-
-
 # hot-script: rules, once a spawn and a blow
 ## How many commons' arms it has against a barricade or a prop.
 static func arms_of(npc: GSNpcInstance) -> float:
 	return 10.0 if npc.def.id == ZzNpcs.BRUTE or (ZzPackList.is_pack_kind(npc.def.id) and npc.def.weight == GSNpcDef.Weight.HEAVY) \
 		else 4.0 if ZzPackList.is_pack_kind(npc.def.id) else 2.0 if ZzNpcs.is_special(npc.def.id) else 1.0
-
-
-# hot-script: on a roster change only
-func _enrol_bodies(now: Array[GSNpcInstance]) -> void:
-	var bodies: Array[CharacterBody3D] = []  # perf-lint: allow alloc a roster change only
-	var flags := PackedByteArray()
-	var rolls := PackedFloat64Array()
-	var scripted := _paces_scripted()
-	for npc in now:
-		var b := npc.node as ZzZombieBody
-		var roll: Variant = npc.brain.get(&"runner_roll") if npc.brain != null else null  # perf-lint: allow dynamic_call a roster change only
-		bodies.append(b)
-		flags.append((BODY_PLAIN if b != null and not scripted and not GSNativeHooks.overridden(b, ZzZombieBody, BODY_HOOKS, "zombie bodies") else 0) | (BODY_SPECIAL if ZzNpcs.is_special(npc.def.id) else 0))
-		rolls.append(float(roll) if roll != null else NAN)
-	bodies_native.enrol(now, bodies, flags, rolls, ZzZombieBody.STEP_UP)  # perf-lint: allow dynamic_call a roster change only
