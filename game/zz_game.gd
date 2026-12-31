@@ -1365,44 +1365,11 @@ func request_class(player_id: StringName, id: String, model: String = "") -> GSR
 
 ## What a survivor holds at the start of a map ([param fresh]) or after a rescue.
 func _equip(player: ZzPlayer, fresh: bool) -> void:
-	_disarm(player)
-
-	if combat != null and player.entity_id != 0:
-		var _immune := ZzClasses.apply_immunity(combat, player.entity_id)
-
-	var kit := config.start_weapons if fresh else PackedStringArray([config.start_weapons[0]])
-	var class_kit := PackedStringArray()
-	if player.class_def != null and String(player.class_def.loadout_id) != "":
-		for part in String(player.class_def.loadout_id).split(",", false):
-			class_kit.append(part.strip_edges())
-	if not class_kit.is_empty():
-		kit = class_kit if fresh else PackedStringArray([class_kit[0]])
-
-	for weapon_id in kit:
-		var _armed := arm(player, StringName(weapon_id))
-
-	if fresh:
-		player.medkits = config.start_medkits
-		player.pills = config.start_pills
-		player.defibs = config.defib_charges if config.start_defibs > 0 else 0
-
-	_draw(player, StringName(kit[0]))
+	GSSimZzTick.equip_player(self, player, fresh)
 
 
 func _draw(player: ZzPlayer, weapon_id: StringName) -> void:
-	if player.weapons == null:
-		return
-
-	weapon_id = ZzWeapons.resolve(weapon_id)
-
-	var def := player.weapons.arsenal.catalogue.get_def(weapon_id)
-
-	if def != null:
-		# equip, not select: select refuses while the arsenal is disabled (a spawn freeze).
-		if not player.weapons.arsenal.equip(def.slot):
-			var _selected := player.weapons.arsenal.select(def.slot, _tick)
-
-		player.wanted_slot = def.slot
+	GSSimZzTick.draw_weapon(self, player, weapon_id)
 
 
 func _set_phase(to: int) -> void:
@@ -2210,8 +2177,10 @@ static func weapon_catalogue() -> GSWeaponCatalogue:
 
 ## Hands [param player] a weapon, building their rig the first time.
 func arm(player: ZzPlayer, weapon_id: StringName) -> bool:
-	weapon_id = ZzWeapons.resolve(weapon_id)
-	arm_failure = ""
+	return GSSimZzTick.arm_player(self, player, weapon_id)
+
+
+func _build_rig(player: ZzPlayer) -> bool:
 	if player.weapons == null:
 		var rig := ZeeWeaponRig.new()
 		rig.name = "Weapons"
@@ -2242,12 +2211,6 @@ func arm(player: ZzPlayer, weapon_id: StringName) -> bool:
 		rig.arsenal.attachments = ZzPacks.attachment_catalogue()
 		ZzFittings.watch(rig.arsenal, player.fittings)
 
-	var given := ZzThrowables.rig_give(player.weapons, weapon_id)
-	if not given.ok:
-		arm_failure = given.error.message if given.error.code == GSError.CODE_QUOTA else ""
-		return false
-
-	player_armed.emit(player.player_id, weapon_id)
 	return true
 
 
@@ -2330,13 +2293,7 @@ func _weigh(player: ZzPlayer, arsenal: GSWeaponArsenal) -> void: # hot-script: r
 
 
 func _disarm(player: ZzPlayer) -> void:
-	if player.weapons == null:
-		return
-
-	player.remove_child(player.weapons)
-	player.weapons.queue_free()
-	player.weapons = null
-	player_disarmed.emit(player.player_id)
+	GSSimZzTick.disarm_player(self, player)
 
 
 ## Everybody's guns. Down, you still shoot; pinned or busy, you do not.
