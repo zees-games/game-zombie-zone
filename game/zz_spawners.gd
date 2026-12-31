@@ -147,11 +147,6 @@ func _stock_all() -> void:
 			_stock(id, slot)
 
 
-# hot-script: asked once per restock, never per tick
-func _shut(rolled: Variant) -> bool:
-	return "kind" in rolled and rolled["kind"] == ZzLoot.BOX and not game.config.boxes_enabled
-
-
 # hot-script: a shelf being stocked, an event
 func _stock(id: StringName, slot: int) -> void:
 	GSSimZzTicks.stock_shelf(self, id, slot)
@@ -305,15 +300,6 @@ func _fallback_trader() -> Dictionary:
 ## What using loot entry [param loot_id] costs, in points: the site's `data.price`, else `data.tier_price` looks the weapon's tier up in the config's `game: {shop: {prices: {tier: n}}}`. Zero for free and for anything the spawner did not lay.
 func price_of(loot_id: int) -> int:
 	return int(_price_of.get(loot_id, 0))
-
-
-func _price_for(item: StringName, data: Dictionary) -> int:
-	if data.has("price"):
-		return _clean_price(data["price"])
-	if data.get("tier_price", false):
-		var prices: Variant = (spawner.game_block().get("shop", {}) as Dictionary).get("prices", {})
-		return _clean_price((prices as Dictionary).get(String(ZzWeapons.tier_of(item)), 0)) if prices is Dictionary else 0
-	return 0
 
 
 static func _clean_price(v: Variant) -> int:
