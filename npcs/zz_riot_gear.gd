@@ -22,108 +22,11 @@ static var _material: StandardMaterial3D = null
 ## A shield hung on [param skeleton]'s carrying arm, or null on a body without one. gs-sim's `GSSimZombieView` holds it
 ## up and reaches the arm to its grip (`set_shield`).
 static func hang_shield(skeleton: Skeleton3D) -> BoneAttachment3D:
-	if skeleton.find_bone(LOWER) < 0:
-		return null
-
-	var mount := BoneAttachment3D.new()
-	mount.bone_name = LOWER
-	skeleton.add_child(mount)
-	mount.add_child(_drawn(_shield()))
-	return mount
+	return GSSimZombieView.riot_shield(preload("zz_riot_gear.gd"), skeleton)
 
 
 ## A helmet around its own middle: a dome with a neck guard, and a visor pushed up off the face. Sized to go over the
 ## kit body's own cap and hair: at 0.43/0.54/0.44 and centred on the head the cap's navy came through
 ## the back of the crown.
 static func helmet() -> MeshInstance3D:
-	if _helmet_mesh == null:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var dome := func(u: float, v: float) -> Vector3:
-			return _round(u * TAU, lerpf(_brim(u * TAU), PI * 0.5, v), 1.0)
-		_sheet(tool, dome, 20, 7, func(_u: float, v: float) -> Color: return RIM if v < 0.14 else NAVY)
-		var visor := func(u: float, v: float) -> Vector3:
-			# Its lower edge follows the dome's grey band down, or a navy wedge shows between them at each end. It
-			# drops further toward the ends: standing proud of the dome, it is drawn higher than the band under it.
-			var around := lerpf(-1.1, 1.1, u)
-			var band := lerpf(_brim(around), PI * 0.5, 1.0 / 7.0)
-			var droop := 0.12 * smoothstep(0.6, 1.1, absf(around))
-			return _round(around, lerpf(minf(0.28, band - 0.04) - droop, 0.75, v), 1.06)
-		_sheet(tool, visor, 10, 5, func(_u: float, v: float) -> Color: return RIM if v < 0.2 or v > 0.8 else GLASS)
-		_helmet_mesh = tool.commit()
-	return _drawn(_helmet_mesh)
-
-
-## How high the dome's rim is [param around] the head: from the brow, over the ears, down to the nape.
-static func _brim(around: float) -> float:
-	return lerpf(-0.6, 0.1, smoothstep(-0.35, 0.65, cos(around)))
-
-
-static func _shield() -> ArrayMesh:
-	if _shield_mesh == null:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for row in ROWS.size() - 1:
-			for column in COLUMNS.size() - 1:
-				var tint := _panel_colour(row, column)
-				_quad(tool, _panel(column, row), _panel(column + 1, row), _panel(column + 1, row + 1), _panel(column, row + 1), tint)
-		_shield_mesh = tool.commit()
-	return _shield_mesh
-
-
-static func _panel(column: int, row: int) -> Vector3:
-	var x := COLUMNS[column]
-	var out := x / 0.325
-	return Vector3(x, ROWS[row], -BOW * out * out)
-
-
-static func _panel_colour(row: int, column: int) -> Color:
-	if row == 0 or row == ROWS.size() - 2 or column == 0 or column == COLUMNS.size() - 2:
-		return RIM
-	if row == 5:
-		return STRIPE
-	if (row == 7 or row == 8) and column > 1 and column < COLUMNS.size() - 3:
-		return GLASS
-	# Scuffs: each plate of the panel is a little lighter or darker than the next.
-	return NAVY.lightened(0.02 * float((row * 5 + column * 3) % 4))
-
-
-## A point of the helmet's shell, [param around] from the face and [param up] from its middle, in radians.
-static func _round(around: float, up: float, out: float) -> Vector3:
-	return Vector3(sin(around) * cos(up) * 0.46, sin(up) * 0.57, cos(around) * cos(up) * 0.49) * out
-
-
-static func _sheet(tool: SurfaceTool, at: Callable, across: int, tall: int, tint: Callable) -> void:
-	for i in across:
-		for j in tall:
-			var u := float(i) / across
-			var v := float(j) / tall
-			var u2 := float(i + 1) / across
-			var v2 := float(j + 1) / tall
-			_quad(tool, at.call(u, v), at.call(u2, v), at.call(u2, v2), at.call(u, v2), tint.call((u + u2) * 0.5, (v + v2) * 0.5))
-
-
-## One flat-shaded face, corners anticlockwise from outside, with its dark lining a little behind it.
-static func _quad(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color) -> void:
-	var out := (c - a).cross(d - b).normalized()
-	var skin := out * 0.012
-	for corner: Vector3 in [a, c, b, a, d, c]:
-		tool.set_color(tint)
-		tool.set_normal(out)
-		tool.add_vertex(corner)
-	for corner: Vector3 in [a, b, c, a, c, d]:
-		tool.set_color(LINING)
-		tool.set_normal(-out)
-		tool.add_vertex(corner - skin)
-
-
-static func _drawn(mesh: ArrayMesh) -> MeshInstance3D:
-	if _material == null:
-		_material = StandardMaterial3D.new()
-		_material.vertex_color_use_as_albedo = true
-		_material.vertex_color_is_srgb = true
-		_material.roughness = 0.45
-	var out := MeshInstance3D.new()
-	out.mesh = mesh
-	out.material_override = _material
-	return out
+	return GSSimZombieView.riot_helmet(preload("zz_riot_gear.gd"))
