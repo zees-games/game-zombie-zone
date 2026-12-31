@@ -88,13 +88,6 @@ func is_playing() -> bool:
 	return killcam != null and killcam.is_active()
 
 
-## Records this frame, once a frame after every body is presented; while the replay runs it
-## re-applies the replayed frame instead, over what presentation just drew.
-# native-twin: GSSimZzSmallTicks.killcam
-func frame() -> void:
-	_ticks.call(&"killcam", self)  # perf-lint: allow dynamic_call a native class reached by name
-
-
 ## A moment worth replaying: [param subject] is whose eyes the replay is behind, [param what]
 ## the banner's words ("overrun by the horde"), [param title] its heading.
 func note_moment(subject: StringName, what: String, title: String = "THE LAST MOMENT", weapon_id: StringName = &"") -> void:

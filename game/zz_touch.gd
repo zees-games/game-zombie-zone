@@ -132,14 +132,6 @@ func active() -> bool:
 	return controls != null and controls.touch
 
 
-## Called every frame by the client: pauses under a menu, the shop or a spectate, and matches auto-fire to the gun in hand.
-func sync(busy: bool, gun: GSWeaponDef) -> void:
-	if controls == null:
-		return
-	controls.paused = busy
-	controls.autofire.automatic = gun == null or gun.is_continuous()
-
-
 func describe() -> Dictionary:
 	return controls.describe() if controls != null else {"built": false}
 
