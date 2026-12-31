@@ -89,6 +89,8 @@ const WALK_HOOKS := true
 var before_fn: Callable = Callable()
 
 
+## Declared so the walk knows this controller has something to do first. gs-sim answers it (`walk_hooks.rs`) while
+## [member before_fn] is its own; this runs for a [member before_fn] of a game's own and for `super`.
 func _on_pre_simulate(tick: int, _delta: float) -> void:
 	if before_fn.is_valid():
 		before_fn.call(tick)
