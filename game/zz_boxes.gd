@@ -805,8 +805,7 @@ func reset() -> void:
 ## unless its box says `survives_round`, and so does anything that was to last the round. One
 ## that touched only a survivor and had its own clock runs on.
 func end_round() -> void:
-	_end(effects.filter(func(e: Dictionary) -> bool:
-		return float(e["until"]) < 0.0 or (str(e.get("impact", "game")) == "game" and not bool(e.get("survives_round", false)))))
+	GSSimZzBoxRules.end_round(self)
 
 
 var _ticks: RefCounted = preload("zz_native.gd").create(&"GSSimZzSmallTicks")
@@ -820,27 +819,7 @@ func tick(delta: float) -> void:
 
 ## Takes [param gone] out of the list, tells each one's handler, undoes the old invulnerability.
 func _end(gone: Array) -> void:
-	if gone.is_empty():
-		return
-
-	effects = effects.filter(func(e: Dictionary) -> bool: return not gone.has(e))
-
-	for e in gone:
-		if e.has("handler"):
-			(e["handler"] as Object).on_end(self, e)
-
-		var from := StringName(str(e.get("box", e.get("box_id", ""))))
-
-		if from != &"" and types.has(from):
-			var _ended := sounds.effect_end(from, e.get("id", e.get("what", "")), e.get("at", Vector3.ZERO))
-
-		if e["what"] == "invulnerable":
-			var p = game.player_by_id(StringName(str(e["who"])))
-			if p != null and p.health != null and not _has(p.player_id, "invulnerable"):
-				p.health.invulnerable = false
-
-	_apply()
-	effects_changed.emit()
+	GSSimZzBoxRules.end_effects(self, gone)
 
 
 ## What the shot of the survivor [param by] does to a zombie of [param kind] once the game-wide
