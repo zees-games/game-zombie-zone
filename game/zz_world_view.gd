@@ -304,79 +304,11 @@ func blast(at: Vector3, radius: float, kind: StringName) -> void:
 ## test saw "two black polygons" (the inside of its mesh) and never knew what had it. So for the
 ## victim alone its picture stands just in front of the lens, facing them, clawing.
 func pin(victim: Node3D, holder: Node3D, kind: StringName, at_lens: bool = false) -> void:
-	unpin(victim)
+	GSSimZzFrame.view_pin(self, victim, holder, kind, at_lens)
 
-	if victim == null or holder == null:
-		return
-
-	if audio != null:
-		var _call := audio.at(ZzAudio.CALL_HELP, victim.global_position)
-
-	if at_lens and (kind == &"pounce" or kind == &"ride"):
-		_lens_holder = holder
-		_lens_victim = victim
-		# Out from under the body: the camera fade hides whatever hangs off a collider at the
-		# lens, and the body is exactly there.
-		_lens_view = holder.get_node_or_null(^"View") as Node3D
-		if _lens_view != null:
-			_lens_view.reparent(self, true)
-			var tall := float((_lens_view.call(&"describe") as Dictionary).get("height", 1.6)) if _lens_view.has_method(&"describe") else 1.6  # perf-lint: allow dynamic_call a pack view may lack it, once a grab
-			_scene.call(&"hold_at_lens", _lens_view, holder, tall)  # perf-lint: allow dynamic_call a native class reached by name
-
-	if kind != &"choke":
-		return
-
-	_build_tongue(victim, holder)
-
-
-func _build_tongue(victim: Node3D, holder: Node3D) -> void:
-	var segments: Array[MeshInstance3D] = []
-	var flesh := _material(Color(0.86, 0.36, 0.44))
-
-	for i in TONGUE_SEGMENTS:
-		var piece := MeshInstance3D.new()
-		piece.name = "Tongue%d" % i
-		var cylinder := CylinderMesh.new()
-		var f := float(i) / float(TONGUE_SEGMENTS)
-		cylinder.top_radius = lerpf(0.08, 0.045, f)
-		cylinder.bottom_radius = lerpf(0.085, 0.05, f)
-		cylinder.height = 1.0
-		cylinder.radial_segments = 6
-		cylinder.rings = 1
-		piece.mesh = cylinder
-		piece.material_override = flesh
-		add_child(piece)
-		segments.append(piece)
-
-	# The tip wrapped round them: a knot of tongue at their chest.
-	var knot := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.2
-	torus.outer_radius = 0.28
-	torus.rings = 10
-	torus.ring_segments = 6
-	knot.mesh = torus
-	knot.material_override = flesh
-	add_child(knot)
-	_scene.call(&"tongue", victim, holder, segments, knot)  # perf-lint: allow dynamic_call a native class reached by name
 
 func unpin(victim: Node3D) -> void:
-	if is_instance_valid(victim):
-		_scene.call(&"cut", victim)  # perf-lint: allow dynamic_call a native class reached by name
-
-	if victim != _lens_victim:
-		return
-
-	_scene.call(&"leave_lens")  # perf-lint: allow dynamic_call a native class reached by name
-
-	if _lens_view != null and is_instance_valid(_lens_view) and _lens_view.get_parent() == self:
-		if _lens_holder != null and is_instance_valid(_lens_holder):
-			_lens_view.reparent(_lens_holder, false)
-			_lens_view.transform = Transform3D.IDENTITY
-
-	_lens_holder = null
-	_lens_victim = null
-	_lens_view = null
+	GSSimZzFrame.view_unpin(self, victim)
 
 
 # The frame

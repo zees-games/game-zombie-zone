@@ -496,9 +496,8 @@ func _build_netcode() -> GSResult:
 	bridge.map_incoming.connect(func() -> void:
 		if gate != null:
 			gate.hold(&"map", "Loading the map"))
-	bridge.pin_received.connect(func(session_id: int, npc_net_id: int, kind: StringName) -> void:
-		_on_pin(session_id, bridge.zombie_mirror(npc_net_id), kind))
-	bridge.unpin_received.connect(_on_unpin)
+	bridge.pin_received.connect(GSSimZzFrame.remote_pin.bind(self))
+	bridge.unpin_received.connect(GSSimZzFrame.remote_unpin.bind(self))
 	bridge.box_received.connect(_on_box)
 	bridge.bile_received.connect(_on_bile)
 	bridge.objective_received.connect(_objective_relay.objective_received.bind(self))
@@ -663,11 +662,8 @@ func _hear_the_world() -> void:
 				var _horde := audio.play(ZzAudio.REAL_HORDE))
 
 	if game.pins != null:
-		game.pins.pinned.connect(func(victim: StringName, kind: StringName, _attacker: int) -> void:
-			var holder: GSNpcInstance = game.pins.holder_of(victim)
-			_on_pin(_session(victim), holder.node if holder != null else null, kind))
-		game.pins.released.connect(func(victim: StringName, _kind: StringName, why: StringName) -> void:
-			_on_unpin(_session(victim), why))
+		game.pins.pinned.connect(GSSimZzFrame.local_pin.bind(self))
+		game.pins.released.connect(GSSimZzFrame.local_unpin.bind(self))
 
 	if game.hazards != null:
 		game.hazards.area_added.connect(GSSimZzFrame.area_added.bind(world_view))
@@ -913,31 +909,6 @@ func _on_rescue(session_id: int) -> void:
 	if chat != null:
 		chat.say_locally(feed_line(_name_of(session_id), "is back", "", &"", &"", session_id == _watch_id),
 			Color(0.6, 0.95, 0.6))
-
-
-func _on_pin(session_id: int, holder: Node3D, kind: StringName) -> void:
-	var who := _player_of(session_id)
-
-	if who != null and world_view != null:
-		world_view.pin(who, holder, kind, session_id == _watch_id and not third_person)
-
-	# The cinematic: the view leaves the victim's eyes for the monster and what it holds.
-	if kind == &"eat" and holder != null and session_id == _watch_id:
-		begin_end_camera(holder.global_position + Vector3(0.0, 1.8, 0.0) - holder.global_transform.basis.z * 4.0, 5.0)
-
-	if session_id == _watch_id and hud != null:
-		hud.shout({&"pounce": "POUNCED — SHOVE IT OFF", &"choke": "TONGUED — HELP!", &"carry": "CARRIED — HELP!",
-			&"ride": "RIDDEN — HELP!", &"grab": "GRABBED — SHOOT IT!", &"hold": "GRABBED — SHOVE IT OFF!", &"eat": "BEING EATEN — SHOOT IT!"}.get(kind, "HELD"), 2.0)
-
-
-func _on_unpin(session_id: int, _why: StringName) -> void:
-	if session_id == _watch_id and _end_active:
-		_end_left = 0.0
-
-	var who := _player_of(session_id)
-
-	if who != null and world_view != null:
-		world_view.unpin(who)
 
 
 func _on_box(session_id: int, type_id: StringName, _title: String, message: String) -> void:
