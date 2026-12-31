@@ -1572,11 +1572,8 @@ func _attach_fx(world: RefCounted, node: Node3D, ray := Callable()) -> void:
 
 ## What a spritetrail's parentname follows: a mover's drawn node, else the drawn world's brush-entity node of that targetname; null for neither.
 func moving_node_named(target: String) -> Node3D:
-	if mechanics != null:
-		var found: Node3D = mechanics.node_named(target)
-		if found != null:
-			return found
-	return _drawn.find_child(target.validate_node_name(), true, false) as Node3D if _drawn != null else null
+	return GSSimZzTick.named_node(self, target)
+
 
 ## Builds the world's movers and triggers from [param world] (a GSMapBspMesh) once: colliders
 ## for the solid ones, the outputs that drive them. A second call keeps the first.
@@ -1820,7 +1817,7 @@ func daylight() -> float:
 
 ## Where seat [param seat] of [param side] (`"survivors"`) starts, `[position, yaw]`: see [method ZzMapSpawns.start].
 func spawn(side: String, seat: int) -> Array:
-	return ZzMapSpawns.start(self, side, seat)
+	return GSSimZzTick.map_start(self, side, seat)
 
 ## Whether the physics space answers queries now. Always, unless physics runs on its own thread
 ## (`physics/3d/run_on_separate_thread`, gs-server-deploy's `sv_physics_thread`): then only inside the
@@ -1835,37 +1832,16 @@ static func space_open() -> bool:
 ## the ground is under it: a converted map's start point can land inside a prop. Unchanged before the map is in a world, and
 ## off the physics step on a threaded server ([method space_open]), where ZzGame clears it again in the next tick.
 func clear_spot(at: Vector3) -> Vector3:
-	if physics == null or not is_inside_tree() or not space_open():
-		return at
-	var space := get_world_3d().direct_space_state
-	var mask := physics.collision_mask(&"player")
-	if _fits(space, mask, at):
-		return at
-	var reach := 0.5
-	while reach <= SPAWN_SEARCH:
-		for k in 12:
-			var spot := at + Vector3(cos(TAU * k / 12.0), 0.0, sin(TAU * k / 12.0)) * reach
-			if _fits(space, mask, spot):
-				return spot
-		reach += 0.5
-	return at
+	return GSSimZzTick.map_clear(self, at)
+
 
 func _fits(space: PhysicsDirectSpaceState3D, mask: int, feet: Vector3) -> bool:
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = ZzBody.BODY_RADIUS
-	capsule.height = ZzBody.BODY_HEIGHT
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = capsule
-	query.collision_mask = mask
-	query.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0.0, ZzBody.BODY_HEIGHT * 0.5 + 0.08, 0.0))
-	if not space.intersect_shape(query, 1).is_empty():
-		return false
-	var down := PhysicsRayQueryParameters3D.create(feet + Vector3(0.0, 0.5, 0.0), feet + Vector3(0.0, -0.6, 0.0), mask)
-	return not space.intersect_ray(down).is_empty()
+	return GSSimZzTick.spot_fits(space, mask, feet)
+
 
 ## Whether a start point is on: see [method ZzMapSpawns.enabled].
 func spawn_enabled(entry: Dictionary, points: Variant = null) -> bool:
-	return ZzMapSpawns.enabled(self, entry, points)
+	return GSSimZzTick.spawn_enabled(self, entry, points)
 
 func kill_height() -> float:
 	return float(doc.get("kill_y", -30.0))

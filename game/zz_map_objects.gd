@@ -41,25 +41,4 @@ func reset() -> void:
 
 ## Lays the piece [param object] names at [param at]; returns the loot id, or -1 when it is not on the list, the caps are met or the place is nonsense.
 func spawn(object: int, at: Vector3) -> int:
-	if not OBJECTS.has(object) or game == null or game.loot == null:
-		return -1
-
-	if not (is_finite(at.x) and is_finite(at.y) and is_finite(at.z)) or at.length() > MAX_REACH:
-		return -1
-
-	var loot = game.loot
-	_lying = _lying.filter(func(i: int) -> bool: return loot.exists(i))
-
-	if _lying.size() >= MAX_LYING or _made >= MAX_PER_ROUND:
-		return -1
-
-	var rule: Array = OBJECTS[object]
-	var ground: Vector3 = game.ray_hit(at + Vector3(0.0, 0.5, 0.0), at + Vector3(0.0, -3.0, 0.0))
-	var id: int = loot.add(rule[0], &"", ground if ground != Vector3.INF else at, LIFETIME)
-
-	if rule[0] == ZzLoot.AMMO:
-		loot.entries[id]["fraction"] = float(rule[1])
-
-	_lying.append(id)
-	_made += 1
-	return id
+	return GSSimZzTick.spawn_map_object(self, object, at)

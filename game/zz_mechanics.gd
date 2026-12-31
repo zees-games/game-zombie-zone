@@ -576,16 +576,8 @@ func is_start_guard(vol: Variant) -> bool:
 
 ## The map's `info_player_*` entities as `[{name, origin, enabled}]`, live: an `Enable` or `Disable` input flips `enabled`.
 func spawn_entities() -> Array:
-	var out: Array = []
+	return GSSimZzTick.spawn_entities(self)
 
-	if _logic == null:
-		return out
-
-	for e: GSMapEntity in _logic.entities:
-		if e.classname.to_lower().begins_with("info_player"):
-			out.append({"name": e.targetname, "origin": e.origin(_logic), "enabled": e.enabled})
-
-	return out
 
 ## The volumes' entities (their keys, and the filters they name) in a GSMapIO that never starts: the map's own links run in [member _logic].
 func _build_volume_io(world: RefCounted) -> void:
