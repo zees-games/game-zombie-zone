@@ -67,10 +67,10 @@ func _test_ammo() -> void:
 	body.shape_owner_add_shape(ia, BoxShape3D.new())
 	body.shape_owner_add_shape(ib, BoxShape3D.new())
 	add_child(body)
-	var m0 := ZzMaterials.penetration_of(body, 0)
-	var m1 := ZzMaterials.penetration_of(body, 1)
+	var m0: StringName = ZzMaterials.native.penetration_of(body, 0)
+	var m1: StringName = ZzMaterials.native.penetration_of(body, 1)
 	_check(m0 == &"concrete" and m1 == &"wood", "two boxes of one body name different materials", "%s %s" % [m0, m1])
-	_check(ZzMaterials.penetration_of(body, 9) == &"", "an unknown shape names none")
+	_check(ZzMaterials.native.penetration_of(body, 9) == &"", "an unknown shape names none")
 	body.free()
 	_finished()
 

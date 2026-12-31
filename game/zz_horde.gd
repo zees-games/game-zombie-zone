@@ -393,26 +393,6 @@ func _keep_out_of_safe_rooms() -> int:
 	director.spawn_points = kept
 	return kept.size()
 
-## The graph's point at each survivor's feet, for "can a zombie from there reach anybody".
-# native-twin: GSSimZzHorde.alive_places
-func _survivor_nodes() -> PackedInt32Array:
-	if spawner.nav == null or spawner.nav.data == null:
-		return PackedInt32Array()
-
-	var places: PackedVector3Array = tables.alive_places(_survivors)
-	return spawner.nav.data.nearest_points(places, 3.0)
-
-## Whether a zombie at [param p] could walk to any survivor. A graph cut by a shut gate is two
-## pieces, and a mob spawned in the other one presses against the gate for the whole hold-out:
-## the first dedicated run's panic did exactly that, forty commons on the far side of the
-## barrier while the survivors held the switch with nothing to shoot.
-func _reaches_somebody(p: Vector3, nodes: PackedInt32Array) -> bool:
-	if nodes.is_empty():
-		return true
-
-	var from := PackedInt32Array([spawner.nav.data.nearest_point(p, 3.0)])  # perf-lint: allow alloc one point a spawn
-	return spawner.nav.reaching(from, nodes)[0] == 1
-
 ## Opens a gate: the graph is built again without it.
 func open_gate(gate: String) -> void:
 	GSSimZzRules.horde_gate(self, gate)
@@ -956,19 +936,6 @@ func _release_pending() -> void:
 ## nearest of them, ahead along the route when there is one. INF when there is none.
 func _spawn_point(near: float, far: float, prefer_ahead: bool, around: StringName = &"") -> Vector3:
 	return GSSimZzHordeTick.spawn_point(self, near, far, prefer_ahead, around)
-
-
-## The first of [param spots] (best first) that reaches somebody and nobody sees, or INF. [b]Looked at in order[/b], not
-## all of them: up to ninety spots times a dozen survivors' eyes was over a thousand rays and a 35 ms tick every time a
-## wave sent a special (tools/survival_long_run --profile).
-func _first_unseen(spots: PackedVector3Array) -> Vector3:
-	var nodes := _survivor_nodes()
-
-	for p in spots:
-		if _reaches_somebody(p, nodes) and not seen_by_survivors(p):
-			return p
-
-	return Vector3.INF
 
 
 # --- Waves ------------------------------------------------------------------------------------

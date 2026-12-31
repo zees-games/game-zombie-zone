@@ -73,7 +73,7 @@ func _test_big_map_spawns(game: ZzGame) -> void:
 		var off := INF
 		for id in horde.survivor_ids():
 			off = minf(off, p.distance_to(horde.survivor_position(id)))
-		if off < 15.0 or horde.seen_by_survivors(p) or not horde._reaches_somebody(p, horde._survivor_nodes()):
+		if off < 15.0 or horde.seen_by_survivors(p) or not GSSimZzHordeTick.reaches_somebody(horde, p):
 			continue
 		if off < near_gap:
 			near_hint = p

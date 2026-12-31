@@ -414,7 +414,7 @@ func _build_combat() -> void:
 	var trace := GSTracePhysics.new()
 	trace.bind(get_world_3d())
 	trace.collision_mask = world_mask()
-	trace.material_shape_fn = ZzMaterials.penetration_of
+	trace.material_shape_fn = Callable(ZzMaterials.native, &"penetration_of")
 
 	combat.trace = trace
 	combat.resolver = GSDamageResolver.with_rules(damage_rules)
