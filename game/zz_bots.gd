@@ -1,5 +1,6 @@
 extends "zz_bots_sight.gd"
 
+const ZzWeapons := preload("zz_weapons.gd")
 const ZzNavGraph := preload("zz_nav_graph.gd")
 const ZzUnstick := preload("zz_unstick.gd")
 
@@ -145,28 +146,12 @@ func _relocate(player: ZzPlayer, goal: Vector3, yaw_degrees: float) -> bool:
 ## What a stand-in weighs about a weapon; empty for one nobody knows.
 # hot-script: hook the weapon table answers
 func _weapon_facts(id: StringName) -> Dictionary:  # perf-lint: allow untyped_array read by gs-sim
-	var def := ZzWeapons.def_of(id)
-
-	if def == null:
-		return {}  # perf-lint: allow alloc a gun seen for the first time
-
-	return {"explosive": ZzWeapons.explosive(id), "rating": ZzWeapons.rating(id), "slot": def.slot}  # perf-lint: allow alloc a gun seen for the first time
+	return GSSimZzBots.weapon_facts(self, id)
 
 ## The slots a primary or heavy gun goes in.
 # hot-script: hook the weapon table answers
 func _primary_slots() -> PackedInt64Array:
-	return _build_primary_slots()
-
-
-func _build_primary_slots() -> PackedInt64Array:
-	var out := PackedInt64Array()
-
-	for id: StringName in ZzWeapons.ids_of(&"primary") + ZzWeapons.ids_of(&"heavy"):
-		var def := ZzWeapons.def_of(id)
-		if def != null and not out.has(def.slot):
-			out.append(def.slot)
-
-	return out
+	return GSSimZzBots.primary_slots(self)
 
 ## Where seat [param seat] starts: its post on a map without posts.
 # hot-script: hook the map answers, kept
