@@ -325,66 +325,8 @@ var _top_under: String = ""
 var _top_rebuild_fn: Callable = _top_rebuild
 
 func _top_rebuild() -> void:
-	var lines := PackedStringArray()
-	var hold := game.survival_state()
-	var sub := ""
+	GSSimZzFrame.hud_title(self)
 
-	# A clock, when there is one, is the strip's, with what it is counting as its line.
-	var clock := ""
-	var clock_low := false
-	var under := ""
-
-	if game.phase == ZzGame.Phase.READY:
-		lines.append("Leave the shelter when you are ready" if not game.is_survival() else str(game.map_doc.get("name", "")))
-	elif game.is_survival() and not hold.is_empty():
-		var top := survival_lines(hold)
-		lines.append(top[0])
-		clock = top[1]
-		under = top[2]
-		sub = top[3]
-		clock_low = top[4]
-	elif game.phase == ZzGame.Phase.IDLE and game.next_round_seconds() >= 0.0:
-		# Between a decided map and the next: when, and on what.
-		var next := next_round_lines(game.next_round_seconds(), game.next_round_map(), game.map.id() if game.map != null else &"",
-			_map_name(game.next_round_map()))
-		lines.append(next[0])
-		clock = next[1]
-		under = next[2]
-	elif game.is_survival():
-		var held := game.survival_elapsed
-		lines.append(str(game.map_doc.get("name", "")))
-		# Counting up: whole seconds held, never one ahead of them.
-		clock = GSScoreStrip.clock_text(floorf(held))
-		under = "held"
-		if game.survival_goal > 0.0:
-			under = "held — rescue in %s" % GSScoreStrip.clock_text(maxf(game.survival_goal - held, 0.0))
-	else:
-		lines.append(str(game.map_doc.get("name", "")))
-
-	var index := game.current_objective()
-
-	if index >= 0 and index < (game.map_doc.get("objectives", []) as Array).size():
-		var o: Dictionary = (game.map_doc["objectives"] as Array)[index]
-
-		if game.objective_states[index] == &"holding":
-			var left := maxf(game.objective_progress[index] - game.now(), 0.0)
-			clock = GSScoreStrip.clock_text(left)
-			clock_low = left <= LOW_CLOCK_SEC
-			under = "%s — hold out" % str(o["label"])
-		elif sub == "" and clock == "":
-			sub = "Objective: %s" % str(o["label"])
-	elif not game.is_survival() and game.phase == ZzGame.Phase.PLAY and sub == "":
-		sub = "Make for the shelter"
-
-	var grace_left := game.grace_left_for_hud()
-	if grace_left > 0.0:
-		sub = grace_line(grace_left)
-
-	_top.text = "\n".join(lines)
-	_top_sub.text = sub
-	_top_clock = clock
-	_top_clock_low = clock_low
-	_top_under = under
 
 ## Kills in a row: each kill within this many seconds of the last extends the streak.
 const STREAK_WINDOW := 6.0
@@ -482,23 +424,17 @@ var _kit_keys: Array = ["", "", ""]
 
 var _kit_rows: Array = []
 
-var _build_kit_rows: Callable = func() -> Array:
-	var rows: Array = []
-	if player.defibs > 0:
-		rows.append(["defibrillator x%d" % player.defibs, _kit_keys[2]])
-	return rows
+var _build_kit_rows: Callable = _kit_rows_for_player
 
-var _build_status_lines: Callable = func(sig: int) -> Array:
-	match sig:
-		0: return []
-		1: return ["Getting up…"]
-		2: return []
-		3: return []
-		4: return ["Dead. Wait to be rescued."]
-		5: return ["Dead."]
-		6: return ["LAST LIFE — the next down is death"]
-	var n := sig - 100
-	return ["%d down%s left" % [n, "" if n == 1 else "s"]]
+func _kit_rows_for_player() -> Array:
+	return GSSimZzFrame.kit_rows(self)
+
+
+var _build_status_lines: Callable = _words_for_status
+
+func _words_for_status(sig: int) -> Array:
+	return GSSimZzFrame.status_lines(sig)
+
 
 ## Pixels per team row, how many rows at most (a survival map's dozen, and a few more), and
 ## where the bar sits in a row.
@@ -512,13 +448,11 @@ const TEAM_BAR_WIDTH := 110.0
 
 const TEAM_BAR_HEIGHT := 8.0
 
-var _team_state_fn: Callable = func(kind: int, value: int, other: ZzPlayer) -> String:
-	match kind:
-		1: return "dead"
-		2: return "HELD (%s)" % String(other.pin_kind)
-		3: return "DOWN"
-		4: return "%d" % value
-	return ""
+var _team_state_fn: Callable = _words_for_team
+
+func _words_for_team(kind: int, value: int, other: ZzPlayer) -> String:
+	return GSSimZzFrame.team_words(kind, value, other)
+
 
 ## Row [param index] of the team list, made the first time it is needed.
 func _team_row(index: int) -> Dictionary:
@@ -658,23 +592,8 @@ func _effect_on(row: Dictionary, since: float) -> bool:
 	return who == "" or who == "everybody" or player == null or who == player.display_name
 
 func _effects_rebuild(since: float) -> void:
-	var lines: Array = []
+	GSSimZzFrame.hud_effects(self, since)
 
-	for row: Dictionary in _effect_rows:
-		if not _effect_on(row, since):
-			continue
-
-		var timed := float(row["seconds"]) >= 0.0
-		var left := float(row["seconds"]) - since
-		var stacks := int(row["stacks"])
-		var scale := float(row.get("scale", 1.0))
-		var title := str(row["title"])
-		if scale != 1.0 and scale > 0.0:
-			title += " x%s" % (str(snappedf(scale, 0.01)) if scale < 10.0 else str(int(scale)))
-			stacks = 1
-		lines.append({"text": GSStatusLines.effect_text(title, stacks, left if timed else -1.0), "colour": AMBER})
-
-	_effects.show_lines(lines)
 
 ## The ring round the crosshair that fills while the use key is held over a dropped weapon (gs-ui API 18).
 func set_hold_progress(fraction: float) -> void:
