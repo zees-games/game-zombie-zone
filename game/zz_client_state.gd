@@ -213,7 +213,6 @@ var _slot: int = 0
 var _items := ZzItemSlots.new()
 ## gs-sim's hands rules: the supply keys here.
 var _hands: RefCounted = preload("zz_hands.gd").create()
-var _wheel: GSWeaponWheel
 
 ## Box types' colours, offline from the catalogue, connected from the file the server also has.
 var _box_colours: Dictionary = {}

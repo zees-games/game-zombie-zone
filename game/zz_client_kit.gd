@@ -3,13 +3,10 @@ extends RefCounted
 ## The client's half of the backpack keys: the number keys, the supply in the hand, and the armed grenade's show.
 
 const State := preload("zz_client_state.gd")
-const ZzBindings := preload("zz_bindings.gd")
 const ZzNetBridge := preload("net/zz_net_bridge.gd")
 const ZzPlayer := preload("zz_player.gd")
 const ZzGrenadeHand := preload("zz_grenade_hand.gd")
 const ZzHandsSounds := preload("zz_hands_sounds.gd")
-const ZzItemSlots := preload("zz_item_slots.gd")
-const ZzThrowables := preload("zz_throwables.gd")
 const ZzSupplyView := preload("zz_supply_view.gd")
 
 
@@ -47,41 +44,3 @@ static func with_supplies(client: State, gun: ZeeViewModel) -> ZeeViewModel: # h
 
 
 # hot-script: a key press
-static func _moved_key(client: State, number: int, arsenal: GSWeaponArsenal) -> void:
-	var id := client._items.pick(number, arsenal)
-	if id == &"":
-		return
-	var held := arsenal.current()
-	if held == null or held.id() != id or client._items.held != &"":
-		client.weapon_wanted.emit(id)
-	client._items.held = &""
-
-
-## A number key pressed: a weapon slot (a second press goes on through what is in it), or a supply to hold.
-static func slot_key(client: State, event: InputEvent) -> bool: # hot-script: a key press
-	for i in range(ZzBindings.SLOTS.size()):
-		if not event.is_action_pressed(ZzBindings.SLOTS[i]):
-			continue
-		var arsenal: GSWeaponArsenal = client.weapons.arsenal if client.weapons != null else null
-		# An armed grenade stays in the hand until it is thrown.
-		if arsenal != null and ZzThrowables.cooking(arsenal):
-			return true
-		if i + 1 >= ZzItemSlots.FIRST:
-			var item: StringName = client._items.assigned.get(i + 1, &"")
-			if item != &"" and client.player != null and ZzItemSlots.count(client.player, item) > 0:
-				client._items.held = item
-				client._firing = false
-			return true
-		# A moved weapon makes keys name weapons, not slots: brought up as the inventory does it.
-		if arsenal != null and not client._items.moved.is_empty():
-			_moved_key(client, i + 1, arsenal)
-			return true
-		var to := ZzItemSlots.slot_for(i + 1, client._slot, arsenal)
-		if to == client._slot and client._items.held == &"" and arsenal != null and arsenal.weapons_in(to).size() > 1:
-			client._cycle_ticks = 3
-			var tick: int = client.game.round_number * 100000 + Engine.get_physics_frames()
-			var _cycled := ZzThrowables.cycle(arsenal, tick)
-		client._items.held = &""
-		client._slot = to
-		return true
-	return false
