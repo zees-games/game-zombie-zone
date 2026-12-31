@@ -1033,37 +1033,14 @@ func now() -> float:
 
 ## A zombie screamed: every idle common within `zz_alert_radius` wakes, one after another.
 func spread_alert(npc: GSNpcInstance, who: StringName, where: Vector3) -> void:
-	if spawner == null or npc == null:
-		return
+	GSSimZzHordeTick.spread_alert(self, npc, who, where)
 
-	for other in spawner.npcs_near(npc.position(), config.alert_radius):
-		if other == npc or other.def.id != ZzNpcs.COMMON or other.brain == null:
-			continue
-
-		var gap := other.position().distance_to(npc.position())
-		# Nearer ones first, and none at once: the room wakes over half a second.
-		_alerts.append([other.instance_id, _time + 0.12 + gap * 0.05 + _rng.randf() * 0.25, who, where])
 
 ## A screamer screamed: everything idle within twice the alert radius wakes, and a mob of
 ## [param size] comes for [param victim] from out of sight. Returns the mob's size.
 func scream(npc: GSNpcInstance, victim: StringName, size: int) -> int:
-	if spawner == null or npc == null or not npc.is_alive():
-		return 0
+	return GSSimZzHordeTick.scream(self, npc, victim, size)
 
-	screams += 1
-
-	for other in spawner.npcs_near(npc.position(), config.alert_radius * 2.0):
-		if other != npc and other.def.id == ZzNpcs.COMMON and other.brain != null:
-			var gap := other.position().distance_to(npc.position())
-			_alerts.append([other.instance_id, _time + 0.1 + gap * 0.03, victim, survivor_position(victim)])
-
-	var grown := size
-
-	if survival:
-		grown = int(round(float(size) * intensity))
-
-	GSLog.debug(CHANNEL, "a scream", {"victim": String(victim), "mob": grown})
-	return spawn_mob(maxi(int(round(float(grown) * mob_size_scale)), 0), victim)
 
 # native-twin: GSSimZzHordeTick.land_alerts
 func _land_alerts() -> void:
