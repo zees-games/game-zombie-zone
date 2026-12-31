@@ -81,6 +81,7 @@ var _cmovers: Dictionary = {}
 
 var _copy_next: int = 0
 var _copy_origins: Dictionary = {}
+var _copy_physics: GSPhysicsLayout = null
 
 var _last_tick: int = 0
 
@@ -815,35 +816,16 @@ func _on_logic_event(kind: String, data: Dictionary) -> void:
 
 ## The survival hold began wave [param number] (and [param ended] when it was cleared): every logic_waves naming it fires.
 func wave_changed(number: int, ended: bool = false) -> void:
-	if _logic == null:
-		return
-	_logic_to(_last_tick)
-	for e: GSMapEntity in _logic.entities:
-		if e is LogicWaves and e.alive:
-			if ended:
-				e.wave_ended(_logic, number)
-			else:
-				e.wave_started(_logic, number)
-	_logic.settle()
+	GSSimZzMechanics.wave_changed(self, number, ended)
 
-## Whether a map's logic_beats has the wave announcer switched off.
+
 func announcer_off() -> bool:
-	if _logic == null:
-		return false
-	for e: GSMapEntity in _logic.entities:
-		if e is GSMapBeats and e.alive and e.announcer_off():
-			return true
-	return false
+	return GSSimZzMechanics.announcer_off(self)
 
-## The round was decided: every logic_winlose fires OnWin or OnLose.
+
 func round_decided(won: bool) -> void:
-	if _logic == null:
-		return
-	_logic_to(_last_tick)
-	for e: GSMapEntity in _logic.entities:
-		if e is GSMapWinLose and e.alive:
-			e.decided(_logic, won)
-	_logic.settle()
+	GSSimZzMechanics.round_decided(self, won)
+
 
 ## A zombie of the map's npc_template_maker [param maker] (an entity index) is dead, gone or never came to be.
 func maker_child_gone(maker: int) -> void:

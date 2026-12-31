@@ -15,17 +15,8 @@ func commons_near(point: Vector3, reach: float) -> int:
 
 ## Tells the native threat table [param npc]'s height and kind (the sleeper sitting until the grid's rebuild says otherwise).
 func _register_threat(npc: GSNpcInstance) -> void:
-	if threat_native == null:
-		return
+	GSSimZzHordeTick.register_threat(self, npc)
 
-	var flags := 0
-
-	if ZzNpcs.is_special(npc.def.id):
-		flags = ClassDB.class_get_integer_constant(NATIVE_THREAT, &"SPECIAL")
-	elif npc.def.id == ZzNpcs.COMMON:
-		flags = ClassDB.class_get_integer_constant(NATIVE_THREAT, &"COMMON")
-
-	threat_native.register(npc.instance_id, float(npc.def.meta.get("height", 1.7)), flags)
 
 ## Refills [member crowd] with the living zombies; one below the map is the watch's to remove and is left out.
 # native-twin: GSSimZzHordeTick.grid

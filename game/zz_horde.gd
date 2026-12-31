@@ -1,6 +1,9 @@
 extends "zz_horde_base.gd"
 
-const ZzZombieHitboxes := preload("zz_zombie_hitboxes.gd")
+const ZombieHealth := GSHealth
+const ZombieHitbox := GSHitbox
+const ZombieHitboxSet := GSHitboxSet
+const ZombieLimbs := GSNpcLimbs
 
 func setup(p_game: Object, p_config: ZzConfig) -> GSResult:
 	game = p_game
@@ -63,7 +66,6 @@ func setup(p_game: Object, p_config: ZzConfig) -> GSResult:
 	_request_warm()
 	lap = ZzLaps.lap(sections, &"setup_warm", lap)
 
-	spawner.spawned.connect(_on_spawned)
 	tick_native.bind_combat(self, spawner, game.combat)
 
 	director = GSNpcDirector.new()
@@ -1381,43 +1383,6 @@ static func is_npc_entity(entity_id: int) -> bool:
 func npc_for_entity(entity_id: int) -> GSNpcInstance:
 	return _by_entity.get(entity_id)
 
-## Hitboxes and health, sized to the kind: a head a headshot can find, a body.
-func _register_combat(npc: GSNpcInstance) -> void:
-	var entity: int = GSSimZzTick.open_zombie(game, npc)
-	if entity == 0:
-		GSLog.error(CHANNEL, "could not open an entity for a zombie", {"npc": String(npc.def.id)})
-		return
-
-	var def := npc.def
-	var height := float(def.meta.get("height", 1.75))
-	var radius := float(def.meta.get("radius", 0.32))
-
-	# The health first, and that is not tidiness. A hitbox finds its owner as the nearest
-	# ancestor carrying a GSHealth and remembers the answer; built before the health, every
-	# hitbox settled on its own set as the owner, and every shot that hit a zombie was
-	# credited to a node gs-combat had never heard of — and did nothing.
-	var health := GSHealth.new()
-	health.name = "Health"
-	health.max_health = def.max_health
-	health.max_armour = 0.0
-	health.regen_per_second = 0.0
-	health.set_tick_rate(game.tick_rate)
-	npc.node.add_child(health)
-	health.reset(game.current_tick())
-	npc.health = health.health
-
-	var set_node := ZzZombieHitboxes.build(def, height, radius)
-	npc.node.add_child(set_node)
-	# Not optional: a set gathers its boxes on refresh, and one never refreshed has none — a
-	# zombie every shot passed through, stopped instead by its own movement capsule.
-	set_node.refresh()
-
-	set_node.register_with(game.combat, entity)
-	game.combat.register_health(entity, health)
-	game.combat.set_authoritative_origin(entity, npc.position())
-
-	_by_entity[entity] = npc
-
 var _in_limb_hit := false
 
 ## A shot that hurt a zombie reaches its limbs, beside the damage it already did: a head shot
@@ -1475,26 +1440,6 @@ func limb_damage(npc: GSNpcInstance, damage: GSDamage) -> float:
 		amount *= npc.def.max_health / health.max_health
 
 	return amount
-
-func _on_spawned(npc: GSNpcInstance) -> void:
-	var b := npc.node as ZzZombieBody
-
-	if b != null:
-		b.configure(npc.def)
-		b.bash_scale = arms_of(npc)
-		b.variant = _rng.randi() & 0xFFFF
-
-		if game.physics != null:
-			var _put = game.physics.apply_to(b, &"zombie")
-			b.collision_mask = game.physics.collision_mask(&"zombie")
-
-	_register_combat(npc)
-	_register_threat(npc)
-
-	if b != null:
-		var _limbs := ZzZombieLimbs.attach(b, npc.def.id, b.variant, npc.def.max_health)
-
-	zombie_spawned.emit(npc)
 
 ## Spawns nearer or further than the stock distances; takes effect at once.
 func set_spawn_distance_scale(scale: float) -> void:

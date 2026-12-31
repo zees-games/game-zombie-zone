@@ -1643,12 +1643,8 @@ func attach_mechanics(world: RefCounted, doors_only: bool = false) -> void:
 	if made.mover_count() == 0 and not made.has_logic():
 		made.free()
 		return
-	made.state_changed.connect(func(index: int) -> void: mover_changed.emit(index))
-	made.logic_event.connect(func(kind: String, data: Dictionary) -> void:
-		if sound_driver != null:
-			var _driven := sound_driver.handle(kind, data)
-		logic_event.emit(kind, data))
-	made.copy_changed.connect(func(id: int, model: int, offset: Vector3, alive: bool) -> void: copy_changed.emit(id, model, offset, alive))
+	made._copy_physics = physics
+	made.native.bind_map(made, self)
 	add_child(made)
 	mechanics = made
 	for c: Array in _pending_copies:
