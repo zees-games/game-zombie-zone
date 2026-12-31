@@ -409,98 +409,7 @@ func land_plan() -> int:
 
 ## Which of [member all_chokes] the [member routes] pass, in route order, with where to stand behind each.
 func _choose_chokes(graph: Variant) -> void:
-	var count := all_chokes.size()
-	# Per choke: routes passing it, the sum of where along them (0..1), its index in chokes (-1: not chosen).
-	var found := PackedInt32Array(); found.resize(count)
-	var order_sum := PackedFloat64Array(); order_sum.resize(count)
-	var index_of := PackedInt32Array(); index_of.resize(count)
-	index_of.fill(-1)
-	# The chokes passed, in the order first passed (what found.keys() was); per route, (metres along, choke) by metres.
-	var picked: Array[int]
-	var passes: Array[PackedVector2Array]
-
-	for r in routes.size():
-		var path := routes[r]
-		var along := PackedFloat32Array()
-		along.append(0.0)
-
-		for i in range(1, path.size()):
-			along.append(along[i - 1] + path[i].distance_to(path[i - 1]))
-
-		var total := maxf(along[along.size() - 1], 0.001)
-		var here := PackedVector2Array()
-
-		for ci in count:
-			var at: Vector3 = all_chokes[ci]["at"]
-			var best := INF
-			var best_i := -1
-
-			for i in path.size():
-				var d := Vector2(path[i].x - at.x, path[i].z - at.z).length()
-
-				if d < best and absf(path[i].y - at.y) < 2.5:
-					best = d
-					best_i = i
-
-			if best_i >= 0 and best <= ON_ROUTE:
-				if found[ci] == 0:
-					picked.append(ci)
-
-				found[ci] += 1
-				order_sum[ci] += along[best_i] / total
-				here.append(Vector2(along[best_i], ci))  # along is float32 already, ci far below 2^24: both exact
-
-		here.sort()
-		passes.append(here)
-
-	picked.sort_custom(func(a: int, b: int) -> bool: return found[a] > found[b])
-
-	if picked.size() > MAX_CHOKES:
-		picked.resize(MAX_CHOKES)
-
-	picked.sort_custom(func(a: int, b: int) -> bool:
-		return order_sum[a] / float(found[a]) < order_sum[b] / float(found[b]))
-
-	for ci: int in picked:
-		var c := all_chokes[ci]
-		index_of[ci] = chokes.size()
-		chokes.append({  # perf-lint: allow alloc the record chokes keeps, at most MAX_CHOKES once per plan
-			"at": c["at"], "width": float(c["width"]), "traffic": float(c["traffic"]),
-			"order": order_sum[ci] / float(found[ci]), "routes": found[ci],
-			"hold": Vector3.INF, "fallback": -1, "overrun": false, "source": ci,
-		})
-
-	_link_chokes(graph, passes, index_of)
-	GSLog.info(CHANNEL, "navigation notes planned", {  # perf-lint: allow alloc one log line per plan
-		"routes": routes.size(), "chokes": chokes.size(), "found": all_chokes.size(),
-		"drops": drops_applied, "climbs": climbs_applied,
-	})
-
-
-## Per chosen choke: the next one toward the post on its route ([param passes]: [method _choose_chokes]'s) and its hold.
-func _link_chokes(graph: Variant, passes: Array[PackedVector2Array], index_of: PackedInt32Array) -> void:
-	for r in routes.size():
-		var path := routes[r]
-		var here := passes[r]
-
-		for k in here.size():
-			var ci := int(here[k].y)
-
-			if index_of[ci] < 0:
-				continue
-
-			var entry := chokes[index_of[ci]]
-
-			if entry["hold"] == Vector3.INF:
-				entry["hold"] = _stand_behind(graph, path, here[k].x, entry["at"])
-
-			if int(entry["fallback"]) < 0:
-				for j in range(k + 1, here.size()):
-					var next_ci := int(here[j].y)
-
-					if index_of[next_ci] >= 0 and index_of[next_ci] != index_of[ci]:
-						entry["fallback"] = index_of[next_ci]
-						break
+	GSSimZzHordeTick.choose_chokes(self, graph)
 
 
 func _sample(list: PackedVector3Array, count: int) -> PackedVector3Array:
@@ -513,35 +422,6 @@ func _sample(list: PackedVector3Array, count: int) -> PackedVector3Array:
 		out.append(list[i * list.size() / count])
 
 	return out
-
-
-## The place to stand [constant HOLD_BEHIND] metres on from the choke along its route, moved to a
-## covered spot nearby that hides a crouched body from the choke when there is one.
-func _stand_behind(graph, path: PackedVector3Array, along_choke: float, choke_at: Vector3) -> Vector3:
-	var walked := 0.0
-	var behind := path[path.size() - 1]
-
-	for i in range(1, path.size()):
-		walked += path[i].distance_to(path[i - 1])
-
-		if walked >= along_choke + HOLD_BEHIND:
-			behind = path[i]
-			break
-
-	var best := behind
-
-	for spot in annotations.cover_from(choke_at, behind, COVER_WITHIN, "low"):
-		var at: Vector3 = spot["at"]
-		var gap := Vector2(at.x - choke_at.x, at.z - choke_at.z).length()
-
-		if gap < 2.5 or gap > HOLD_FARTHEST or absf(at.y - behind.y) > 1.2:
-			continue
-
-		if graph.data.is_navigable(at, 1.0):
-			best = at
-			break
-
-	return best
 
 
 # --- Links on the graph -------------------------------------------------------------------------
