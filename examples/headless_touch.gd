@@ -101,15 +101,15 @@ func _crosshair() -> void:
 	var none := GSMobileAutoFire.TARGET_NONE
 	var enemy := GSMobileAutoFire.TARGET_ENEMY
 	var friend := GSMobileAutoFire.TARGET_FRIEND
-	_check(ZzTouch.crosshair_kind(eye, ahead, me, [me], [foe], null, 0) == enemy, "the crosshair on a living zombie is an enemy")
-	_check(ZzTouch.crosshair_kind(eye, Vector3(1, 0, 0), me, [me], [foe], null, 0) == none, "looking away is nothing")
+	_check(GSSimZzTouch.crosshair_kind(eye, ahead, me, [me], [foe], null, 0) == enemy, "the crosshair on a living zombie is an enemy")
+	_check(GSSimZzTouch.crosshair_kind(eye, Vector3(1, 0, 0), me, [me], [foe], null, 0) == none, "looking away is nothing")
 	var mate := _survivor(Vector3(0, 0, -5))
-	_check(ZzTouch.crosshair_kind(eye, ahead, me, [me, mate], [foe], null, 0) == friend, "another survivor in front holds fire")
-	_check(ZzTouch.crosshair_kind(eye, ahead, me, [me, mate], [], null, 0) == friend, "and so does one with no zombie behind")
+	_check(GSSimZzTouch.crosshair_kind(eye, ahead, me, [me, mate], [foe], null, 0) == friend, "another survivor in front holds fire")
+	_check(GSSimZzTouch.crosshair_kind(eye, ahead, me, [me, mate], [], null, 0) == friend, "and so does one with no zombie behind")
 	mate.visible = false
-	_check(ZzTouch.crosshair_kind(eye, ahead, me, [me, mate], [foe], null, 0) == enemy, "a survivor not drawn is not in the way")
-	_check(ZzTouch.assist_targets(eye, ahead, [foe], null, 0).size() == 1, "aim assist sees the zombie near the crosshair")
-	_check(ZzTouch.assist_targets(eye, Vector3(0, 0, 1), [foe], null, 0).is_empty(), "and not one behind")
+	_check(GSSimZzTouch.crosshair_kind(eye, ahead, me, [me, mate], [foe], null, 0) == enemy, "a survivor not drawn is not in the way")
+	_check(GSSimZzTouch.assist_targets(eye, ahead, [foe], null, 0).size() == 1, "aim assist sees the zombie near the crosshair")
+	_check(GSSimZzTouch.assist_targets(eye, Vector3(0, 0, 1), [foe], null, 0).is_empty(), "and not one behind")
 	var wall := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -122,15 +122,15 @@ func _crosshair() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var space := get_viewport().world_3d.direct_space_state
-	_check(ZzTouch.crosshair_kind(eye, ahead, me, [me], [foe], space, 1) == none, "a wall in front of a zombie is nothing")
-	_check(ZzTouch.assist_targets(eye, ahead, [foe], space, 1).is_empty(), "and aim assist skips it")
+	_check(GSSimZzTouch.crosshair_kind(eye, ahead, me, [me], [foe], space, 1) == none, "a wall in front of a zombie is nothing")
+	_check(GSSimZzTouch.assist_targets(eye, ahead, [foe], space, 1).is_empty(), "and aim assist skips it")
 	var crowd: Array = []
 	for i in 40:
 		crowd.append(_zombie(Vector3(float(i % 8) - 4.0, 0, -12.0 - float(i))))
 	var reps := 200
 	var t := Time.get_ticks_usec()
 	for _r in reps:
-		var _k := ZzTouch.crosshair_kind(eye, ahead, me, [me], crowd, null, 0)
+		var _k := GSSimZzTouch.crosshair_kind(eye, ahead, me, [me], crowd, null, 0)
 	var each_ms := float(Time.get_ticks_usec() - t) / reps / 1000.0
 	_check(each_ms < 0.2, "the crosshair query over 40 zombies is under 0.2 ms", "%.4f ms" % each_ms)
 	for n: Node in crowd + [me, foe, mate, wall]:

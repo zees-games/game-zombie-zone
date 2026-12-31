@@ -131,17 +131,3 @@ func active() -> bool:
 
 func describe() -> Dictionary:
 	return controls.describe() if controls != null else {"built": false}
-
-
-## What the crosshair is on: the nearest body the camera's ray passes through. ENEMY for a living zombie, FRIEND for
-## another survivor or a dead one (never shot), NONE when nothing is or a wall is in front. A zombie a client sees is a
-## mirror with no collision, so the test is analytic (a vertical capsule), plus at most one physics ray for walls.
-static func crosshair_kind(eye: Vector3, forward: Vector3, me: Object, others: Array, zombies: Array,
-		space: PhysicsDirectSpaceState3D, mask: int) -> int:
-	return GSSimZzTouch.crosshair_kind(eye, forward, me, others, zombies, space, mask)
-
-
-## The chests of living zombies near the crosshair with no wall between, for aim assist.
-static func assist_targets(eye: Vector3, forward: Vector3, zombies: Array, space: PhysicsDirectSpaceState3D,
-		mask: int) -> PackedVector3Array:
-	return GSSimZzTouch.assist_targets(eye, forward, zombies, space, mask)
