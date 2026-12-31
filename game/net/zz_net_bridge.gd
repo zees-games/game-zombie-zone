@@ -114,7 +114,7 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 		game.notice.connect(func(text: String) -> void:
 			_broadcast(ZzEvents.Kind.NOTICE, ZzEventsText.write_notice(text)))
 		game.objective_changed.connect(func(index: int, state: StringName) -> void:
-			_broadcast(ZzEvents.Kind.OBJECTIVE, ZzEvents.write_objective(index, _objective_code(state))))
+			_broadcast(ZzEvents.Kind.OBJECTIVE, ZzEvents.write_objective(index, GSSimZzNetworkNode.objective_code(state))))
 		game.gate_opened.connect(func(gate: String) -> void:
 			_broadcast(ZzEvents.Kind.GATE, ZzEvents.write_gate(gate)))
 		game.support_broken.connect(func(index: int) -> void:
@@ -286,21 +286,6 @@ func open_link(parent: Node) -> void:
 	GSGameLink.attach(link, parent, self, ZzNetLink.NODE_NAME)
 
 
-## How every gs-net message reaches a peer, routed by DELIVERY: snapshots on the unreliable call,
-## the rest reliable by direction (server events, client requests). Sending all as events silently
-## drops every client request.
-func _send(peer_id: int, payload: PackedByteArray, delivery: int) -> void:
-	if link == null:
-		return
-
-	if delivery == GSNetMessage.Delivery.UNRELIABLE:
-		link.send_snapshot(peer_id, payload)
-	elif net.is_server:
-		link.send_event(peer_id, payload)
-	else:
-		link.send_request(payload)
-
-
 # Identity
 
 static func player_key(session_id: int) -> StringName:
@@ -319,10 +304,6 @@ static func _session_or_zero(id: StringName) -> int:
 ## What a killer is when it is not a player: a zombie kind, or empty.
 static func _kind_or_empty(id: StringName) -> StringName:
 	return &"" if id == &"" or String(id).begins_with("u") else id
-
-
-static func _objective_code(state: StringName) -> int:
-	return {&"waiting": 0, &"holding": 1, &"done": 2}.get(state, 0)
 
 
 func peer_for_player(session_id: int) -> int:
@@ -604,79 +585,6 @@ func announce_classed(player_id: StringName, class_id: StringName, skin: StringN
 	_broadcast(ZzEvents.Kind.CLASSED, ZzEventsText.write_classed(session_of(player_id), class_id, skin))
 
 
-# Server: the tick
-
-# native-twin: GSSimZzTicks.server_tick
-func server_tick(tick: int) -> void:
-	_ticks.server_tick(self, tick, _tick_ctx)
-
-
-# native-twin: GSSimZzTicks.ensure_game_ticked
-## gs-net asks for the world's tick once per bridge; gs-sim runs it.
-func ensure_game_ticked(tick: int) -> void:
-	_ticks.ensure_game_ticked(self, tick, _tick_ctx)
-
-
-func _clock_body() -> PackedByteArray:
-	var index := game.current_objective()
-	var state := _objective_code(game.objective_states[index]) if index >= 0 else 0
-	var ends := maxf(game.objective_progress[index] - game.now(), 0.0) if index >= 0 and state == 1 else 0.0
-	return ZzEvents.write_clock(
-		game.round_number, game.phase, game.phase_elapsed, game.survival_elapsed,
-		game.survival_goal, game.alive_on(ZzGame.SURVIVORS), game.sides_are_playable(),
-		index, state, ends, game.grace.left if game.grace.is_active() and game.config.grace_hud == 1 else 0.0
-	)
-
-
-# The client tick
-
-# native-twin: GSSimZzTicks.client_tick
-func client_tick(tick: int, command: GSFpsCommand, slot: int = 0, actions: int = 0) -> void:
-	_ticks.client_tick(self, tick, command, slot, actions, _client_ctx)
-
-
-# Receiving
-
-func receive_snapshot(payload: PackedByteArray) -> GSResult:
-	if net == null or net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only a client receives these.")
-
-	if rtt_source.is_valid():
-		net.stats.note_rtt(float(rtt_source.call()))
-	return ZzEventsProps.hear_moves(self, payload) if ZzEventsProps.is_moves(payload) else net.receive_snapshot(payload)
-
-
-func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net == null or not net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server takes input.")
-
-	if not _player_of_peer.has(peer_id):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "That peer has no player.")
-
-	if payload.size() <= ACK_BYTES:
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet is too short.")
-
-	net.receive_ack_payload(peer_id, payload.slice(0, ACK_BYTES))
-
-	# A batch: this tick's command and the ones before it (see [constant INPUT_COPIES]).
-	# Copies of ticks already simulated are skipped rather than pushed, or each would count
-	# as a late input; the packet's own tick is always pushed, so a late one still counts.
-	var batch := GSNetInput.read_batch(
-		GSNetReader.new(payload.slice(ACK_BYTES)),
-		func() -> GSNetInput: return ZzNetCommand.new()
-	)
-	if batch.is_empty():
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet carries no command.")
-	var buffer := net.input_buffer_for(peer_id)
-	var newest := batch[batch.size() - 1]
-	var pushed := GSResult.success(false)
-	for input in batch:
-		if input != newest and input.tick <= buffer.last_consumed_tick():
-			continue
-		pushed = buffer.push(input)
-	return pushed
-
-
 ## Text for one player: a refusal, a rate limit, a command's reply. To the one who asked, because
 ## 'you are gagged' is nobody else's business and a broadcast refusal is a punishment announced.
 func notice(peer_id: int, text: String) -> void:
@@ -686,50 +594,6 @@ func notice(peer_id: int, text: String) -> void:
 ## One routed line to one peer. What [GSGameServices] sends through, via the link.
 func send_chat(peer_id: int, wire: Dictionary) -> void:
 	_tell(peer_id, ZzEvents.Kind.CHAT, ZzEventsText.write_chat(wire))
-
-
-## A voice frame, in either direction. Not a [ZzEvent]: fifty reliable packets a second would queue
-## in front of a down, and it skips [GSNetManager]'s sealed message set; [GSVoicePacket] has its own
-## header, sequence and validation.
-func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if payload.is_empty():
-		return GSResult.fail(GSError.CODE_INVALID, "An empty voice frame.")
-
-	if net != null and net.is_server:
-		if peer_id <= 0 or player_for_peer(peer_id) == 0:
-			# A peer with nobody in the world. Refused rather than relayed: the router
-			# stamps the speaker from this id, so relaying one that belongs to nobody puts
-			# a voice in the game with no name on it.
-			return GSResult.fail(
-				GSError.CODE_FORBIDDEN, "That peer has nobody in the world."
-			)
-
-		# One path or the other, never both: [GSGameModule] assigns `voice_relay_fn`, so also connecting
-		# `voice_requested` to the same router would relay every frame twice (doubled spurt, doubled rate
-		# limit, a sequence the jitter buffer sees go backwards).
-		if voice_relay_fn.is_valid():
-			voice_relay_fn.call(peer_id, payload)
-		else:
-			voice_requested.emit(peer_id, payload)
-
-		return GSResult.success(null)
-
-	voice_arrived.emit(payload)
-	return GSResult.success(null)
-
-
-func receive_event(payload: PackedByteArray) -> GSResult:
-	if net == null:
-		return GSResult.fail(GSError.CODE_STATE, "No manager.")
-
-	return net.receive(payload, 1)
-
-
-func receive_request(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net == null:
-		return GSResult.fail(GSError.CODE_STATE, "No manager.")
-
-	return net.receive(payload, peer_id)
 
 
 # Server: what a joining peer is told
@@ -936,7 +800,7 @@ func _tell_the_world(peer_id: int) -> void:
 
 	for index in game.objective_states.size():
 		if game.objective_states[index] != &"waiting":
-			_tell(peer_id, ZzEvents.Kind.OBJECTIVE, ZzEvents.write_objective(index, _objective_code(game.objective_states[index])))
+			_tell(peer_id, ZzEvents.Kind.OBJECTIVE, ZzEvents.write_objective(index, GSSimZzNetworkNode.objective_code(game.objective_states[index])))
 
 	if game.horde != null:
 		for gate in game.horde.open_gates:
@@ -1014,11 +878,6 @@ func refresh_player(session_id: int, display_name: String, avatar: GSAvatar) -> 
 func _weapon_drop_body(id: int, state: Dictionary, at: Transform3D, velocity: Vector3, seconds: float, rest: bool) -> PackedByteArray:
 	return ZzEvents.write_weapon_drop(id, StringName(state["id"]), int(state.get("magazine", 0)),
 		int(state.get("reserve", 0)), at, velocity, seconds, rest)
-
-
-# native-twin: GSSimZzTicks.broadcast
-func _broadcast(kind: int, body: PackedByteArray) -> void:
-	_ticks.broadcast(self, ZzEvent, kind, body)
 
 
 ## Splatters per second the server will announce, all shooters together; a shotgun or a full-auto
@@ -1110,17 +969,6 @@ func _marks_to_all(marks: Array) -> void:
 	_broadcast(ZzEvents.Kind.IMPACT, ZzEvents.write_impact(marks))
 
 
-## One peer, and never zero: `net.send(msg, 0)` is a BROADCAST in gs-net. A peer not yet READY is counted and dropped.
-# native-twin: GSSimZzTicks.tell
-func _tell(peer_id: int, kind: int, body: PackedByteArray) -> void:
-	_ticks.tell(self, ZzEvent, peer_id, kind, body)
-
-
-## Whether [param peer_id] has said READY, so has a link to receive on.
-func is_peer_ready(peer_id: int) -> bool:
-	return _ready_peers.has(peer_id)
-
-
 # Client: what it does with all that
 
 func ask_ready() -> void:
@@ -1143,24 +991,6 @@ func ask_buy(item_id: String) -> void:
 ## Asks the server to fit [param weapon_id] so. Client side; offline the game is told directly.
 func ask_fit(weapon_id: StringName, code: int) -> void:
 	_ask(ZzEvents.Ask.FIT, ZzEventsText.write_fit(weapon_id, code))
-
-
-## Out, and asking to watch somebody else: +1 next, -1 previous, 0 the other camera.
-func ask_spectate(direction: int) -> void:
-	_ask(ZzEvents.Ask.SPECTATE, ZzEvents.write_ask_spectate(direction))
-
-
-## Sends one encoded voice packet to the server. Client side.
-func send_voice(payload: PackedByteArray) -> void:
-	if link != null and net != null and not net.is_server:
-		link.send_voice(1, payload)
-
-
-func _ask(kind: int, body: PackedByteArray) -> void:
-	if net == null or net.is_server:
-		return
-
-	net.send(ZzRequest.new(kind, body), 1)
 
 
 func _on_event(message: GSNetMessage) -> void:
@@ -1510,23 +1340,16 @@ const STALE_MSEC := 1000
 const NEAR_KEPT := 30.0
 var _mirrors: Object = preload("../zz_native.gd").create(&"GSSimZzMirrors")
 ## The ticks' loops, and what they need of this script's preloads and constants.
-var _ticks: Object = preload("../zz_native.gd").create(&"GSSimZzTicks")
 var _tick_ctx := {
 	"event": ZzEvent, "seat_wire": ZzSeatWire, "toy": ZzToyNet, "events": ZzEvents,
 	"clock_every": CLOCK_EVERY, "clock_kind": ZzEvents.Kind.CLOCK, "survival_kind": ZzEvents.Kind.SURVIVAL,
 }
+var _command_factory := func() -> GSNetInput: return ZzNetCommand.new()
 var _client_ctx := {
 	"packet": ZzNetCommand, "command": GSFpsCommand, "writer": GSNetWriter, "input": GSNetInput,
 	"copies": INPUT_COPIES, "play_phase": ZzGame.Phase.PLAY,
 }
 var _frame_ctx := {"interest": Interest, "stale_msec": STALE_MSEC, "near_kept": NEAR_KEPT, "brute": ZzNpcs.BRUTE}
-
-## The server follows its net_* interest settings; a client hides the zombies it stopped being told about (a mirror is
-## made by an event sent to everybody, but its position comes in snapshots, and one past its radius gets none).
-# native-twin: GSSimZzTicks.bridge_frame
-func _process(delta: float) -> void:
-	_ticks.bridge_frame(self, delta, _frame_ctx)
-
 
 ## The entity id a zombie's net id is known by, for a PIN. 0 when it is not replicated.
 func _npc_net_id(entity: int) -> int:

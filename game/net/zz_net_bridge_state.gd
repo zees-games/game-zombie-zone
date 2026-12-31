@@ -1,4 +1,4 @@
-extends Node
+extends GSSimZzNetworkNode
 
 ## The declarations of [zz_net_bridge.gd]: constants, signals and variables, so the file that extends this holds behaviour only.
 
@@ -151,6 +151,7 @@ signal peer_admitted(peer_id: int)
 signal chat_received(wire: Dictionary)
 signal voice_arrived(payload: PackedByteArray)
 
+var _bridge_result: Script = GSResult
 var game: ZzGame = null
 var net: GSNetManager = null
 var link: ZzNetLink = null
