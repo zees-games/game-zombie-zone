@@ -124,25 +124,6 @@ func on_left(player_id: StringName) -> void:
 	left(String(player_id))
 
 
-func line_for(key: String) -> String:
-	if not is_spectating(key):
-		return ""
-
-	var view := manager.view(key)
-
-	match view.mode:
-		GSSpectatorView.Mode.DEATH_CAM:
-			return "you are out"
-		GSSpectatorView.Mode.FREEZE_CAM:
-			return "shot by %s" % _name_of(view.target)
-		GSSpectatorView.Mode.FIXED:
-			return "nobody left to watch"
-		GSSpectatorView.Mode.CHASE:
-			return "watching %s  (behind)   click: next   F5: their eyes" % _name_of(view.target)
-		_:
-			return "watching %s   click: next   F5: behind them" % _name_of(view.target)
-
-
 func _display_name(key: String) -> String:
 	var body: ZzPlayer = players.get(StringName(key))
 	return body.display_name if body != null else key
