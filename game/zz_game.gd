@@ -2098,23 +2098,7 @@ func _heal_with_kit(who: ZzPlayer, healer: ZzPlayer) -> void:
 
 ## A shove: staggers every zombie in front of [param player], and knocks a special off a friend.
 func _shove(player: ZzPlayer) -> void:
-	if now() < player.shove_ready_at:
-		return
-
-	var origin := player.feet()
-	var facing := player.aim_direction()
-
-	if horde != null:
-		var _moved := horde.shove(origin, facing, config.shove_range, config.shove_half_angle,
-			player.entity_id, config.shove_damage)
-
-	ZzGrab.shove_off(self, player)
-
-	# Fatigue: shoving four times in a row tires you.
-	player.shove_streak = player.shove_streak + 1 if now() - player.shove_ready_at < 1.0 else 1
-	var tired := maxf(float(player.shove_streak - 4), 0.0) * config.shove_fatigue
-	player.shove_ready_at = now() + config.shove_cooldown + tired
-	player_shoved.emit(player.player_id)
+	GSSimZzTick.shove(self, player)
 
 
 # Hurting survivors

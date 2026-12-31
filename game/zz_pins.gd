@@ -158,19 +158,7 @@ static func eat_phase(elapsed: float, meta: Dictionary) -> Dictionary:
 
 ## A shove reaching [param victim] or their special: frees them, unless it is a carry.
 func shoved(victim: StringName) -> bool:
-	var kind := kind_of(victim)
-
-	if kind == &"" or kind == CARRY or kind == EAT:
-		return false
-
-	var npc := holder_of(victim)
-	release(victim, &"shoved")
-
-	if npc != null and npc.is_alive() and npc.brain != null and npc.brain.has_method(&"stagger"):
-		var away := npc.position() - (game.player_by_id(victim).controller.state.position as Vector3)
-		npc.brain.call(&"stagger", away, 1.4, 6.0)
-
-	return true
+	return GSSimZzTick.pin_shove(self, victim)
 
 
 func clear() -> void:

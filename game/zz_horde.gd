@@ -1156,40 +1156,8 @@ func _advance_panic() -> void:
 ## A shove from [param origin] along [param facing]: every zombie in the cone staggers back.
 ## Returns how many it moved.
 func shove(origin: Vector3, facing: Vector3, reach: float, half_angle_deg: float, attacker: int, damage: float) -> int:
-	var moved := 0
-	var flat := Vector3(facing.x, 0.0, facing.z).normalized()
-	var limit := cos(deg_to_rad(half_angle_deg))
+	return GSSimZzTick.shove_crowd(self, origin, facing, reach, half_angle_deg, attacker, damage)
 
-	for npc in spawner.npcs_near(origin, reach + 1.0):
-		if not npc.is_alive():
-			continue
-
-		var to := npc.position() - origin
-		to.y = 0.0
-
-		if to.length() > reach + float(npc.def.meta.get("radius", 0.3)):
-			continue
-
-		if to.length() > 0.2 and flat.dot(to.normalized()) < limit:
-			continue
-
-		# The heavy ones do not stagger: a shove that moved a brute would be a shove nobody
-		# needed to think about. The ram is shoved only while it is not charging.
-		if npc.def.id == ZzNpcs.BRUTE or npc.def.id == ZzNpcs.SLEEPER:
-			continue
-
-		if npc.brain != null and npc.brain.has_method(&"stagger"):
-			npc.brain.call(&"stagger", to if to.length() > 0.1 else flat, 0.9, 5.5)
-
-		if damage > 0.0:
-			var hit := GSDamage.make(attacker, entity_id_for(npc), damage, game.combat.damage_type(&"strike"))
-			hit.weapon_id = &"shove"
-			hit.tick = game.current_tick()
-			var _applied = game.combat.apply_damage(hit)
-
-		moved += 1
-
-	return moved
 
 ## A blast: zombies inside stagger away from it. The damage is gs-combat's (`explode`).
 func blast(at: Vector3, radius: float) -> void:
