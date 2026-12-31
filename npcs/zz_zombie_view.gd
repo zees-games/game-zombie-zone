@@ -99,25 +99,12 @@ func _index_bones() -> void:
 
 ## [GSNpcLimbs]' view seam: takes a limb off the drawn body, and returns where it was cut.
 func sever_limb(limb: StringName, d: Dictionary, impulse: Vector3) -> Vector3:
-	if _skeleton == null or _model == null:
-		return Vector3.INF
-
-	_core.call(&"limb_gone", limb)
-	var joint := GSNpcGibs.sever(_skeleton, _model, "%s/%s" % [body_id, limb], limb, d, impulse)
-	_fade_new_parts(limb, joint)
-	_spray_walls(joint, impulse)
-	return joint
+	return GSSimZombieView.cut_limb(self, limb, d, impulse, false)
 
 
 ## A limb that was gone before this machine saw the zombie: the stump alone.
 func stump_limb(limb: StringName, d: Dictionary) -> Vector3:
-	if _skeleton == null or _model == null:
-		return Vector3.INF
-
-	_core.call(&"limb_gone", limb)
-	var joint := GSNpcGibs.sever(_skeleton, _model, "%s/%s" % [body_id, limb], limb, d, Vector3.ZERO, true)
-	_fade_new_parts(limb, joint)
-	return joint
+	return GSSimZombieView.cut_limb(self, limb, d, Vector3.ZERO, true)
 
 
 ## A pool where a crawler drags itself along; the drawing core says where and how often.
