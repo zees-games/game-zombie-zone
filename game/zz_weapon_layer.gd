@@ -166,26 +166,7 @@ func drop_key(player, pressed: bool, delta: float) -> bool:
 	if not _free(player):
 		reset_key(player)
 		return false
-	if not pressed and _drop_up.has(player.entity_id):
-		return false
-	if pressed:
-		_drop_up.erase(player.entity_id)
-	else:
-		_drop_up[player.entity_id] = true
-	var keys: Dictionary = game.get_meta(&"drop_keys", {})
-	game.set_meta(&"drop_keys", keys)
-	var key: GSWeaponDropKey = keys.get(player.entity_id)
-	if key == null:
-		key = GSWeaponDropKey.new()
-		keys[player.entity_id] = key
-	var arsenal: GSWeaponArsenal = player.weapons.arsenal
-	var id := key.step(drops, arsenal, player.eye_position(), player.aim_direction(), player.entity_id,
-		pressed, delta, player.class_def, player.controller.state.velocity)
-	if id == 0:
-		return false
-	player.wanted_slot = arsenal.current_slot()
-	GSLog.debug(CHANNEL, "threw", {"player": String(player.player_id), "drop": id})
-	return true
+	return GSSimZzRoster.drop_key(self, player, pressed, delta)
 
 
 ## The backpack's two commands: [param drop] throws [param weapon_id] out, else it comes to hand and to the
@@ -231,18 +212,14 @@ func _drop_kit(player: Object, item: StringName) -> bool: # hot-script: a backpa
 
 ## Forgets a hold in progress: call on death, respawn and disconnect.
 func reset_key(player) -> void:
-	var keys: Dictionary = game.get_meta(&"drop_keys", {})
-	var key: GSWeaponDropKey = keys.get(player.entity_id)
-	if key != null:
-		key.reset()
+	GSSimZzRoster.reset_key(self, player)
 
 
 ## Every tick: an empty slot takes a drop in reach.
 func take(player) -> void:
 	if drops == null or drops.count() == 0 or not _free(player):
 		return
-	var at: Vector3 = player.feet() + Vector3.UP * 0.5
-	var _taken := drops.take_for(player.weapons.arsenal, at, player.entity_id, player.class_def)
+	GSSimZzRoster.take_drop(self, player)
 
 
 ## The use key (E) on a dropped weapon in view, by [GSWeaponUseKey]'s shared rules.
@@ -250,13 +227,7 @@ func take(player) -> void:
 func use_key(player, held: bool, delta: float) -> bool: # hot-script: only while a weapon lies on the ground
 	if drops == null or drops.count() == 0 or not _free(player):
 		return false
-	var key: GSWeaponUseKey = _use_keys.get(player.entity_id)
-	if key == null:
-		key = GSWeaponUseKey.new()
-		_use_keys[player.entity_id] = key
-	if player.cooking:
-		return false
-	return game.hands.use_drop(drops, key, player, held, delta)
+	return GSSimZzRoster.use_drop(self, player, held, delta)
 
 
 ## Lets traced shots and splash push dropped weapons about (the trace is built after this layer).
