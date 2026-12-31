@@ -619,9 +619,7 @@ func _build_combat() -> void:
 	add_child(combat)
 	combat.damage_applied.connect(_on_hit_landed)
 	combat.damage_applied.connect(_on_limb_damage)
-	combat.damage_applied.connect(func(damage: GSDamage) -> void:
-		if progress != null and GSEntity.is_kind(damage.victim, GSEntity.KIND_NPC):
-			progress.on_damage(damage))
+	combat.damage_applied.connect(Callable(arms._walk, &"npc_damage").bind(self))
 
 
 static func _type(id: StringName, armour_share: float) -> GSDamageType:
