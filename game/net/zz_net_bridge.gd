@@ -993,15 +993,7 @@ func ask_fit(weapon_id: StringName, code: int) -> void:
 	_ask(ZzEvents.Ask.FIT, ZzEventsText.write_fit(weapon_id, code))
 
 
-func _on_event(message: GSNetMessage) -> void:
-	var event := message as ZzEvent
-
-	if event == null or game == null or net == null or net.is_server:
-		return
-
-	if bool(ZzEvents.codec().call(&"hear", self, event.kind, event.body)):  # perf-lint: allow dynamic_call a native class reached by name
-		return
-
+func _on_game_event(event: ZzEvent) -> void:
 	var reader := event.reader()
 
 	match event.kind:
@@ -1024,18 +1016,8 @@ func _on_event(message: GSNetMessage) -> void:
 			roster_changed.emit(session_id)
 		ZzEvents.Kind.TEAM:
 			_apply_team(reader)
-		ZzEvents.Kind.CLOCK:
-			_apply_clock(reader)
 		ZzEvents.Kind.ROUND:
 			_apply_round(reader)
-		ZzEvents.Kind.PHASE:
-			var moved := ZzEvents.read_phase(reader)
-
-			if bool(moved["ok"]):
-				game.phase = int(moved["phase"])
-				game.phase_elapsed = 0.0
-
-				phase_received.emit(int(moved["phase"]))
 		ZzEvents.Kind.DEATH:
 			_apply_death(reader)
 		ZzEvents.Kind.ARMED:
@@ -1057,11 +1039,6 @@ func _on_event(message: GSNetMessage) -> void:
 
 			if bool(fit["ok"]):
 				fitting_received.emit(fit["id"], int(fit["code"]))
-		ZzEvents.Kind.POSSESS:
-			var held := ZzEvents.read_possess(reader)
-
-			if bool(held["ok"]):
-				possess_received.emit(int(held["net_id"]))
 		_:
 			_on_world_event(event.kind, reader)
 
@@ -1170,16 +1147,6 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 			var down := ZzEvents.read_death(reader)
 			if bool(down["ok"]):
 				downed_received.emit(int(down["player_id"]), int(down["by"]), down["why"], down["by_kind"])
-		ZzEvents.Kind.REVIVE:
-			var up := ZzEvents.read_pair(reader)
-			if bool(up["ok"]):
-				revived_received.emit(int(up["player_id"]), int(up["other"]))
-		ZzEvents.Kind.RESCUE:
-			rescued_received.emit(ZzEvents.read_player(reader))
-		ZzEvents.Kind.DEFIB:
-			var shocked := ZzEvents.read_pair(reader)
-			if bool(shocked["ok"]):
-				defibbed_received.emit(int(shocked["player_id"]), int(shocked["other"]))
 		ZzEvents.Kind.PIN:
 			var pin := ZzEvents.read_pin(reader)
 			if bool(pin["ok"]):
@@ -1224,22 +1191,10 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 			var h := ZzEvents.read_hazard(reader)
 			if bool(h["ok"]):
 				hazard_added.emit(int(h["id"]), h["kind"], h["at"], float(h["radius"]), float(h["seconds"]), float(h["height"]))
-		ZzEvents.Kind.HAZARD_GONE:
-			var ended := ZzEvents.read_id(reader)
-			if bool(ended["ok"]):
-				hazard_removed.emit(int(ended["id"]))
 		ZzEvents.Kind.TURRET:
 			var tu := ZzEvents.read_turret(reader)
 			if bool(tu["ok"]):
 				turret_added.emit(int(tu["id"]), tu["at"], float(tu["yaw"]), float(tu["seconds"]))
-		ZzEvents.Kind.TURRET_GONE:
-			var tg := ZzEvents.read_id(reader)
-			if bool(tg["ok"]):
-				turret_removed.emit(int(tg["id"]))
-		ZzEvents.Kind.BILE:
-			var bile := ZzEvents.read_bile(reader)
-			if bool(bile["ok"]):
-				bile_received.emit(int(bile["player_id"]), float(bile["seconds"]))
 		_:
 			_on_world_event_more(kind, reader)
 
@@ -1247,12 +1202,6 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 ## The rest of the world's events (objectives and map toys to hits): [method _on_world_event]'s second half.
 func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 	match kind:
-		ZzEvents.Kind.OBJECTIVE:
-			var o := ZzEvents.read_objective(reader)
-			if bool(o["ok"]):
-				if int(o["index"]) < game.objective_states.size():
-					game.objective_states[int(o["index"])] = [&"waiting", &"holding", &"done", &"done"][int(o["state"])]
-				objective_received.emit(int(o["index"]), int(o["state"]))
 		ZzEvents.Kind.SUPPORT:
 			var sp := ZzEvents.read_id(reader)
 			if bool(sp["ok"]) and game.map != null:
@@ -1285,11 +1234,6 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 			var bar := ZzEvents.read_barricade(reader)
 			if bool(bar["ok"]):
 				game.apply_barricade(str(bar["id"]), float(bar["fraction"]), bool(bar["intact"]))
-		ZzEvents.Kind.SURVIVAL:
-			var held := ZzEvents.read_survival(reader)
-			if bool(held["ok"]):
-				held.erase("ok")
-				game.remote_survival = held
 		ZzEvents.Kind.HAND:
 			ZzNetHands.receive(self, reader)
 		_:
@@ -1300,17 +1244,11 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 	match kind:
 		ZzEvents.Kind.SKY: preload("zz_events_sky.gd").hear(self, reader)
-		ZzEvents.Kind.PROPS: ZzEventsProps.hear(self, reader.get(&"_bytes"))
 		ZzEvents.Kind.WORLD: game.ballistics.native.hear_world(reader.get(&"_bytes"), ZzEvents.WORLD_EXTENT)
 		ZzEvents.Kind.EFFECTS:
 			var fx := ZzEvents.read_effects(reader)
 			if bool(fx["ok"]):
 				effects_received.emit(fx["effects"])
-		ZzEvents.Kind.NAV:
-			var building := ZzEvents.read_nav(reader)
-
-			if bool(building["ok"]):
-				game.remote_nav = int(building["percent"])
 		ZzEvents.Kind.SHOP:
 			var shop := ZzEventsText.read_shop(reader)
 			if bool(shop["ok"]):
@@ -1324,10 +1262,6 @@ func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
 			var carried := ZzEventsText.read_carry(reader)
 			if bool(carried["ok"]):
 				carry_received.emit(str(carried["json"]))
-		ZzEvents.Kind.AMMO:
-			ammo_received.emit(ZzEvents.read_player(reader))
-
-
 # Zombies
 
 ## Seconds a zombie keeps being sent after it leaves a peer's radius: the time half of hysteresis
@@ -1340,6 +1274,7 @@ const STALE_MSEC := 1000
 const NEAR_KEPT := 30.0
 var _mirrors: Object = preload("../zz_native.gd").create(&"GSSimZzMirrors")
 ## The ticks' loops, and what they need of this script's preloads and constants.
+var _zz_codec: Object = ZzEvents.codec()
 var _seat_scale: Script = GSFpsNetSync
 var _tick_ctx := {
 	"event": ZzEvent, "seat_wire": ZzSeatWire.wire(), "toy": ZzToyNet.mirror(), "events": ZzEvents,
@@ -1843,29 +1778,6 @@ func _claim_local_player() -> void:
 		"session": local_player_id, "net_id": mine.identity.net_id,
 	})
 	var _changed := net.registry.change_owner(mine.identity.net_id, claimed)
-
-
-func _apply_clock(reader: GSNetReader) -> void:
-	var clock := ZzEvents.read_clock(reader)
-
-	if not bool(clock["ok"]):
-		return
-
-	game.round_number = int(clock["round"])
-	game.phase = int(clock["phase"])
-	game.phase_elapsed = float(clock["elapsed"])
-	game.survival_elapsed = float(clock["held"])
-	game.survival_goal = float(clock["goal"])
-	game.remote_alive = int(clock["alive"])
-	game.remote_grace_left = float(clock["grace_left"])
-	game.remote_playable = bool(clock["playable"])
-	game.remote_seconds_left = maxf(game.survival_goal - game.survival_elapsed, 0.0) if game.survival_goal > 0.0 else -1.0
-
-	var index := int(clock["objective"])
-	if index >= 0 and index < game.objective_states.size():
-		game.objective_states[index] = [&"waiting", &"holding", &"done", &"done"][int(clock["objective_state"])]
-		if game.objective_states[index] == &"holding":
-			game.objective_progress[index] = game.now() + float(clock["objective_ends"])
 
 
 # Reporting

@@ -486,51 +486,17 @@ static func read_armed(r: GSNetReader) -> Dictionary:
 
 ## The clock: the map number, its phase and how long it has been in it, a survival hold's time
 ## and goal (0 for none), who is left, the objective in play and its state.
-static func _write_clock_seconds(w: GSNetWriter, seconds: float) -> void:
-	w.write_varint(maxi(int(round(seconds * CLOCK_STEP)), 0))
-
-
-static func _read_clock_seconds(r: GSNetReader) -> float:
-	return float(r.read_varint()) / CLOCK_STEP
-
-
 static func write_clock(
 	round_number: int, phase: int, elapsed: float, held: float, goal: float,
 	alive: int, playable: bool, objective: int, objective_state: int, objective_ends: float,
 	grace_left: float = 0.0
 ) -> PackedByteArray:
-	var w := _w()
-	w.write_varint(round_number)
-	w.write_uint(clampi(phase, 0, 7), PHASE_BITS)
-	_write_clock_seconds(w, elapsed)
-	_write_clock_seconds(w, held)
-	_write_clock_seconds(w, goal)
-	w.write_varint(maxi(alive, 0))
-	w.write_bool(playable)
-	w.write_varint(maxi(objective + 1, 0))
-	w.write_uint(clampi(objective_state, 0, 3), 2)
-	_write_clock_seconds(w, objective_ends)
-	_write_clock_seconds(w, grace_left)
-	return w.to_bytes()
+	return GSSimZzNetworkNode.write_clock(round_number, phase, elapsed, held, goal, alive,
+		playable, objective, objective_state, objective_ends, grace_left)
 
 
 static func read_clock(r: GSNetReader) -> Dictionary:
-	var round_number := r.read_varint()
-	var phase := r.read_uint(PHASE_BITS)
-	var elapsed := _read_clock_seconds(r)
-	var held := _read_clock_seconds(r)
-	var goal := _read_clock_seconds(r)
-	var alive := r.read_varint()
-	var playable := r.read_bool()
-	var objective := r.read_varint() - 1
-	var objective_state := r.read_uint(2)
-	var objective_ends := _read_clock_seconds(r)
-	var grace_left := _read_clock_seconds(r)
-	return {
-		"round": round_number, "phase": phase, "elapsed": elapsed, "held": held, "goal": goal,
-		"alive": alive, "playable": playable, "objective": objective,
-		"objective_state": objective_state, "objective_ends": objective_ends, "grace_left": grace_left, "ok": r.ok(),
-	}
+	return GSSimZzNetworkNode.read_clock(r)
 
 
 ## A map began or ended. [param won] whether the survivors made it, and [param why] the
@@ -576,15 +542,12 @@ const NAV_NONE := 127
 
 
 static func write_nav(percent: int) -> PackedByteArray:
-	var w := _w()
-	w.write_uint(NAV_NONE if percent < 0 else clampi(percent, 0, 100), 7)
-	return w.to_bytes()
+	return GSSimZzNetworkNode.write_nav(percent)
 
 
 ## `percent` is -1 when no build is running.
 static func read_nav(r: GSNetReader) -> Dictionary:
-	var value := r.read_uint(7)
-	return {"percent": -1 if value > 100 else value, "ok": r.ok()}
+	return GSSimZzNetworkNode.read_nav(r)
 
 
 # Watching
@@ -628,14 +591,11 @@ static func read_possess(r: GSNetReader) -> Dictionary:
 
 ## Next (+1), previous (-1), or the other camera (0).
 static func write_ask_spectate(direction: int) -> PackedByteArray:
-	var w := _w()
-	w.write_uint(clampi(direction, -1, 1) + 1, 2)
-	return w.to_bytes()
+	return GSSimZzNetworkNode.write_ask_spectate(direction)
 
 
 static func read_ask_spectate(r: GSNetReader) -> Dictionary:
-	var raw := r.read_uint(2)
-	return {"direction": clampi(raw, 0, 2) - 1, "ok": r.ok()}
+	return GSSimZzNetworkNode.read_ask_spectate(r)
 
 
 # Zombies
@@ -996,32 +956,11 @@ static func read_gate(r: GSNetReader) -> Dictionary:
 const TWIST_NAMES := ["", "sprinters", "swarm", "heavies", "hunters"]
 
 static func write_survival(state: Dictionary) -> PackedByteArray:
-	var w := _w()
-	w.write_uint(clampi(int(state.get("style", 0)), 0, 3), 2)
-	w.write_uint(clampi(int(state.get("stage", 0)), 0, 3), 2)
-	w.write_varint(maxi(int(state.get("index", 0)), 0))
-	w.write_varint(maxi(int(state.get("count", 0)), 0))
-	_write_clock_seconds(w, float(state.get("left", -1.0)) + 1.0)
-	w.write_varint(maxi(int(state.get("remaining", -1)) + 1, 0))
-	w.write_uint(maxi(TWIST_NAMES.find(str(state.get("twist", ""))), 0), 3)
-	w.write_float_range(clampf(float(state.get("daylight", -1.0)) + 1.0, 0.0, 2.0), 0.0, 2.0, 8)
-	return w.to_bytes()
+	return GSSimZzNetworkNode.write_survival(state)
 
 
 static func read_survival(r: GSNetReader) -> Dictionary:
-	var style := r.read_uint(2)
-	var stage := r.read_uint(2)
-	var index := r.read_varint()
-	var count := r.read_varint()
-	var left := _read_clock_seconds(r) - 1.0
-	var remaining := r.read_varint() - 1
-	var twist := r.read_uint(3)
-	var daylight := r.read_float_range(0.0, 2.0, 8) - 1.0
-	return {
-		"style": style, "stage": stage, "index": index, "count": count, "left": left if left > -0.5 else -1.0,
-		"remaining": remaining, "twist": TWIST_NAMES[twist] if twist < TWIST_NAMES.size() else "",
-		"daylight": daylight if daylight > -0.5 else -1.0, "ok": r.ok(),
-	}
+	return GSSimZzNetworkNode.read_survival(r)
 
 
 static func write_barricade(id: String, fraction: float, intact: bool) -> PackedByteArray:
