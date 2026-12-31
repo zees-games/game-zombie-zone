@@ -480,7 +480,7 @@ func _build_netcode() -> GSResult:
 
 	bridge.hello_received.connect(_on_hello)
 	bridge.roster_changed.connect(_on_roster_changed)
-	bridge.phase_received.connect(_on_phase)
+	bridge.phase_received.connect(GSSimZzFrame.phase_received.bind(self))
 	bridge.round_changed.connect(_on_round)
 	bridge.death_received.connect(GSSimZzFrame.notice_death.bind(self))
 	bridge.downed_received.connect(GSSimZzFrame.notice_down.bind(self))
@@ -506,11 +506,12 @@ func _build_netcode() -> GSResult:
 			world_view.set_effects(rows)
 		if hud != null:
 			hud.set_effects(rows))
-	ZzHurtView.wire_bridge(self, _on_hurt)
+	bridge.hurt_received.connect(GSSimZzFrame.remote_hurt.bind(self))
+	bridge.body_heard.connect(GSSimZzFrame.remote_body.bind(self))
 	bridge.hit_received.connect(_hands_relay.confirmed.bind(self))
 	bridge.splat_received.connect(_hands_relay.remote_splat.bind(self))
 	bridge.impact_received.connect(_hands_relay.remote_marks.bind(self))
-	bridge.notice_received.connect(_on_notice)
+	bridge.notice_received.connect(GSSimZzFrame.text_notice.bind(self))
 	bridge.fitting_received.connect(_on_fitting_resync)
 	bridge.possess_received.connect(func(net_id: int) -> void: _possessed_net_id = net_id)
 	bridge.shop_received.connect(_on_shop_json)
@@ -609,7 +610,7 @@ func _toy_sound(id: StringName, at: Vector3, strength: float) -> void:
 ## so the two can only differ in where a fact came from.
 func _hear_the_world() -> void:
 	game.world_rebuilt.connect(func() -> void: _on_map(game.map.id()))
-	game.phase_changed.connect(_on_phase)
+	game.phase_changed.connect(GSSimZzFrame.phase_received.bind(self))
 	game.round_began.connect(func(n: int, _map: StringName) -> void: _on_round(n, true, false))
 	game.round_over.connect(func(n: int, won: bool, why: String) -> void: _on_round(n, false, won, why))
 	game.player_died.connect(GSSimZzFrame.local_death.bind(self))
@@ -618,9 +619,10 @@ func _hear_the_world() -> void:
 	game.player_rescued.connect(GSSimZzFrame.local_rescue.bind(self))
 	game.player_healed.connect(GSSimZzFrame.local_healed.bind(self))
 	game.player_biled.connect(GSSimZzFrame.local_bile.bind(self))
-	ZzHurtView.wire_offline(self, _on_hurt)
+	game.player_hurt.connect(GSSimZzFrame.local_hurt.bind(self))
+	game.player_shoved.connect(GSSimZzFrame.local_shove.bind(self))
 	game.hit_landed.connect(_hands_relay.local_hit.bind(self))
-	game.notice.connect(_on_notice)
+	game.notice.connect(GSSimZzFrame.text_notice.bind(self))
 	game.map_ending.connect(_on_map_ending)
 	game.told.connect(func(id: StringName, text: String) -> void:
 		if id == &"local":
@@ -698,21 +700,7 @@ func _name_of(session_id: int) -> String:
 
 
 func _on_notice(text: String) -> void:
-	if text == "":
-		return
-	if hud != null:
-		hud.shout(text, 3.0)
-	if chat != null:
-		chat.notice(text)
-
-
-func _on_phase(phase: int) -> void:
-	if hud == null:
-		return
-
-	if phase == ZzGame.Phase.PLAY:
-		if game.effects != null:
-			var _flashed := game.effects.flash(&"go")
+	GSSimZzFrame.text_notice(text, self)
 
 
 func _on_map(map_id: StringName) -> void:
@@ -808,20 +796,6 @@ func _make_defib_hands() -> void:
 
 func _on_objective(index: int, state: int) -> void:
 	GSSimZzRules.objective_notice(self, index, state)
-
-
-func _on_hurt(amount: float, from: Vector3) -> void:
-	platform.note_hit(amount)
-	if game.effects != null:
-		var _flash := game.effects.flash(&"hurt")
-
-	if audio != null:
-		# Scaled by the damage; a hit that downs or kills leaves the moment to the down or death cry.
-		var lethal := player != null and (player.is_down() or not player.is_alive())
-		var _ouch := GSHurtSound.play(audio, ZzAudio.HURT, amount, lethal)
-
-	if hud != null and player != null:
-		hud.hurt_from(from, amount)
 
 
 ## The player's blood setting trims what is drawn (gs-npc's GSNpcGore.view_cap): off keeps clean stumps only. What comes off is the server's rule.

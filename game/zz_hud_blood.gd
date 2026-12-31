@@ -66,19 +66,4 @@ func _init() -> void:
 
 
 func add_hit(amount: float) -> void:
-	var weight := clampf(amount / 25.0, 0.0, 1.0)
-	# Toward an edge, so the middle of the screen stays readable.
-	var around := Vector2.from_angle(randf() * TAU)
-	around /= maxf(absf(around.x), absf(around.y))
-	var at := Vector2(0.5, 0.5) + around * randf_range(0.34, 0.48)
-	_spots[_next] = Vector4(at.x, at.y, lerpf(0.09, 0.2, weight), 1.0)
-	_ages[_next] = 0.0
-	_next = (_next + 1) % SPOTS
-	var size := get_viewport().get_visible_rect().size
-	_paint.set_shader_parameter(&"aspect", size.x / maxf(size.y, 1.0))
-	_paint.set_shader_parameter(&"spots", _spots)
-	visible = true
-	set_process(true)
-
-
-# hot: only while there is blood on the screen
+	GSSimZzFrame.blood_hit(self, amount)

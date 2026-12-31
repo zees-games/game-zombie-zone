@@ -252,19 +252,4 @@ func confirm_hit(victim: int, amount: float, point: Vector3, killed: bool, heads
 
 ## A hit from [param from]: a red mark on that side of the crosshair.
 func hurt_from(from: Vector3, amount: float) -> void:
-	if player == null or _hurt_marks.is_empty():
-		return
-
-	var to := from - player.feet()
-	to.y = 0.0
-
-	if to.length() < 0.1:
-		return
-
-	var yaw := deg_to_rad(player.controller.state.yaw)
-	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
-	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var bearing := atan2(to.normalized().dot(right), to.normalized().dot(forward))
-	var index := posmod(roundi(bearing / (PI * 0.5)), 4)
-	var mark: Dictionary = _hurt_marks[index]
-	mark["left"] = HURT_SECONDS * clampf(amount / 10.0, 0.5, 1.5)
+	GSSimZzFrame.hurt_mark(self, from, amount)
