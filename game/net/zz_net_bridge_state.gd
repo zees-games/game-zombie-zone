@@ -2,6 +2,8 @@ extends GSSimZzNetworkNode
 
 ## The declarations of [zz_net_bridge.gd]: constants, signals and variables, so the file that extends this holds behaviour only.
 
+const CHAT_KINDS := GSChatMessage.KIND_NAMES
+const Death := GSPlayerDeath
 const ZzConfig := preload("../zz_config.gd")
 const ZzEvent := preload("zz_event.gd")
 const ZzEvents := preload("zz_events.gd")

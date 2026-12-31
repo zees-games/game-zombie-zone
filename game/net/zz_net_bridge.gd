@@ -141,14 +141,8 @@ func _serve_player_events() -> void:
 	# To the one who asked, never broadcast: a refusal is that person's business.
 	game.refused.connect(_on_told)
 	game.told.connect(_on_told)
-	game.carry_changed.connect(func(id: StringName) -> void:
-		var peer_id := peer_for_player(session_of(id))
-		var who: ZzPlayer = game.players.get(id)
-		if peer_id > 0 and who != null:
-			_tell(peer_id, ZzEvents.Kind.CARRY, ZzEventsText.write_carry(game.carry.state_json(who))))
-	game.shop_changed.connect(func() -> void:
-		if game.shop != null:
-			_broadcast(ZzEvents.Kind.SHOP, ZzEventsText.write_shop(game.shop.state_json())))
+	game.carry_changed.connect(_on_carry_changed)
+	game.shop_changed.connect(_on_shop_changed)
 
 
 ## Server side: loot, dropped weapons, knives, boxes, the horde, spectators and possession go to the clients.
@@ -169,13 +163,11 @@ func _serve_item_events() -> void:
 
 	var knives: GSWeaponKnives = game.weapon_layer.knives
 	if knives != null:
-		knives.changed.connect(func(id: int, owner: int, phase: int, victim: int, at: Vector3, motion: Vector3) -> void:
-			_broadcast(ZzEvents.Kind.KNIFE, ZzEvents.write_knife(id, owner, phase, victim, at, motion)))
+		knives.changed.connect(_on_knife)
 
 	if game.boxes != null:
 		game.boxes.opened.connect(_on_box)
-		game.boxes.effects_changed.connect(func() -> void:
-			_broadcast(ZzEvents.Kind.EFFECTS, ZzEvents.write_effects(game.boxes.effects_summary())))
+		game.boxes.effects_changed.connect(_on_effects_changed)
 
 	if game.horde != null and game.horde.spawner != null:
 		game.horde.spawner.spawned.connect(_on_zombie_spawned)
@@ -452,47 +444,6 @@ func _on_world_rebuilt() -> void:
 
 
 # Server: the round
-
-func _on_player_died(player_id: StringName, by: StringName, why: StringName) -> void:
-	var who: ZzPlayer = game.players.get(player_id) if game != null else null
-	_broadcast(ZzEvents.Kind.DEATH, ZzEvents.write_death(
-		session_of(player_id), _session_or_zero(by), why, _kind_or_empty(by),
-		who.death if who != null else null, who.death_weapon if who != null else &""
-	))
-
-
-## A view changed on the server, told to its owner only: who somebody watches is private, and a
-## stand-in (peer zero) is told nothing, which `_tell` guarantees.
-func _on_spectate_changed(key: String) -> void:
-	var player_id := StringName(key)
-
-	if game == null or game.spectate == null or game.spectate.manager == null:
-		return
-
-	var session_id := session_of(player_id)
-	var peer_id := peer_for_player(session_id)
-
-	if peer_id <= 0 or not _ready_peers.has(peer_id):
-		return
-
-	var view := game.spectate.manager.view(String(player_id))
-	var target := session_of(StringName(view.target)) if view.target != "" else 0
-	var killer := session_of(StringName(view.killer)) if view.killer != "" else 0
-
-	_tell(peer_id, ZzEvents.Kind.SPECTATE, ZzEvents.write_spectate(
-		session_id, int(view.mode), target, killer, view.death_position
-	))
-
-
-## Says which class somebody is and the skin it gave them.
-func announce_classed(player_id: StringName, class_id: StringName, skin: StringName) -> void:
-	_broadcast(ZzEvents.Kind.CLASSED, ZzEventsText.write_classed(session_of(player_id), class_id, skin))
-
-
-## One routed line to one peer. What [GSGameServices] sends through, via the link.
-func send_chat(peer_id: int, wire: Dictionary) -> void:
-	_tell(peer_id, ZzEvents.Kind.CHAT, ZzEventsText.write_chat(wire))
-
 
 # Server: what a joining peer is told
 
@@ -779,7 +730,6 @@ var _impact_at := 0.0
 
 func _on_game_event(event: ZzEvent) -> void:
 	var reader := event.reader()
-
 	match event.kind:
 		ZzEvents.Kind.HELLO:
 			_apply_hello(reader)
@@ -798,121 +748,10 @@ func _on_game_event(event: ZzEvent) -> void:
 			_release_entity(session_id)
 			game.remove_player(player_key(session_id))
 			roster_changed.emit(session_id)
-		ZzEvents.Kind.DEATH:
-			_apply_death(reader)
-		ZzEvents.Kind.CHAT:
-			var wire := ZzEventsText.read_chat(reader)
-
-			if bool(wire["ok"]):
-				chat_received.emit(wire)
-		ZzEvents.Kind.SPECTATE:
-			_apply_spectate(reader)
-		ZzEvents.Kind.FITTING:
-			var fit := ZzEventsText.read_fit(reader)
-
-			if bool(fit["ok"]):
-				fitting_received.emit(fit["id"], int(fit["code"]))
-		_:
-			_on_world_event(event.kind, reader)
+		ZzEvents.Kind.SKY:
+			preload("zz_events_sky.gd").hear(self, reader)
 
 
-
-
-## A death: the fall goes on the player before anybody hears of it.
-func _apply_death(reader: GSNetReader) -> void:
-	var death := ZzEvents.read_death(reader)
-
-	if bool(death["ok"]):
-		# The fall goes on the player before anybody hears of the death, so the client
-		# that draws it reads the server's pick.
-		var fell: ZzPlayer = game.players.get(player_key(int(death["player_id"]))) \
-			if game != null else null
-		if fell != null and death.has("death"):
-			fell.death = death["death"]
-		death_received.emit(
-			int(death["player_id"]), int(death["by"]), death["why"], death["by_kind"], death["weapon_id"]
-		)
-
-
-## A spectator's view.
-func _apply_spectate(reader: GSNetReader) -> void:
-	var view := ZzEvents.read_spectate(reader)
-
-	if bool(view["ok"]) and game.spectate != null:
-		game.spectate.apply_view(
-			player_key(int(view["viewer"])),
-			int(view["mode"]),
-			player_key(int(view["target"])) if int(view["target"]) != 0 else &"",
-			player_key(int(view["killer"])) if int(view["killer"]) != 0 else &"",
-			view["death_at"]
-		)
-		spectate_received.emit(
-			int(view["viewer"]), int(view["mode"]), int(view["target"])
-		)
-
-
-## The events about what happens in the world rather than who is in it. Client side.
-func _on_world_event(kind: int, reader: GSNetReader) -> void:
-	match kind:
-		ZzEvents.Kind.NPC:
-			var info := ZzEvents.read_npc(reader)
-			if bool(info["ok"]):
-				_mirror_zombie(info)
-		ZzEvents.Kind.NPC_GONE:
-			var gone := ZzEvents.read_npc_gone(reader)
-			if bool(gone["ok"]):
-				_drop_zombie_mirror(int(gone["net_id"]), bool(gone["killed"]), gone["death"])
-		ZzEvents.Kind.KNIFE:
-			var kn := ZzEvents.read_knife(reader)
-			if bool(kn["ok"]) and game.weapon_layer.knives != null:
-				game.weapon_layer.knives.mirror(int(kn["id"]), int(kn["owner"]), int(kn["phase"]), int(kn["victim"]), kn["at"], kn["motion"])
-		_:
-			_on_world_event_more(kind, reader)
-
-
-## The rest of the world's events (objectives and map toys to hits): [method _on_world_event]'s second half.
-func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
-	match kind:
-		ZzEvents.Kind.MAP_FX:
-			var fx := ZzEventsMapFx.read_map_fx(reader)
-			if bool(fx["ok"]):
-				match int(fx["fx"]):
-					ZzEvents.MapFx.FADE:
-						_drive_sound("sound_fade", fx)
-						game.map_sound_fade.emit(int(fx["entity"]), bool(fx["flag"]), float(fx["seconds"]), float(fx["from"]), float(fx["to"]))
-					ZzEvents.MapFx.SPIN:
-						_drive_sound("sound_spin", fx)
-						game.map_sound_spin.emit(int(fx["entity"]), float(fx["seconds"]), float(fx["from"]), float(fx["to"]))
-					ZzEvents.MapFx.BEAT:
-						game.map_beat.emit(int(fx["from"]), bool(fx["flag"]))
-					ZzEvents.MapFx.END:
-						game.map_ending.emit(bool(fx["won"]), float(fx["time_scale"]), float(fx["seconds"]), fx["camera"])
-		_:
-			_on_world_event_last(kind, reader)
-
-
-## The last of the world's events (effects, hurt, nav, shop, ammo, impacts and hits).
-func _on_world_event_last(kind: int, reader: GSNetReader) -> void:
-	match kind:
-		ZzEvents.Kind.SKY: preload("zz_events_sky.gd").hear(self, reader)
-		ZzEvents.Kind.WORLD: game.ballistics.native.hear_world(reader.get(&"_bytes"), ZzEvents.WORLD_EXTENT)
-		ZzEvents.Kind.EFFECTS:
-			var fx := ZzEvents.read_effects(reader)
-			if bool(fx["ok"]):
-				effects_received.emit(fx["effects"])
-		ZzEvents.Kind.SHOP:
-			var shop := ZzEventsText.read_shop(reader)
-			if bool(shop["ok"]):
-				shop_received.emit(str(shop["json"]))
-		ZzEvents.Kind.CLASSED:
-			var classed := ZzEventsText.read_classed(reader)
-			var holder: ZzPlayer = game.players.get(player_key(int(classed["player_id"]))) if bool(classed["ok"]) and game != null else null
-			if holder != null:
-				game.set_class(holder, classed["class_id"], classed["skin"], ZzClasses.def_of(String(classed["class_id"])))
-		ZzEvents.Kind.CARRY:
-			var carried := ZzEventsText.read_carry(reader)
-			if bool(carried["ok"]):
-				carry_received.emit(str(carried["json"]))
 # Zombies
 
 ## Seconds a zombie keeps being sent after it leaves a peer's radius: the time half of hysteresis
