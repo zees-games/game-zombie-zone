@@ -58,52 +58,6 @@ var slot: int = 0
 
 var actions: int = 0
 
-func _write(writer: GSNetWriter) -> void:
-	move.write(writer)
-	writer.write_uint(clampi(slot, 0, (1 << SLOT_BITS) - 1), SLOT_BITS)
-	writer.write_uint(actions & ((1 << ACT_BITS) - 1), ACT_BITS)
-
-
-## [method _read] as rows of kind, bits, min and max ([code]GSNetReader.Field[/code] by number), so gs-sim reads a packet's commands in one call.
-## Change it with [method _write]: a debug build says so when the two differ.
-const _WIRE_ROWS: PackedFloat64Array = [
-	0, SLOT_BITS, 0, 0,
-	0, ACT_BITS, 0, 0,
-]
-const _WIRE_NAMES: PackedStringArray = ["slot", "actions"]
-
-
-func _wire_layout() -> PackedFloat64Array:
-	# Empty with an older gs-player-controller: _read reads.
-	return move.call(&"wire_layout", _WIRE_ROWS) if move.has_method(&"wire_layout") else PackedFloat64Array()  # perf-lint: allow dynamic_call once per script, an older addon lacks it
-
-
-func _wire_names() -> PackedStringArray:
-	return move.call(&"wire_names", "move", _WIRE_NAMES) if move.has_method(&"wire_names") else PackedStringArray()  # perf-lint: allow dynamic_call once per script, an older addon lacks it
-
-
-func _read(reader: GSNetReader) -> void:
-	move = GSFpsCommand.new()
-	move.read(reader)
-	slot = reader.read_uint(SLOT_BITS)
-	actions = reader.read_uint(ACT_BITS)
-
-
-## Not optional. Quantisation bounds each field; it cannot bound the relationship between
-## them, and a move vector of (1, 1) is 41% more speed than anybody else — a survivor who outruns
-## a crowd that should have caught them.
-func _sanitise() -> void:
-	move.sanitise()
-	slot = clampi(slot, 0, (1 << SLOT_BITS) - 1)
-	actions &= (1 << ACT_BITS) - 1
-
-
-## A silent player lets go: the default neutralises `move`, the held hands are cleared here.
-func _neutralise() -> void:
-	super()
-	actions = 0
-
-
 func _equals(other: GSNetInput) -> bool:
 	var them := other as ZzNetCommand
 	return them != null and slot == them.slot and actions == them.actions and move.equals(them.move)

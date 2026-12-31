@@ -17,6 +17,8 @@ const KIND_BITS := 7
 ## built no map. headless_net round-trips a MAP of the largest size through this message.
 const MAX_BODY := ZzEvents.MAP_BYTES + 8
 
+var _kind_limit: int = ZzEvents.Kind.size()
+static var _ports := GSSimNetPackets.new()
 var kind: int = 0
 var body: PackedByteArray = PackedByteArray()
 
@@ -38,13 +40,11 @@ func _type_name() -> StringName:
 
 
 func _write(writer: GSNetWriter) -> void:
-	writer.write_uint(kind, KIND_BITS)
-	writer.write_bytes(body)
+	_ports.write_body(self, writer)
 
 
 func _read(reader: GSNetReader) -> void:
-	kind = reader.read_uint(KIND_BITS)
-	body = reader.read_bytes(MAX_BODY)
+	_ports.read_body(self, reader, MAX_BODY)
 
 
 func _validate() -> GSResult:
