@@ -439,32 +439,8 @@ func _on_world_rebuilt() -> void:
 ## A client asked to fit a weapon. The code is decoded against the server's catalogue and
 ## [code]fit_weapon[/code] validates the result: a hostile code can only ask for a legal fitting.
 func _fit_asked(peer_id: int, asked: Dictionary) -> void:
-	var player: Variant = game.players.get(player_key(player_for_peer(peer_id)))
-	var base := ZzWeapons.def_of(asked["id"]) if bool(asked["ok"]) else null
-
-	if player == null or base == null:
-		return
-
-	var catalogue := ZzPacks.attachment_catalogue()
-
-	if int(asked["code"]) >= (1 << mini(catalogue.code_bits(base), 62)):
-		notice(peer_id, "That fitting is not one this server knows.")
-		_resync_fitting(peer_id, player, base)
-		return
-
-	var fitted: GSResult = game.fit_weapon(player, base.id, catalogue.decode(base, int(asked["code"])))
-
-	if not fitted.ok:
-		notice(peer_id, fitted.error.message)
-		_resync_fitting(peer_id, player, base)
-
-
-## Tells the owner what the server holds for [param base], so a refused fit does not leave
-## their menu and saved fittings showing one the server never took (0: nothing fitted).
-func _resync_fitting(peer_id: int, player: Variant, base: GSWeaponDef) -> void:
-	var kept: Variant = player.fittings.get(base.id)
-	var code := ZzPacks.attachment_catalogue().encode(base, kept) if kept != null else 0
-	_tell(peer_id, ZzEvents.Kind.FITTING, ZzEventsText.write_fit(base.id, code))
+	if bool(asked["ok"]):
+		GSSimZzTicks.fit_request(self, peer_id, asked["id"], int(asked["code"]))
 
 
 ## Somebody who is out asked to look at somebody else; the server's list, the server's rule. A refusal

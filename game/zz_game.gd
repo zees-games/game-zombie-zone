@@ -2216,24 +2216,8 @@ func _build_rig(player: ZzPlayer) -> bool:
 
 ## Fits [param weapon_id] per [param fitting], now and on later holds: legal for the base def in the shared attachment
 ## catalogue, or refused whole (the server's check of a client's ask). Stats follow from `GSWeaponArsenal.fit`.
-func fit_weapon(player: ZzPlayer, weapon_id: StringName, fitting: GSWeaponFitting) -> GSResult: # hot-script: once per fitting asked
-	var base := ZzWeapons.def_of(weapon_id) if player != null and fitting != null else null
-
-	if base == null:
-		return GSResult.fail(GSError.CODE_INVALID, "There is no such weapon to fit.")
-
-	var legal := ZzPacks.attachment_catalogue().validate_fitting(base, fitting)
-
-	if not legal.ok:
-		return legal
-
-	player.fittings[weapon_id] = fitting.duplicate_fitting()
-	player.carry_dirty = true
-
-	if player.weapons != null:
-		var _changed := ZzFittings.apply_to(player.weapons.arsenal, player.fittings)
-
-	return GSResult.success(fitting)
+func fit_weapon(player: ZzPlayer, weapon_id: StringName, fitting: GSWeaponFitting) -> GSResult:
+	return GSSimZzTicks.fit_weapon(self, player, weapon_id, fitting)
 
 
 ## Hangs the shared carry rules on [param player]'s arsenal and weighs its catalogue.
