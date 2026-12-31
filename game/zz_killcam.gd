@@ -27,7 +27,7 @@ var player_for_fn: Callable = Callable()
 ## The [ZzClient] this draws for: its `player` is recorded where it is drawn, a remote one where it stands.
 var client: Node = null
 
-## `func() -> Array`: the zombies near the survivors this frame, `ZzWorldView.snapshot` rows.
+## `func() -> Array`: the zombies near the survivors this frame, `GSSimZombieViews.around` rows.
 var zombies_fn: Callable = Callable()
 
 ## `func(on: bool)`: hides the live zombies while the replay draws its own.

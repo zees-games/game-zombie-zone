@@ -457,7 +457,7 @@ func setup() -> GSResult:
 
 	var _steps := setup_footsteps(&"concrete")
 	steps.default_gear = &"light"
-	steps.gear_of = _gear_of
+	steps.gear_of = GSSimZzTick.step_gear
 	var _beds := setup_beds(&"amb_night")
 	var _moods := setup_moods(DEFAULT_MOOD, null, &"amb_night")
 	ambient.map_moods = MAP_MOOD
@@ -502,12 +502,6 @@ func on_map_doc(id: StringName, doc: Dictionary) -> void:
 		ambient.on_map(id, doc)
 	on_map(StringName(str(doc.get("ambience", row[0]))), StringName(str(doc.get("surface", row[1]))))
 	var _zones := build_roof_zones(doc, ROOF_MATERIALS, &"amb_indoor")
-
-
-# Asked only as a step plays: what that player has in hand.
-func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible step
-	var who := body as ZzPlayer
-	return GSAudioStock.gear_of_weapon(who.held_id()) if who != null else &""
 
 
 ## A converted map's `sounds` block (soundscapes and ambient sounds) arrived with its world; they

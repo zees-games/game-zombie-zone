@@ -9,8 +9,6 @@ const ZzClasses := preload("zz_classes.gd")
 const ZzConfig := preload("zz_config.gd")
 const ZzPlayerState := preload("zz_player_state.gd")
 const ZzPacks := preload("zz_packs.gd")
-const MODIFIER_PREFIX := "fx_"
-const NOTHING := []
 ## Weight by tier (kilograms, the scale of the packs' ymls) when no yml names the weapon.
 const TIER_WEIGHT := {&"sidearm": 1.0, &"primary": 4.0, &"heavy": 7.0, &"melee": 1.5, &"thrown": 0.4}
 
@@ -32,60 +30,6 @@ var _prices := PackedInt32Array()
 func configured(config: ZzConfig) -> RefCounted:
 	kits = config
 	return self
-
-
-## Follows [param config] (and, on the server, [param boxes]); cheap to call every tick.
-func sync(config: Object, boxes: Object = null) -> bool:
-	if not watch.moved(config, boxes.effects if boxes != null else NOTHING):
-		return false
-
-	var specs := parse_modifiers(String(config.get(&"weight_modifiers")))
-	carry.enabled = bool(config.get(&"weight_enabled")) and not mirror
-	carry.base_limit = ZzClasses.carry_limit(float(config.get(&"weight_limit")))
-	carry.multiplier = float(config.get(&"weight_multiplier"))
-	carry.slot_capacity = int(config.get(&"weight_slot_capacity")) if bool(config.get(&"weight_enabled")) else 1
-	carry.over_limit = GSWeaponCarry.OverLimit.DROP if String(config.get(&"weight_over_limit")) == "drop" else GSWeaponCarry.OverLimit.SLOW
-	carry.slow_floor = float(config.get(&"weight_slow_floor"))
-	carry.backpack_tiers = parse_floats(String(config.get(&"weight_backpack_tiers")))
-	_prices = PackedInt32Array()
-	for v in parse_floats(String(config.get(&"weight_backpack_prices"))):
-		_prices.append(int(v))
-	for name: String in specs:
-		var n: int = boxes.stacks_of(StringName(name)) if boxes != null else 0
-		var key := StringName(MODIFIER_PREFIX + name)
-		if n <= 0:
-			carry.clear_modifier(key)
-			continue
-		var s: Array = specs[name]
-		carry.set_modifier(key, pow(float(s[0]), n), pow(float(s[1]), n), float(s[2]) * n)
-	for key in carry.modifiers():
-		if not specs.has(String(key).trim_prefix(MODIFIER_PREFIX)):
-			carry.clear_modifier(key)
-	return true
-
-
-## `a=1.2,b=1/0.8/-2` -> {a: [1.2, 1, 0], b: [1, 0.8, -2]}: weight factor, limit factor, limit addition, each per stack.
-static func parse_modifiers(text: String) -> Dictionary:
-	var out := {}
-	for item in text.split(",", false):
-		var pair := item.strip_edges().split("=", false)
-		if pair.size() != 2:
-			continue
-		var nums := pair[1].split("/", false)
-		var row := [1.0, 1.0, 0.0]
-		for i in mini(nums.size(), 3):
-			if nums[i].strip_edges().is_valid_float():
-				row[i] = nums[i].strip_edges().to_float()
-		out[pair[0].strip_edges()] = row
-	return out
-
-
-static func parse_floats(text: String) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	for item in text.split(",", false):
-		if item.strip_edges().is_valid_float():
-			out.append(item.strip_edges().to_float())
-	return out
 
 
 # Weapon weights

@@ -83,16 +83,6 @@ func _set_sight(scale: float) -> void:
 		npc.sight_scale = scale
 
 
-## Woken by something it did not see itself. [param who] may be empty; [param where] may be INF.
-func wake(who: StringName, where: Vector3, delay: float = 0.0) -> void:
-	if state != &"idle" and state != &"investigate":
-		return
-
-	_alert_target = who
-	_alert_noise = where
-	_woken_at = now() + delay
-
-
 func force_target(id: StringName) -> void:
 	super(id)
 

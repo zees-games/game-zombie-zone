@@ -137,9 +137,9 @@ func setup() -> GSResult:
 		director.set(&"round_in_progress_fn", func() -> bool:
 			return not round_in_progress_fn.is_valid() or bool(round_in_progress_fn.call()))
 
-	director.player_count_fn = func() -> int:
-		return _voters().size()
-	director.voters_fn = _voters
+	# Asked every tick a ballot is open. By instance id: a callable on this object would keep it alive for ever.
+	director.player_count_fn = GSSimZzRules.voter_count_of.bind(get_instance_id())
+	director.voters_fn = GSSimZzRules.voters_of.bind(get_instance_id())
 	director.is_admin_fn = func(voter: StringName) -> bool:
 		return is_admin_fn.is_valid() and bool(is_admin_fn.call(voter))
 	director.announce_fn = func(line: String) -> void:
@@ -339,10 +339,6 @@ func install_commands(host: Object) -> GSResult:
 		feed.command = commands.command_name("vote")
 
 	return bound
-
-
-func _voters() -> Array:
-	return voters_fn.call() if voters_fn.is_valid() else []
 
 
 func describe() -> Dictionary:

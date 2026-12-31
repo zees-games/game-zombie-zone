@@ -1008,7 +1008,11 @@ func _test_the_room_wakes() -> void:
 	await _sim(game, 0.3)
 	var asleep := crowd.all(func(n: GSNpcInstance) -> bool: return str(n.brain.get(&"state")) == "idle")
 	_check(asleep, "six commons standing idle")
-	crowd[0].brain.call(&"wake", me.player_id, Vector3.INF, 0.0)
+	# What a horn or a shot does to one that did not see it itself.
+	var first: Object = crowd[0].brain
+	first.set(&"_alert_target", me.player_id)
+	first.set(&"_alert_noise", Vector3.INF)
+	first.set(&"_woken_at", first.call(&"now"))
 	await _sim(game, 2.0)
 	var awake := crowd.filter(func(n: GSNpcInstance) -> bool: return str(n.brain.get(&"state")) != "idle").size()
 	_check(awake == 6, "the one woken wakes the rest", "%d of 6" % awake)

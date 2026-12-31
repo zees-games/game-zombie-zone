@@ -1166,7 +1166,7 @@ func _test_footing_rescue() -> void:
 	game.start()
 	await _sim(game, 8)
 	var home: Vector3 = game.map.spawn("survivors", 1)[0]
-	var plane := ZzFooting.floor_plane(game.map)
+	var plane := GSSimZzTick.floor_plane(game.map)
 	walker.place_at(home, 0.0)
 	await _sim(game, 3 * TICK_RATE)
 	_check(walker.is_alive() and game.footing.rescued == 0, "standing on the ground is not rescued", "%d rescued" % game.footing.rescued)

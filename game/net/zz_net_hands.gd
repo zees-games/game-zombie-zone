@@ -5,7 +5,6 @@ extends RefCounted
 ## is heard already; an armed grenade or a shove it tells them too, for their own arms.
 
 const ZzEvents := preload("zz_events.gd")
-const ZzEventsText := preload("zz_events_text.gd")
 const ZzNetBridge := preload("zz_net_bridge.gd")
 const ZzBodyCues := preload("../zz_body_cues.gd")
 const ZzPlayer := preload("../zz_player.gd")
@@ -59,17 +58,3 @@ static func serve(bridge: ZzNetBridge) -> void: # hot-script: runs once per back
 	bridge.game.grenade_armed.connect(bridge._on_grenade_armed)
 	# Healed (a kit, or pills): the ammunition event with player id 0, to that survivor alone.
 	bridge.game.player_healed.connect(bridge._on_healed)
-
-
-## The backpack, from a client: [param drop] throws [param weapon_id] out, else it is taken in hand and put first in
-## its slot. Offline call `game.weapon_layer.gear`.
-static func ask_gear(bridge: ZzNetBridge, weapon_id: StringName, drop: bool) -> void: # hot-script: runs once per backpack or grenade event, never per tick
-	bridge._ask(ZzEvents.Ask.GEAR, ZzEventsText.write_fit(weapon_id, int(drop)))
-
-
-static func write(session_id: int, hit: bool, point: Vector3, code: int = -1) -> PackedByteArray:
-	var w := GSNetWriter.new()
-	w.write_varint(session_id)
-	w.write_uint(code if code >= 0 else int(hit), 3)
-	w.write_vector3_range(point, -ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)
-	return w.to_bytes()

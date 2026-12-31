@@ -263,21 +263,7 @@ func _build_vote(world: ZzGame) -> void:
 	# a vote in the middle of a campaign would be a vote to leave it.
 	vote.due_fn = func() -> bool:
 		return str(world.map_doc.get("next", "")) == ""
-	vote.voters_fn = func() -> Array:
-		var out: Array = []
-
-		for id: Variant in world.players:
-			var player: ZzPlayer = world.players[id]
-
-			if player == null or player.is_bot:
-				continue
-
-			var userid := GSSimZzNetworkNode.session_of(StringName(str(id)))
-
-			if userid > 0:
-				out.append(StringName(str(userid)))
-
-		return out
+	vote.voters_fn = GSSimZzRules.humans_of.bind(world.get_instance_id())
 	vote.announce_fn = func(line: String) -> void:
 		var chat: Object = services.get("chat") if services != null else null
 

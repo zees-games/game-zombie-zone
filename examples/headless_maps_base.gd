@@ -226,14 +226,14 @@ func _test_footing() -> void:
 	var id: StringName = &"ze_boat_escape" if _maps.has("ze_boat_escape") else (StringName(_maps[0]) if not _maps.is_empty() else &"")
 	var game := await _world(id)
 	var map: ZzFootingMap = game.map
-	var plane := ZzFooting.floor_plane(map)
+	var plane := GSSimZzTick.floor_plane(map)
 	var at: Vector3 = map.spawn("survivors", 0)[0]
 	_check(plane < at.y and plane >= map.kill_height(), "the floor plane is under the spawn and over the kill height", "%.1f" % plane)
-	_check(not ZzFooting.out_of_map(map, at), "a spawn is in the map")
-	_check(ZzFooting.out_of_map(map, Vector3(at.x, plane - 1.0, at.z)), "under the floor plane is out of the map")
+	_check(not GSSimZzTick.out_of_map(map, at), "a spawn is in the map")
+	_check(GSSimZzTick.out_of_map(map, Vector3(at.x, plane - 1.0, at.z)), "under the floor plane is out of the map")
 	var drowned: Array = []
 	for pool: AABB in map.water_boxes:
-		if ZzFooting.out_of_map(map, pool.position + Vector3(0.0, 0.2, 0.0)):
+		if GSSimZzTick.out_of_map(map, pool.position + Vector3(0.0, 0.2, 0.0)):
 			drowned.append(str(pool))
 	_check(drowned.is_empty(), "the bed of a pool is not out of the map", "%s" % [drowned])
 	var net := ZzFooting.new()

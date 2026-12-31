@@ -160,17 +160,6 @@ func count_of(kind: StringName) -> int:
 	return n
 
 
-## The oldest entry of [param kind], or -1.
-func oldest(kind: StringName) -> int:
-	var best := -1
-
-	for id: int in entries:
-		if (entries[id] as Dictionary)["kind"] == kind and (best < 0 or id < best):
-			best = id
-
-	return best
-
-
 ## The entry nearest the line from [param eye] along [param aim], within [param reach]; -1 for none.
 func looked_at(eye: Vector3, aim: Vector3, reach: float) -> int:
 	var best := -1

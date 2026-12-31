@@ -2,7 +2,6 @@ extends "zz_suite.gd"
 
 const ZzNetCommand := preload("../game/net/zz_net_command.gd")
 const ZzEvents := preload("../game/net/zz_events.gd")
-const ZzCarry := preload("../game/zz_carry.gd")
 const ZzClasses := preload("../game/zz_classes.gd")
 const ZzWeapons := preload("../game/zz_weapons.gd")
 
@@ -160,10 +159,10 @@ func _test_wire() -> void:
 	var state: Variant = JSON.parse_string(game.carry.state_json(p))
 	_check(state is Dictionary and bool(state["on"]) and float(state["l"]) == 30.0 and (state["slots"] as Dictionary).size() >= 1, "state_json names weight, limit and slots")
 	_check(ZzNetCommand.ACT_CYCLE == 128 and ZzNetCommand.ACT_FIRE_MODE == 256 and ZzNetCommand.ACT_BITS == 12, "ACT_CYCLE and ACT_FIRE_MODE fit the action bits")
-	var parsed := ZzCarry.parse_modifiers("hard=1.15,angry=1.1/0.9/-2,junk")
+	var parsed := GSSimZzCarryWatch.modifiers_of("hard=1.15,angry=1.1/0.9/-2,junk")
 	_check(parsed.size() == 2 and parsed["angry"] == [1.1, 0.9, -2.0] and parsed["hard"] == [1.15, 1.0, 0.0], "modifier specs parse")
 	var cfg := ZzConfig.new()
-	_check(cfg.weight_backpack_tiers == "4,8,14" and ZzCarry.parse_floats(cfg.weight_backpack_tiers).size() == 3, "backpack tiers are a list in config")
+	_check(cfg.weight_backpack_tiers == "4,8,14" and GSSimZzCarryWatch.floats_of(cfg.weight_backpack_tiers).size() == 3, "backpack tiers are a list in config")
 	_finished()
 
 

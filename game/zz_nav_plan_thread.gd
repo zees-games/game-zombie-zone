@@ -9,7 +9,7 @@ const _Searches := preload("zz_nav_searches.gd")
 
 ## The graph the plan is for (a `ZzNavGraph`).
 var graph: Variant = null
-## The routes found, once [method finish] took the plan.
+## The routes found, once `zz_horde_tick/navigation.rs` in gs-sim took the plan (it waits for, takes and drops one).
 var routes: Array[PackedVector3Array] = []
 ## Milliseconds the main thread took to copy the graph.
 var copy_ms := 0.0
@@ -46,35 +46,6 @@ func _build() -> void:
 	routes_on(_twin, _origins, _homes, _found)
 	# The brutes' two searches, which the adoption drops with the plain one (the stand-ins' is kept).
 	_Searches.build(_twin, _Searches.filters(_twin).slice(2), _Warm.native_on_workers)
-
-
-func done() -> bool:
-	return _task < 0 or WorkerThreadPool.is_task_completed(_task)
-
-
-## Waits for the worker and hands the links and the search to the graph. False when the graph changed meanwhile (plan
-## again on the graph in use).
-func finish() -> bool:
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
-
-	var taken: bool = _adopt(graph, _twin)
-	_twin = null
-
-	if taken:
-		routes = _found
-
-	return taken
-
-
-## Waits for a plan nobody takes (its notes were cleared); call once [method done].
-func release() -> void:
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
-
-	_twin = null
 
 
 ## Appends to [param out] every unfiltered whole route of at least three points from each of [param origins] to each of

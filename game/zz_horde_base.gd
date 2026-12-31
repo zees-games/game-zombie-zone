@@ -170,10 +170,6 @@ func _mark_narrow(budget_usec: int = 0) -> bool:
 	return GSSimZzHordeTick.mark_narrow(self, budget_usec)
 
 
-## The map's posts the graph joins to the survivors' start (all of them until a graph is applied).
-func usable_posts() -> Array:
-	return _usable_posts if _usable_posts_for == nav else _doc.get("posts", [])
-
 ## Where a zombie keyed [param key] should walk on its way to [param goal]: through the choke it
 ## was given. The goal itself with `zz_zombie_spread` off or no notes.
 func waypoint_for(key: int, from: Vector3, goal: Vector3) -> Vector3:

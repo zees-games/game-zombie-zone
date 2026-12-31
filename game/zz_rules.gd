@@ -9,9 +9,9 @@ extends GSMatchRules
 ## which knows all of that, and [GSMatchRules] is documented as the place a mode gs-match
 ## does not ship goes, with the state machine left alone.
 ##
-## [b]The answer is read, never computed here.[/b] gs-match's rules are meant to be pure
-## functions of what they are handed; this one is a pure function of what the game decided,
-## and a game that has not decided returns NONE every tick.
+## [b]The answer is read, never computed here.[/b] gs-sim's `match_tick` reads it every tick
+## (`ZzGame._decided`, or what another [member decision_fn] says): a decided game ends the round
+## as CUSTOM, an undecided one leaves only the backstop clock. A mod's `_round_outcome` still wins.
 
 ## `func() -> Dictionary`: `{decided: bool, winner: int}`. Set by [ZzGame].
 var decision_fn: Callable = Callable()
@@ -34,23 +34,6 @@ static func make() -> GSMatchRules:
 	rules.kill_points = 1
 	rules.suicide_points = 0
 	return rules
-
-
-func _round_outcome(
-	_scoreboard: GSScoreboard,
-	_teams: GSTeamManager,
-	_elapsed_sec: float
-) -> Outcome:
-	if not decision_fn.is_valid():
-		return Outcome.NONE
-
-	var decision: Dictionary = decision_fn.call()
-
-	if bool(decision.get("decided", false)):
-		return Outcome.CUSTOM
-
-	# Only the backstop clock is left to the parent: there is no score limit to reach.
-	return super._round_outcome(_scoreboard, _teams, _elapsed_sec)
 
 
 func _round_winner(_scoreboard: GSScoreboard, _teams: GSTeamManager) -> int:

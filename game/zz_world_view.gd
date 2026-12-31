@@ -104,12 +104,6 @@ func add_zombie(key: int, kind: StringName, variant: int, body: Node3D) -> void:
 	GSSimZzFrame.zombie_enter(self, key, kind, variant, body)
 
 
-## What the killcam records: [key, kind, variant, position, yaw, anim, flags] for each zombie
-## within [param radius] of [param centre].
-# native-twin: GSSimZombieViews.around
-func snapshot(centre: Vector3, radius: float) -> Array:
-	return _views.call(&"around", centre, radius)  # perf-lint: allow dynamic_call a native class reached by name
-
 ## Hides the live zombies and their corpses while a replay draws its own, and shows them again.
 func set_replaying(on: bool) -> void:
 	for key: int in _zombies:

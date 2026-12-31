@@ -30,7 +30,6 @@ const ZzPlayer := preload("../game/zz_player.gd")
 
 const ZzPaths := preload("../game/zz_paths.gd")
 
-const ZzFooting := preload("../game/zz_footing.gd")
 
 const TICK_RATE := 64
 
