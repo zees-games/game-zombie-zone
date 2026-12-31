@@ -18,7 +18,6 @@ const KIND_BITS := 7
 const MAX_BODY := ZzEvents.MAP_BYTES + 8
 
 var _kind_limit: int = ZzEvents.Kind.size()
-static var _ports := GSSimNetPackets.new()
 var kind: int = 0
 var body: PackedByteArray = PackedByteArray()
 
@@ -38,30 +37,9 @@ func _init(p_kind: int = 0, p_body: PackedByteArray = PackedByteArray()) -> void
 func _type_name() -> StringName:
 	return NAME
 
-
-func _write(writer: GSNetWriter) -> void:
-	_ports.write_body(self, writer)
-
-
-func _read(reader: GSNetReader) -> void:
-	_ports.read_body(self, reader, MAX_BODY)
-
-
-func _validate() -> GSResult:
-	if kind < 0 or kind >= ZzEvents.Kind.size():
-		return GSResult.fail(GSError.CODE_INVALID, "Unknown event kind %d." % kind)
-
-	return GSResult.success(true)
-
-
 ## Whether every [enum ZzEvents.Kind] fits in [constant KIND_BITS]. What a check reads.
 static func fits() -> bool:
 	return ZzEvents.Kind.size() <= (1 << KIND_BITS)
-
-
-func reader() -> GSNetReader:
-	return GSNetReader.new(body)
-
 
 func _to_string() -> String:
 	return "ZzEvent(%s, %d bytes)" % [ZzEvents.kind_name(kind), body.size()]
