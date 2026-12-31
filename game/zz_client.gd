@@ -1458,9 +1458,7 @@ func _build_settings() -> void:
 	platform.maps_change_fn = func(id: StringName) -> GSResult: return game.change_map_now(id)
 	GSLog.result(CHANNEL, "the platform", platform.setup())
 	_hit_flinch = platform.add_hit_flinch(
-		func() -> Variant: return player.sampler if _offline and player != null and player.sampler != null else _sampler,
-		func() -> Variant: return camera,
-		_aim_sent)
+		_flinch_sampler, _flinch_camera, _aim_sent)
 	# The starter set: the equipped list needs a credential the client does not hold (the server reads it).
 	GSLog.result(CHANNEL, "avatar actions", platform.add_avatar_actions(net, _avatar_figure))
 	# Walking is off while the cover is up, a menu is open or a line is typed.
