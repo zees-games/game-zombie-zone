@@ -2497,28 +2497,7 @@ func _shove(player: ZzPlayer) -> void:
 
 ## A zombie's swing landed. The difficulty is applied here, once.
 func zombie_hit(npc: GSNpcInstance, entity: int, victim: StringName, amount: float) -> void:
-	var player := player_by_id(victim)
-
-	if player == null or not player.is_alive() or combat == null:
-		return
-
-	var scaled := amount * config.damage_scale()
-
-	# A special's own ability is not scaled as hard as the crowd: on expert a common's hit is
-	# five times normal, and a brute's punch five times its normal is two downs in one swing.
-	if npc != null and ZzNpcs.is_special(npc.def.id):
-		scaled = amount * lerpf(1.0, config.damage_scale(), 0.35)
-
-	var hit := GSDamage.make(entity, player.entity_id, scaled, combat.damage_type(&"bite"))
-	hit.point = player.feet() + Vector3(0.0, 1.0, 0.0)
-	hit.direction = (player.feet() - (npc.position() if npc != null else player.feet())).normalized()
-	hit.tick = _tick
-	hit.weapon_id = npc.def.id if npc != null else &"zombie"
-	hit.context = {"why": BY_SPECIAL if npc != null and ZzNpcs.is_special(npc.def.id) else BY_ZOMBIE}
-	var _applied := combat.apply_damage(hit)
-
-	player_hurt.emit(victim, scaled, npc.position() if npc != null else player.feet())
-	ZzGrab.landed(self, npc, entity, player)
+	GSSimZombieHazards.zombie_hit(self, npc, entity, victim, amount, false)
 
 
 ## The oil monster finished eating [param victim]: they die on the spot ("eaten").
@@ -2533,63 +2512,22 @@ func eat_victim(entity: int, victim: StringName) -> void:
 
 ## A pin's damage over time.
 func pin_damage(npc: GSNpcInstance, entity: int, victim: StringName, amount: float, _kind: StringName) -> void:
-	var player := player_by_id(victim)
-
-	if player == null or not player.is_alive():
-		return
-
-	var hit := GSDamage.make(entity, player.entity_id, amount * lerpf(1.0, config.damage_scale(), 0.35), combat.damage_type(&"bite"))
-	hit.tick = _tick
-	hit.weapon_id = npc.def.id if npc != null else &"special"
-	hit.context = {"why": BY_SPECIAL}
-	var _applied := combat.apply_damage(hit)
-	player_hurt.emit(victim, amount, npc.position() if npc != null else player.feet())
+	GSSimZombieHazards.zombie_hit(self, npc, entity, victim, amount, true)
 
 
 ## Damage from standing somewhere: acid, fire. Gathered and paid in whole points.
 func hazard_damage(player: ZzPlayer, amount: float, owner: int, kind: StringName) -> void:
-	var owed := float(_hurt_backlog.get(player.player_id, 0.0)) + amount
-
-	if owed < 1.0:
-		_hurt_backlog[player.player_id] = owed
-		return
-
-	_hurt_backlog[player.player_id] = owed - floorf(owed)
-	var hit := GSDamage.make(owner, player.entity_id, floorf(owed), combat.damage_type(kind))
-	hit.tick = _tick
-	hit.weapon_id = kind
-	hit.context = {"why": BY_HAZARD}
-	var _applied := combat.apply_damage(hit)
-	player_hurt.emit(player.player_id, floorf(owed), player.feet())
+	GSSimZombieHazards.hurt_game(self, player, amount, owner, kind)
 
 
 ## A glob of the oil monster's goo struck [param victim]: damage, and one more stack of blinding goo on their screen (up to the monster's `blind_max_stacks`) for `blind_seconds`.
 func goo_hit(victim: StringName, amount: float, owner: int) -> void:
-	var player := player_by_id(victim)
-
-	if player == null or not player.is_alive():
-		return
-
-	var npc: GSNpcInstance = horde.npc_for_entity(owner) if horde != null else null
-	var meta: Dictionary = npc.def.meta if npc != null else {}
-	hazard_damage(player, amount, owner, ZzHazards.GOO)
-	player.goo_stacks = mini(player.goo_stacks + 1, int(meta.get("blind_max_stacks", 3)))
-	player.goo_until = now() + float(meta.get("blind_seconds", 4.0))
+	GSSimZombieHazards.goo_game(self, victim, amount, owner)
 
 
 ## Thrown sideways by something big: damage, and a knock away from [param from].
 func knock_survivor(victim: StringName, from: Vector3, amount: float, owner: int) -> void:
-	var player := player_by_id(victim)
-
-	if player == null or not player.is_alive():
-		return
-
-	if amount > 0.0:
-		var npc: GSNpcInstance = horde.npc_for_entity(owner) if horde != null else null
-		zombie_hit(npc, owner, victim, amount)
-
-	if player.is_up() and not player.is_pinned():
-		var _knocked := player.controller.add_modifier(ZzController.knock_toward(player.feet() - from))
+	GSSimZombieHazards.knock_game(self, victim, from, amount, owner)
 
 
 func rock_hit(victim: StringName, at: Vector3, amount: float, owner: int) -> void:
@@ -2614,18 +2552,7 @@ func bile_survivor(victim: StringName, seconds: float, _owner: int) -> void:
 
 ## A zombie burning: fire damage, credited to nobody.
 func burn_zombie(npc: GSNpcInstance, amount: float) -> void:
-	if horde == null or combat == null:
-		return
-
-	var entity := horde.entity_id_for(npc)
-
-	if entity == 0:
-		return
-
-	var hit := GSDamage.make(0, entity, amount, combat.damage_type(&"fire"))
-	hit.tick = _tick
-	hit.weapon_id = &"fire"
-	var _applied := combat.apply_damage(hit)
+	GSSimZombieHazards.burn_game(self, npc, amount)
 
 
 ## An explosion: zombies take all of it and stagger, survivors take [param survivor_scale] of it. With [param walled]
