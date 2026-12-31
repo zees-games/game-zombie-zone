@@ -103,9 +103,9 @@ func _setup(client: Node, host: Control, sampler: GSFpsSampler, rules: GSMobileR
 		controls.ignore_fn = func(at: Vector2) -> bool:
 			return menu_button.visible and menu_button.get_global_rect().has_point(at)
 	controls.setup(sampler, layout())
-	controls.crosshair_fn = _crosshair
-	controls.targets_fn = _assist_targets
-	controls.eye_fn = _eye
+	controls.crosshair_fn = GSSimZzTouch.crosshair.bind(self)
+	controls.targets_fn = GSSimZzTouch.targets.bind(self)
+	controls.eye_fn = GSSimZzTouch.eye.bind(self)
 	host.add_child(controls)
 
 
@@ -117,15 +117,13 @@ func attach(sampler: GSFpsSampler, _width: float = 0.0) -> void:
 
 ## A declared button held by a thumb, or Fire held by auto-fire.
 func is_held(id: StringName) -> bool:
-	return controls != null and controls.is_held(id)
+	return GSSimZzTouch.held(self, id)
 
 
 ## True when the overlay is up and forwards [param event] itself, or [param event] is the mouse Godot emulates
 ## from a touch, which would turn the view a second time.
 func takes(event: InputEvent) -> bool:
-	if controls == null or not controls.touch:
-		return false
-	return controls.takes(event) or (event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION)
+	return GSSimZzTouch.takes(self, event)
 
 
 func active() -> bool:
@@ -136,125 +134,15 @@ func describe() -> Dictionary:
 	return controls.describe() if controls != null else {"built": false}
 
 
-func _camera() -> Camera3D:
-	return _client.get_viewport().get_camera_3d() if is_instance_valid(_client) and _client.is_inside_tree() else null
-
-
-func _me() -> Node:
-	return _client.get(&"player") if is_instance_valid(_client) else null
-
-
-func _game() -> Object:
-	return _client.get(&"game") if is_instance_valid(_client) else null
-
-
-func _eye() -> Vector3:
-	var cam := _camera()
-	return cam.global_position if cam != null else Vector3.ZERO
-
-
-func _crosshair() -> int:
-	var cam := _camera()
-	var game := _game()
-	if cam == null or game == null:
-		return GSMobileAutoFire.TARGET_NONE
-	return crosshair_kind(cam.global_position, -cam.global_basis.z, _me(), _others(game), _zombies(), _space(cam),
-		int(game.call(&"world_mask")))
-
-
-func _assist_targets() -> PackedVector3Array:
-	var cam := _camera()
-	var game := _game()
-	if cam == null or game == null:
-		return PackedVector3Array()
-	return assist_targets(cam.global_position, -cam.global_basis.z, _zombies(), _space(cam), int(game.call(&"world_mask")))
-
-
-func _space(cam: Camera3D) -> PhysicsDirectSpaceState3D:
-	return cam.get_world_3d().direct_space_state
-
-
-func _others(game: Object) -> Array:
-	var all: Variant = game.get(&"players")
-	return (all as Dictionary).values() if all is Dictionary else []
-
-
-func _zombies() -> Array:
-	var view: Object = _client.get(&"world_view") if is_instance_valid(_client) else null
-	return view.call(&"live_bodies") if view != null else []
-
-
 ## What the crosshair is on: the nearest body the camera's ray passes through. ENEMY for a living zombie, FRIEND for
 ## another survivor or a dead one (never shot), NONE when nothing is or a wall is in front. A zombie a client sees is a
 ## mirror with no collision, so the test is analytic (a vertical capsule), plus at most one physics ray for walls.
 static func crosshair_kind(eye: Vector3, forward: Vector3, me: Object, others: Array, zombies: Array,
 		space: PhysicsDirectSpaceState3D, mask: int) -> int:
-	var best_t := INF
-	var best_enemy := false
-	var best_aim := Vector3.ZERO
-	for p: Node3D in others:
-		if p == me or not _shown(p):
-			continue
-		var feet := p.global_position
-		var t := _ray_hit(eye, forward, feet, PLAYER_HEIGHT, PLAYER_RADIUS)
-		if t >= 0.0 and t < best_t:
-			best_t = t
-			best_enemy = false
-	for z: Node3D in zombies:
-		if not _shown(z):
-			continue
-		var height := float(z.get(&"height"))
-		var t := _ray_hit(eye, forward, z.global_position, height, float(z.get(&"radius")))
-		if t >= 0.0 and t < best_t:
-			best_t = t
-			best_enemy = true
-			best_aim = z.global_position + Vector3(0.0, height * 0.6, 0.0)
-	if best_t == INF:
-		return GSMobileAutoFire.TARGET_NONE
-	if not best_enemy:
-		return GSMobileAutoFire.TARGET_FRIEND
-	if _blocked(space, mask, eye, best_aim):
-		return GSMobileAutoFire.TARGET_NONE
-	return GSMobileAutoFire.TARGET_ENEMY
+	return GSSimZzTouch.crosshair_kind(eye, forward, me, others, zombies, space, mask)
 
 
 ## The chests of living zombies near the crosshair with no wall between, for aim assist.
 static func assist_targets(eye: Vector3, forward: Vector3, zombies: Array, space: PhysicsDirectSpaceState3D,
 		mask: int) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	var cos_cone := cos(deg_to_rad(ASSIST_CONE_DEG))
-	for z: Node3D in zombies:
-		if not _shown(z):
-			continue
-		var at := z.global_position + Vector3(0.0, float(z.get(&"height")) * 0.6, 0.0)
-		var to := at - eye
-		var dist := to.length()
-		if dist < 0.01 or dist > ASSIST_RANGE or forward.dot(to / dist) < cos_cone:
-			continue
-		if not _blocked(space, mask, eye, at):
-			out.append(at)
-	return out
-
-
-## Distance along the ray to the point nearest the upright capsule's axis when the ray passes within [param radius] of
-## it, in front of the eye and within [constant SIGHT_RANGE]; -1 when it does not.
-static func _ray_hit(from: Vector3, dir: Vector3, feet: Vector3, height: float, radius: float) -> float:
-	var w := from - feet
-	var denom := height * (dir.y * dir.y - 1.0)
-	var s := 0.5 if absf(denom) < 0.0001 else (dir.y * dir.dot(w) - w.y) / denom
-	s = clampf(s, 0.0, 1.0)
-	var on_segment := feet + Vector3(0.0, height * s, 0.0)
-	var t := dir.dot(on_segment - from)
-	if t <= 0.0 or t > SIGHT_RANGE:
-		return -1.0
-	return t if (from + dir * t).distance_to(on_segment) <= radius else -1.0
-
-
-static func _shown(p: Node3D) -> bool:
-	return is_instance_valid(p) and p.is_inside_tree() and p.is_visible_in_tree()
-
-
-static func _blocked(space: PhysicsDirectSpaceState3D, mask: int, from: Vector3, to: Vector3) -> bool:
-	if space == null or mask == 0:
-		return false
-	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, mask)).is_empty()
+	return GSSimZzTouch.assist_targets(eye, forward, zombies, space, mask)

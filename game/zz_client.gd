@@ -950,8 +950,8 @@ func _build_touch() -> void:
 		menu_button = (settings.menu as GSMenu).menu_button
 	# Built on every client: a server may give auto-fire to keyboard players too (`sv_autofire_desktop`).
 	_touch = ZzTouch.build(self, hud.screen(), _sampler, game.mobile_rules, menu_button)
-	_touch.controls.button_pressed.connect(touch_button.bind(true))
-	_touch.controls.button_released.connect(touch_button.bind(false))
+	_touch.controls.button_pressed.connect(GSSimZzTouch.button.bind(self, true))
+	_touch.controls.button_released.connect(GSSimZzTouch.button.bind(self, false))
 	if GSPlatform.has_touch():
 		hud.shift_weight_left(_touch.weight_shift())
 		hud.lift_plate(_touch.plate_lift())
@@ -963,16 +963,7 @@ func _build_touch() -> void:
 ## A touch button went down or up: the same flags the keys set. Fire is read through [method _fire_held] and jump
 ## and duck are held on the sampler by the overlay itself.
 func touch_button(id: StringName, down: bool) -> void:
-	match id:
-		&"reload":
-			_reloading = down
-		&"use":
-			_using = down
-		&"heal":
-			_healing = down
-		&"next":
-			if down:
-				_step_slot(1)
+	GSSimZzTouch.button(id, self, down)
 
 
 ## Whether the trigger is down: the Fire key or mouse, a thumb on the Fire button, or auto-fire. A phone's emulated
