@@ -2631,36 +2631,7 @@ func burn_zombie(npc: GSNpcInstance, amount: float) -> void:
 ## An explosion: zombies take all of it and stagger, survivors take [param survivor_scale] of it. With [param walled]
 ## nobody behind a wall is hurt.
 func explode(at: Vector3, radius: float, amount: float, owner: int, kind: StringName, survivor_scale: float, walled: bool = false) -> void:
-	if combat == null or map == null:
-		return
-
-	if horde != null:
-		for npc: GSNpcInstance in map.phys_props.reached(self, at, horde.spawner.npcs_near(at, radius), walled):
-			var entity := horde.entity_id_for(npc)
-			var falloff := 1.0 - clampf(npc.position().distance_to(at) / radius, 0.0, 0.9)
-			var hit := GSDamage.make(owner, entity, amount * falloff, combat.damage_type(&"blast"))
-			hit.point = npc.position()
-			hit.direction = (npc.position() - at).normalized()
-			hit.tick = _tick
-			hit.weapon_id = kind
-			var _a := combat.apply_damage(hit)
-
-		horde.blast(at, radius * 1.2)
-		horde.sounds.emit(GSNpcAiSounds.Kind.COMBAT, at, 50.0, horde.now(), 0.5)
-
-	if survivor_scale > 0.0:
-		for player: ZzPlayer in map.phys_props.reached(self, at, survivors_within(at, radius, 3.0), walled):
-			var falloff := 1.0 - clampf(player.feet().distance_to(at) / radius, 0.0, 0.9)
-			var hurt := GSDamage.make(0, player.entity_id, amount * survivor_scale * falloff, combat.damage_type(&"blast"))
-			hurt.tick = _tick
-			hurt.weapon_id = kind
-			hurt.context = {"why": BY_HAZARD}
-			var _b := combat.apply_damage(hurt)
-
-			if player.is_up() and not player.is_pinned():
-				var _knocked := player.controller.add_modifier(ZzController.knock_toward(player.feet() - at))
-
-	map.phys_props.blast_in(self, at, radius, amount, owner, kind)
+	GSSimZombieHazards.explode_game(self, at, radius, amount, owner, kind, survivor_scale, walled)
 
 
 # Health

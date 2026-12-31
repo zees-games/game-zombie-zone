@@ -55,13 +55,7 @@ func count() -> int:
 
 ## Takes a thrown spawn: flies it from the next tick, and tells clients to draw the arc.
 func throw(player: Object, spawn: GSWeaponSpawn, def: GSWeaponDef) -> void:
-	var g: Object = GSGrenade.from_spawn(spawn, def, rules)
-	# The clients draw the arc under the hazards' gravity, so the server flies it under the same.
-	g.set(&"gravity", ZzHazards.GRAVITY * spawn.gravity_scale)
-	g.set(&"owner_entity", player.entity_id)
-	var id: int = game.hazards._take_id()
-	_flying[id] = {"g": g, "def": def}
-	game.hazards.launched.emit(id, ZzHazards.GRENADE, spawn.origin, spawn.velocity)
+	GSSimZzArms.throw_grenade(self, player, spawn, def)
 
 
 # native-twin: GSSimZzSmallTicks.grenades
@@ -89,61 +83,13 @@ func _blocked(from: Vector3, direction: Vector3, dist: float) -> bool:
 
 
 func _go_off(id: int, g: Object, def: GSWeaponDef) -> void:
-	var at: Vector3 = g.get(&"position") + Vector3(0.0, 0.1, 0.0)
-	g.set(&"position", at)
-	var b := def.tuning as GSWeaponBallistics
-	var reach := maxf(float(def.params.get(&"effect_radius", 0.0)), b.splash_radius if b != null else 0.0)
-	_spots.append({"at": at, "reach": reach, "until": game.now()})
-	var events: Array = zones.call(&"detonate", g, def)
-	game.hazards.landed.emit(id, SMOKE, at)
-
-	var blinded := 0.0
-
-	for e: Dictionary in events:
-		_apply(e, g)
-
-		if String(e["event"]) == "blind" and GSEntity.is_kind(int(e["victim"]), GSEntity.KIND_NPC):
-			blinded = maxf(blinded, _blind_left(int(e["victim"])))
-
-	# One lure for the whole flash: the commons it blinded go to the bang, not at the survivors.
-	if blinded > 0.0 and game.horde != null:
-		game.horde.lure(at, blinded, reach)
+	_native.call(&"go_off", self, id, g, def)  # perf-lint: allow dynamic_call native entry for standalone callers
 
 
 ## Every survivor and zombie near a going-off grenade or a fire still burning, as GSUtilityZones wants them.
 # native-twin: GSSimZombieHazards.victims
 func _victims_at_large() -> Array:
 	return _native.call(&"victims", self)  # perf-lint: allow dynamic_call a native class reached by name, once per pulse or bang
-
-
-func _apply(e: Dictionary, g: Object) -> void:
-	var owner: int = g.get(&"owner_entity")
-
-	match String(e["event"]):
-		"detonated":
-			if StringName(e["kind"]) == &"frag":
-				_bang(e["position"], float(e["radius"]), owner)
-			elif StringName(e["kind"]) == FLASH:
-				var _f: int = game.hazards.add(FLASH, e["position"], float(e["radius"]), 0.5, 0.0, owner)
-		"blind":
-			_blind(int(e["victim"]), g.get(&"position"))
-		"smoke":
-			var area: int = game.hazards.add(SMOKE, e["position"], float(e["radius"]), float(e["seconds"]), 0.0, owner)
-			_block_sight(area, e["position"], float(e["radius"]), float(e["seconds"]))
-		"fire":
-			# The zone hurts, as the thrower; this area is what clients draw and what sets zombies alight.
-			var seconds := float(e["seconds"])
-			var _i: int = game.hazards.add(ZzHazards.FIRE, e["position"], float(e["radius"]), seconds, 0.0, owner)
-			_spots.append({"at": e["position"], "reach": float(e["radius"]) + 2.0, "until": game.now() + seconds})
-
-
-## The shared part of a bang: clients draw it, toys and the crowd feel it.
-func _bang(at: Vector3, radius: float, _owner: int) -> void:
-	game.exploded.emit(at, radius, ZzHazards.GRENADE)
-
-	if game.horde != null:
-		game.horde.blast(at, radius * 1.2)
-		game.horde.sounds.emit(GSNpcAiSounds.Kind.COMBAT, at, 50.0, game.horde.now(), 0.5)
 
 
 ## Through combat.apply_damage, so friendly fire, armour and the difficulty are the rules every other hit follows.
