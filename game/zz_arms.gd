@@ -15,9 +15,9 @@ var _walk: Object = preload("zz_native.gd").create(&"GSSimZzArms")
 
 
 func _init() -> void:
-	if _walk != null and GSWeaponArsenal._lanes_ready():
-		_walk.configure(ZzWeapons.turn(), GSWeaponArsenal._lanes_native, GSWeaponPlayerBridge.posture_for,
-			GSNpcAiSounds.Sound, GSWeaponCommand.BUTTON_AIM)
+	if _walk != null:
+		_walk.configure(ZzWeapons.turn(), GSWeaponPlayerBridge.posture_for, GSNpcAiSounds.Sound,
+			GSWeaponCommand.BUTTON_AIM)
 
 
 ## Everybody's weapon in [param game]; [param ui_held] are the players whose hands a map panel has.

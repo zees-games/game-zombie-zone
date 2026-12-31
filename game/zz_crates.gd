@@ -162,7 +162,7 @@ func _factor(id: int, key: String, low: float, high: float) -> float:
 	if game.boxes != null and game.boxes.types.has(item):
 		return game.boxes.number(item, key, low, high)
 
-	return _between(low, high)
+	return _rng.randf_range(low, maxf(low, high))
 
 
 func describe() -> Dictionary:

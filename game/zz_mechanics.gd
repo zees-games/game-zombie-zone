@@ -208,7 +208,7 @@ func bind_drawn(root: Node3D) -> void:
 		if _model_nodes.has(model):
 			(_model_nodes[model] as Node3D).visible = false
 	for id: int in _copies:
-		_show_copy(_copies[id] as Dictionary)
+		GSSimZzMechanics.show_copy(self, _copies[id] as Dictionary)
 
 ## Whether the map has volumes or logic entities to run.
 func has_logic() -> bool:
