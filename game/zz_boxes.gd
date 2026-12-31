@@ -416,97 +416,12 @@ func drop_carried(player) -> void:
 ## turn out to be another box ("wild"), roll every number at its top ("extreme"), or set a second off
 ## with it ("double"). [param bonus] is that second one, which rolls none of them again.
 func open(type_id: StringName, player, at: Vector3, bonus := false) -> void:
-	if not types.has(type_id):
-		return
-
-	var config = game.config  # perf-lint: allow all a box event, not per tick
-
-	if not bonus and _rng.randf() < _pair(config.box_chaos_wild, config.box_chaos_wild_max):
-		var other := _chaos_pick()
-		if other != &"" and not _places(type_id):
-			type_id = other
-
-	var box: Dictionary = types[type_id]  # perf-lint: allow all a box event, not per tick
-	var outcome := _pick(box["outcomes"])
-	var ctx := {"opener": player, "at": at, "box": type_id, "bonus": bonus}  # perf-lint: allow all a box event, not per tick
-	ctx["extreme"] = not bonus and _rng.randf() < _pair(config.box_chaos_extreme, config.box_chaos_extreme_max)
-	var _h := sounds.fire(type_id, &"open", at)
-	_open_box = type_id
-	_open_at = at
-	_extreme = ctx["extreme"]
-	run(outcome["actions"], ctx)
-	_extreme = false
-	_open_box = &""
-
-	if ctx.get("refused", false):
-		var _d := sounds.fire(type_id, &"deny", at)
-		return
-
-	var _r := sounds.fire(type_id, &"reward", at)
-
-	var message := "%s opened %s" % [player.display_name, title_of(type_id)]  # perf-lint: allow all a box event, not per tick
-	opened.emit(player.player_id, type_id, str(outcome["title"]), message)  # perf-lint: allow all a box event, not per tick
-
-	if game.progress != null:
-		game.progress.on_box(player.player_id)
-
-	GSLog.info(CHANNEL, "a box was opened", {  # perf-lint: allow all a box event, not per tick
-		"by": String(player.player_id), "box": String(type_id), "outcome": str(outcome["id"]),  # perf-lint: allow all a box event, not per tick
-	})
-
-	if not bonus and _rng.randf() < _pair(config.box_chaos_double, config.box_chaos_double_max):
-		var second := _chaos_pick()
-		if second != &"":
-			open(second, player, at, true)
-
-
-## Whether the box has to be placed, and so can be refused and handed back: the chaos leaves those be.
-func _places(type_id: StringName) -> bool:
-	for outcome: Dictionary in types[type_id]["outcomes"]:
-		for a: Dictionary in outcome["actions"]:
-			if str(a.get("do", "")) == "turret":  # perf-lint: allow all a box event, not per tick
-				return true
-
-	return false
-
-
-## A built box at random for the chaos, or empty.
-func _chaos_pick() -> StringName:
-	var found: Array[StringName] = []  # perf-lint: allow all a box event, not per tick
-
-	for id in order:
-		if _drop_weight(id, &"map") > 0.0 and not _places(id):
-			found.append(id)
-
-	return found[_rng.randi_range(0, found.size() - 1)] if not found.is_empty() else &""
-
-
-func _pick(outcomes: Array) -> Dictionary:
-	var total := 0.0
-
-	for o: Dictionary in outcomes:
-		total += float(o["weight"])
-
-	var roll := _rng.randf() * total
-
-	for o: Dictionary in outcomes:
-		roll -= float(o["weight"])
-
-		if roll <= 0.0:
-			return o
-
-	return outcomes.back()
+	GSSimZzTick.open_box(self, type_id, player, at, bonus)
 
 
 ## Runs a list of actions. Public so an admin command can run one by hand.
 func run(actions: Array, ctx: Dictionary) -> void:
-	for a: Dictionary in actions:
-		var verb := str(a.get("do", ""))
-
-		if not ACTIONS.has(verb):
-			continue
-
-		call("_do_" + verb, a, ctx)
+	GSSimZzTick.box_actions(self, actions, ctx)
 
 
 # Whom
@@ -561,46 +476,6 @@ func _do_turret(a: Dictionary, ctx: Dictionary) -> void:
 		ctx["refused"] = true
 		game.refused.emit(opener.player_id, str(res.error.message))
 		GSLog.debug(CHANNEL, "a turret was refused", {"why": res.error.detail})
-
-
-## A named effect (see zz_box_effect.gd) under the box's own schema: `name` is a key of
-## [constant HANDLERS]. Whom it lands on follows the box's `impact`.
-func _do_effect(a: Dictionary, ctx: Dictionary) -> void:
-	var _fx := activate(StringName(str(a.get("name", ""))), StringName(str(ctx.get("box", ""))), ctx)
-
-
-## `count` more boxes (a number or [min, max]) round this one, of `type` (or random).
-func _do_drop_boxes(a: Dictionary, ctx: Dictionary) -> void:
-	var raw: Variant = a.get("count", 2)
-	var many := _rng.randi_range(int(raw[0]), int(raw[raw.size() - 1])) if raw is Array else int(raw)
-
-	for i in many:
-		var type := StringName(str(a.get("type", "")))
-		if not types.has(type):
-			type = random_type(&"map", _rng)
-		var angle := _rng.randf() * TAU
-		var _d := drop(type, ctx["at"] + Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(1.0, 2.5))
-
-
-## [param text] with `{name}` filled in. A solo player is named "You", so the verb after it agrees.
-func _named(text: String, who: String) -> String:
-	if who == "You":
-		text = text.replace("{name} is ", "You are ").replace("{name} has ", "You have ")
-	return text.replace("{name}", who)
-
-
-func _do_message(a: Dictionary, ctx: Dictionary) -> void:
-	game.notice.emit(_named(str(a.get("text", "")), ctx["opener"].display_name if ctx["opener"] != null else "Somebody"))
-
-
-## `pick` of `choices` (each a list of actions), at random.
-func _do_random(a: Dictionary, ctx: Dictionary) -> void:
-	var choices: Array = (a.get("choices", []) as Array).duplicate()
-
-	for i in mini(int(a.get("pick", 1)), choices.size()):
-		var at := _rng.randi_range(0, choices.size() - 1)
-		run(choices[at], ctx)
-		choices.remove_at(at)
 
 
 # Effects
