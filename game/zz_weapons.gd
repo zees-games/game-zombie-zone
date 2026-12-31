@@ -47,6 +47,7 @@ static func use_packs() -> void: # hot-script: at load, once
 	_defs.clear()
 	_by_id.clear()
 	_shared = null
+	all_defs()
 
 
 static var _shared: GSWeaponCatalogue = null

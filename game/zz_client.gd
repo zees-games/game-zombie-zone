@@ -209,6 +209,10 @@ func _build_world_view() -> void:
 	break_fx = ZzBreakFx.new()
 	game.add_child(break_fx)
 	game.wood_broke.connect(break_fx.splinter)
+	for kind: StringName in ZzZombieReads.make_kinds():
+		ZzWorldView.ZzZombieLimbs._configured(kind)
+	for kind: StringName in ZzNpcs.specials():
+		ZzWorldView.ZzZombieLimbs._configured(kind)
 	_warm_zombies()
 
 

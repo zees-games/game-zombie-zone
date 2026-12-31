@@ -10,6 +10,9 @@ func setup(p_game: Object, p_config: ZzConfig) -> GSResult:
 	config = p_config
 	var lap := Time.get_ticks_usec()
 	catalogue = ZzNpcs.catalogue(config)
+	# Resolve the pack's limb config before spawns start.
+	for def: GSNpcDef in catalogue.npcs:
+		ZzZombieLimbs._configured(def.id)
 	lap = ZzLaps.lap(sections, &"setup_catalogue", lap)
 	_rng.seed = config.seed_value
 
