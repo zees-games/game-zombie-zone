@@ -784,12 +784,7 @@ static func feed_line(name_of: String, what: String, by_name: String, why: Strin
 
 ## The defibrillator's hands under the camera, made once; `GSSimZzFrame` shows them while one charges.
 func _make_defib_hands() -> void:
-	if defib_hands != null and is_instance_valid(defib_hands):
-		defib_hands.queue_free()
-
-	defib_hands = ZzDefibHands.new()
-	defib_hands.name = "DefibHands"
-	camera.add_child(defib_hands)
+	GSSimZzFrame.make_hands(self, true)
 
 
 func _on_objective(index: int, state: int) -> void:
@@ -907,90 +902,26 @@ func _build_camera() -> void:
 		_fade.collision_mask = game.physics.layer_mask(&"zombie")
 	camera.add_child(_fade)
 
-	if not game.view_rules.changed.is_connected(_on_view_rules_changed):
-		game.view_rules.changed.connect(_on_view_rules_changed)
+	if not game.view_rules.changed.is_connected(GSSimZzFrame.view_changed.bind(self)):
+		game.view_rules.changed.connect(GSSimZzFrame.view_changed.bind(self))
 	third_person = game.view_rules.resolve(third_person)
 	_place_camera()
 	preload("zz_disasters.gd").shake(camera, game)
 
 
 func _place_camera() -> void:
-	if camera == null or player == null:
-		return
-
-	if camera.get_parent() != null:
-		camera.get_parent().remove_child(camera)
-
-	if _arm != null and is_instance_valid(_arm):
-		_arm.queue_free()
-		_arm = null
-
-	var eye := player.eye_position() - player.controller.state.position
-
-	if not third_person:
-		player.add_child(camera)
-		_rig_height = eye.y
-		camera.position = Vector3(0.0, eye.y, 0.0)
-		camera.rotation = Vector3.ZERO
-
-		if view_model != null and is_instance_valid(view_model):
-			view_model.visible = true
-
-		if _fade != null:
-			_fade.focus = null
-
-		return
-
-	# gs-core's boom, swept from the eye with the height above it added in the world's up:
-	# a pivot raised above the head can itself be inside a beam, and the spring arm it
-	# replaced cast a ray from there and snapped to whatever it hit.
-	_arm = GSCameraBoom.new()
-	_arm.name = "Chase"
-	_arm.spring_length = CHASE_BACK
-	_arm.collision_mask = game.world_mask()
-	_arm.add_excluded_object(player.get_rid())
-	_arm.margin = 0.15
-	_arm.lift = CHASE_UP
-	_rig_height = eye.y
-	player.add_child(_arm)
-	_arm.add_child(camera)
-	camera.position = Vector3.ZERO
-	camera.rotation = Vector3.ZERO
-
-	if _fade != null:
-		_fade.focus = _arm
-
-	if view_model != null and is_instance_valid(view_model):
-		view_model.visible = false
+	GSSimZzFrame.place_camera(self)
 
 
-## Swaps the view, where the server's `mp_forceview` allows.
+## Swaps the view where the server allows.
 func toggle_view() -> void:
-	var wanted := game.view_rules.toggled(third_person)
-	if wanted == third_person:
-		if hud != null and game.view_rules.refusal() != "":
-			hud.shout(game.view_rules.refusal(), 1.6)
-		return
-	third_person = wanted
-	_place_camera()
-
-	if audio != null:
-		var _heard := audio.click()
+	GSSimZzFrame.toggle_view(self)
 
 
 ## Everybody but this player, for the camera fade.
 # native-twin: GSSimZzOnlookers.others
 func _other_players() -> Array:
 	return _onlookers.others(game.players if game != null else {}, player)
-
-
-## The server changed `mp_forceview`: the view it allows now.
-func _on_view_rules_changed() -> void:
-	var allowed := game.view_rules.resolve(third_person)
-	if allowed != third_person:
-		third_person = allowed
-		if not is_spectating():
-			_place_camera()
 
 
 func _build_hud() -> void:
@@ -1244,33 +1175,12 @@ var pointer_forced := false
 
 
 ## The sound manager the flashlight clicks play through, or null before audio is up.
-func _flash_audio_ref() -> GSNodeRef:
-	if audio == null or audio.manager == null or not audio.manager.is_inside_tree():
-		return null
-	return GSNodeRef.of_path(audio.manager.get_path())
-
-
-## The light on the eye follows the server's state (but not for 0.4 s after our own switch, which is shown at once), and everyone else's beams follow theirs.
 func _make_flash() -> void:
-	var cfg := game.flashlight_conf()
-	flash = GSFlashlight.new()
-	flash.name = "Flashlight"
-	flash.config = cfg
-	flash.handle_input = false
-	flash.authoritative = false
-	flash.allowed = GSFlashlightRules.allowed_on(cfg, String(game.map_doc.get("id", "")))
-	flash.audio = _flash_audio_ref()
-	if not flash.switch_requested.is_connected(GSSimZzFrame.flash_switch.bind(self)):
-		flash.switch_requested.connect(GSSimZzFrame.flash_switch.bind(self))
-	camera.add_child(flash)
+	GSSimZzFrame.make_flash(self, false)
 
 
 func _make_flash_crowd() -> void:
-	flash_crowd = GSFlashlightCrowd.new()
-	flash_crowd.name = "Flashlights"
-	flash_crowd.config = game.flashlight_conf()
-	flash_crowd.audio = _flash_audio_ref()
-	add_child(flash_crowd)
+	GSSimZzFrame.make_flash(self, true)
 
 
 # The frame
@@ -1314,12 +1224,7 @@ func _setup_frame() -> void:
 
 ## The box in the hands under the camera, made once; `GSSimZzFrame` shows it while one is out.
 func _make_box_hands() -> void:
-	if box_hands != null and is_instance_valid(box_hands):
-		box_hands.queue_free()
-
-	box_hands = ZzBoxHands.new()
-	box_hands.name = "BoxHands"
-	camera.add_child(box_hands)
+	GSSimZzFrame.make_hands(self, false)
 
 
 ## The main camera's field-of-view multiplier for [param hands], with this machine's scope prefs given to them first.
@@ -1349,20 +1254,7 @@ const POSSESS_UP := 2.1
 
 
 func spectate_step(direction: int) -> void:
-	if audio != null:
-		var _heard := audio.click()
-
-	if bridge != null:
-		bridge.ask_spectate(direction)
-		return
-
-	if game == null or game.spectate == null or player == null:
-		return
-
-	var moved := game.spectate.step(player.player_id, direction)
-
-	if not moved.ok and chat != null:
-		chat.notice(moved.error.message)
+	GSSimZzFrame.spectate_step(self, direction)
 
 
 func describe() -> Dictionary:

@@ -5,7 +5,6 @@ extends "zz_zombie_view_fade.gd"
 ## The upper body torn off by a heavy chest blast: [member GSNpcGibs] reads it like a limb def, rooted at the torso bone.
 const TORSO_GIB := {"bones": ["Torso"], "radius": 0.3, "tip": 0.3, "gib_mass": 30.0, "gib_seconds": 14.0}
 
-## A cut paints the room the way the limb was thrown: a fan of splatters along the throw (up a little, so a wall is reached), and one on the floor under the wound. The count follows the gore level; the decal ring bounds the total.
 ## Hit: a flinch over whatever it is doing. [param from_side] is -1 or 1 for which side the hit
 ## came from; a flinch already running is not restarted, so a shotgun's pellets are one flinch.
 func flinch(from_side: float = 1.0, head := false, region := 2) -> void:
@@ -16,17 +15,4 @@ func flinch(from_side: float = 1.0, head := false, region := 2) -> void:
 ## no location came, so the flinch leans away from the viewer (shots mostly come from the camera) and the second bit of
 ## [param health] picks the head or the chest clip.
 func flinch_from(code: int, health: int) -> void:
-	if code != 0:
-		var region := code & 7
-		flinch(1.0 if (code & 8) != 0 else -1.0, region == 1, region)
-	else:
-		flinch(_camera_side(), (health & 2) != 0)
-
-
-## Which side of the body a shot from the camera lands on: 1 on its left, -1 on its right, 1 when unknown.
-func _camera_side() -> float:
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var body := get_parent() as Node3D
-	if cam == null or body == null:
-		return 1.0
-	return 1.0 if (cam.global_position - body.global_position).dot(global_transform.basis.x) >= 0.0 else -1.0
+	GSSimZombieViews.flinch_from(self, code, health)
