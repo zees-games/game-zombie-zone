@@ -179,23 +179,6 @@ static func cooked_off(game: Object, player: Object, spawn: GSWeaponSpawn, def: 
 
 ## A holder who dies with a grenade armed drops it live. Call before the dead arsenal gives up its guns.
 # hot-script: one-off pickup, key press, drop or blast events
+
 static func drop_armed(game: Object, player: Object) -> void:
-	if player.weapons == null or not cooking(player.weapons.arsenal):
-		return
-	var arsenal: GSWeaponArsenal = player.weapons.arsenal
-	var def := arsenal.current_def()
-	var left := arsenal.ticks_for(def, def.charge_ticks) - (int(game.current_tick()) - arsenal.charging_since())
-	var spawn := GSWeaponSpawn.new()
-	spawn.id = def.id
-	spawn.origin = player.feet() + Vector3.UP
-	spawn.velocity = Vector3.DOWN
-	spawn.fuse_ticks = maxi(left, 1)
-	var b := def.tuning as GSWeaponBallistics
-	if b != null:
-		spawn.splash_radius = b.splash_radius
-		spawn.splash_damage = b.splash_damage
-		spawn.gravity_scale = b.gravity_scale
-	game._throw(player, spawn)
-	var _taken := arsenal.take(arsenal.current_slot())
-	player.cooking = false
-	game.grenade_armed.emit(player.player_id, false)
+	GSSimZzArms.drop_armed(game, player)

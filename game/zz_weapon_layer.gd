@@ -281,13 +281,8 @@ func hook_shots() -> void:
 
 
 ## Called as [param player] dies, before the arsenal is disabled (a dead arsenal gives up nothing).
-func drop_dead(player) -> void: # hot-script: once per death
-	ZzThrowables.drop_armed(game, player)
-	if drops == null or not drops.is_authority or player.weapons == null or player.weapons.arsenal == null:
-		return
-	var at: Vector3 = player.feet() + Vector3.UP
-	var _gun := drops.drop_dead(player.weapons.arsenal, at, player.controller.state.velocity * 0.5 + player.aim_direction() * 0.5 + Vector3.UP * 2.0,
-		player.entity_id, player.class_def)
+func drop_dead(player) -> void:
+	GSSimZzArms.death_drop(game, player)
 
 
 ## Whether a death leaves a real weapon, so the client skips its look-alike prop.

@@ -795,8 +795,7 @@ func add_player(player_id: StringName, display_name: String, _wanted_side: int =
 		fall.in_water = func() -> bool: return player.water_level != ZzPlayer.WaterLevel.NONE
 		player.add_child(fall)
 
-	health.died.connect(func(damage: GSDamage) -> void: _on_health_zero(player, damage))
-	health.damaged.connect(func(damage: GSDamage) -> void: _on_player_damaged(player, damage))
+	_tick_native.connect_life(self, player, health)
 
 	players[player_id] = player
 	sides[player_id] = SURVIVORS
@@ -950,21 +949,7 @@ func survivor_near_segment(from: Vector3, to: Vector3, radius: float) -> StringN
 
 
 func _furthest_survivor(except: StringName = &"") -> ZzPlayer:
-	var best: ZzPlayer = null
-	var best_flow := -INF
-	var flow: GSNpcDirectorFlow = horde.director.flow if horde != null and horde.director != null else null
-
-	for player in survivors():
-		if player.player_id == except or not player.is_up() or player.watching:
-			continue
-
-		var f := flow.flow_of(player.feet()) if flow != null and flow.has_route() else 0.0
-
-		if best == null or f > best_flow:
-			best = player
-			best_flow = f
-
-	return best
+	return _tick_native.furthest_survivor(self, except)
 
 
 # The round
@@ -1372,9 +1357,7 @@ func seat_on_start(player: ZzPlayer, seat: int) -> void:
 
 ## A survivor's health pool: the game's `max_health` scaled by their class (a class's 100 is the game's).
 func class_health(player: ZzPlayer) -> float:
-	if player.class_def == null:
-		return config.max_health
-	return maxf(1.0, config.max_health * player.class_def.max_health / 100.0)
+	return _tick_native.class_health(self, player)
 
 
 ## Deals [param player] a class and a skin for this spawn (server only): a stand-in draws by
@@ -2200,20 +2183,7 @@ func _finish_use(player: ZzPlayer, what: StringName, target: int) -> void:
 
 
 func cancel_use(player: ZzPlayer) -> void:
-	if player.using == &"":
-		return
-
-	var other := player_for_entity(player.use_target) if player.using == &"revive" or player.using == &"heal" else null
-
-	if other != null:
-		other.helped_fraction = 0.0
-
-	var what_was := player.using
-	player.using = &""
-	player.use_target = -1
-	player.use_fraction = 0.0
-	if what_was != &"deploy":
-		var _free := player.controller.remove_modifier(ZzController.BUSY)
+	_tick_native.cancel_use(self, player)
 
 
 ## The survivor [param player] is looking at within [param reach]: one who is down when [param down] is true, one who is up otherwise.
@@ -2348,101 +2318,8 @@ func explode(at: Vector3, radius: float, amount: float, owner: int, kind: String
 
 # Health
 
-func _on_player_damaged(player: ZzPlayer, damage: GSDamage) -> void:
-	if damage.health_lost <= 0.0:
-		return
-
-	player.absorb_temp(damage.health_lost)
-	player.damage_taken_map += damage.health_lost
-
-	var attacker := player_for_entity(damage.attacker)
-
-	if attacker != null and attacker != player:
-		attacker.friendly_damage += damage.health_lost
-
-	# Hurt while holding E: a revive or a heal is interrupted by a hit, as the genre has it,
-	# only when the hit is a real one.
-	if damage.health_lost >= 5.0 and (player.using == &"heal" or player.using == &"defib"):
-		cancel_use(player)
-
-
-## Health reached zero: down, unless this is the one too many.
-func _on_health_zero(player: ZzPlayer, damage: GSDamage) -> void:
-	var why: StringName = damage.context.get("why", BY_ZOMBIE)
-	var by := _blame(damage)
-
-	if player.life == ZzPlayer.Life.UP and player.incaps < config.max_incaps and why != BY_FELL:
-		_go_down(player, by, why)
-	else:
-		_die(player, by, why, damage)
-
-
-func _blame(damage: GSDamage) -> StringName:
-	var attacker := player_for_entity(damage.attacker)
-
-	if attacker != null:
-		return attacker.player_id
-
-	if horde != null:
-		var npc := horde.npc_for_entity(damage.attacker)
-		if npc != null:
-			return StringName("%s" % npc.def.id)
-
-	return &""
-
-
-func _go_down(player: ZzPlayer, by: StringName, why: StringName) -> void:
-	player.life = ZzPlayer.Life.DOWN
-	player.incaps += 1
-	player.temp_health = 0.0
-	player.health.max_health = config.downed_health
-	player.health.revive(1.0)
-	cancel_use(player)
-
-	if boxes != null:
-		boxes.drop_carried(player)
-		_sync_carry(player)
-
-	var _down := player.controller.add_modifier(ZzController.DOWN)
-	var _unlimp := player.controller.remove_modifier(ZzController.LIMP)
-	player.fit_hitboxes()
-
-	# What comes out is the mode's choice (sv_downed_weapon); the slot is held until they are up.
-	if player.weapons != null and player.weapons.arsenal != null:
-		var slot := ZzWeapons.downed_slot(player.weapons.arsenal, downed_rules, player.downed_default)
-
-		if slot > 0:
-			var _drawn := player.weapons.arsenal.select(slot, _tick)
-			player.downed_slot = slot
-			player.wanted_slot = slot
-
-	if progress != null:
-		progress.on_downed(player.player_id)
-
-	player_downed.emit(player.player_id, by, why)
-	GSLog.debug(CHANNEL, "survivor down", {"id": String(player.player_id), "by": String(by), "incaps": player.incaps})
-
-
 func _revive(player: ZzPlayer, by: ZzPlayer) -> void:
-	if player == null or not player.is_down():
-		return
-
-	player.life = ZzPlayer.Life.UP
-	player.health.max_health = class_health(player)
-	player.health.health = config.revive_health
-	player.temp_health = maxf(config.revive_health - 1.0, 0.0)
-	player.helped_fraction = 0.0
-	var _up := player.controller.remove_modifier(ZzController.DOWN)
-	player.fit_hitboxes()
-
-	if by != null:
-		by.revives_done += 1
-		by.points += 3
-
-		if progress != null:
-			progress.on_revived(by.player_id)
-
-	player_revived.emit(player.player_id, by.player_id if by != null else &"")
+	_tick_native.revive(self, player, by)
 
 
 ## [param by] shocks the dead [param body] back, where it lies: a charge spent, the cooldown begun,
@@ -2495,44 +2372,7 @@ func stand_up(player: ZzPlayer) -> void:
 
 
 func _die(player: ZzPlayer, by: StringName, why: StringName, damage: GSDamage = null) -> void:
-	if player.life == ZzPlayer.Life.DEAD:
-		return
-
-	player.life = ZzPlayer.Life.DEAD
-	player.health.health = 0.0
-	player.health.alive = false
-	player.died_at = now()
-	player.respawn_at = now() + respawn_delay_for(player) if config.timed_respawn else -1.0
-	player.temp_health = 0.0
-	cancel_use(player)
-
-	if boxes != null:
-		boxes.drop_carried(player)
-		_sync_carry(player)
-
-	weapon_layer.drop_dead(player)
-
-	if pins != null:
-		pins.release(player.player_id, &"died")
-
-	for id in [ZzController.DOWN, ZzController.PINNED, ZzController.LIMP, ZzController.BUSY]:
-		var _off := player.controller.remove_modifier(id)
-
-	if spectate != null and authoritative:
-		spectate.on_died(player.player_id, by, why == BY_FELL, player.feet(), map.kill_height() + 8.0, _tick)
-
-	if progress != null:
-		progress.on_died(player.player_id)
-
-	if match_node != null:
-		match_node.report_kill(String(by), String(player.player_id), why, _tick)
-
-	# How the body falls, picked once, here, and carried on DEATH to every client.
-	player.death = decide_death(player, damage)
-	player.death_weapon = damage.weapon_id if damage != null else &""
-
-	player_died.emit(player.player_id, by, why)
-	GSLog.debug(CHANNEL, "survivor dead", {"id": String(player.player_id), "by": String(by), "why": String(why)})
+	_tick_native.die(self, player, by, why, damage)
 
 
 ## The fall a survivor's death gets: gs-player-char's reaction rule, seeded from player and tick.
@@ -2570,53 +2410,12 @@ func decide_death(player: ZzPlayer, damage: GSDamage) -> GSPlayerDeath:
 
 ## Seconds a survivor who just died waits under timed respawn ([ZzRespawn]).
 func respawn_delay_for(player: ZzPlayer) -> float:
-	var seated := 0
-	var up := 0
-
-	for other in survivors():
-		if other == player or other.watching:
-			continue
-
-		seated += 1
-		if other.is_alive():
-			up += 1
-
-	var wave: int = survival.waves.index if survival != null and survival.waves != null else 1
-	return ZzRespawn.delay(config, wave, up, seated)
+	return _tick_native.respawn_delay(self, player)
 
 
 ## A dead survivor back in, beside whoever is furthest along. A box's, or the rescue clock's.
 func rescue(player: ZzPlayer) -> bool:
-	if player == null or player.life != ZzPlayer.Life.DEAD or phase == Phase.IDLE:
-		return false
-
-	var buddy := _furthest_survivor(player.player_id)
-
-	if buddy == null:
-		return false
-
-	player.life = ZzPlayer.Life.UP
-	player.watching = false
-	player.incaps = 0
-	player.died_at = -1.0
-	player.health.max_health = class_health(player)
-	player.health.revive(0.5)
-	player.temp_health = 0.0
-	player.fit_hitboxes()
-	player.place_at(buddy.feet() + Vector3(0.5, 0.2, 0.5), buddy.controller.state.yaw)
-	_equip(player, false)
-
-	if spectate != null:
-		spectate.on_spawned(player.player_id)
-
-	if config.timed_respawn and config.respawn_protect_seconds > 0.0:
-		player.protected_until = now() + config.respawn_protect_seconds
-		player.health.invulnerable = true
-
-	player.respawn_at = -1.0
-	player_rescued.emit(player.player_id)
-	notice.emit("%s was rescued." % player.display_name)
-	return true
+	return _tick_native.rescue(self, player)
 
 
 ## Every tick on the authority: bleeding, limping, borrowed health, bile, burning, the rescue, the footing net.
