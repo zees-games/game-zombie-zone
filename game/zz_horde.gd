@@ -452,11 +452,8 @@ func _reaches_somebody(p: Vector3, nodes: PackedInt32Array) -> bool:
 
 ## Opens a gate: the graph is built again without it.
 func open_gate(gate: String) -> void:
-	if open_gates.has(gate):
-		return
+	GSSimZzRules.horde_gate(self, gate)
 
-	open_gates.append(gate)
-	var _rebuilt := rebuild_navigation()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
@@ -1178,9 +1175,8 @@ func spawn_brute(at: Vector3 = Vector3.INF, owner: StringName = &"brute") -> GSN
 
 ## Mobs back to back for [param seconds]: an objective being held, an alarm going off.
 func panic(seconds: float) -> void:
-	_panic_until = maxf(_panic_until, _time + seconds)
-	_next_panic_mob = _time + 2.0
-	GSLog.info(CHANNEL, "panic", {"seconds": seconds})
+	GSSimZzRules.horde_panic(self, seconds)
+
 
 ## Whether a mob is still pouring out, or is on its way: a special's cue that the team is busy.
 func mob_incoming() -> bool:

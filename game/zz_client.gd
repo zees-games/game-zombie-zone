@@ -278,6 +278,7 @@ const ZzPickupSounds := preload("zz_pickup_sounds.gd")
 const ZzHurtView := preload("zz_hurt_view.gd")
 var hands: ZzHandsSounds
 var _hands_relay := GSSimZzHandsWatch.new()
+var _objective_relay := GSSimZzRules.new()
 var _hit_numbers := false
 const ZzZombieReads := preload("zz_zombie_reads.gd")
 const ZzModuleWorkbench := preload("zz_module_workbench.gd")
@@ -508,7 +509,7 @@ func _build_netcode() -> GSResult:
 	bridge.unpin_received.connect(_on_unpin)
 	bridge.box_received.connect(_on_box)
 	bridge.bile_received.connect(_on_bile)
-	bridge.objective_received.connect(_on_objective)
+	bridge.objective_received.connect(_objective_relay.objective_received.bind(self))
 	bridge.effects_received.connect(func(rows: Array) -> void:
 		if world_view != null:
 			world_view.set_effects(rows)
@@ -652,8 +653,7 @@ func _hear_the_world() -> void:
 			_on_notice(why)
 			if audio != null:
 				var _denied := audio.deny())
-	game.objective_changed.connect(func(index: int, state: StringName) -> void:
-		_on_objective(index, {&"waiting": 0, &"holding": 1, &"done": 2}.get(state, 0)))
+	game.objective_changed.connect(_objective_relay.objective_changed.bind(self))
 	game.player_armed.connect(func(id: StringName, weapon: StringName) -> void:
 		if id == &"local":
 			_on_armed(_watch_id, weapon)
@@ -993,17 +993,7 @@ func _on_bile(session_id: int, _seconds: float) -> void:
 
 
 func _on_objective(index: int, state: int) -> void:
-	if audio != null:
-		var _blip := audio.play(ZzAudio.OBJECTIVE)
-
-	if state == 1 and audio != null:
-		audio.music(ZzAudio.MUSIC_HORDE)
-	elif state == 2 and audio != null and _brutes == 0:
-		audio.music(&"")
-
-	if hud != null and index >= 0 and index < (game.map_doc.get("objectives", []) as Array).size():
-		var label := str(((game.map_doc["objectives"] as Array)[index] as Dictionary)["label"])
-		hud.shout("%s: %s" % [label, "HOLD OUT" if state == 1 else "DONE"], 2.5)
+	GSSimZzRules.objective_notice(self, index, state)
 
 
 func _on_hurt(amount: float, from: Vector3) -> void:

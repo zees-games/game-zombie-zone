@@ -835,23 +835,8 @@ func set_barricade(id: String, intact: bool, fraction: float) -> void:
 
 ## Takes a gate's boxes away: collision and picture.
 func open_gate(gate: String) -> void:
-	var entry: Variant = _gates.get(gate)
+	GSSimZzRules.clear_gate(self, gate)
 
-	if entry == null:
-		return
-
-	_gates.erase(gate)
-	var body: StaticBody3D = (entry as Dictionary)["body"]
-
-	if is_instance_valid(body):
-		# Out of the tree now: a queue_free body stays in the space until frame end, and the nav rebuild
-		# that follows would prune against the shut gate.
-		remove_child(body)
-		body.queue_free()
-
-	for node: Node in (entry as Dictionary)["drawn"]:
-		if is_instance_valid(node):
-			node.queue_free()
 
 func gate_is_shut(gate: String) -> bool:
 	return _gates.has(gate)

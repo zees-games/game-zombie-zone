@@ -1637,11 +1637,7 @@ func _reset_objectives() -> void:
 
 ## The first objective not yet done, or -1.
 func current_objective() -> int:
-	for i in objective_states.size():
-		if objective_states[i] != &"done":
-			return i
-
-	return -1
+	return GSSimZzRules.current_objective(self)
 
 
 # native-twin: GSSimZzRules.advance_objectives
@@ -1651,48 +1647,15 @@ func _advance_objectives(_delta: float) -> void:
 
 ## A survivor finished holding E on objective [param index] (or reached it).
 func _objective_used(index: int) -> void:
-	var o: Dictionary = (map_doc["objectives"] as Array)[index]
-	var holdout := float(o.get("holdout", 0.0))
-
-	if holdout > 0.0:
-		objective_states[index] = &"holding"
-		objective_progress[index] = now() + holdout
-		objective_changed.emit(index, &"holding")
-
-		if bool(o.get("panic", true)) and horde != null:
-			horde.panic(holdout)
-
-			# Halfway through a long holdout, the brute: the genre's finale.
-			if holdout >= 90.0:
-				horde.call_deferred(&"spawn_brute")
-
-		notice.emit(String(o.get("message", "")) if String(o.get("message", "")) != "" \
-			else "Hold out for %s!" % _clock(holdout))
-	else:
-		_finish_objective(index)
+	GSSimZzRules.objective_used(self, index)
 
 
 func _finish_objective(index: int) -> void:
-	var o: Dictionary = (map_doc["objectives"] as Array)[index]
-	objective_states[index] = &"done"
-	objective_changed.emit(index, &"done")
-
-	for gate in (o.get("opens", PackedStringArray()) as PackedStringArray):
-		open_gate(gate)
-
-	if float(o.get("holdout", 0.0)) <= 0.0 and String(o.get("message", "")) != "":
-		notice.emit(String(o["message"]))
-	elif float(o.get("holdout", 0.0)) > 0.0:
-		notice.emit("Done. Move!")
+	GSSimZzRules.finish_objective(self, index)
 
 
 func open_gate(gate: String) -> void:
-	map.open_gate(gate)
-
-	if horde != null:
-		horde.open_gate(gate)
-
-	gate_opened.emit(gate)
+	GSSimZzRules.open_gate(self, gate)
 
 
 # Barricades
