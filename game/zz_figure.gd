@@ -185,14 +185,6 @@ func fitted(code: int) -> void:
 		held.set_fitting(catalogue.decode(base, code))
 
 
-## The held-gun arms are written over every clip but a gun's, which would flatten a dance or a sit: none while the
-## person plays a full-body action.
-func _forced_hold() -> int:
-	if person != null and GSHumanoidActions.is_full_body(person.action):
-		return GSHumanoidFigure.Hold.NONE
-	return HOLD_FROM_WEAPON
-
-
 ## The person's gun carry for what is held: its class (a pistol is not carried as a rifle, and a
 ## class the game chose puts the other hand on the foregrip), the reload and the switch.
 func _set_carry(switching: bool) -> void:

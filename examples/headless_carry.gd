@@ -139,7 +139,7 @@ func _test_modifiers() -> void:
 	_check(is_equal_approx(arsenal.carried_weight(), base * 2.0), "carried weight follows", "%.1f" % arsenal.carried_weight())
 	game.config.weight_multiplier = 3.0
 	await _sim(game, 0.2)
-	_check(arsenal.over_by() > 0.0 and p.carry_scale < 1.0 and p.carry_scale >= game.config.weight_slow_floor, "over the limit slows the player", str(p.carry_scale))
+	_check(arsenal.carried_weight() - arsenal.capacity() > 0.0 and p.carry_scale < 1.0 and p.carry_scale >= game.config.weight_slow_floor, "over the limit slows the player", str(p.carry_scale))
 	game.config.weight_multiplier = 1.0
 	game.config.weight_modifiers = ""
 	await _sim(game, 0.2)
@@ -147,7 +147,7 @@ func _test_modifiers() -> void:
 	game.config.weight_over_limit = "drop"
 	game.config.weight_multiplier = 3.0
 	await _sim(game, 0.3)
-	_check(arsenal.over_by() <= 0.001 or arsenal.weapons_in(arsenal.current_slot()).size() == 1, "drop mode puts the carrier back under the limit", "%.1f of %.1f" % [arsenal.carried_weight(), arsenal.capacity()])
+	_check(arsenal.carried_weight() - arsenal.capacity() <= 0.001 or arsenal.weapons_in(arsenal.current_slot()).size() == 1, "drop mode puts the carrier back under the limit", "%.1f of %.1f" % [arsenal.carried_weight(), arsenal.capacity()])
 	_check(game.loot.count_of(&"weapon") >= 1, "and what was dropped lies on the ground")
 	_finished()
 

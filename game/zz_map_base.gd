@@ -36,9 +36,6 @@ const CHANNEL := "zz.map"
 ## Metres of world one batched mesh covers. See the class notes.
 const CHUNK := 12.0
 
-## A shot's impact closer than this to a prop's box counts as hitting it: a bullet stops on the
-## surface, and a point exactly on a face is outside a strict test half the time.
-const HIT_MARGIN := 0.06
 
 ## How much deeper than drawn a ground slab collides (see `_build_boxes`).
 const GROUND_DEPTH := 1.8

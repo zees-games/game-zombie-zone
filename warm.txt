@@ -497,7 +497,6 @@ addons/gs_npc/nav/gs_npc_nav_line.gd
 addons/gs_npc/nav/gs_npc_nav_links.gd
 addons/gs_npc/nav/gs_npc_nav_native_passes.gd
 addons/gs_npc/nav/gs_npc_nav_prune.gd
-addons/gs_npc/nav/gs_npc_nav_smooth.gd
 addons/gs_npc/nav/gs_npc_path.gd
 addons/gs_npc/net/gs_npc_net_sync.gd
 addons/gs_npc/runtime/gs_npc_brain.gd

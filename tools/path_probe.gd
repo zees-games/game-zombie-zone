@@ -124,8 +124,8 @@ func _pairs(count: int, config: ZzConfig) -> void:
 		var a := pts[rng.randi() % pts.size()] + Vector3(rng.randf_range(-0.5, 0.5), 0.3, rng.randf_range(-0.5, 0.5))
 		var b := pts[rng.randi() % pts.size()] + Vector3(rng.randf_range(-0.5, 0.5), 0.3, rng.randf_range(-0.5, 0.5))
 		t = Time.get_ticks_usec()
-		graph._nearest_passable(a, 2.5)
-		graph._nearest_passable(b, 2.5)
+		graph.data.nearest_point(a, 2.5)
+		graph.data.nearest_point(b, 2.5)
 		var s_ms := (Time.get_ticks_usec() - t) / 1000.0
 		t = Time.get_ticks_usec()
 		var raw := graph.find_path(a, b, 2.5, true)

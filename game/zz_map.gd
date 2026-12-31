@@ -1852,10 +1852,6 @@ func bounds() -> AABB:
 func prop_from_hit(collider: Object, shape_index: int) -> int:
 	return GSMapPropQuery.from_hit(_furniture, &"zz_prop", collider, shape_index)
 
-## Which prop [param point] is on, within [constant HIT_MARGIN]: a shot that stopped
-## on furniture. -1 for none.
-func prop_containing(point: Vector3) -> int:
-	return GSMapPropQuery.containing(props, catalogue, point, HIT_MARGIN)
 
 func prop_id(index: int) -> StringName:
 	return (props[index] as Dictionary)["id"] if index >= 0 and index < props.size() else &""
