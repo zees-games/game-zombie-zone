@@ -119,7 +119,7 @@ func _ready() -> void:
 	if authoritative:
 		_build_services(box_profile_set())
 		# A pipe bomb, a propane tank, a molotov's burst: the map's toys thrown from it.
-		var _toys := exploded.connect(_on_exploded_near_toys)
+		_tick_native.connect_toy_blast(self)
 		lap = _lap(&"auth_services", lap)
 		_build_horde()
 		lap = _lap(&"horde", lap)
@@ -332,19 +332,8 @@ func _build_map() -> void:
 	map.volume_damage_fn = _volume_damage
 	map.volume_move_fn = _volume_move
 	map.mechanics_lane = map_bodies.lane(_mechanics_occupied, _mechanics_points, _volume_bodies)
-	map.mover_changed.connect(func(index: int) -> void: mover_changed.emit(index))
-	map.logic_event.connect(_on_map_logic_event)
-	map.support_broken.connect(func(index: int) -> void: support_broken.emit(index))
-	map.wood_broke.connect(func(at: Vector3, size: float) -> void: wood_broke.emit(at, size))
-	map.copy_changed.connect(func(id: int, model: int, offset: Vector3, alive: bool) -> void: copy_changed.emit(id, model, offset, alive))
-	if authoritative:
-		map.phys_props.exploded.connect(_on_prop_exploded)
+	_tick_native.connect_map(self, map)
 	add_child(map)
-
-
-## A map's barrel blew up: the game's explosion, which walls stop, on the account of whoever set it off.
-func _on_prop_exploded(at: Vector3, damage: float, radius: float, by: int) -> void:
-	explode(at, radius, damage, by, map.phys_props.BLAST_KIND, 1.0, true)
 
 
 ## The bodies a map's volumes can touch, and the native lane that asks for few of them.
@@ -367,77 +356,6 @@ func _volume_move(body: Variant, motion: Variant) -> void:
 	GSSimZzMechanics.volume_move(self, body, motion)
 
 
-## What a map's own logic asks for: its text on the HUD, a zombie from its spawner, a setting from the short list
-## ([ZzMapCommands]) and the force a hurt volume throws a zombie with.
-func _on_map_logic_event(kind: String, data: Dictionary) -> void:
-	match kind:
-		"hud_text":
-			var text := str(data.get("message", "")).strip_edges()
-			if text != "":
-				notice.emit(text)
-		"say":
-			var line := str(data.get("text", "")).strip_edges().trim_prefix("say ").strip_edges()
-			if line != "":
-				notice.emit(line)
-		"cvar":
-			_apply_map_setting(ZzMapCommands.translate(str(data.get("name", "")), str(data.get("text", "")).get_slice(" ", 1)))
-		"game_rule":
-			_apply_map_setting(ZzMapCommands.rule(str(data.get("key", "")), str(data.get("value", ""))))
-		"round_decide":
-			if authoritative and phase == Phase.PLAY:
-				_decide(bool(data.get("won", false)), str(data.get("why", "the map ended it")))
-		"round_end":
-			map_ending.emit(bool(data.get("won", false)), float(data.get("time_scale", 1.0)), float(data.get("seconds", 0.0)), data.get("camera"))
-		"beat":
-			map_beat.emit(int(data.get("beat", 0)), bool(data.get("downbeat", false)))
-		"sound_fade":
-			map_sound_fade.emit(int(data.get("entity", -1)), bool(data.get("in", false)), float(data.get("seconds", 0.0)), float(data.get("from", -1.0)), float(data.get("to", -1.0)))
-		"sound_spin":
-			map_sound_spin.emit(int(data.get("entity", -1)), float(data.get("seconds", 0.0)), float(data.get("from", -1.0)), float(data.get("to", -1.0)))
-		"score":
-			_map_score(data)
-		"ui_active":
-			_map_ui(data)
-		"npc_spawn":
-			if horde != null and authoritative:
-				var _made := horde.spawn_common_at(data["at"] as Vector3, int(data.get("maker", -1)))
-				if not _made and map != null and map.mechanics != null:
-					map.mechanics.maker_child_gone(int(data.get("maker", -1)))
-		"spawn_object":
-			if authoritative and map_objects != null:
-				var _laid := map_objects.spawn(int(data.get("object", 0)), _object_place(data))
-		"damage_force":
-			var npc: Variant = data.get("body")
-			if npc is GSNpcInstance and horde != null:
-				horde.throw_zombie(npc as GSNpcInstance, data["force"] as Vector3)
-
-
-## Where a broken thing's piece lies: the event's place, else the middle of the breakable's drawn node (a shatter by input has no hit point); the origin means unknown.
-func _object_place(data: Dictionary) -> Vector3:
-	var at: Variant = data.get("at")
-
-	if at is Vector3 and (at as Vector3) != Vector3.ZERO:
-		return at as Vector3
-
-	var node: Node3D = null if map == null else map.moving_node_named(str(data.get("name", "")))
-
-	if node == null or str(data.get("name", "")) == "":
-		return Vector3.INF
-
-	var box := AABB()
-	var first := true
-
-	for m in node.find_children("*", "MeshInstance3D", true, false):
-		var mi := m as MeshInstance3D
-
-		if mi.mesh != null:
-			var b := mi.global_transform * mi.mesh.get_aabb()
-			box = b if first else box.merge(b)
-			first = false
-
-	return Vector3.INF if first else box.get_center()
-
-
 ## Called with the rules' friendly_fire after [method apply_friendly_fire] set it, so the module can mirror `mp_friendlyfire`.
 var friendly_fire_changed: Callable = Callable()
 
@@ -456,83 +374,6 @@ func apply_friendly_fire() -> void:
 	combat.rules.friendly_scale = maxf(config.friendly_fire_scale(), 0.0)
 	if friendly_fire_changed.is_valid():
 		friendly_fire_changed.call(combat.rules.friendly_fire)
-
-
-## One setting a map asked for, translated by [ZzMapCommands]: a config key or a runtime rule.
-func _apply_map_setting(applied: Dictionary) -> void:
-	match str(applied.get("key", "")):
-		"zz_friendly_fire":
-			config.friendly_fire = float(applied["value"])
-			apply_friendly_fire()
-		"zz_difficulty":
-			config.difficulty = int(applied["value"])
-			apply_friendly_fire()
-		"spawn_distance":
-			if horde != null:
-				horde.set_spawn_distance_scale(float(applied["value"]))
-
-
-## The survivor a map's output named by position (a button's presser stands there), or the only one.
-func _survivor_at(who: Variant) -> ZzPlayer:
-	var found: ZzPlayer = null
-	var best := 4.0
-
-	for player in survivors():
-		if not player.is_alive() or player.watching:
-			continue
-
-		if who is ZzPlayer:
-			if player == who:
-				return player
-		elif who is Vector3:
-			var d := (who as Vector3).distance_to(player.feet() + Vector3.UP * 0.9)
-
-			if d < best:
-				best = d
-				found = player
-		elif found == null:
-			found = player
-
-	return found
-
-
-## A game_score: points to the activator, to every survivor when the entity says team, or none when it is the other side's.
-func _map_score(data: Dictionary) -> void:
-	if not authoritative:
-		return
-
-	var points := int(data.get("points", 0))
-	var team := int(data.get("team", 0))
-	var winners: Array = []
-
-	if team == VOLUME_TEAM_ZOMBIES:
-		return
-
-	if bool(data.get("to_team", false)) or team == VOLUME_TEAM_SURVIVORS:
-		for player in survivors():
-			if player.is_alive() and not player.watching:
-				winners.append(player)
-	else:
-		var one := _survivor_at(data.get("activator"))
-
-		if one != null:
-			winners.append(one)
-
-	for player: ZzPlayer in winners:
-		player.points = player.points + points if bool(data.get("allow_negative", false)) else maxi(player.points + points, 0)
-
-
-func _map_ui(data: Dictionary) -> void:
-	var entity := int(data.get("entity", -1))
-
-	if not bool(data.get("on", false)):
-		var _gone := ui_holders.erase(entity)
-		return
-
-	var who := _survivor_at(data.get("player"))
-
-	if who != null:
-		ui_holders[entity] = who.player_id
 
 
 ## Whether a map's game_ui has the survivor's controls: their weapon is held while it does.
@@ -2784,30 +2625,6 @@ func _advance_bodies(delta: float) -> void:
 	_tick_native.bodies(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-## What [member bodies] leaves to the rules: a survivor, what happened to them and a place.
-# hot-script: rules only on a tick a survivor died, was rescued or fell out of the map
-func _body_told(player: ZzPlayer, what: int, at: Variant) -> void:
-	match what:
-		Told.BLED:
-			_die(player, &"", BY_BLED)
-		Told.RESCUE:
-			var _back := rescue(player)
-		Told.BELOW:
-			# Below the map is death, not a down.
-			if can_be_harmed(player.player_id) and not player.health.invulnerable:
-				_die(player, &"", BY_FELL)
-			else:
-				# Invulnerable (an invulnerable box, a tool's stand-in) or under the cover: nothing may kill it, but it cannot be left falling either.
-				var spot := map.spawn("survivors", 0)
-				player.place_at(spot[0], spot[1])
-		Told.FELL:
-			footing._put_back(map, player, "fell", at)
-		Told.NOT_A_NUMBER:
-			footing._put_back(map, player, "not a number", at)
-		Told.STUCK:
-			footing._put_back(map, player, "stuck", at)
-
-
 # Zombies dying
 
 func _on_zombie_died(npc: GSNpcInstance, killer: StringName, damage: GSDamage) -> void:
@@ -3091,11 +2908,6 @@ func _prop_force() -> RefCounted:
 	if prop_force == null:
 		prop_force = ZzPropForce.load_file()
 	return prop_force
-
-
-## A blast moves toys at TOY_BLAST_SPEED times the force table's row for the explosion's kind (grenade, bile...), column `default`.
-func _on_exploded_near_toys(at: Vector3, radius: float, kind: StringName) -> void:
-	GSSimZzPropCarry.blast_props(self, at, radius, kind)
 
 
 func delta_for_tick() -> float:
