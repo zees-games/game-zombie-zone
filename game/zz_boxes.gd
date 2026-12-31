@@ -415,25 +415,6 @@ func run(actions: Array, ctx: Dictionary) -> void:
 	GSSimZzTick.box_actions(self, actions, ctx)
 
 
-## Stands a sentry turret where the opener is looking (gs-combat's GSSentry; the rules are
-## `zz_turrets.gd`). `seconds`, `ammo`, `damage`, `reach` and `interval` come from the outcome. When
-## there is nowhere to stand it, the opener is told and the box goes back in their hands.
-func _do_turret(a: Dictionary, ctx: Dictionary) -> void:
-	var opener = ctx["opener"]
-
-	if game.turrets == null or opener == null:
-		return
-
-	var res: GSResult = game.turrets.deploy(opener, ZzBoxTurret.make_action(self, a, ctx))
-
-	if not res.ok and not ctx.get("bonus", false):
-		# Not spent: the box goes back in the hands it came from, and the player is told why.
-		opener.carried.push_front(ctx["box"])
-		ctx["refused"] = true
-		game.refused.emit(opener.player_id, str(res.error.message))
-		GSLog.debug(CHANNEL, "a turret was refused", {"why": res.error.detail})
-
-
 # Effects
 
 ## Adds a handler for [param effect_name] (a script extending zz_box_effect.gd), so a game or a

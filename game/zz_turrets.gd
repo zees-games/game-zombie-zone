@@ -15,6 +15,7 @@ extends RefCounted
 const CHANNEL := "zz.turrets"
 
 const _CONFIG := preload("zz_config.gd")
+const _SENTRY := preload("res://addons/gs_combat/core/gs_sentry.gd")
 
 
 ## What a turret does when the box's action leaves a number out: [ZzConfig]'s `turret_*` fields (`zz_turret_*` cvars).
@@ -51,41 +52,10 @@ func _init(p_game: Object) -> void:
 ## Puts a turret where [param player] is looking, or at their feet when that spot is no good.
 ## Returns the id, or 0 with [param why] saying what was wrong (a [GSResult] failure's detail).
 func deploy(player, params: Dictionary) -> GSResult:
-	var cfg = _cfg()
-	var defs := defaults()
-	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state if game.get_world_3d() != null else null
-
-	if space == null:
-		return GSResult.fail(GSError.CODE_STATE, "No world to stand it in.")
-
-	var eye: Vector3 = player.feet() + Vector3(0.0, 1.5, 0.0)
-	var facing := Vector3(-sin(deg_to_rad(player.controller.state.yaw)), 0.0, -cos(deg_to_rad(player.controller.state.yaw)))
-	var mask: int = game.world_mask()
-	var spot := GSSentry.find_spot(space, eye, facing, mask, cfg.turret_place_reach)
-
-	if not spot.ok:
-		spot = GSSentry.find_spot(space, eye, Vector3.DOWN + facing * 0.01, mask, cfg.turret_foot_reach)
-
-	if not spot.ok:
-		return spot.wrap("A turret cannot stand there.")
-
-	var at: Vector3 = spot.value["position"]
-	var seconds := float(params.get("seconds", defs["seconds"]))
-	var sentry := GSSentry.new(at, game.now(), deg_to_rad(player.controller.state.yaw))
-	sentry.lifetime = seconds
-	sentry.ammo = int(params.get("ammo", defs["ammo"]))
-	sentry.reach = float(params.get("reach", defs["reach"]))
-	sentry.interval = float(params.get("interval", defs["interval"]))
-	sentry.muzzle_height = cfg.turret_muzzle_height
-	_make_room(player.entity_id)
-
-	var id := _next_id
-	_next_id += 1
-	turrets[id] = {"sentry": sentry, "owner": player.entity_id, "owner_key": player.player_id,
-		"damage": float(params.get("damage", defs["damage"]))}
-	placed.emit(id, at, sentry.yaw, seconds)
-	GSLog.info(CHANNEL, "a turret was deployed", {"by": String(player.player_id), "at": at})
-	return GSResult.success(id)
+	var result: Dictionary = GSSimZzTurrets.place(self, player, params)
+	if result.has("id"):
+		return GSResult.success(result["id"])
+	return GSResult.fail(GSError.CODE_INVALID, result["message"])
 
 
 ## Every turret's turn, aim and shot (gs-sim): calls [method remove] and [method shoot].
@@ -122,19 +92,6 @@ func count_for(owner: int) -> int:
 			n += 1
 
 	return n
-
-
-func _make_room(owner: int) -> void:
-	var cap: int = maxi(1, _cfg().turret_max_per_owner)
-
-	while count_for(owner) >= cap:
-		var oldest := 0
-
-		for id: int in turrets:
-			if int(turrets[id]["owner"]) == owner and (oldest == 0 or id < oldest):
-				oldest = id
-
-		remove(oldest)
 
 
 func _hit(t: Dictionary, victim: int, point: Vector3) -> void:
