@@ -34,7 +34,7 @@ var _sent: Dictionary = {}
 var _since_sync: float = 0.0
 ## Live bombs by loot id.
 var _bombs: Dictionary[int, Bomb] = {}
-## Set while [method launch] adds its own loot entry, so [method _on_added] leaves the body to it.
+## Set while [method launch] adds its own loot entry, so the loot-added handler leaves the body to it.
 var _launching: bool = false
 var _rng := RandomNumberGenerator.new()
 ## Who pushes the crates and which of them moved, asked of gs-sim (`GSSimZzWalkers`).
@@ -44,8 +44,8 @@ var _walkers: Object = preload("zz_native.gd").create(&"GSSimZzWalkers")
 func _init(p_game: Object) -> void:
 	game = p_game
 	var loot = game.loot
-	var _a: int = loot.added.connect(_on_added)
-	var _r: int = loot.removed.connect(_on_removed)
+	var _a: int = loot.added.connect(GSSimZzTicks.crate_added.bind(self))
+	var _r: int = loot.removed.connect(GSSimZzTicks.crate_removed.bind(self))
 	game.add_child(ZzBoxSettle.new(self))
 
 
@@ -78,10 +78,6 @@ func _ready() -> bool:
 	return _box != null and is_instance_valid(_box) and _box.is_inside_tree()
 
 
-func _kinds() -> PackedStringArray:
-	return String(game.config.crate_kinds).split(",", false)
-
-
 ## The box, on the current map; rebuilt when the map was.
 func _ensure() -> bool:
 	if _ready():
@@ -97,7 +93,7 @@ func _ensure() -> bool:
 	_box.rules = GSPropBodyRules.new()
 	_box.gravity = game.config.gravity
 	_box.kill_y = game.map.kill_height()
-	var _l := _box.lost.connect(_on_lost)
+	var _l := _box.lost.connect(GSSimZzTicks.crate_lost.bind(self))
 	var physics = game.physics
 	if physics != null:
 		_box.loose_layer = physics.layer_mask(&"toy")
@@ -113,73 +109,13 @@ func _ensure() -> bool:
 	return true
 
 
-# native-twin: GSSimZzTicks.box_rules
-func _apply_rules() -> void:
-	_ticks.box_rules(_box, game.config, _lost_modes)
-
-
-func _on_added(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
-	# An ammo station is a fixed refill point, not a crate.
-	if _launching or item == &"station" or not _kinds().has(String(kind)) or not _can_simulate():
-		return
-	var _toy := _add_body(id, kind, at)
-
-
-func _can_simulate() -> bool:
-	return enabled() and _toys.size() < game.config.crate_max_bodies and _ensure()
-
-
-func _add_body(id: int, kind: StringName, at: Vector3) -> GSPropBody:
-	_apply_rules()
-	var def: Dictionary = _box.catalogue.get_def(TOY).duplicate(true)  # perf-lint: allow all once per body; gs-props defs are untyped
-	def["mass"] = maxf(game.config.crate_mass, 0.25)
-	# The size the client draws that kind at (ZzWorldView.add_loot).
-	if kind == ZzLoot.BOMB:
-		def["size"] = Vector3.ONE * BOMB_SIZE
-	else:
-		def["size"] = Vector3(0.73, 0.44, 0.3) if kind == &"ammo" else Vector3(0.55, 0.45, 0.55)
-	var toy := _box.add_toy(TOY, at, 0.0, def)
-	if toy != null:
-		# A shot or a blast crosses a thin floor or wall between two steps without this.
-		toy.body.continuous_cd = true
-		_toys[id] = toy
-		_sent[id] = true
-	return toy
-
-
 ## Puts a loot entry at [param at] and throws it at [param velocity]: a box (`ZzLoot.BOX`, [param item]
 ## its type), any other loot kind (whether or not `crate_kinds` names it), or a bomb. It flies, slides,
 ## settles and stays usable. [param lifetime] 0 or less: never expires. Server side; the loot id.
 ## With physics off or `crate_max_bodies` reached it lies still on the floor under [param at].
 func launch(at: Vector3, velocity: Vector3, kind: StringName = ZzLoot.BOX, item: StringName = &"",
 		lifetime: float = -1.0) -> int:
-	if not game.authoritative or (kind == ZzLoot.BOX and not game.config.boxes_enabled):
-		return -1
-	var loot: ZzLoot = game.loot
-	if kind == ZzLoot.BOX:
-		while loot.count_of(ZzLoot.BOX) >= game.config.max_boxes:
-			loot.remove(loot.oldest(ZzLoot.BOX))
-	var moving := _can_simulate()
-	var where := at
-	if not moving:
-		var ground: Vector3 = game.ray_hit(at + Vector3(0.0, 0.5, 0.0), at + Vector3(0.0, -50.0, 0.0))
-		if ground != Vector3.INF:
-			where = ground
-	_launching = true
-	var id: int = loot.add(kind, item, where)
-	_launching = false
-	if lifetime > 0.0:
-		loot.expire_after(id, lifetime)
-	if moving:
-		var toy := _add_body(id, kind, where)
-		if toy != null and toy.body != null:
-			if kind == ZzLoot.BOMB:
-				var slick := PhysicsMaterial.new()
-				slick.friction = _between(game.config.crate_bomb_friction_min, game.config.crate_bomb_friction_max)
-				toy.body.physics_material_override = slick
-			# Through the box, so the awake cap knows it was just touched.
-			var _hit := _box.hit(toy.body, toy.body.global_position, velocity, velocity.length() * toy.body.mass)
-	return id
+	return GSSimZzTicks.launch_crate(self, at, velocity, kind, item, lifetime)
 
 
 ## A bomb thrown from [param at]: it slides along the floor and goes off [param fuse] seconds from now,
@@ -188,45 +124,12 @@ func bomb(at: Vector3, velocity: Vector3, fuse: float, radius: float, damage: fl
 	var id := launch(at, velocity, ZzLoot.BOMB)
 	if id >= 0:
 		var live := Bomb.new()
-		live.at_time = game.now() + fuse
+		live.at_time = GSSimZzTicks.crate_time(self) + fuse
 		live.radius = radius
 		live.damage = damage
 		live.owner = owner
 		_bombs[id] = live
 	return id
-
-
-func _between(low: float, high: float) -> float:
-	return _rng.randf_range(low, maxf(low, high))
-
-
-## Finds the bombs whose time is up.
-var _timers: RefCounted = preload("zz_native.gd").create(&"GSSimDeadlines")
-
-
-## A crate fell out of the map. The box puts it back where it last rested, or where it was made if it
-## never has; one made over nothing (thrown over a pit) is removed with its loot entry.
-func _on_lost(toy: GSPropBody) -> void:
-	var id := id_of(toy)
-	if id < 0:
-		return
-	var back := _box.lost_mode == GSPropBodyBox.LostMode.LAST_REST
-	if back and not _box.has_rested(toy):
-		var from := toy.rest.origin
-		back = game.ray_hit(from + Vector3(0.0, 0.5, 0.0), from + Vector3(0.0, -4.0, 0.0)) != Vector3.INF
-	GSLog.debug(CHANNEL, "a crate fell out of the map", {"id": id, "recovered": back})
-	if not back:
-		game.loot.remove(id)
-
-
-func _on_removed(id: int, _by: StringName) -> void:
-	var toy: Variant = _toys.get(id)
-	_toys.erase(id)
-	_sent.erase(id)
-	_bombs.erase(id)
-	# A map change frees the box and its toys before the loot is cleared.
-	if is_instance_valid(toy) and _ready():
-		_box.remove_toy(toy as GSPropBody)
 
 
 ## One server tick: due bombs, survivors and zombies push, the box steps, the loot follows the bodies, and the
