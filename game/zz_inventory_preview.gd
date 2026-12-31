@@ -77,7 +77,7 @@ func _view(at: Vector2i, turnable: bool) -> SubViewport:
 	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if turnable:
 		shown.tooltip_text = "Drag to turn"
-		shown.gui_input.connect(_on_turn)
+		shown.gui_input.connect(turn_preview)
 	add_child(shown)
 	return view
 
@@ -94,33 +94,9 @@ func set_live(on: bool) -> void:
 ## Shows [param id] (empty for empty hands) wearing [param fitting], on an avatar of [param atlas] in [param colour]. Nothing is redone when nothing changed.
 # hot-script: inventory UI, runs on open, change or a click, never per tick
 func show_weapon(id: StringName, fitting: GSWeaponFitting, atlas: String, colour: Color, look_seed: int) -> void:
-	var key := "%s|%s|%s|%s|%d" % [String(id), fitting.key() if fitting != null else "", atlas, colour.to_html(), look_seed]  # perf-lint: allow all inventory UI, only while the menu is open
-	if key == _key:
-		return
-	_key = key
-	_id = id
-	_fitting = fitting
-	_atlas = atlas
-	_colour = colour
-	_seed = look_seed
-	_loading = ""
-
-	var art: ZeeWeaponArt = ZeeWeaponArtTable.get_art(id) if id != &"" else null
-	if art != null and art.has_model():
-		var path: String = ZeeModelCache.resolve(art.model_path)
-		if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
-			_loading = path
-	if _loading == "":
-		_dress()
+	show_preview(id, fitting, atlas, colour, look_seed)
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick
 func _dress() -> void:
 	dress_preview()
-
-
-func _on_turn(event: InputEvent) -> void:
-	var motion := event as InputEventMouseMotion
-	if motion == null or motion.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
-		return
-	_turn += motion.relative.x * 0.012
