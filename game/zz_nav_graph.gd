@@ -145,16 +145,7 @@ func find_path(from: Vector3, to: Vector3, snap_radius: float = -1.0, allow_part
 
 ## [param base] without the NARROW exclusion, kept per base so the native search keeps one graph for it.
 func _relaxed(base: GSNpcNavFilter) -> GSNpcNavFilter:
-	if _relaxed_for.has(base):
-		return _relaxed_for[base]
-
-	var out := GSNpcNavFilter.new()
-	out.area_costs = base.area_costs.duplicate()
-	out.include_flags = base.include_flags
-	out.exclude_flags = base.exclude_flags & ~NARROW
-	out.avoid_cost = base.avoid_cost
-	_relaxed_for[base] = out
-	return out
+	return GSSimNavLine.relax(self, base)
 
 
 ## Flags every point where a body of [param radius] would overlap [param mask] (furniture packed
@@ -515,82 +506,7 @@ func is_link(a: int, b: int) -> bool:
 
 
 func neighbours(index: int) -> PackedInt32Array:
-	var out: PackedInt32Array = _neighbours_walk(index)
-
-	if _building or not _tele.has(index):
-		return out
-
-	out = out.duplicate()
-
-	for to in _tele[index] as PackedInt32Array:
-		if not out.has(to):
-			out.append(to)
-
-	return out
-
-
-func _neighbours_walk(index: int) -> PackedInt32Array:
-	var base: PackedInt32Array = super.neighbours(index)
-
-	if filter == bot_filter and not _building:
-		return _with_ladders(index, base)
-
-	if _steep_cut or not _building:
-		base = _without_steep(index, base, _steep_cut)
-
-	if _building or not _linked.has(index) or filter == bot_filter:
-		return base
-
-	var out := base.duplicate()
-
-	for to in _down.get(index, PackedInt32Array()) as PackedInt32Array:
-		if not out.has(to):
-			out.append(to)
-
-	if allow_climb:
-		for to in _up.get(index, PackedInt32Array()) as PackedInt32Array:
-			if not out.has(to):
-				out.append(to)
-
-	if allow_ladders:
-		for to in _ladder.get(index, PackedInt32Array()) as PackedInt32Array:
-			if not out.has(to):
-				out.append(to)
-
-	return out
-
-
-## [param base] plus the ladders at [param index]: a stand-in climbs a ladder as a survivor does, both ways.
-func _with_ladders(index: int, base: PackedInt32Array) -> PackedInt32Array:
-	if not _ladder.has(index):
-		return base
-
-	var out := base.duplicate()
-
-	for to in _ladder[index] as PackedInt32Array:
-		if not out.has(to):
-			out.append(to)
-
-	return out
-
-
-## [param base] without the edges from [param index] a zombie cannot take: up a rise over [member steep] (all steep ones
-## when [param both], which the native build uses so it can connect the steep ones one way after).
-func _without_steep(index: int, base: PackedInt32Array, both: bool) -> PackedInt32Array:
-	var here := data.points[index].y
-	var out := PackedInt32Array()
-	var cut := false
-
-	for to in base:
-		var rise := data.points[to].y - here
-
-		if (both and absf(rise) > steep) or (rise > steep and not allow_climb):
-			cut = true
-			continue
-
-		out.append(to)
-
-	return out if cut else base
+	return GSSimNavLine.neighbours(self, index)
 
 
 ## Builds the stand-ins' search ([member bot_filter]'s native graph) now, so the first stand-in that walks does not
@@ -698,53 +614,4 @@ func _clear_native(keep_bots: bool, keep_plain: bool = false) -> void:
 ## The native search's graph: [method super]'s (the plain edges), which has no link in it, plus
 ## the links as one-way segments.
 func _native_for(with: GSNpcNavFilter) -> AStar3D:
-	_building = true
-	_steep_cut = with != bot_filter
-	var astar: AStar3D = super(with)
-	_building = false
-	_steep_cut = false
-
-	if _patched.has(astar.get_instance_id()):
-		return astar
-
-	_patched[astar.get_instance_id()] = true
-
-	for from: int in _tele:
-		for to in _tele[from] as PackedInt32Array:
-			astar.connect_points(from, to, false)
-
-	if with == bot_filter:
-		_connect_ladders(astar)
-		return astar
-
-	# The steep plain edges, downhill (and uphill with allow_climb), one way each.
-	for i in data.points.size():
-		var here := data.points[i].y
-
-		for to in super.neighbours(i):
-			var rise := data.points[to].y - here
-
-			if rise < -steep or (rise > steep and allow_climb):
-				astar.connect_points(i, to, false)
-
-	for from: int in _down:
-		for to in _down[from] as PackedInt32Array:
-			astar.connect_points(from, to, false)
-
-	if allow_climb:
-		for from: int in _up:
-			for to in _up[from] as PackedInt32Array:
-				astar.connect_points(from, to, false)
-
-	if allow_ladders:
-		_connect_ladders(astar)
-
-	return astar
-
-
-## The ladders as one-way segments both ways round (every end is listed from the other).
-func _connect_ladders(astar: AStar3D) -> void:
-	for from: int in _ladder:
-		for to in _ladder[from] as PackedInt32Array:
-			if astar.has_point(from) and astar.has_point(to):
-				astar.connect_points(from, to, false)
+	return GSSimNavLine.build_graph(self, with)
