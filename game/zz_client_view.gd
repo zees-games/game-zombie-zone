@@ -62,29 +62,13 @@ var _arms_downed: bool = false
 ## The view arms under the camera, made once; `GSSimZzFrame` poses and shows them each frame. Under the camera,
 ## so the arms stay with the eye wherever it is moved: the gun they grip is under it too.
 func _make_view_arms() -> void:
-	_arms_yaw = Node3D.new()
-	_arms_yaw.name = "ViewArmsYaw"
-	camera.add_child(_arms_yaw)
-	view_arms = GSPlayerViewArms.new()
-	view_arms.hide_until_fitted = true
-	view_arms.name = "ViewArms"
-	tune_view_arms(view_arms)
-	_arms_yaw.add_child(view_arms)
-	view_arms.build(player.view_look(game.side_colour(ZzGame.SURVIVORS)), ZzPlayer.BODY_HEIGHT)
+	_frame.make_view_arms(self)
 
 
 ## The held arms' fit, set before the build: the family's ([method GSHeldViewArms.tune]). A shell older than it keeps this game's earlier numbers.
 # hot-script: runs once per arms rig, as it is built; sets rig properties or calls gs-player-char
 static func tune_view_arms(rig: GSPlayerViewArms) -> void:
-	if shared_fit_available():
-		load(HELD_ARMS_SCRIPT).call(&"tune", rig)  # perf-lint: allow dynamic_call gs-player-char 136 API, once per rig
-		return
-	rig.arm_girth = 0.8
-	rig.forearm_taper = 0.8
-	rig.reach_extend_max = 0.7
-	rig.sleeve_smooth_levels = 2
-	if &"swap_ease" in rig:  # gs-player-char 71
-		rig.swap_ease = 0.15
+	GSSimZzFrame.tune_view_arms(rig, shared_fit_available())
 
 
 # hot-script: an addon version lookup through GSAddonApi and ResourceLoader, no math or loop
@@ -100,8 +84,7 @@ func _on_hands_reached(anchor: Node3D, grip: Vector3, fore: Vector3, pose: Strin
 
 ## A fresh grip for each weapon: a medieval one's axes must not outlive it into a gun's.
 func _on_model_ready(id: StringName, weapon: Node3D) -> void:
-	_held_grip = null
-	_held_medieval.hold(id, weapon)
+	_frame.model_ready(id, weapon, self)
 
 
 ## Takes [param model]'s hands for the held arms and sizes its hands frame for them, when this shell has them.
@@ -115,7 +98,10 @@ func _take_held_hands(model: Node3D) -> void:
 	if GSNativeHooks.overridden(self, load("zz_client_view.gd"), ["_on_hands_reached"], "held view arms"):
 		reached = _on_hands_reached
 	model.connect(&"hands_reached", reached)
-	model.connect(&"model_ready", _on_model_ready)
+	var ready := Callable(_frame, &"model_ready").bind(self)
+	if GSNativeHooks.overridden(self, load("zz_client_view.gd"), ["_on_model_ready"], "held view arms"):
+		ready = _on_model_ready
+	model.connect(&"model_ready", ready)
 	_held_arms_script.call(&"fit_view_model", model)  # perf-lint: allow dynamic_call gs-player-char 64 API, once per weapon
 
 
