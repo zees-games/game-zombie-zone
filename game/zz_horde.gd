@@ -1324,98 +1324,22 @@ func bash(id: String, npc: GSNpcInstance, delta: float) -> void:
 
 # --- Specials ---------------------------------------------------------------------------------
 
-func _allowed_specials() -> Array[StringName]:
-	var out: Array[StringName] = []
-
-	for kind in ZzNpcs.specials():
-		if config.special_kinds.is_empty() or config.special_kinds.has(String(kind)):
-			# The mutant is rare: a roll per pick, and not before its first wave.
-			if kind == ZzNpcs.MUTANT and (wave_index < config.mutant_min_wave or _rng.randf() >= config.mutant_chance):
-				continue
-			# The oil monster is rare too, by its own roll and first wave.
-			if kind == ZzNpcs.OIL_MONSTER and (wave_index < config.oil_monster_min_wave or _rng.randf() >= config.oil_monster_chance):
-				continue
-			out.append(kind)
-
-	return out
-
 func specials_alive() -> int:
-	var n := 0
+	return GSSimZzHordeTick.specials_alive(self, false)
 
-	for kind in ZzNpcs.specials():
-		n += spawner.count_of(kind)
-
-	for m in ZzPackList.monsters:
-		n += spawner.count_of(m.id) if not m.boss else 0
-
-	return n
 
 # native-twin: GSSimZzHordeRules.specials
 func _advance_specials() -> void:
 	_horde_rules.call(&"specials", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-func _build_pool(kinds: Array[StringName]) -> Array[StringName]:
-	var fresh: Array[StringName] = []
-	for kind in kinds:
-		if spawner.count_of(kind) == 0:
-			fresh.append(kind)
-	return fresh if not fresh.is_empty() else kinds
-
-
-## One is due.
-# hot-script: hook a special is due
 func _send_special() -> void:
-	var kinds := _allowed_specials()
-	var packed := ZzPackList.specials(wave_index)
+	GSSimZzHordeTick.send_special(self)
 
-	if kinds.is_empty() and packed.is_empty():
-		return
 
-	# Prefer a kind that is not already out: two leapers at once is less frightening than a
-	# leaper and a strangler, because the second is a different problem.
-	var pool := _build_pool(kinds)
-
-	# Each built-in kind weighs 1.0 and an installed monster its configured weight, so a pack
-	# that is not installed (or weighted 0) changes nothing, including the rolls drawn.
-	if not packed.is_empty():
-		var extra := ZzPackList.total_weight(packed)
-		var roll := _rng.randf() * (float(pool.size()) + extra)
-
-		if roll >= float(pool.size()):
-			var chosen := ZzPackList.pick(packed, roll - float(pool.size()))
-			var _pk := spawn_special(chosen.id)
-			return
-
-	if pool.is_empty():
-		return
-
-	var _made := spawn_special(pool[_rng.randi_range(0, pool.size() - 1)])
-
-## One special, from wherever is worst for the team. Returns it, or null. [param owner] is
-## `wave` for a wave's own, which the wave counts as left until it is dead.
 func spawn_special(kind: StringName, at: Vector3 = Vector3.INF, owner: StringName = &"special") -> GSNpcInstance:
-	var where := at
+	return GSSimZzHordeTick.spawn_special(self, kind, at, owner, false)
 
-	if where == Vector3.INF:
-		# Leapers and strangler come from further off; the rest close.
-		var far := 40.0 if kind == ZzNpcs.STRANGLER or kind == ZzNpcs.LEAPER else 32.0
-		where = _spawn_point(14.0, far, true)
-
-	if where == Vector3.INF:
-		return null
-
-	var npc := spawner.spawn(kind, where, owner)
-
-	if npc == null:
-		return null
-
-	if special_health_scale * wave_health_scale != 1.0:
-		_rescale_health(npc, special_health_scale * wave_health_scale)
-
-	special_spawned.emit(npc)
-	GSLog.debug(CHANNEL, "a special", {"kind": String(kind), "at": str(where)})
-	return npc
 
 # native-twin: GSSimZzHordeRules.brute
 func _advance_brute() -> void:
@@ -1425,66 +1349,19 @@ func _advance_brute() -> void:
 ## One is due.
 # hot-script: hook a brute is due
 func _send_brute() -> void:
-	var bosses := ZzPackList.bosses(wave_index)
+	GSSimZzHordeTick.send_brute(self)
 
-	# An installed boss takes some of the brute's turns (it never adds to them), and only one
-	# boss of any kind is out at a time.
-	if not bosses.is_empty() and _boss_alive() == 0 \
-			and _rng.randf() < float(ZzPackList.cfg("monsters.boss_chance", 0.4)):
-		var chosen := ZzPackList.pick(bosses, _rng.randf() * ZzPackList.total_weight(bosses))
-		var _pb := spawn_pack_boss(chosen.id)
-		return
-
-	if _boss_alive() == 0:
-		var _b := spawn_brute()
 
 func _boss_alive() -> int:
-	var n := spawner.count_of(ZzNpcs.BRUTE)
+	return GSSimZzHordeTick.specials_alive(self, true)
 
-	for m in ZzPackList.bosses():
-		n += spawner.count_of(m.id)
 
-	return n
-
-## An installed pack's boss, sized like a brute for the team. Returns it, or null.
 func spawn_pack_boss(kind: StringName, at: Vector3 = Vector3.INF, owner: StringName = &"brute") -> GSNpcInstance:
-	var where := at if at != Vector3.INF else _spawn_point(20.0, 45.0, true)
+	return GSSimZzHordeTick.spawn_special(self, kind, at, owner, true)
 
-	if where == Vector3.INF:
-		return null
-
-	var npc := spawner.spawn(kind, where, owner)
-
-	if npc == null:
-		return null
-
-	_set_health(npc, npc.def.max_health * special_health_scale * wave_health_scale)
-	brute_spawned.emit(npc)
-	GSLog.info(CHANNEL, "a pack boss", {"kind": String(kind), "at": str(where)})
-	return npc
 
 func spawn_brute(at: Vector3 = Vector3.INF, owner: StringName = &"brute") -> GSNpcInstance:
-	if catalogue.get_npc(ZzNpcs.BRUTE) == null:
-		return null
-
-	var where := at if at != Vector3.INF else _spawn_point(20.0, 45.0, true)
-
-	if where == Vector3.INF and owner == WAVE:
-		where = _wave_origin()
-
-	if where == Vector3.INF:
-		return null
-
-	var npc := spawner.spawn(ZzNpcs.BRUTE, where, owner)
-
-	if npc == null:
-		return null
-
-	var health := ZzNpcs.brute_health(config, _survivor_count(), catalogue.get_npc(ZzNpcs.BRUTE)) * special_health_scale
-	_set_health(npc, health)
-	brute_spawned.emit(npc)
-	GSLog.info(CHANNEL, "a brute", {"health": health, "at": str(where)})
-	return npc
+	return GSSimZzHordeTick.spawn_brute(self, at, owner)
 
 
 # --- Panic -------------------------------------------------------------------------------------

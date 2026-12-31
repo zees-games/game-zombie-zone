@@ -189,22 +189,7 @@ func tick(delta: float) -> void:
 ## A special is due: which one, and into the world.
 # hot-script: hook a special is due
 func _send_special(horde: Object) -> void:
-	var kinds: Array[StringName] = horde._allowed_specials()
-	var packed := ZzPackList.specials(waves.index)
-	var pick: ZzPackList.Monster = null
-
-	# No roll without an installed monster, so a game without packs draws what it always did.
-	if not packed.is_empty():
-		var roll := _rng.randf() * (float(kinds.size()) + ZzPackList.total_weight(packed))
-		pick = ZzPackList.pick(packed, roll - float(kinds.size())) if roll >= float(kinds.size()) else null
-
-	if pick != null:
-		if horde.spawn_special(pick.id, Vector3.INF, horde.WAVE) != null:
-			_specials_owed -= 1
-	elif not kinds.is_empty():
-		var made: Object = horde.spawn_special(kinds[_rng.randi_range(0, kinds.size() - 1)], Vector3.INF, horde.WAVE)
-		if made != null:
-			_specials_owed -= 1
+	GSSimZzHordeTick.wave_special(self, horde)
 
 
 ## The schedule moved on.
