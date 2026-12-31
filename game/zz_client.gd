@@ -277,6 +277,7 @@ const ZzHandsSounds := preload("zz_hands_sounds.gd")
 const ZzPickupSounds := preload("zz_pickup_sounds.gd")
 const ZzHurtView := preload("zz_hurt_view.gd")
 var hands: ZzHandsSounds
+var _hands_relay := GSSimZzHandsWatch.new()
 const ZzZombieReads := preload("zz_zombie_reads.gd")
 const ZzModuleWorkbench := preload("zz_module_workbench.gd")
 ## The zombie warm-up's files read on the loader's threads, asked in _ready, taken in [method _warm_zombies].
@@ -545,11 +546,8 @@ func _build_netcode() -> GSResult:
 	bridge.landed.connect(world_view.land)
 	bridge.bounced.connect(world_view.bounce)
 	bridge.blast_received.connect(world_view.blast)
-	bridge.weapon_used_by.connect(func(session_id: int, _times: int, kind: int) -> void:
-		if session_id != _watch_id:
-			hands.used_by(game.players.get(ZzNetBridge.player_key(session_id)), kind))
-	bridge.hand_heard.connect(func(session_id: int, hit: bool, point: Vector3) -> void:
-		hands.reported(game.players.get(ZzNetBridge.player_key(session_id)), hit, point))
+	bridge.weapon_used_by.connect(_hands_relay.mirror_used.bind(self))
+	bridge.hand_heard.connect(_hands_relay.mirror_heard.bind(self))
 
 	if link != null and link.has_method("ping_ms"):
 		bridge.rtt_source = func() -> float:
@@ -1478,7 +1476,8 @@ func _build_audio() -> void:
 		audio = null
 	elif game.boxes != null:
 		audio.add_recipes(game.boxes.use_audio(audio.manager))
-	hands = ZzHandsSounds.new(audio, game, func(id: StringName) -> bool: return _session(id) == _watch_id)
+	hands = ZzHandsSounds.new(audio, game)
+	hands.viewer = self
 	add_child(hands)
 
 

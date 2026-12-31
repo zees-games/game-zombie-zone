@@ -16,6 +16,7 @@ var audio: ZzAudio
 var game: ZzGame
 ## `func(id: StringName) -> bool`: whether that player is the one being looked through, whose own rig is heard.
 var mine: Callable = Callable()
+var viewer: Node
 
 var _fx: ZeeShotFx
 ## Who drew or reloaded since the last look (gs-sim).
@@ -36,13 +37,7 @@ func _ready() -> void:
 		_fx.bus = &"SFX"
 	add_child(_fx)
 	if game != null:
-		game.hit_landed.connect(_on_hit_landed)
-
-
-## Somebody else's blow, where this machine runs the hits; your own is the client's (`_on_hit`).
-func _on_hit_landed(id: StringName, _victim: int, _amount: float, point: Vector3, _killed: bool, _headshot: bool) -> void:
-	if mine.is_valid() and not bool(mine.call(id)):
-		hit(game.players.get(id) as ZzPlayer, point)
+		game.hit_landed.connect(hand_hit_landed)
 
 
 ## The weapon in [param who]'s hands: a mirrored player has no rig, only the slot it holds of what it was dealt.
@@ -70,10 +65,7 @@ func dry(who: ZzPlayer) -> void:
 
 ## What the server says somebody else's hands did.
 func reported(who: ZzPlayer, was_hit: bool, point: Vector3) -> void:
-	if was_hit:
-		hit(who, point)
-	else:
-		dry(who)
+	GSSimZzHandsWatch.reported(self, who, was_hit, point)
 
 
 ## A use somebody else made, known by its kind.
@@ -84,15 +76,10 @@ func used_by(who: ZzPlayer, kind: int) -> void:
 
 ## A blow of [param who]'s landing at [param point]; a gun's hit is not one.
 func hit(who: ZzPlayer, point: Vector3) -> void:
-	if audio == null or who == null or not ZzWeaponSounds.is_melee(held_of(who)):
-		return
-	var _thud := audio.at(ZzAudio.MELEE_HIT, point)
-	heard.emit(who.player_id, &"hit")
+	GSSimZzHandsWatch.hit(self, who, point)
 
 
 ## Draws and reloads of everybody else, from what changed since the last look. The first sight of somebody is silent.
 func watch() -> void:
 	if _changes != null:
 		_changes.watch(self)
-
-
