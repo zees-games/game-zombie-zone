@@ -1,6 +1,5 @@
 extends "zz_bots_sight.gd"
 
-const ZzWeapons := preload("zz_weapons.gd")
 const ZzNavGraph := preload("zz_nav_graph.gd")
 const ZzUnstick := preload("zz_unstick.gd")
 

@@ -50,15 +50,7 @@ static func _seed_of(player) -> int:
 	return hash(String(player.player_id))
 
 func _memory(player) -> Dictionary:
-	if not _state.has(player.player_id):
-		_state[player.player_id] = {
-			"path": PackedVector3Array(), "path_at": -100.0, "goal": Vector3.INF, "partial": false,
-			"aim": GSBotAim.new(_seed_of(player), GSBotSettings.of(game)), "now": NAN,
-			"target_at": Vector3.INF, "stuck_at": Vector3.INF, "stuck_time": 0.0, "use_until": -1.0,
-		}
-		_apply_persona(player.player_id, _state[player.player_id])
-
-	return _state[player.player_id]
+	return GSSimZzBots.memory_for(self, player)
 
 ## Draws this stand-in's character from the server's pool, and gives it that character's aim when the persona states one.
 func _apply_persona(id: StringName, memory: Dictionary) -> void:
