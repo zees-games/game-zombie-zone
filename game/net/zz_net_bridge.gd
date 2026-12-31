@@ -94,8 +94,7 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 		game.hit_landed.connect(_on_hit_landed)
 		game.shot_marked.connect(_marks_to_all)
 		game.ammo_given.connect(_on_ammo)
-		game.notice.connect(func(text: String) -> void:
-			_broadcast(ZzEvents.Kind.NOTICE, ZzEventsText.write_notice(text)))
+		game.notice.connect(_on_notice)
 		game.objective_changed.connect(_on_objective)
 		game.gate_opened.connect(_on_gate)
 		game.support_broken.connect(_on_support)
@@ -140,12 +139,8 @@ func _serve_player_events() -> void:
 	ZzEventsProps.attach(self)
 	game.player_classed.connect(announce_classed)
 	# To the one who asked, never broadcast: a refusal is that person's business.
-	var tell_one := func(id: StringName, text: String) -> void:
-		var peer_id := peer_for_player(session_of(id))
-		if peer_id > 0:
-			notice(peer_id, text)
-	game.refused.connect(tell_one)
-	game.told.connect(tell_one)
+	game.refused.connect(_on_told)
+	game.told.connect(_on_told)
 	game.carry_changed.connect(func(id: StringName) -> void:
 		var peer_id := peer_for_player(session_of(id))
 		var who: ZzPlayer = game.players.get(id)
@@ -205,13 +200,8 @@ func _wire_lag_compensation() -> void:
 	if game.combat.config != null:
 		game.combat.config.lag_compensation = true
 
-	game.combat.rewind_fn = func(target_tick: float) -> void:
-		var _rewound := net.history.rewind(
-			net.registry.all(), int(target_tick), net.clock.tick
-		)
-
-	game.combat.restore_fn = func() -> int:
-		return net.history.restore()
+	game.combat.rewind_fn = _rewind_history
+	game.combat.restore_fn = _restore_history
 
 	GSLog.debug(CHANNEL, "lag compensation is wired to the netcode's history", {
 		"max_rewind_ms": game.combat.config.max_rewind_ms if game.combat.config != null else 0.0,
@@ -499,58 +489,12 @@ func announce_classed(player_id: StringName, class_id: StringName, skin: StringN
 	_broadcast(ZzEvents.Kind.CLASSED, ZzEventsText.write_classed(session_of(player_id), class_id, skin))
 
 
-## Text for one player: a refusal, a rate limit, a command's reply. To the one who asked, because
-## 'you are gagged' is nobody else's business and a broadcast refusal is a punishment announced.
-func notice(peer_id: int, text: String) -> void:
-	_tell(peer_id, ZzEvents.Kind.NOTICE, ZzEventsText.write_notice(text))
-
-
 ## One routed line to one peer. What [GSGameServices] sends through, via the link.
 func send_chat(peer_id: int, wire: Dictionary) -> void:
 	_tell(peer_id, ZzEvents.Kind.CHAT, ZzEventsText.write_chat(wire))
 
 
 # Server: what a joining peer is told
-
-func _on_request(message: GSNetMessage) -> void:
-	var ask := message as ZzRequest
-
-	if ask == null or net == null or not net.is_server:
-		return
-
-	# [b]From the message, which gs-net stamped from the TRANSPORT.[/b] A peer id inside a
-	# body is a claim; `sender_peer_id` is what the socket said, which is the only version
-	# of it a server may act on.
-	var peer_id := ask.sender_peer_id
-
-	match ask.kind:
-		ZzEvents.Ask.READY:
-			_admit(peer_id)
-		ZzEvents.Ask.SAY:
-			var said := ZzEventsText.read_say(ask.reader())
-
-			if bool(said["ok"]):
-				# Emitted rather than acted on: everything about what a line means is
-				# [GSChatRouter]'s, and the router is the module's.
-				say_requested.emit(
-					peer_id, StringName(str(said["channel"])), str(said["text"])
-				)
-		ZzEvents.Ask.BUY:
-			var buying := ZzEventsText.read_buy(ask.reader())
-			var buyer: Variant = game.players.get(player_key(player_for_peer(peer_id)))
-
-			if bool(buying["ok"]) and buyer != null and game.shop != null:
-				var _sold: bool = game.shop.buy(buyer, str(buying["id"]))
-		ZzEvents.Ask.GEAR:
-			ZzNetHands.gear(self, peer_id, ask.reader())
-		ZzEvents.Ask.FIT:
-			_fit_asked(peer_id, ZzEventsText.read_fit(ask.reader()))
-		ZzEvents.Ask.SPECTATE:
-			var step := ZzEvents.read_ask_spectate(ask.reader())
-
-			if bool(step["ok"]):
-				_spectate_step(peer_id, int(step["direction"]))
-
 
 ## A client asked to fit a weapon. The code is decoded against the server's catalogue and
 ## [code]fit_weapon[/code] validates the result: a hostile code can only ask for a legal fitting.
@@ -833,28 +777,6 @@ var _impact_at := 0.0
 
 # Client: what it does with all that
 
-func ask_ready() -> void:
-	_ask(ZzEvents.Ask.READY, PackedByteArray([0]))
-
-
-## Says something. The server decides what it means and who hears it.
-func ask_say(channel_id: StringName, text: String) -> void:
-	if text.strip_edges() == "":
-		return
-
-	_ask(ZzEvents.Ask.SAY, ZzEventsText.write_say(channel_id, text))
-
-
-## Asks the trader for [param item_id]. Client side.
-func ask_buy(item_id: String) -> void:
-	_ask(ZzEvents.Ask.BUY, ZzEventsText.write_buy(item_id))
-
-
-## Asks the server to fit [param weapon_id] so. Client side; offline the game is told directly.
-func ask_fit(weapon_id: StringName, code: int) -> void:
-	_ask(ZzEvents.Ask.FIT, ZzEventsText.write_fit(weapon_id, code))
-
-
 func _on_game_event(event: ZzEvent) -> void:
 	var reader := event.reader()
 
@@ -883,11 +805,6 @@ func _on_game_event(event: ZzEvent) -> void:
 
 			if bool(wire["ok"]):
 				chat_received.emit(wire)
-		ZzEvents.Kind.NOTICE:
-			var text := ZzEventsText.read_notice(reader)
-
-			if bool(text["ok"]):
-				notice_received.emit(str(text["text"]))
 		ZzEvents.Kind.SPECTATE:
 			_apply_spectate(reader)
 		ZzEvents.Kind.FITTING:

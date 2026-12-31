@@ -56,43 +56,18 @@ static func _on_dry(_slot: int, bridge: ZzNetBridge, player_id: StringName, last
 	var fresh := tick - last[0] > int(bridge.game.tick_rate * DRY_GAP_S)
 	last[0] = tick
 	if fresh:
-		_send(bridge, player_id, false, Vector3.ZERO)
-
-
-## Server side, on a confirmed hit: blood for the others, and the thud where the shooter swings.
-static func landed(bridge: ZzNetBridge, shooter: StringName, shooter_peer: int, point: Vector3) -> void:
-	var who := bridge.game.player_by_id(shooter)
-	if who == null:
-		return
-	var _sent := bridge.splat(point, who.eye_position(), shooter_peer)
-	if not ZzWeaponSounds.is_melee(who.held_id()):
-		return
-	var tick := bridge.game.current_tick()
-	if tick - int(who.get_meta(&"zz_hit_heard", -bridge.game.tick_rate)) <= int(bridge.game.tick_rate * HIT_GAP_S):
-		return
-	who.set_meta(&"zz_hit_heard", tick)
-	_send(bridge, shooter, true, point)
-
-
-static func _send(bridge: ZzNetBridge, player_id: StringName, hit: bool, point: Vector3) -> void:
-	var session_id := bridge.session_of(player_id)
-	var body := write(session_id, hit, point)
-	var own := bridge.peer_for_player(session_id)
-	for peer_id: int in bridge._ready_peers:
-		if peer_id != own:
-			bridge._tell(peer_id, ZzEvents.Kind.HAND, body)
+		bridge._on_dry_hand(player_id)
 
 
 ## Server side: [param player_id] armed a grenade, or no longer holds an armed one. To everybody, the holder too.
 static func serve(bridge: ZzNetBridge) -> void: # hot-script: runs once per backpack or grenade event, never per tick
-	bridge.game.player_shoved.connect(func(id: StringName) -> void: cue(bridge, id, ZzBodyCues.SHOVE))
+	bridge.game.player_shoved.connect(bridge._on_shoved)
 	bridge.game.player_armed.connect(bridge.announce_armed)
 	bridge.game.player_armed.connect(func(id: StringName, weapon_id: StringName) -> void: watch(id, weapon_id, bridge))
 	bridge.game.player_disarmed.connect(func(id: StringName) -> void: bridge.announce_armed(id, &""))
-	bridge.game.grenade_armed.connect(func(id: StringName, on: bool) -> void: armed(bridge, id, on))
+	bridge.game.grenade_armed.connect(bridge._on_grenade_armed)
 	# Healed (a kit, or pills): the ammunition event with player id 0, to that survivor alone.
-	bridge.game.player_healed.connect(func(id: StringName, _by: StringName, _amount: float) -> void:
-		bridge._tell(bridge.peer_for_player(bridge.session_of(id)), ZzEvents.Kind.AMMO, ZzEvents.write_player(0)))
+	bridge.game.player_healed.connect(bridge._on_healed)
 
 
 ## The backpack, from a client: [param drop] throws [param weapon_id] out, else it is taken in hand and put first in
@@ -101,60 +76,9 @@ static func ask_gear(bridge: ZzNetBridge, weapon_id: StringName, drop: bool) -> 
 	bridge._ask(ZzEvents.Ask.GEAR, ZzEventsText.write_fit(weapon_id, int(drop)))
 
 
-## [method ask_gear] on the server.
-static func gear(bridge: ZzNetBridge, peer_id: int, reader: GSNetReader) -> void: # hot-script: runs once per backpack or grenade event, never per tick
-	var asked := ZzEventsText.read_fit(reader)
-	var owner: ZzPlayer = bridge.game.players.get(bridge.player_key(bridge.player_for_peer(peer_id)))
-	if bool(asked["ok"]) and owner != null:
-		var _done: bool = bridge.game.weapon_layer.gear(owner, asked["id"], int(asked["code"]) == 1)
-
-
-static func armed(bridge: ZzNetBridge, player_id: StringName, on: bool) -> void: # hot-script: runs once per backpack or grenade event, never per tick
-	var session_id := bridge.session_of(player_id)
-	var body := write(session_id, false, Vector3.ZERO, ARMED if on else DISARMED)
-	for peer_id: int in bridge._ready_peers:
-		bridge._tell(peer_id, ZzEvents.Kind.HAND, body)
-
-
-## Server side: a survivor was hurt, so they grunt. Gives the peer who is them, for the wound's direction.
-# hot-script: one-off event, a hit landed
-static func hurt(bridge: ZzNetBridge, player_id: StringName) -> int:
-	cue(bridge, player_id, ZzBodyCues.GRUNT)
-	return bridge.peer_for_player(bridge.session_of(player_id))
-
-
-## A grunt or a shove ([ZzBodyCues] codes) to whoever should hear it.
-# hot-script: one-off event, never per tick
-static func cue(bridge: ZzNetBridge, player_id: StringName, what: int) -> void:
-	var who := bridge.game.player_by_id(player_id)
-	if who == null or (what == ZzBodyCues.GRUNT and (not who.is_up() or not ZzBodyCues.may_grunt(who))):
-		return
-	var session_id := bridge.session_of(player_id)
-	var body := write(session_id, false, Vector3.ZERO, what)
-	var own := bridge.peer_for_player(session_id)
-	for peer_id: int in bridge._ready_peers:
-		if peer_id != own or what == ZzBodyCues.SHOVE:
-			bridge._tell(peer_id, ZzEvents.Kind.HAND, body)
-
-
 static func write(session_id: int, hit: bool, point: Vector3, code: int = -1) -> PackedByteArray:
 	var w := GSNetWriter.new()
 	w.write_varint(session_id)
 	w.write_uint(code if code >= 0 else int(hit), 3)
 	w.write_vector3_range(point, -ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)
 	return w.to_bytes()
-
-
-## Client side.
-static func receive(bridge: ZzNetBridge, reader: GSNetReader) -> void: # hot-script: runs once per backpack or grenade event, never per tick
-	var session_id := reader.read_varint()
-	var code := reader.read_uint(3)
-	var point := reader.read_vector3_range(-ZzEvents.WORLD_EXTENT, ZzEvents.WORLD_EXTENT, ZzEvents.POS_BITS)
-	if not reader.ok():
-		return
-	if code >= ZzBodyCues.GRUNT:
-		bridge.body_heard.emit(session_id, code)
-	elif code >= ARMED:
-		bridge.grenade_heard.emit(session_id, code == ARMED)
-	else:
-		bridge.hand_heard.emit(session_id, code == HIT, point)
