@@ -25,18 +25,10 @@ var _down_eased: float = 0.0
 ## The controller's landing (not emitted in a prediction replay) kicks the own camera's dip; its slide edges cant the gun.
 # hot-script: connects two signals once, as the camera is built
 func _follow_landings() -> void:
-	if player.controller != null and not player.controller.landed.is_connected(_on_landed):
-		player.controller.landed.connect(_on_landed)
-		player.controller.slide_changed.connect(_on_slide_changed)
+	if player.controller != null and _slide_view.controller != player.controller:
+		player.controller.landed.connect(_slide_view.landed.bind(_motion))
+		player.controller.slide_changed.connect(_slide_view.changed.bind(self))
 		_slide_view.controller = player.controller
-
-
-func _on_slide_changed(sliding: bool) -> void:
-	_slide_view.slide(sliding, view_model)
-
-
-func _on_landed(impact: float) -> void:
-	_motion.note_landing(impact)
 
 
 ## The camera motion settings onto the view cues ([method ZzViewMotion.scale]), when [param key] is one of them (or
