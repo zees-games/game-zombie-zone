@@ -591,47 +591,31 @@ func on_weapon(where: Vector3, kind: int, weapon_id: StringName = &"") -> bool:
 
 
 func special_voice(kind: StringName, where: Vector3) -> int:
-	var id := cue(kind, &"voice")
-	if id == &"":
-		return 0
-	_duck_music(&"special_voice", VOICE_DUCK_SECONDS)
-	return at(id, where)
+	return GSSimZzMusic.cue_at(self, kind, &"voice", where, 1.0, true)
 
 
-## Lowers the music bus under a loud one-shot and lets it back up after [param seconds].
 func _duck_music(holder: StringName, seconds: float) -> void:
-	if manager == null or not is_inside_tree():
-		return
-	manager.duck(holder)
-	get_tree().create_timer(seconds).timeout.connect(manager.unduck.bind(holder), CONNECT_ONE_SHOT)
+	GSSimZzMusic.duck(self, holder, seconds)
 
 
 ## A defibrillator's charge and zap, with the music stepping aside for them.
 func defib(id: StringName, where: Vector3) -> int:
-	_duck_music(&"defib", DEFIB_DUCK_SECONDS)
-	return at(id, where)
+	return GSSimZzMusic.defib(self, id, where)
 
 
 ## Cache the profile and catalogue lookup when the zombie first enters the view.
 func prepare_hit_cue(kind: StringName) -> void:
-	if not _cues.has(kind):
-		cue(kind, &"hurt")
+	GSSimZzMusic.prepare(self, kind)
 
 
 ## The kind's cue for [param key] (`idle`, `rage`, `attack`, `die`, `hurt`, `voice`, ...): its profile's
 ## `cue_<key>`, else the shipped list; an id the catalogue lacks gives the first-generation sound.
 func cue(kind: StringName, key: StringName) -> StringName:
-	if not _cues.has(kind):
-		_cues[kind] = _read_cues(kind)
-	var id := StringName(str((_cues[kind] as Dictionary).get(String(key), "")))
-	if id != &"" and manager != null and manager.catalogue != null and manager.catalogue.has(id):
-		return id
-	return _legacy(kind, key)
+	return GSSimZzMusic.cue(self, kind, key)
 
 
 func cue_at(kind: StringName, key: StringName, where: Vector3, volume: float = 1.0) -> int:
-	var id := cue(kind, key)
-	return at(id, where, volume) if id != &"" else 0
+	return GSSimZzMusic.cue_at(self, kind, key, where, volume, false)
 
 
 ## Gore of a confirmed kill: a skull cracks, anything else comes apart wet.
@@ -640,15 +624,7 @@ func gore_at(where: Vector3, headshot: bool) -> void:
 
 
 func _read_cues(kind: StringName) -> Dictionary:
-	var out: Dictionary = ZzCues.of(kind).duplicate()
-	var set := ZzNpcProfiles.make_set()
-	if set.has_id(String(kind)):
-		var res := set.load_profile(String(kind))
-		if res.ok:
-			for key: String in ZzCues.KEYS:
-				if (res.value as GSProfile).extra.has("cue_" + key):
-					out[key] = (res.value as GSProfile).extra["cue_" + key]
-	return out
+	return GSSimZzMusic.read_cues(self, kind)
 
 
 static func _legacy(kind: StringName, key: StringName) -> StringName:
@@ -667,43 +643,19 @@ static func _legacy(kind: StringName, key: StringName) -> StringName:
 
 
 func music(id: StringName) -> void:
-	if manager == null:
-		return
-
-	# The horde's and the brute's music is the loudest thing the mix does: the ambience steps back.
-	var layer := _mood_layer()
-	if layer != null:
-		if id == &"":
-			layer.unduck(&"music")
-		else:
-			layer.duck(&"music", 0.25)
-
-	_horde_wanted = id == MUSIC_HORDE
-	if id == &"":
-		_brute_target = 0.0
-		manager.stop_music(2.0)
-	elif manager.music_id() != id:
-		var _handle := manager.play_music(id, 1.5)
+	GSSimZzMusic.music(self, id)
 
 
 ## A brute on the field adds its stem over the horde's bed instead of replacing it: the two loops play
 ## together, the brute's fading in and out with [method advance_music] and the bed stepping back under it.
 func brute_layer(on: bool) -> void:
-	if manager == null:
-		return
-	_brute_target = 1.0 if on else 0.0
-	if on and manager.music_id() == &"":
-		_bed_for_brute = true
-		var _bed := manager.play_music(MUSIC_HORDE, 1.5)
-	var layer := _mood_layer()
-	if on and layer != null:
-		layer.duck(&"music", 0.25)
+	GSSimZzMusic.brute(self, on)
 
 
 ## Moves the brute stem's level toward its target and keeps its voice alive; call every frame.
 # native-twin: GSSimZzMusic.advance
 func advance_music(delta: float) -> void:
-	if ClassDB.class_exists(&"GSSimZzMusic"): ClassDB.class_call_static(&"GSSimZzMusic", &"advance", self, delta)
+	GSSimZzMusic.advance(self, delta)
 
 
 ## The mood layer under the director, which the music ducks.
