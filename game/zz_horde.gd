@@ -823,11 +823,9 @@ func snap_to_nav(at: Vector3) -> Vector3:
 ## A zombie's swing landed on [param victim]. Through the game: the difficulty, the down, the
 ## slowdown and the stats are all its.
 func melee(npc: GSNpcInstance, victim: StringName, amount: float) -> void:
-	if npc == null or not npc.is_alive():
-		return
+	if npc != null:
+		GSSimZzTick.melee(self, npc, victim, amount)
 
-	var body := npc.node as ZzZombieBody
-	game.zombie_hit(npc, entity_id_for(npc), victim, amount * (body.limb_attack_scale() if body != null else 1.0))
 
 ## Everything a special does that touches a survivor goes through the game, which owns pins
 ## and hazards. These are the names a special's brain calls.
@@ -1130,10 +1128,8 @@ func barricade_centre(id: String) -> Vector3:
 ## A zombie spent [param delta] seconds tearing at barricade [param id]. Through the game, which
 ## owns its strength. A brute's arms are ten of a common's; a special's two.
 func bash(id: String, npc: GSNpcInstance, delta: float) -> void:
-	if game == null or npc == null or not npc.is_alive():
-		return
-
-	game.bash_barricade(id, config.barricade_bash * arms_of(npc) * delta)
+	if npc != null:
+		GSSimZzTick.bash(self, id, npc, delta)
 
 
 # --- Specials ---------------------------------------------------------------------------------

@@ -830,36 +830,8 @@ func barricade_intact(id: String) -> bool:
 ## [param fraction] of its strength: whole is the wood's own colour, a quarter is near black.
 ## Collision is switched deferred: this is called from inside the physics tick.
 func set_barricade(id: String, intact: bool, fraction: float) -> void:
-	var entry: Variant = _barricades.get(id)
+	GSSimZzTick.show_barricade(self, id, intact, fraction)
 
-	if entry == null:
-		return
-
-	var e := entry as Dictionary
-	var was := bool(e["intact"])
-	e["intact"] = intact
-	e["fraction"] = fraction
-
-	if was and not intact:
-		var bounds: AABB = e["bounds"]
-		wood_broke.emit(bounds.get_center(), clampf(bounds.get_longest_axis_size(), 0.5, 3.0))
-
-	if was != intact:
-		for shape: CollisionShape3D in e["shapes"]:
-			if is_instance_valid(shape):
-				shape.set_deferred(&"disabled", not intact)
-
-	var shade := lerpf(0.3, 1.0, clampf(fraction, 0.0, 1.0))
-
-	for mesh: MeshInstance3D in e["drawn"]:
-		if not is_instance_valid(mesh):
-			continue
-		mesh.visible = intact
-		var tint: Color = mesh.get_meta(&"zz_tint", Color.WHITE)
-		# Three steps, not a material per percent: a few shared materials, never one per hit.
-		var step := snappedf(shade, 0.233)
-		mesh.material_override = ZzMaterials.material(str(mesh.get_meta(&"zz_mat", "wood")),
-			Color(tint.r * step, tint.g * step, tint.b * step), "barricade")
 
 ## Takes a gate's boxes away: collision and picture.
 func open_gate(gate: String) -> void:

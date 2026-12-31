@@ -1721,45 +1721,13 @@ func _reset_barricades() -> void:
 
 
 func _tell_horde_barricades() -> void:
-	if horde == null:
-		return
-
-	var standing := {}
-
-	for id: String in barricades:
-		if bool((barricades[id] as Dictionary)["intact"]):
-			standing[id] = map.barricade_bounds(id)
-
-	horde.set_barricades(standing)
+	GSSimZzTick.tell_barricades(self)
 
 
 ## The horde tore [param amount] off barricade [param id]. Server only. At nothing it breaks:
 ## gone, and the way in is open until somebody mends it.
 func bash_barricade(id: String, amount: float) -> void:
-	var entry: Variant = barricades.get(id)
-
-	if entry == null or not bool((entry as Dictionary)["intact"]) or amount <= 0.0:
-		return
-
-	var e := entry as Dictionary
-	e["torn_at"] = now()
-	var before := float(e["health"]) / float(e["max"])
-	e["health"] = maxf(float(e["health"]) - amount, 0.0)
-	var after := float(e["health"]) / float(e["max"])
-
-	if float(e["health"]) <= 0.0:
-		e["intact"] = false
-		map.set_barricade(id, false, 0.0)
-		_tell_horde_barricades()
-		barricade_changed.emit(id, 0.0, false)
-		notice.emit("They are through %s!" % str(e["label"]))
-		GSLog.info(CHANNEL, "a barricade broke", {"id": id})
-		return
-
-	# Told in steps of a sixteenth: a crowd at a window is a hit every tick, and a message per hit to every client is the whole wire.
-	if floori(before * 16.0) != floori(after * 16.0):
-		map.set_barricade(id, true, after)
-		barricade_changed.emit(id, after, true)
+	GSSimZzTick.bash_barricade(self, id, amount)
 
 
 ## Whether something has torn at barricade [param id] in the last [constant MEND_LOCKOUT] s.
