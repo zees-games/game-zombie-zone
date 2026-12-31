@@ -526,9 +526,9 @@ func _build_netcode() -> GSResult:
 	bridge.loot_priced.connect(GSSimZzFrame.floor_price.bind(world_view))
 	bridge.loot_removed.connect(GSSimZzFrame.floor_taken.bind(self))
 	bridge.loot_moved.connect(GSSimZzFrame.floor_moved.bind(world_view))
-	bridge.hazard_added.connect(world_view.add_hazard)
+	bridge.hazard_added.connect(GSSimZzFrame.area_added.bind(world_view))
 	preload("zz_sky_view.gd").see(world_view, bridge.sky_shot)
-	bridge.hazard_removed.connect(world_view.remove_hazard)
+	bridge.hazard_removed.connect(GSSimZzFrame.area_removed.bind(world_view))
 	bridge.turret_added.connect(GSSimZzFrame.sentry_placed.bind(world_view))
 	bridge.turret_fired.connect(GSSimZzFrame.sentry_fired.bind(world_view))
 	bridge.turret_removed.connect(GSSimZzFrame.sentry_ended.bind(world_view))
@@ -670,8 +670,8 @@ func _hear_the_world() -> void:
 			_on_unpin(_session(victim), why))
 
 	if game.hazards != null:
-		game.hazards.area_added.connect(world_view.add_hazard)
-		game.hazards.area_ended.connect(world_view.remove_hazard)
+		game.hazards.area_added.connect(GSSimZzFrame.area_added.bind(world_view))
+		game.hazards.area_ended.connect(GSSimZzFrame.area_removed.bind(world_view))
 		game.hazards.launched.connect(GSSimZzFrame.hazard_throw.bind(world_view))
 		game.hazards.landed.connect(GSSimZzFrame.hazard_land.bind(world_view))
 		game.hazards.bounced.connect(GSSimZzFrame.hazard_bounce.bind(world_view))

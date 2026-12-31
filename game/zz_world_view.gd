@@ -268,71 +268,12 @@ func remove_loot(id: int) -> void:
 
 # Hazards
 
-## Shows the game's own smoke or fire cloud for a hazard; freed with [param node].
-func _attach_cloud(node: Node3D, fx: int, at: Vector3, radius: float, seconds: float) -> void:
-	var cloud := ZzGrenadeFx.show(effects, get_tree(), fx, at, radius, seconds)
-
-	if cloud != null:
-		cloud.reparent(node)
-
 func add_hazard(id: int, kind: StringName, at: Vector3, radius: float, seconds: float, height: float = 0.0) -> void:
-	remove_hazard(id)
-	var node := Node3D.new()
-	node.name = "Hazard_%d" % id
-	add_child(node)
-	node.global_position = at + Vector3(0.0, 0.03, 0.0)
-	node.set_meta(&"life", seconds)
-	_hazards[id] = node
-
-	var colour := Color(0.45, 0.85, 0.12, 0.55)
-
-	match kind:
-		ZzHazards.BOX_ACID, ZzHazards.BOX_LAVA, ZzHazards.BOX_FIRE, ZzHazards.BOX_ELECTRIC, ZzHazards.ACID:
-			if kind == ZzHazards.ACID and audio != null:
-				var _splat := audio.at(ZzAudio.SPLAT, at)
-			ZzHazardView.area(node, kind, radius, height)
-			_scene.call(&"grow", id, node, radius)  # perf-lint: allow dynamic_call a native class reached by name
-			return
-		&"fire":
-			colour = Color(1.0, 0.45, 0.08, 0.35)
-			_attach_cloud(node, ZzGrenadeFx.FIRE, at, radius, seconds)
-		&"heal":
-			colour = Color(0.3, 1.0, 0.45, 0.3)
-		&"ticking":
-			ZzBoxTickTock.hang(self, node, radius)
-			_scene.call(&"grow", id, node, radius)  # perf-lint: allow dynamic_call a native class reached by name
-			return
-		&"flash":
-			var burst := OmniLight3D.new()
-			burst.light_color = Color(1.0, 1.0, 0.95)
-			burst.omni_range = radius
-			burst.light_energy = 16.0
-			burst.position.y = 1.2
-			node.add_child(burst)
-			return
-		&"smoke":
-			_attach_cloud(node, ZzGrenadeFx.SMOKE, at, radius, seconds)
-			return
-		&"goo", &"goo_trail":
-			colour = Color(0.02, 0.02, 0.04, 0.85)
-			if kind == &"goo" and audio != null:
-				var _glop := audio.at(ZzAudio.SPLAT, at)
-
-	ZzHazardView.pool(node, colour, radius)
-	_scene.call(&"grow", id, node, radius)  # perf-lint: allow dynamic_call a native class reached by name
+	GSSimZzFrame.area_added(id, kind, at, radius, seconds, height, self)
 
 
 func remove_hazard(id: int) -> void:
-	var node: Node3D = _hazards.get(id)
-	_hazards.erase(id)
-	_scene.call(&"settle", id)  # perf-lint: allow dynamic_call a native class reached by name
-
-	_on_hazard_gone(node)
-
-
-func _on_hazard_gone(node: Node3D) -> void:
-	if node != null and is_instance_valid(node) and not ZzHazardView.retire(node):
-		node.queue_free()
+	GSSimZzFrame.area_removed(id, self)
 
 
 # Thrown things
