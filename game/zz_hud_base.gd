@@ -228,24 +228,13 @@ func _rect(colour: Color, preset: int, left: float, top: float, width: float, he
 
 ## A line about a box in the box's colour, and an optional second one under it.
 func box_banner(title: String, message: String, colour: Color) -> void:
-	if _banner == null:
-		return
+	GSSimZzFrame.box_banner(self, title, message, colour)
 
-	_banner.text = title
-	_banner.add_theme_color_override("font_color", colour.lightened(0.15))
-	_banner_line.text = message
-	_banner_for = 4.0
 
 ## Who opened which box, bottom right (`zz_box_toast.gd`), made on the first one.
 func box_notice(title: String, who: String, colour: Color) -> void:
-	if _root == null:
-		return
+	GSSimZzFrame.box_notice(self, title, who, colour)
 
-	if _toasts == null:
-		_toasts = ZzBoxToast.new()
-		_root.add_child(_toasts)
-
-	_toasts.make_toast(title, who, colour)
 
 ## Kept for the client's call; nothing is drawn. The "press E to ..." line was a box that said what a key does,
 ## and the owner had the HUD stop explaining itself.

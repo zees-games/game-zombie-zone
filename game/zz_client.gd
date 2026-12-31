@@ -482,11 +482,11 @@ func _build_netcode() -> GSResult:
 	bridge.roster_changed.connect(_on_roster_changed)
 	bridge.phase_received.connect(_on_phase)
 	bridge.round_changed.connect(_on_round)
-	bridge.death_received.connect(_on_death)
-	bridge.downed_received.connect(_on_down)
-	bridge.revived_received.connect(_on_revive)
-	bridge.rescued_received.connect(_on_rescue)
-	bridge.defibbed_received.connect(_on_defib)
+	bridge.death_received.connect(GSSimZzFrame.notice_death.bind(self))
+	bridge.downed_received.connect(GSSimZzFrame.notice_down.bind(self))
+	bridge.revived_received.connect(GSSimZzFrame.notice_revive.bind(self))
+	bridge.rescued_received.connect(GSSimZzFrame.notice_rescue.bind(self))
+	bridge.defibbed_received.connect(GSSimZzFrame.notice_defib.bind(self))
 	bridge.armed_received.connect(GSSimZzFrame.arm_received.bind(self))
 	bridge.ammo_received.connect(GSSimZzFrame.ammo_received.bind(self))
 	bridge.map_received.connect(_on_map)
@@ -498,8 +498,8 @@ func _build_netcode() -> GSResult:
 			gate.hold(&"map", "Loading the map"))
 	bridge.pin_received.connect(GSSimZzFrame.remote_pin.bind(self))
 	bridge.unpin_received.connect(GSSimZzFrame.remote_unpin.bind(self))
-	bridge.box_received.connect(_on_box)
-	bridge.bile_received.connect(_on_bile)
+	bridge.box_received.connect(GSSimZzFrame.notice_box.bind(self))
+	bridge.bile_received.connect(GSSimZzFrame.notice_bile.bind(self))
 	bridge.objective_received.connect(_objective_relay.objective_received.bind(self))
 	bridge.effects_received.connect(func(rows: Array) -> void:
 		if world_view != null:
@@ -616,16 +616,12 @@ func _hear_the_world() -> void:
 	game.phase_changed.connect(_on_phase)
 	game.round_began.connect(func(n: int, _map: StringName) -> void: _on_round(n, true, false))
 	game.round_over.connect(func(n: int, won: bool, why: String) -> void: _on_round(n, false, won, why))
-	game.player_died.connect(func(id: StringName, by: StringName, why: StringName) -> void:
-		_on_death(_session(id), _session_of_killer(by), why, _kind_of_killer(by),
-			game.players[id].death_weapon if game.players.has(id) else &""))
-	game.player_downed.connect(func(id: StringName, by: StringName, why: StringName) -> void:
-		_on_down(_session(id), _session_of_killer(by), why, _kind_of_killer(by)))
-	game.player_revived.connect(func(id: StringName, by: StringName) -> void:
-		_on_revive(_session(id), _session_of_killer(by)))
-	game.player_rescued.connect(func(id: StringName) -> void: _on_rescue(_session(id)))
-	game.player_healed.connect(func(id: StringName, _by: StringName, _amount: float) -> void: _on_healed(id == &"local"))
-	game.player_biled.connect(func(id: StringName, seconds: float) -> void: _on_bile(_session(id), seconds))
+	game.player_died.connect(GSSimZzFrame.local_death.bind(self))
+	game.player_downed.connect(GSSimZzFrame.local_down.bind(self))
+	game.player_revived.connect(GSSimZzFrame.local_revive.bind(self))
+	game.player_rescued.connect(GSSimZzFrame.local_rescue.bind(self))
+	game.player_healed.connect(GSSimZzFrame.local_healed.bind(self))
+	game.player_biled.connect(GSSimZzFrame.local_bile.bind(self))
 	ZzHurtView.wire_offline(self, _on_hurt)
 	game.hit_landed.connect(_hands_relay.local_hit.bind(self))
 	game.notice.connect(_on_notice)
@@ -683,8 +679,7 @@ func _hear_the_world() -> void:
 		game.loot.moved_many.connect(GSSimZzFrame.floor_moved.bind(world_view))
 
 	if game.boxes != null:
-		game.boxes.opened.connect(func(id: StringName, type_id: StringName, title: String, message: String) -> void:
-			_on_box(_session(id), type_id, title, message))
+		game.boxes.opened.connect(GSSimZzFrame.local_box.bind(self))
 		game.boxes.effects_changed.connect(GSSimZzFrame.effects_changed.bind(self))
 
 
@@ -793,56 +788,6 @@ func _on_round(number: int, began: bool, won: bool, why: String = "") -> void:
 		chat.say_locally(why, Color(0.98, 0.86, 0.40))
 
 
-func _on_death(session_id: int, by: int, why: StringName, by_kind: StringName, weapon_id: StringName = &"") -> void:
-	var who := _player_of(session_id)
-	var mine := session_id == _watch_id
-
-	if killcam != null and who != null:
-		killcam.note_moment(who.player_id, "fell to %s" % ("a " + String(by_kind) if by_kind != &"" else "the horde"), "THE LAST STAND", weapon_id)
-
-	if audio != null and mine:
-		var _heard := audio.play(ZzAudio.YOU_ARE_DEAD)
-
-	if chat != null:
-		chat.say_locally(_feed_line(_name_of(session_id), "died", by, why, by_kind, mine), Color(0.95, 0.5, 0.45))
-
-	if who != null and world_view != null:
-		world_view.unpin(who)
-
-	_fall(who)
-
-
-## [param who]'s body falls the way the server picked ([member ZzPlayer.death]), copied from the figure this client draws (a downed survivor's crawl included); the figure stays hidden while they are dead ([method ZzPlayer.present_body]).
-## Nobody's figure, nothing: a first-person survivor never had one drawn here. Called from [method _on_death], solo and connected alike, before the next frame hides the figure.
-func _fall(who: ZzPlayer) -> void:
-	if who == null or world_view == null or who.figure == null or not who.figure.visible:
-		return
-	var velocity := who.controller.state.velocity if who.controller != null else Vector3.ZERO
-	var _body := world_view.drop_survivor(who.figure, who.death, velocity)
-
-
-func _on_down(session_id: int, by: int, why: StringName, by_kind: StringName) -> void:
-	var who := _player_of(session_id)
-	var mine := session_id == _watch_id
-
-	# The hold is lost when nobody is up, so the last down is as decisive as the last death.
-	if killcam != null and who != null:
-		killcam.note_moment(who.player_id, "went down to %s" % ("a " + String(by_kind) if by_kind != &"" else "the horde"), "THE LAST STAND")
-
-	if audio != null:
-		if mine:
-			var _down := audio.play(ZzAudio.YOU_ARE_DOWN)
-		elif who != null:
-			var _call := audio.at(ZzAudio.CALL_MEDIC, who.global_position)
-
-	if mine and hud != null:
-		hud.shout("YOU ARE DOWN", 2.0)
-
-	# Your own downing is on the health plate already: not said twice.
-	if chat != null and not mine:
-		chat.say_locally(_feed_line(_name_of(session_id), "is down", by, why, by_kind, mine), Color(0.98, 0.7, 0.4))
-
-
 ## One line of the feed. [param mine]: it is about the person reading it, whose name is
 ## "You" and whose verb agrees with it ("You are down", "You bled out"); the first play test
 ## read "You is down (strangler)". The killer's kind is said as a name ("a strangler").
@@ -863,38 +808,6 @@ static func feed_line(name_of: String, what: String, by_name: String, why: Strin
 	return "%s %s" % [who, verb]
 
 
-func _feed_line(name_of: String, what: String, by: int, why: StringName, by_kind: StringName, mine: bool = false) -> String:
-	return feed_line(name_of, what, _name_of(by) if by != 0 else "", why, by_kind, mine)
-
-
-func _on_revive(session_id: int, by: int) -> void:
-	if session_id == _watch_id and audio != null:
-		var _up := audio.play(ZzAudio.YOU_ARE_UP)
-
-	if chat != null:
-		var mine := session_id == _watch_id
-		chat.say_locally("%s%s" % [feed_line(_name_of(session_id), "was picked up", "", &"", &"", mine),
-			" by %s" % _name_of(by) if by != 0 else ""], Color(0.6, 0.95, 0.6))
-
-
-func _on_healed(mine: bool = true) -> void:
-	if mine and audio != null:
-		var _healed := audio.play(ZzAudio.HEALED)
-
-
-func _on_defib(session_id: int, by: int) -> void:
-	var body := _player_of(session_id)
-
-	if audio != null:
-		var _zap := audio.defib(ZzAudio.DEFIB_ZAP, body.feet() + Vector3(0.0, 0.3, 0.0)) if body != null else 0
-
-		if session_id == _watch_id:
-			var _up := audio.play(ZzAudio.YOU_ARE_UP)
-
-	if chat != null:
-		chat.say_locally("%s was shocked back by %s" % [_name_of(session_id), _name_of(by)], Color(0.6, 0.95, 0.6))
-
-
 ## The defibrillator's hands under the camera, made once; `GSSimZzFrame` shows them while one charges.
 func _make_defib_hands() -> void:
 	if defib_hands != null and is_instance_valid(defib_hands):
@@ -903,40 +816,6 @@ func _make_defib_hands() -> void:
 	defib_hands = ZzDefibHands.new()
 	defib_hands.name = "DefibHands"
 	camera.add_child(defib_hands)
-
-
-func _on_rescue(session_id: int) -> void:
-	if chat != null:
-		chat.say_locally(feed_line(_name_of(session_id), "is back", "", &"", &"", session_id == _watch_id),
-			Color(0.6, 0.95, 0.6))
-
-
-func _on_box(session_id: int, type_id: StringName, _title: String, message: String) -> void:
-	var who := _player_of(session_id)
-
-	if audio != null:
-		if who != null:
-			var _opened := audio.at(ZzAudio.BOX_OPEN, who.global_position) if session_id != _watch_id else 0
-		if session_id == _watch_id:
-			var _mine := audio.play(ZzAudio.BOX_OPEN)
-
-	if link != null and game.boxes != null:
-		var _reward := game.boxes.sounds.fire(type_id, &"reward", who.global_position if who != null else Vector3.ZERO)
-
-	var colour: Color = _box_colours.get(type_id, Color(0.8, 0.6, 0.25))
-	if hud != null:
-		hud.box_banner(message, "", colour)
-		hud.box_notice(game.boxes.title_of(type_id) if game.boxes != null else "Box", _name_of(session_id), colour)
-	preload("zz_box_open_fx.gd").on_box_opened(world_view, who, colour)
-
-	# Connected, the server says the chat line; offline nobody else does.
-	if chat != null and link == null:
-		chat.say_locally(message, colour)
-
-
-func _on_bile(session_id: int, _seconds: float) -> void:
-	if session_id == _watch_id and game.effects != null:
-		var _flash := game.effects.flash(&"bile")
 
 
 func _on_objective(index: int, state: int) -> void:
