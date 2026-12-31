@@ -6,13 +6,7 @@ extends "zz_zombie_view_base.gd"
 ## the look shared by the whole crowd is never written; a copy only exists while a zombie fades.
 ## The shadow stays solid: a body that is there still blocks the light.
 func set_fade(alpha: float) -> void:
-	alpha = clampf(alpha, 0.0, 1.0)
-
-	if is_equal_approx(alpha, _fade):
-		return
-
-	_fade = alpha
-	_fade_meshes(find_children("*", "MeshInstance3D", true, false))
+	GSSimZombieViews.fade_view(self, alpha)
 
 
 func fade() -> float:
