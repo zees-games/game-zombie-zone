@@ -28,15 +28,6 @@ func bound(space: PhysicsDirectSpaceState3D, mask: int) -> Object:
 	return _native
 
 
-# native-twin: GSSimSightRay.reached
-## Those of [param who] (zombies or survivors) whose chest nothing on [param mask] hides from [param from]. All of them
-## without gs-sim, which is also what makes the props whose blasts ask this.
-func reached(space: PhysicsDirectSpaceState3D, mask: int, from: Vector3, who: Array) -> Array:  # perf-lint: allow untyped_array zombies or survivors
-	if space == null or not _bind_to(space, mask) or not _native.has_method(&"reached"):  # perf-lint: allow dynamic_call once an explosion
-		return who
-	return _native.call(&"reached", from, who)  # perf-lint: allow dynamic_call once an explosion
-
-
 ## Where a segment first hits [param mask], or INF.
 func hit(space: PhysicsDirectSpaceState3D, mask: int, from: Vector3, to: Vector3) -> Vector3:
 	_query.from = from

@@ -91,8 +91,9 @@ var commands_spec_fn: Callable = Callable()
 var in_rotation_fn: Callable = Callable()
 var feed: GSVoteBallotFeed = null
 
+var _native_rules: Object = preload("zz_native.gd").create(&"GSSimZzRules")
+
 ## Seconds since the map in play was built.
-var _rules: Object = preload("zz_native.gd").create(&"GSSimZzRules")
 var _on_map_sec: float = 0.0
 
 ## Whether this map has had its ballot (or been refused one), so it opens once.
@@ -291,7 +292,7 @@ func note_round_end() -> void:
 ## One tick.
 # native-twin: GSSimZzRules.vote_advance
 func advance(delta: float) -> void:
-	_rules.call(&"vote_advance", self, delta)
+	_native_rules.call(&"vote_advance", self, delta)
 
 
 ## The map's one vote.

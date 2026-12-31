@@ -97,6 +97,15 @@ func _rm_dir(dir: String) -> void:
 
 
 ## An infected that makes no progress toward the survivors is repathed, then put near them.
+## What the horde's tick does for one zombie: the stuck watch measures it, and what it answers is carried out.
+func _watch_stuck(game: ZzGame, npc: GSNpcInstance) -> void:
+	var near: Array = game.horde._nearest_survivor(npc.position())
+	var action: int = game.horde.stuck.observe(npc.instance_id, near[0], game.horde._time, 8)
+
+	if action != 0:
+		game.horde._rescue_if_stuck(npc, [action, near[0], near[1]])
+
+
 func _test_stuck_rescue() -> void:
 	_section("stuck infected: no progress means a repath, then a relocation near the survivors")
 	var game := await _hold(func(c: ZzConfig) -> void:
@@ -124,13 +133,13 @@ func _test_stuck_rescue() -> void:
 	var body := npc.node as ZzZombieBody
 	body.global_position = STREET + Vector3(0.0, 0.0, 30.0)
 	game.horde.stuck.clear()
-	game.horde._rescue_if_stuck(npc)
+	_watch_stuck(game, npc)
 	game.horde._time += 6.0
-	game.horde._rescue_if_stuck(npc)
+	_watch_stuck(game, npc)
 	_check(game.horde.stuck.repaths == 1 and game.horde.stuck.relocations == 0, "five seconds without progress repaths it", str(game.horde.stuck.describe()))
 	var from := npc.position()
 	game.horde._time += 8.0
-	game.horde._rescue_if_stuck(npc)
+	_watch_stuck(game, npc)
 	_check(game.horde.stuck.relocations == 1 and npc.position().distance_to(from) > 1.0, "twelve without progress relocates it", "%.1f m" % npc.position().distance_to(from))
 	var near := INF
 	for id in game.horde.survivor_ids():

@@ -15,6 +15,12 @@ const GRID_CLASS := &"GSSimCrowdGrid"
 const GRID := 4.0
 const SEEDS := 24
 
+
+## What [ZzWatchCull] reads of a horde here.
+class SpawnerHolder extends RefCounted:
+	var spawner: Object = null
+
+
 var _entered := 0
 var _finished := 0
 
@@ -245,8 +251,10 @@ func _living_section() -> void:
 	for npc: GSNpcInstance in spawner.all_npcs():
 		want.append(npc.instance_id)
 
-	var watch := ZzWatchCull.new(spawner, -50.0)
-	var got := watch._living(spawner)
+	var holder := SpawnerHolder.new()
+	holder.spawner = spawner
+	var watch := ZzWatchCull.new(holder, -50.0)
+	var got := watch._living()
 	_check(want.size() == 8 and got == want, "the same ids as all_npcs()", "%s against %s" % [got, want])
 	_check(ClassDB.instantiate(&"GSSimSpawnWatch").has_method(&"living"), "asked natively")
 
