@@ -47,28 +47,3 @@ static func mirror() -> Object:
 static func _make_mirror() -> Object:
 	_mirror = preload("../zz_native.gd").create(&"GSSimBodyMirror")
 	return _mirror
-
-
-func _register_net_vars() -> void:
-	mirror().call(&"bind", self, "zz_npc_net.gd", &"zz_npc")  # perf-lint: allow dynamic_call a native class reached by name
-
-	for spec in GSNpcNetSync.specs():
-		var field := replicate(spec["property"], GSNetVar.Type[spec["type"]])
-
-		if int(spec["bits"]) > 0:
-			field.bits(int(spec["bits"]))
-
-		if bool(spec["interpolated"]):
-			field.interpolated()
-
-	for spec in GSNpcNetSync.limb_specs():
-		replicate(spec["property"], GSNetVar.Type[spec["type"]]).bits(int(spec["bits"]))
-
-	replicate(&"net_anim", GSNetVar.Type.UINT).bits(5)
-	replicate(&"net_flags", GSNetVar.Type.UINT).bits(5)
-	replicate(&"net_hit", GSNetVar.Type.UINT).bits(5)
-
-
-## Authority only: the zombie's state into the replicated fields.
-func pull() -> void:
-	mirror().call(&"pull", self)  # perf-lint: allow dynamic_call a native class reached by name
