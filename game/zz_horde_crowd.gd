@@ -25,20 +25,4 @@ func _rebuild_grid() -> void:
 
 ## Makes the horde's native tables and turns the senses and the think pacing over to gs-sim.
 func _pick_crowd() -> void:
-	if senses != null:
-		senses.native_enabled = true
-	# Through `set` so an older gs-npc without pacing is simply not told.
-	if spawner != null:
-		spawner.set(&"pacing", true)
-
-	if brains_native == null:
-		brains_native = ClassDB.instantiate(NATIVE_BRAINS)
-
-	var threat := crowd_native and ClassDB.class_exists(NATIVE_THREAT)
-
-	if threat != (threat_native != null):
-		threat_native = ClassDB.instantiate(NATIVE_THREAT) if threat else null
-
-		if threat and spawner != null:
-			for npc in spawner.all_npcs():
-				_register_threat(npc)
+	GSSimZzHordeTick.pick_crowd(self)

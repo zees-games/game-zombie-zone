@@ -126,7 +126,6 @@ static func _make_crowd() -> Variant:
 
 ## gs-sim's `GSSimBotThreat` while the crowd grid is native, else null: the stand-ins' ranking of the crowd
 ## ([code]zz_bots.gd[/code] `_look`), off a table of each zombie's height and kind.
-const NATIVE_THREAT := &"GSSimBotThreat"
 var threat_native: Object = null
 
 ## gs-sim's `GSSimZombieBrains`, null until the first [method _pick_crowd]:
