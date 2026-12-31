@@ -1063,7 +1063,10 @@ func _build_settings() -> void:
 	# The starter set: the equipped list needs a credential the client does not hold (the server reads it).
 	GSLog.result(CHANNEL, "avatar actions", platform.add_avatar_actions(net, _avatar_figure))
 	# Walking is off while the cover is up, a menu is open or a line is typed.
-	platform.input_blocked_changed.connect(_suspend_input)
+	if GSNativeHooks.overridden(self, preload("zz_client_fitting.gd"), PackedStringArray(["_suspend_input"]), "client input"):
+		platform.input_blocked_changed.connect(_suspend_input)
+	else:
+		platform.input_blocked_changed.connect(GSSimZzFrame.suspend_input.bind(self))
 	_suspend_input(platform.is_input_blocked())
 
 	settings = platform.settings as ZzSettings

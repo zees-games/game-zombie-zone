@@ -46,24 +46,11 @@ func is_bestiary_open() -> bool:
 
 ## The list of infected the installed packs offer. Holds the pointer and the input like the shop.
 func open_bestiary() -> void:
-	if _bestiary_menu == null or is_bestiary_open() or is_shop_open():
-		return
-	_using = false
-	_firing = false
-	_aiming = false
-	_suspend_input(true)
-	platform.hold_pointer(&"bestiary")
-	_chat_shown(false)
-	_bestiary_menu.open()
+	GSSimZzFrame.show_bestiary(self, true)
 
 
 func close_bestiary() -> void:
-	if not is_bestiary_open():
-		return
-	_bestiary_menu.close()
-	_chat_shown(true)
-	_suspend_input(false)
-	platform.release_pointer(&"bestiary")
+	GSSimZzFrame.show_bestiary(self, false)
 
 
 ## A card was clicked: the server decides whether this player may spawn it.
