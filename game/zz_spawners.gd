@@ -154,34 +154,7 @@ func _shut(rolled: Variant) -> bool:
 
 # hot-script: a shelf being stocked, an event
 func _stock(id: StringName, slot: int) -> void:
-	if not _present:
-		return
-	var t: Dictionary = _traders[id]
-	var rolled := spawner.roll(id, int(_generation[id]))
-	_generation[id] = int(_generation[id]) + 1
-	if rolled.is_empty() or _shut(rolled):
-		var wait: float = maxf(float(t.get("restock", 0.0)), 10.0)
-		if int(_empty_tries.get(id, 0)) < 5:
-			_empty_tries[id] = int(_empty_tries.get(id, 0)) + 1
-			_restock.append({"at": game.now() + wait, "site": id, "slot": slot})
-		return
-	_empty_tries.erase(id)
-	var side := Vector3(cos(t["yaw"]), 0.0, -sin(t["yaw"]))
-	var at: Vector3 = t["at"] + side * (float(slot) - float(int(t["slots"]) - 1) * 0.5) * float(t["spacing"])
-	var data: Dictionary = rolled.get("data", {})
-	var merged := {"tier_price": true}
-	merged.merge(data, true)
-	var kind: StringName = rolled.get("kind", &"weapon")
-	var loot_kind: StringName = kind if KINDS.has(kind) else ZzLoot.WEAPON
-	var shelf_price := _price_for(rolled["id"], merged)
-	if loot_kind == ZzLoot.DEFIB and not data.has("price"):
-		shelf_price = maxi(game.config.defib_price, 0)
-	# The menu sells weapons; the shelf shows one only where it is the sole shop.
-	if ZzLootRules.GUNS.has(loot_kind) and game.shop.menu_enabled() and not ZzLootRules.may_lie(game, ZzWeapons.resolve(rolled["id"])):
-		return
-	var lid: int = game.loot.add(loot_kind, rolled["id"], game.loot.rest(loot_kind, at), -1.0, shelf_price)
-	_price_of[lid] = game.loot.price_of(lid)
-	_shelf[lid] = {"site": id, "slot": slot}
+	GSSimZzTicks.stock_shelf(self, id, slot)
 
 
 ## The loot entries the spawners and traders laid, oldest first.
