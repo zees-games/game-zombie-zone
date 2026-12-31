@@ -288,11 +288,6 @@ func correct_view_rig(magazine: int, reserve: int, slot: int, server_busy: bool)
 	return _view_tick.correct_view_rig(self, magazine, reserve, slot, server_busy)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-## Up, free, and not holding E on anything: able to do things with their hands.
-func can_act() -> bool:
-	return is_up() and not is_pinned() and not watching
-
-
 ## Whether the next down is death: what the black-and-white screen says.
 func on_last_life() -> bool:
 	return config != null and incaps >= config.max_incaps
@@ -359,12 +354,9 @@ var arsenal: GSWeaponArsenal:
 ## The server rig's [member GSWeaponArsenal.idle_still]: true only when the posture the rig's idle tick reads
 ## ([method GSWeaponPlayerBridge.posture_for], from [method GSFpsController.motion]) is the settled one, so an idle
 ## weapon at rest skips its tick. Read off the state directly; erring towards false only costs that tick.
+# native-twin: GSSimZzTick.weapon_still
 func weapon_still() -> bool:
-	if controller == null:
-		return false
-	var s := controller.state
-	return s.velocity.x == 0.0 and s.velocity.z == 0.0 and s.mode == GSFpsState.Mode.GROUND \
-		and s.crouch_fraction <= 0.5 and not s.sprinting and not s.is_sliding()
+	return GSSimZzTick.weapon_still(self)
 
 
 ## Where a thrown thing leaves the hand: the eye.

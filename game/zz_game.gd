@@ -2142,7 +2142,8 @@ func _build_rig(player: ZzPlayer) -> bool:
 		player.weapons = rig
 		rig.arsenal.ammo_types = ammo_types
 		# The rig's own idle posture leaves idle_still unset, so a resting gun ran its full tick every tick.
-		rig.arsenal.idle_still = player.weapon_still
+		rig.arsenal.idle_still = player.weapon_still if GSSimZzTick.own_weapon_still(player) \
+			else GSSimZzTick.weapon_still.bind(player)
 		combat_feel.attach(rig.arsenal)
 		_wire_carry(player)
 		rig.arsenal.attachments = ZzPacks.attachment_catalogue()
