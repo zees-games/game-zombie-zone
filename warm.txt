@@ -546,7 +546,6 @@ addons/gs_player_char/nodes/gs_humanoid_legs.gd
 addons/gs_player_char/nodes/gs_humanoid_native_clips.gd
 addons/gs_player_char/nodes/gs_humanoid_native_legs.gd
 addons/gs_player_char/nodes/gs_humanoid_own_view.gd
-addons/gs_player_char/nodes/gs_humanoid_pose_record.gd
 addons/gs_player_char/nodes/gs_humanoid_stride.gd
 addons/gs_player_char/nodes/gs_humanoid_turn_limit.gd
 addons/gs_player_char/nodes/gs_player_body_break.gd
@@ -562,7 +561,6 @@ addons/gs_player_char/nodes/gs_ragdoll_scan.gd
 addons/gs_player_char/nodes/gs_view_arms_clear.gd
 addons/gs_player_char/nodes/gs_view_arms_material.gd
 addons/gs_player_char/nodes/gs_view_arms_pose_debug.gd
-addons/gs_player_char/nodes/gs_view_arms_smooth.gd
 addons/gs_player_char/nodes/gs_view_hand.gd
 addons/gs_player_class/bridge/gs_player_class_apply.gd
 addons/gs_player_class/core/gs_player_class_catalogue.gd
