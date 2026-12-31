@@ -24,7 +24,7 @@ const CH_WHISPER := &"whisper"
 ## Metres a shout carries: about two rooms.
 const PROXIMITY_RANGE := 20.0
 
-## The bridge, for the roster lookup [method _position_of] needs. Set before [method setup].
+## The bridge, for the roster lookup [method _player_of] and gs-sim's `_position_of` need. Set before [method setup].
 var bridge: ZzNetBridge = null
 
 ## Peers handed the chat backlog this seating; the roster's add_peer and the bridge's READY can come in either order.
@@ -173,17 +173,6 @@ func _voice_default_channel() -> int:
 func _team_of(peer_id: int) -> int:
 	var player := _player_of(peer_id)
 	return (game as ZzGame).team_of(player.player_id) if player != null else 0
-
-
-@warning_ignore("native_method_override")
-func _position_of(peer_id: int) -> Vector3:
-	var player := _player_of(peer_id)
-
-	# [b]The simulated state, not the node.[/b] The node is wherever the last frame drew
-	# them, which on an interpolating client is between two ticks; the state is where the
-	# tick that is being resolved put them — and a proximity channel resolved against a
-	# rendered position is one whose range is a frame's worth of walking out.
-	return player.controller.state.position if player != null else Vector3.ZERO
 
 
 func _player_of(peer_id: int) -> ZzPlayer:

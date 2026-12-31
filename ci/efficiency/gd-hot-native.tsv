@@ -1661,7 +1661,6 @@ game/zz_services.gd::_mod_teleport::hot_gdscript	3
 game/zz_services.gd::_mod_unsupported::hot_gdscript	1
 game/zz_services.gd::_peer_can_receive::hot_gdscript	1
 game/zz_services.gd::_player_of::hot_gdscript	6
-game/zz_services.gd::_position_of::hot_gdscript	2
 game/zz_services.gd::_services_name::hot_gdscript	1
 game/zz_services.gd::_team_of::hot_gdscript	2
 game/zz_services.gd::_voice_config::hot_gdscript	1
