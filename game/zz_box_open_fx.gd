@@ -9,7 +9,6 @@ const ZzBoxCrate := preload("zz_box_crate.gd")
 const OPEN_SECONDS := 0.6
 const HOLD_SECONDS := 1.8
 const REACH := 4.0
-const GONE_MSEC := 500
 
 
 static func on_box_opened(view: Node3D, who: Node3D, colour: Color) -> void:
