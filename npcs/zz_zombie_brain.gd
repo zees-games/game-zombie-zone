@@ -131,12 +131,6 @@ func quarry() -> StringName:
 	return mind().quarry(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-## Where [param id] is now, or INF.
-func survivor_at(id: StringName) -> Vector3:
-	var h := horde()
-	return h.call(&"survivor_position", id) if h != null else Vector3.INF
-
-
 ## A fact about a survivor: `down`, `pinned`, `biled`, `up`, `alive`. False when unknown.
 func survivor_is(id: StringName, what: StringName) -> bool:
 	var h := horde()
@@ -147,11 +141,6 @@ func survivor_is(id: StringName, what: StringName) -> bool:
 func clear_line(from: Vector3, to: Vector3) -> bool:
 	var h := horde()
 	return h == null or bool(h.call(&"line_clear", from, to))
-
-
-func distance_to(id: StringName) -> float:
-	var at := survivor_at(id)
-	return INF if at == Vector3.INF else flat_distance(npc.position(), at)
 
 
 static func flat_distance(a: Vector3, b: Vector3) -> float:
@@ -281,33 +270,6 @@ func _npc_driven(delta: float) -> void:
 ## air, a charge, a spit), so the walk and the swing stand aside. The common zombie has none.
 func _driven_ability(_delta: float, _pressed: int) -> bool:
 	return false
-
-
-## The nearest living survivor within a swing's reach and in front of the held body.
-func _victim_in_front() -> StringName:
-	var h := horde()
-	if h == null:
-		return &""
-
-	var reach := tune(&"reach", 1.5) + 0.3
-	var forward := Basis(Vector3.UP, drive.yaw) * Vector3.FORWARD
-	var best := &""
-	var best_d := INF
-
-	for id: StringName in h.call(&"survivor_ids"):
-		var at := survivor_at(id)
-		if at == Vector3.INF:
-			continue
-		var to := at - npc.position()
-		to.y = 0.0
-		var d := to.length()
-		if d > reach or d < 0.001 or to.normalized().dot(forward) < 0.3:
-			continue
-		if d < best_d:
-			best_d = d
-			best = id
-
-	return best
 
 
 ## A stuck zombie's two remedies, the queries gs-sim's watchdog asks for when its time runs out: a step along

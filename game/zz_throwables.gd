@@ -109,12 +109,6 @@ static func is_fused(def: GSWeaponDef) -> bool:
 		and int(def.params.get(&"fuse_ticks", 0)) > 0 # perf-lint: allow dynamic_call a typed Dictionary read, only with a charge weapon
 
 
-## Whether [param arsenal] has a grenade armed right now.
-# hot-script: one-off pickup, key press, drop or blast events
-static func cooking(arsenal: GSWeaponArsenal) -> bool:
-	return arsenal != null and arsenal.charging_since() >= 0 and is_fused(arsenal.current_def())
-
-
 ## [method GSWeaponArsenal.give], keeping every other grenade already carried (they stack in the one slot).
 # hot-script: one-off pickup, key press, drop or blast events
 static func give(arsenal: GSWeaponArsenal, id: StringName, full: bool = true) -> GSResult:
@@ -159,22 +153,6 @@ static func rig_give(rig: ZeeWeaponRig, id: StringName) -> GSResult:
 	var out := rig.give(id, true)
 	narrow(rig.arsenal, before)
 	return out
-
-
-## A grenade that went off in the hand instead of being thrown. Returns false for an ordinary throw.
-# hot-script: one-off pickup, key press, drop or blast events
-static func cooked_off(game: Object, player: Object, spawn: GSWeaponSpawn, def: GSWeaponDef) -> bool:
-	if spawn.fuse_ticks > 0 or spawn.velocity != Vector3.ZERO or not is_fused(def):
-		return false
-	if def.tags.has(&"molotov"):
-		# The bottle bursts at the holder's feet.
-		spawn.velocity = Vector3.DOWN * 6.0
-		return false
-	var amount := spawn.splash_damage if spawn.splash_damage > 0.0 else spawn.damage
-	if def.tags.has(&"pipe_bomb"):
-		amount = maxf(amount, 300.0)
-	game.explode(spawn.origin, spawn.splash_radius, amount, player.entity_id, ZzHazards.GRENADE, 0.5)
-	return true
 
 
 ## A holder who dies with a grenade armed drops it live. Call before the dead arsenal gives up its guns.

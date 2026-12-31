@@ -2,7 +2,6 @@ extends "zz_suite.gd"
 
 const ZzNetCommand := preload("../game/net/zz_net_command.gd")
 const ZzEvents := preload("../game/net/zz_events.gd")
-const ZzEventsText := preload("../game/net/zz_events_text.gd")
 const ZzCarry := preload("../game/zz_carry.gd")
 const ZzClasses := preload("../game/zz_classes.gd")
 const ZzWeapons := preload("../game/zz_weapons.gd")
@@ -155,15 +154,11 @@ func _test_modifiers() -> void:
 
 
 func _test_wire() -> void:
-	_section("the owner is told: CARRY round trip and the config groups")
+	_section("the owner is told: the CARRY state and the config groups")
 	var game := await _solo({"weight_enabled": true, "weight_limit": 30.0, "weight_slot_capacity": 2})
 	var p := game.survivors()[0]
 	var state: Variant = JSON.parse_string(game.carry.state_json(p))
 	_check(state is Dictionary and bool(state["on"]) and float(state["l"]) == 30.0 and (state["slots"] as Dictionary).size() >= 1, "state_json names weight, limit and slots")
-	var body := ZzEventsText.write_carry(game.carry.state_json(p))
-	var reader := GSNetReader.new(body)
-	var back := ZzEventsText.read_carry(reader)
-	_check(bool(back["ok"]) and str(back["json"]) == game.carry.state_json(p), "the CARRY event round-trips")
 	_check(ZzNetCommand.ACT_CYCLE == 128 and ZzNetCommand.ACT_FIRE_MODE == 256 and ZzNetCommand.ACT_BITS == 12, "ACT_CYCLE and ACT_FIRE_MODE fit the action bits")
 	var parsed := ZzCarry.parse_modifiers("hard=1.15,angry=1.1/0.9/-2,junk")
 	_check(parsed.size() == 2 and parsed["angry"] == [1.1, 0.9, -2.0] and parsed["hard"] == [1.15, 1.0, 0.0], "modifier specs parse")

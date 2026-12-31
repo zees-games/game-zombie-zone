@@ -263,7 +263,7 @@ func _load_view_hands() -> RefCounted:
 	return _view_hands
 
 ## One tick of [member view_rig] from the client's own buttons, by the same rule the server's rig
-## follows (`ZzWeapons.command_for`). [param delta] is the tick's simulated length.
+## follows (gs-sim's `GSSimZzTurn`). [param delta] is the tick's simulated length.
 # native-twin: GSSimZzClientTick.drive_view_rig
 func drive_view_rig(fire: bool, reload: bool, slot: int, tick: int, delta: float, aim: bool = false) -> GSWeaponOutcome:
 	var drawn: GSWeaponOutcome = _view_tick.drive_view_rig(self, fire, reload, slot, tick, delta, aim)  # perf-lint: allow dynamic_call a native class reached by name

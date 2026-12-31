@@ -2220,13 +2220,11 @@ func _advance_weapons() -> void:
 ## What a weapon put into the world, as one of [ZzHazards]' projectiles (gs-weapon spawns nothing): a throwable is
 ## known by its tags (`molotov`, `pipe_bomb`, `bile`), other explosives are grenades on a fuse, or on contact without one.
 func _throw(player: ZzPlayer, spawn: GSWeaponSpawn) -> void: # hot-script: once per throw
-	var def := ZzWeapons.def_of(spawn.id)
-	if ZzThrowables.cooked_off(self, player, spawn, def):
 	GSSimZzArms.throw_spawn(self, player, spawn)
 
 
 ## The command [param player]'s gun simulates this tick, from the buttons on their movement
-## command: gs-sim's `ZzWeapons.command_for` rule, shared with the gun a client draws.
+## command: gs-sim's `GSSimZzTurn` rule, shared with the gun a client draws.
 func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
 	return ZzWeapons.turn().call(&"survivor", player, ui_holders.values())  # perf-lint: allow dynamic_call a native class reached by name, for a tool
 

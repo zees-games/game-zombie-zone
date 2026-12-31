@@ -248,11 +248,6 @@ static func tier_of(id: StringName) -> StringName:
 	return &""
 
 
-static func title_of(id: StringName) -> String:
-	var def := def_of(id)
-	return def.display_name if def != null and def.display_name != "" else String(id).capitalize()
-
-
 ## The kind ([constant GSDownedRules.KIND_PRIMARY] or pistol) of the weapon [param id].
 static func downed_kind_of(id: StringName) -> StringName:
 	return GSDownedRules.kind_of_tier(tier_of(id))
@@ -263,19 +258,6 @@ static func downed_kind_of(id: StringName) -> StringName:
 ## One function for the server's rig and the one a client draws, so both pick the same slot.
 static func downed_slot(arsenal: GSWeaponArsenal, rules: GSDownedRules, default_id: StringName) -> int:
 	return GSSimZzHands.downed_slot(arsenal, rules, default_id)
-
-
-## The weapon command a survivor's buttons make, on every end that simulates their gun: the
-## server's rig, and the rig a client draws (offline and connected).
-##
-## [b]One function, because the two rigs count the same magazine.[/b] A rule written on one end
-## only (hands that are busy, a magazine that reloads itself) is a client whose drawn gun and
-## counter say one thing while the server's gun does another. [param held] is the server's own
-## test: pinned, or using something with both hands. Down, you still shoot. An empty magazine
-## reloads itself (`auto_reload`), trigger held or not. The rule is gs-sim's.
-static func command_for(fire: bool, reload: bool, held: bool, yaw: float, pitch: float, slot: int,
-		arsenal: GSWeaponArsenal, aim: bool = false) -> GSWeaponCommand:
-	return turn().call(&"command_for", fire, reload, held, yaw, pitch, slot, arsenal, aim)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
 
 
 ## gs-sim's `GSSimZzTurn`, told this game's command bits.
