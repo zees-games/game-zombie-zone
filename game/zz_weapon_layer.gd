@@ -172,42 +172,8 @@ func drop_key(player, pressed: bool, delta: float) -> bool:
 ## The backpack's two commands: [param drop] throws [param weapon_id] out, else it comes to hand and to the
 ## front of its slot. Whoever asks selects that slot too, or their next command switches away again.
 ## A kit ([constant ZzItemSlots.ITEMS]) can only be dropped.
-func gear(player: Object, weapon_id: StringName, drop: bool) -> bool: # hot-script: a backpack command
-	if drop and ZzItemSlots.ITEMS.has(weapon_id):
-		return _drop_kit(player, weapon_id)
-	if not _free(player) or player.cooking:
-		return false
-	var arsenal: GSWeaponArsenal = player.weapons.arsenal
-	for slot: int in arsenal.slots():
-		var held: Array[GSWeaponSlot] = arsenal.weapons_in(slot)
-		if not held.any(func(w: GSWeaponSlot) -> bool: return w.id() == weapon_id):
-			continue
-		if drop and KEEP_SLOTS.has(slot):
-			return false
-		arsenal.bring_to_hand(slot)
-		for i in held.size():
-			if arsenal.current().id() == weapon_id:
-				break
-			var _cycled := arsenal.cycle_slot(game._tick)
-		player.wanted_slot = slot
-		if not drop:
-			return true
-		return drops.throw(arsenal, player.eye_position(), player.aim_direction(), player.entity_id,
-			player.class_def, player.controller.state.velocity) != 0
-	return false
-
-
-## Puts one med kit or bottle of pills on the floor, where E picks it up like any other.
-func _drop_kit(player: Object, item: StringName) -> bool: # hot-script: a backpack command
-	var kit := item == ZzItemSlots.MEDKIT
-	if not _free(player) or game.loot == null or player.using != &"" or ZzItemSlots.count(player, item) <= 0:
-		return false
-	if kit:
-		player.medkits -= 1
-	else:
-		player.pills -= 1
-	var _laid: int = game.loot.add(ZzLoot.MEDKIT if kit else ZzLoot.PILLS, item, player.global_position, game.config.drop_despawn_seconds)
-	return true
+func gear(player: Object, weapon_id: StringName, drop: bool) -> bool:
+	return GSSimZzRoster.gear(self, player, weapon_id, drop)
 
 
 ## Forgets a hold in progress: call on death, respawn and disconnect.

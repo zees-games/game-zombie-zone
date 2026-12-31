@@ -150,9 +150,9 @@ func _build_inventory() -> void:
 	_inventory.state_fn = _inventory_state
 	_inventory.fitting_fn = _fitting_of
 	_inventory.avatar_fn = _avatar_look
-	_inventory.equip_requested.connect(_gear.bind(false))
-	weapon_wanted.connect(_gear.bind(false))
-	_inventory.drop_requested.connect(_gear.bind(true))
+	_inventory.equip_requested.connect(GSSimZzFrame.gear_requested.bind(self, false))
+	weapon_wanted.connect(GSSimZzFrame.gear_requested.bind(self, false))
+	_inventory.drop_requested.connect(GSSimZzFrame.gear_requested.bind(self, true))
 	_inventory.assign_requested.connect(_assign_item)
 	_inventory.fit_requested.connect(_fit_requested)
 	_inventory.close_requested.connect(close_fitting)
@@ -201,22 +201,6 @@ func _fitting_of(weapon_id: StringName, code: int) -> GSWeaponFitting:
 # hot-script: inventory UI, runs on open, change or a click, never per tick
 func _avatar_look() -> Array:  # perf-lint: allow untyped_array atlas, colour and seed
 	return [str(player.call("_atlas")), game.side_colour(ZzGame.SURVIVORS), hash(player.player_id)]  # perf-lint: allow all inventory UI, only while the menu is open
-
-
-## Takes [param weapon_id] in hand, or throws it out; the server decides.
-# hot-script: inventory UI, runs on open, change or a click, never per tick
-func _gear(weapon_id: StringName, drop: bool) -> void:
-	var def := ZzWeapons.def_of(weapon_id)
-	if player == null or (def == null and not (drop and ZzItemSlots.ITEMS.has(weapon_id))):
-		return
-	if bridge != null and not _offline:
-		ZzNetHands.ask_gear(bridge, weapon_id, drop)
-	elif not game.weapon_layer.gear(player, weapon_id, drop):
-		return
-	if not drop:
-		_items.held = &""
-		# Or the next command switches straight back.
-		_slot = def.slot
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick
