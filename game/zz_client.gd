@@ -487,8 +487,8 @@ func _build_netcode() -> GSResult:
 	bridge.revived_received.connect(_on_revive)
 	bridge.rescued_received.connect(_on_rescue)
 	bridge.defibbed_received.connect(_on_defib)
-	bridge.armed_received.connect(_on_armed)
-	bridge.ammo_received.connect(_on_ammo)
+	bridge.armed_received.connect(GSSimZzFrame.arm_received.bind(self))
+	bridge.ammo_received.connect(GSSimZzFrame.ammo_received.bind(self))
 	bridge.map_received.connect(_on_map)
 	bridge.map_repeated.connect(_on_map)
 	bridge.map_received.connect(func(_id: StringName) -> void: _server_map_told = true)
@@ -529,13 +529,13 @@ func _build_netcode() -> GSResult:
 	bridge.hazard_added.connect(world_view.add_hazard)
 	preload("zz_sky_view.gd").see(world_view, bridge.sky_shot)
 	bridge.hazard_removed.connect(world_view.remove_hazard)
-	bridge.turret_added.connect(world_view.add_turret)
-	bridge.turret_fired.connect(world_view.fire_turret)
-	bridge.turret_removed.connect(world_view.remove_turret)
-	bridge.thrown.connect(world_view.throw)
-	bridge.landed.connect(world_view.land)
-	bridge.bounced.connect(world_view.bounce)
-	bridge.blast_received.connect(world_view.blast)
+	bridge.turret_added.connect(GSSimZzFrame.sentry_placed.bind(world_view))
+	bridge.turret_fired.connect(GSSimZzFrame.sentry_fired.bind(world_view))
+	bridge.turret_removed.connect(GSSimZzFrame.sentry_ended.bind(world_view))
+	bridge.thrown.connect(GSSimZzFrame.hazard_throw.bind(world_view))
+	bridge.landed.connect(GSSimZzFrame.hazard_land.bind(world_view))
+	bridge.bounced.connect(GSSimZzFrame.hazard_bounce.bind(world_view))
+	bridge.blast_received.connect(GSSimZzFrame.hazard_blast.bind(world_view))
 	bridge.weapon_used_by.connect(_hands_relay.mirror_used.bind(self))
 	bridge.hand_heard.connect(_hands_relay.mirror_heard.bind(self))
 
@@ -645,18 +645,10 @@ func _hear_the_world() -> void:
 			if audio != null:
 				var _denied := audio.deny())
 	game.objective_changed.connect(_objective_relay.objective_changed.bind(self))
-	game.player_armed.connect(func(id: StringName, weapon: StringName) -> void:
-		if id == &"local":
-			_on_armed(_watch_id, weapon)
-		else:
-			hands.listen(game.players.get(id)))
-	game.player_disarmed.connect(func(id: StringName) -> void:
-		if id == &"local":
-			_on_armed(_watch_id, &""))
-	game.ammo_given.connect(func(id: StringName) -> void:
-		if id == &"local":
-			_on_ammo())
-	game.exploded.connect(game.map.phys_props.make_heard(world_view.blast))
+	game.player_armed.connect(GSSimZzFrame.local_armed.bind(self))
+	game.player_disarmed.connect(GSSimZzFrame.local_disarmed.bind(self))
+	game.ammo_given.connect(GSSimZzFrame.local_ammo.bind(self))
+	game.exploded.connect(game.map.phys_props.make_heard(GSSimZzFrame.hazard_blast.bind(world_view)))
 	if game.horde != null:
 		game.horde.zombie_spawned.connect(func(npc: GSNpcInstance) -> void:
 			_on_zombie(npc.def.id, true)
@@ -680,14 +672,14 @@ func _hear_the_world() -> void:
 	if game.hazards != null:
 		game.hazards.area_added.connect(world_view.add_hazard)
 		game.hazards.area_ended.connect(world_view.remove_hazard)
-		game.hazards.launched.connect(world_view.throw)
-		game.hazards.landed.connect(world_view.land)
-		game.hazards.bounced.connect(world_view.bounce)
+		game.hazards.launched.connect(GSSimZzFrame.hazard_throw.bind(world_view))
+		game.hazards.landed.connect(GSSimZzFrame.hazard_land.bind(world_view))
+		game.hazards.bounced.connect(GSSimZzFrame.hazard_bounce.bind(world_view))
 
 	if game.turrets != null:
-		game.turrets.placed.connect(world_view.add_turret)
-		game.turrets.fired.connect(world_view.fire_turret)
-		game.turrets.ended.connect(world_view.remove_turret)
+		game.turrets.placed.connect(GSSimZzFrame.sentry_placed.bind(world_view))
+		game.turrets.fired.connect(GSSimZzFrame.sentry_fired.bind(world_view))
+		game.turrets.ended.connect(GSSimZzFrame.sentry_ended.bind(world_view))
 
 	if game.loot != null:
 		game.loot.added.connect(GSSimZzFrame.floor_added.bind(self, true))
@@ -1023,33 +1015,11 @@ func _on_zombie(kind: StringName, appeared: bool) -> void:
 		hud.shout("A BRUTE IS COMING", 3.0)
 
 
-func _on_armed(session_id: int, weapon_id: StringName) -> void:
-	if session_id != _watch_id:
-		return
-
-	_armed_told = true
-
-	if weapon_id == &"":
-		_strip_locally()
-	else:
-		_arm_locally(weapon_id)
-
-
-func _on_ammo(player_id: int = 1) -> void:
-	if player_id == 0:
-		return _on_healed()
-	if weapons != null and weapons.arsenal != null:
-		for pool in weapons.arsenal.ammo().pools():
-			var _filled := weapons.arsenal.add_ammo(pool, maxi(weapons.arsenal.ammo().cap(pool), 1))
-
-	ZzPickupSounds.own_ammo(audio, player)
-
-
 # The weapons, drawn
 
 ## Gives the local rig [param weapon_id], building it the first time. A gun is drawn; a melee
 ## weapon and something to throw are pocketed — what the server's `_draw` decides, mirrored.
-func _arm_locally(weapon_id: StringName) -> void:
+func _make_local_rig() -> void:
 	if player == null:
 		return
 
@@ -1090,26 +1060,6 @@ func _arm_locally(weapon_id: StringName) -> void:
 			return
 
 		hands.arm(weapons, camera, player)
-
-	_prewarm_weapons(weapon_id)
-	player.view_rig = weapons
-	_mirror.mirror = true
-	var _moved := _mirror.sync(game.config)
-	weapons.arsenal.carry = _mirror.carry
-	game.combat_feel.attach(weapons.arsenal)
-	_wear_fittings()
-
-	if not ZzThrowables.rig_give(weapons, weapon_id).ok:
-		return
-
-	var tier := ZzWeapons.tier_of(weapon_id)
-	var def := weapons.arsenal.catalogue.get_def(weapon_id)
-
-	if def != null and (_slot == 0 or (tier != &"melee" and tier != &"thrown")):
-		_slot = def.slot
-
-	ZzPickupSounds.play(audio, ZzPickupSounds.weapon(weapon_id, true), player.global_position)
-
 
 ## Builds every offered weapon's view once on a spare under the cover (zee-gs-weapons' ZeeWeaponViewWarm; the first draw
 ## of each gun otherwise loads its model mid-play); the load gate's `weapons` reason holds until it is done.
@@ -1182,14 +1132,7 @@ func _on_carry_json(json: String) -> void:
 
 
 func _strip_locally() -> void: # hot-script: when the guns are taken away
-	_slot = 0
-	_items.held = &""
-
-	if weapons != null and weapons.arsenal != null:
-		weapons.arsenal.clear()
-		# The pools too: `clear` keeps them, and the next map's fresh pistol added its reserve to
-		# what was left (15 / 105 against the server's 15 / 60).
-		weapons.arsenal.ammo().clear()
+	GSSimZzFrame.strip_local(self)
 
 
 # The camera
