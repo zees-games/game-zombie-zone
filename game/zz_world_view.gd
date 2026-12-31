@@ -101,38 +101,8 @@ static func view_for(kind: StringName) -> ZzZombieView:
 
 
 func add_zombie(key: int, kind: StringName, variant: int, body: Node3D) -> void:
-	if body == null or _zombies.has(key):
-		return
+	GSSimZzFrame.zombie_enter(self, key, kind, variant, body)
 
-	var view: ZzZombieView = view_for(kind)
-	view.name = "View"
-	view.lod = lod
-	view.blood = blood
-	body.add_child(view)
-	view.build(kind, variant)
-	# A mirror has no limbs yet (the server's body has them from its spawn); the view cuts them.
-	var _limbs := ZzZombieLimbs.attach(body, kind, variant)
-	ZzZombieLimbs.bind_view(body, view)
-
-	view.set_fade(_alpha_of(kind))
-	var entry := {"body": body, "view": view, "kind": kind, "voice": 0}
-	_zombies[key] = entry
-
-	if audio != null:
-		audio.prepare_hit_cue(kind)
-	if kind != &"common" and audio != null:
-		var handle := audio.special_voice(kind, body.global_position)
-
-		# The sleeper's crying follows her for as long as she is there.
-		if kind == &"sleeper":
-			entry["voice"] = handle
-
-	_views.call(&"add", key, body, view, _core_of(view), kind, entry["voice"], _rng.randf_range(1.0, 9.0))  # perf-lint: allow dynamic_call a native class reached by name
-
-## The native half of a view gs-sim may pose by itself; null for a pack's own view, whose `present` is called.
-# hot-script: hook whether a pack drew its own view
-func _core_of(view: ZzZombieView) -> RefCounted:
-	return view._core if view.get_script() == ZzZombieView else null
 
 ## What the killcam records: [key, kind, variant, position, yaw, anim, flags] for each zombie
 ## within [param radius] of [param centre].
@@ -158,65 +128,8 @@ func kind_of(key: int) -> StringName:
 
 ## A zombie gone: a body to drop for a moment if it was killed.
 func remove_zombie(key: int, killed: bool, body: Node3D = null) -> void:
-	var entry: Variant = _zombies.get(key)
-	_zombies.erase(key)
-	_views.call(&"remove", key)  # perf-lint: allow dynamic_call a native class reached by name
+	GSSimZzFrame.zombie_leave(self, key, killed, body)
 
-	if entry == null:
-		if body != null and is_instance_valid(body):
-			body.queue_free()
-		return
-
-	if audio != null and int((entry as Dictionary)["voice"]) != 0:
-		audio.stop(int((entry as Dictionary)["voice"]))
-
-	var view: ZzZombieView = (entry as Dictionary)["view"]
-	var old_body: Node3D = body if body != null else (entry as Dictionary)["body"]
-
-	if not killed or view == null or not is_instance_valid(view):
-		if body != null and is_instance_valid(body):
-			body.queue_free()
-		# A holder drawn at the lens hangs off this node, not the body, and goes with it.
-		if view != null and is_instance_valid(view) and view.get_parent() == self:
-			view.queue_free()
-		return
-
-	if audio != null and old_body != null and is_instance_valid(old_body):
-		var _died := audio.cue_at((entry as Dictionary)["kind"], &"die", old_body.global_position)
-
-	# A skeletal ragdoll when there is room for one: copied from the view where it stands, so
-	# the view and the server's body go now.
-	var picked: Variant = old_body.get(&"death") if old_body != null and is_instance_valid(old_body) else null
-	# `sv_ragdoll_style hide`: the body goes at once, ragdoll or not.
-	if ragdolls != null and ragdolls.rules.effective_style() == GSPlayerRagdollRules.Style.HIDE:
-		view.queue_free()
-		if body != null and is_instance_valid(body):
-			body.queue_free()
-		return
-	if picked is GSPlayerDeath and _ragdoll(view, picked as GSPlayerDeath):
-		view.queue_free()
-		if body != null and is_instance_valid(body):
-			body.queue_free()
-		return
-
-	# The view outlives the body: offline the server's body is freed this frame, so the view is
-	# moved out to here and left playing its death.
-	var keep := view.global_transform
-	view.get_parent().remove_child(view)
-	add_child(view)
-	view.global_transform = keep
-	_views.call(&"lay", view, _core_of(view), maxf(ragdolls.rules.lifetime, 1.0) if ragdolls != null else CORPSE_SECONDS)  # perf-lint: allow dynamic_call a native class reached by name
-
-	# The server's pick of how it falls (gs-player-char's reactions); a body nobody was told
-	# about drops where it stands.
-	if picked is GSPlayerDeath:
-		var d := picked as GSPlayerDeath
-		view.die(d.reaction, d.direction * clampf(d.damage / 40.0, 0.6, 2.2), d.roll_seed)
-	else:
-		view.die(&"limp", Vector3.ZERO, 0)
-
-	if body != null and is_instance_valid(body):
-		body.queue_free()
 
 ## Drops [param view] as a ragdoll the way [param death] says, or false when this machine is
 ## at its cap, the server turned ragdolls off or the view has no limbs (the caller draws the animated fall).

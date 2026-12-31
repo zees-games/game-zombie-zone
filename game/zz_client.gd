@@ -515,12 +515,8 @@ func _build_netcode() -> GSResult:
 	bridge.possess_received.connect(func(net_id: int) -> void: _possessed_net_id = net_id)
 	bridge.shop_received.connect(_on_shop_json)
 	bridge.carry_received.connect(_on_carry_json)
-	bridge.npc_added.connect(func(net_id: int, kind: StringName, variant: int, body: Node3D) -> void:
-		_on_zombie(kind, true)
-		world_view.add_zombie(net_id, kind, variant, body))
-	bridge.npc_removed.connect(func(net_id: int, killed: bool, body: Node3D) -> void:
-		_on_zombie(StringName(str(body.get(&"kind"))) if body != null else &"", false)
-		world_view.remove_zombie(net_id, killed, body))
+	bridge.npc_added.connect(GSSimZzFrame.npc_added.bind(self))
+	bridge.npc_removed.connect(GSSimZzFrame.npc_removed.bind(self))
 	bridge.loot_added.connect(GSSimZzFrame.floor_added.bind(self, false))
 	bridge.loot_priced.connect(GSSimZzFrame.floor_price.bind(world_view))
 	bridge.loot_removed.connect(GSSimZzFrame.floor_taken.bind(self))
@@ -645,17 +641,9 @@ func _hear_the_world() -> void:
 	game.ammo_given.connect(GSSimZzFrame.local_ammo.bind(self))
 	game.exploded.connect(game.map.phys_props.make_heard(GSSimZzFrame.hazard_blast.bind(world_view)))
 	if game.horde != null:
-		game.horde.zombie_spawned.connect(func(npc: GSNpcInstance) -> void:
-			_on_zombie(npc.def.id, true)
-			var body := npc.node as ZzZombieBody
-			world_view.add_zombie(npc.instance_id, npc.def.id, body.variant if body != null else 0, body))
-		game.horde.zombie_removed.connect(func(npc: GSNpcInstance) -> void:
-			_on_zombie(npc.def.id, false)
-			# The spawner says so before it clears `alive`: health is what tells a kill from a tidy-up.
-			world_view.remove_zombie(npc.instance_id, npc.health <= 0.0))
-		game.horde.mob_started.connect(func(_size: int) -> void:
-			if audio != null:
-				var _horde := audio.play(ZzAudio.REAL_HORDE))
+		game.horde.zombie_spawned.connect(GSSimZzFrame.local_npc_added.bind(self))
+		game.horde.zombie_removed.connect(GSSimZzFrame.local_npc_removed.bind(self))
+		game.horde.mob_started.connect(GSSimZzFrame.local_mob.bind(self))
 
 	if game.pins != null:
 		game.pins.pinned.connect(GSSimZzFrame.local_pin.bind(self))
@@ -850,19 +838,6 @@ func _on_hit(victim: int, amount: float, point: Vector3, killed: bool, headshot:
 ## The rig's effects skip a second drawing of a hit the ray already drew. Through `has_method`: an older shell's zee has no `play_body_hit`.
 func _draw_body_hit(rig: Object, point: Vector3) -> void:
 	GSSimZzHandsWatch.draw_body_hit(self, rig, point)
-
-
-func _on_zombie(kind: StringName, appeared: bool) -> void:
-	if kind != ZzNpcs.BRUTE:
-		return
-
-	_brutes = maxi(_brutes + (1 if appeared else -1), 0)
-
-	if audio != null:
-		audio.brute_layer(_brutes > 0)
-
-	if appeared and hud != null:
-		hud.shout("A BRUTE IS COMING", 3.0)
 
 
 # The weapons, drawn
