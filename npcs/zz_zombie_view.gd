@@ -8,73 +8,7 @@ const RIOT_RADIUS := 0.36
 
 ## Builds the picture for [param p_kind], with [param p_variant] picking among the commons.
 func build(p_kind: StringName, p_variant: int) -> void:
-	if p_kind == kind and p_variant == variant and _model != null:
-		return
-
-	kind = p_kind
-	variant = p_variant
-
-	if _model != null:
-		_model.queue_free()
-		_model = null
-
-	_look = look_for(kind, variant)
-	body_id = _look["body"]
-	var scene := _scene(BODIES.get(body_id, ""))
-
-	if scene == null:
-		GSLog.warn(CHANNEL, "no zombie model; drawing a capsule", {"kind": String(kind), "body": String(body_id)})
-		_model = _capsule()
-		add_child(_model)
-		_core.call(&"unbind_model")
-		return
-
-	_model = scene.instantiate() as Node3D
-	add_child(_model)
-
-	_skeleton = _model.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
-	_mesh = _model.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
-	_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-
-	if _anim == null:
-		_anim = AnimationPlayer.new()
-		_anim.name = "AnimationPlayer"
-		_model.add_child(_anim)
-
-	var own := _with_ual(body_id, _skeleton, _library_for(body_id, _skeleton))
-	var library := ZzClipTurns.baked(kind, own, _look.get("clip_turns", {}))
-
-	if library != null and not _anim.has_animation_library(&"zz"):
-		var _added := _anim.add_animation_library(&"zz", library)
-
-	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-
-	# The kit faces +Z; this family's forward is -Z.
-	var raw := _measure(_skeleton, _model, float(HEAD_TOP.get(body_id, 1.22)))
-	_scale = float(_look["height"]) / maxf(raw, 0.01)
-	var girth := float(_look["girth"])
-	_model.basis = Basis(Vector3.UP, PI).scaled(Vector3(_scale * girth, _scale, _scale * girth))
-
-	_index_bones()
-
-	_mesh.mesh = ZzMeshCut.without_bones(_mesh.mesh as ArrayMesh, _mesh.skin, _skeleton, _look.get("cut", []))
-
-	_mesh.material_override = _material_for(_look)
-	_material = _mesh.material_override as ShaderMaterial
-	# A zombie a long way off is not drawn at all: the far end of a street is where a horde
-	# is thickest and where nobody can make one out.
-	_mesh.visibility_range_end = lod.draw_range() if lod != null else 120.0
-	_mesh.lod_bias = LOD_BIAS
-	_mesh.visibility_range_end_margin = 10.0
-
-	_shield = null
-	for item: StringName in _look.get("wear", []):
-		_wear(item)
-
-	_core.call(&"bind_model", self, _skeleton, _anim, _mesh, _look, kind, variant, _scale, _shape_bones, _dead_bones)
-	if _shield != null:
-		_core.call(&"set_shield", _shield, ZzZombieHitboxes.shield_centre(RIOT_RADIUS, float(_look["height"])))
-	_core.call(&"set_attack_anim", attack_anim)
+	GSSimZombieView.build_model(self, p_kind, p_variant)
 
 
 ## Looks up the bones the animation and the hit reactions drive, and the shapes a look bends.

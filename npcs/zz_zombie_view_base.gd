@@ -115,33 +115,7 @@ static var _kit_keys := {"BODIES": [], "ATLASES": [], "ATLAS_OF": [], "CLIPS_FRO
 
 
 static func look_for(p_kind: StringName, p_variant: int) -> Dictionary:
-	var look: Dictionary = (LOOKS.get(aliases.get(p_kind, p_kind), LOOKS[&"common"]) as Dictionary).duplicate()
-
-	if look["body"] != &"":
-		return look
-
-	var v := p_variant & 0xFFFF
-	look["body"] = COMMON_BODIES[v % COMMON_BODIES.size()]
-	look["skin"] = SKINS[(v >> 3) % SKINS.size()]
-	var clothes: Array = CLOTHES[(v >> 6) % CLOTHES.size()]
-	look["top"] = clothes[0]
-	look["bottom"] = clothes[1]
-	look["belt"] = clothes[1]
-	look["hair"] = ["1e1a16", "4a3626", "6e5a3e", "2a2a2a"][(v >> 10) & 3]
-	look["height"] = float(look["height"]) * lerpf(0.9, 1.07, float((v >> 12) & 15) / 15.0)
-	look["girth"] = lerpf(0.92, 1.12, float((v >> 4) & 3) / 3.0)
-	look["blood"] = lerpf(0.5, 0.72, float((v >> 2) & 7) / 7.0)
-	look["dirt"] = lerpf(0.3, 0.8, float((v >> 9) & 7) / 7.0)
-
-	if NORMALS.has(look["body"]):
-		# Colour, blood and dirt are painted in the texture; the shader's splashes would land on the baked ones.
-		if look["body"] == &"city":
-			look["tex"] = (v >> 3) % CITY_LOOKS
-
-		look["blood"] = 2.0
-		look["dirt"] = 0.0
-
-	return look
+	return GSSimZombieView.look_for(preload("zz_zombie_view_base.gd"), p_kind, p_variant)
 
 
 ## The speed the body is drawn moving at, along the ground: what its ragdoll starts with.
@@ -160,38 +134,7 @@ func go_limp() -> void:
 ## Sizes are the bone's own, not inherited: each is divided by its parent's, since a pose scale carries down
 ## to every child and a long neck would give a giant head.
 static func shape_scales(skeleton: Skeleton3D, shapes: Dictionary) -> Dictionary:
-	var out := {}
-
-	if skeleton == null or shapes.is_empty():
-		return out
-
-	var wanted := {}
-
-	for key: String in shapes:
-		var value: Variant = shapes[key]
-		var size: Vector3 = value if value is Vector3 else Vector3.ONE * float(value)
-		var whole := key.ends_with("*")
-		var index := skeleton.find_bone(key.trim_suffix("*"))
-
-		if index < 0:
-			continue
-
-		wanted[index] = size
-
-		if whole:
-			for child in _descendants(skeleton, index):
-				wanted[child] = size
-
-	for i in skeleton.get_bone_count():
-		var own: Vector3 = wanted.get(i, Vector3.ONE)
-		var parent := skeleton.get_bone_parent(i)
-		var above: Vector3 = wanted.get(parent, Vector3.ONE) if parent >= 0 else Vector3.ONE
-		var pose := own / above
-
-		if not pose.is_equal_approx(Vector3.ONE):
-			out[i] = pose
-
-	return out
+	return GSSimZombieView.shape_scales(skeleton, shapes)
 
 
 static func _descendants(skeleton: Skeleton3D, index: int) -> PackedInt32Array:
@@ -403,76 +346,7 @@ static func _rests(id: StringName) -> Dictionary:
 ## One material per look: zombies with the same colours share it, and a crowd of forty is a
 ## handful of materials rather than forty.
 static func _material_for(look: Dictionary) -> ShaderMaterial:
-	var wears: Dictionary = WEARS.get(look["body"], {})
-	# vec4, not vec3: a vec3 array's elements are padded to four floats on the GPU, and a
-	# PackedVector3Array set into one is read skewed.
-	var from := PackedVector4Array()
-	var to := PackedVector4Array()
-	var from_lin := PackedVector4Array()
-	var to_lin := PackedVector4Array()
-
-	for role: String in ["skin", "top", "bottom", "belt", "hair", "hat"]:
-		if not look.has(role) or not wears.has(role):
-			continue
-
-		for hex: String in wears[role]:
-			if from.size() >= ZzZombieShader.SWAPS:
-				break
-			from.append(_raw(hex))
-			to.append(_raw(str(look[role])))
-			from_lin.append(_lin(hex))
-			to_lin.append(_lin(str(look[role])))
-
-	var glow := Color(str(look.get("glow", "000000")))
-	var mark := Color(str(look.get("mark", "000000"))).srgb_to_linear() if detail else Color.BLACK
-	var vein := Color(str(look.get("vein", "000000"))).srgb_to_linear() if detail else Color.BLACK
-	var grain := ZzZombieShader.GRAIN if detail and not wears.is_empty() else 0.0
-	var key := "%.2f|%s%s|%s|%s|%.2f|%.2f|%s|%s|%s" % [grain, look["body"], look.get("tex", ""), from, to, float(look.get("blood", 0.6)), float(look.get("dirt", 0.5)), glow.to_html(), mark.to_html(), vein.to_html()]
-
-	if _materials.has(key):
-		return _materials[key]
-
-	var normal_tex: bool = NORMALS.has(look["body"])
-
-	_ensure_shaders(normal_tex)
-
-	var atlas_id := _load_atlas(look)
-
-	var material := ShaderMaterial.new()
-	material.shader = _shader_normal if normal_tex else _shader
-	material.set_shader_parameter(&"atlas", _atlases[atlas_id])
-
-	if normal_tex:
-		var normal_id := StringName("%s_normal" % look["body"])
-
-		if not _atlases.has(normal_id):
-			_atlases[normal_id] = GSHumanoidFigure.load_texture(ZzPaths.rebase(NORMALS[look["body"]]))
-
-		material.set_shader_parameter(&"normal_tex", _atlases[normal_id])
-
-	while from.size() < ZzZombieShader.SWAPS:
-		from.append(Vector4(-9.0, -9.0, -9.0, 0.0))
-		to.append(Vector4.ZERO)
-		from_lin.append(Vector4(-9.0, -9.0, -9.0, 0.0))
-		to_lin.append(Vector4.ZERO)
-
-	material.set_shader_parameter(&"from_colour", from)
-	material.set_shader_parameter(&"to_colour", to)
-	material.set_shader_parameter(&"from_linear", from_lin)
-	material.set_shader_parameter(&"to_linear", to_lin)
-	material.set_shader_parameter(&"swaps", ZzZombieShader.SWAPS)
-	material.set_shader_parameter(&"blood_cut", float(look.get("blood", 0.6)))
-	material.set_shader_parameter(&"dirt", float(look.get("dirt", 0.5)))
-	material.set_shader_parameter(&"grain", grain)
-	var g := glow.srgb_to_linear()
-	material.set_shader_parameter(&"glow", Vector3(g.r, g.g, g.b) * ZzZombieShader.GLOW_BODY)
-	material.set_shader_parameter(&"lift", ZzZombieShader.BODY_LIFT)
-	material.set_shader_parameter(&"mark_colour", Color(mark.r, mark.g, mark.b))
-	material.set_shader_parameter(&"mark_amount", 0.95 if mark != Color.BLACK else 0.0)
-	material.set_shader_parameter(&"vein_colour", Color(vein.r, vein.g, vein.b))
-	material.set_shader_parameter(&"vein_amount", 0.6 if vein != Color.BLACK else 0.0)
-	_materials[key] = material
-	return material
+	return GSSimZombieView.make_material(preload("zz_zombie_view_base.gd"), look)
 
 
 static func _ensure_shaders(normal_tex: bool) -> void:
@@ -535,75 +409,11 @@ static func _raw(hex: String) -> Vector4:
 ## The model's height at rest, from its skeleton's bones: a skinned mesh's own bounds are the
 ## unposed mesh.
 static func _measure(skeleton: Skeleton3D, model: Node3D, head_top := 1.22) -> float:
-	if skeleton == null:
-		return 1.75
-
-	var chain := Transform3D.IDENTITY
-	var node: Node = skeleton
-
-	while node != null and node != model:
-		if node is Node3D:
-			chain = (node as Node3D).transform * chain
-		node = node.get_parent()
-
-	var low := INF
-	var high := -INF
-
-	for i in skeleton.get_bone_count():
-		var at := (chain * skeleton.get_bone_global_rest(i)).origin
-		low = minf(low, at.y)
-		high = maxf(high, at.y)
-
-	var head := skeleton.find_bone("Head")
-	# The head bone is at the base of the skull; this kit's heads are big, about a third more.
-	var top := high
-
-	if head >= 0:
-		top = (chain * skeleton.get_bone_global_rest(head)).origin.y * head_top
-
-	return maxf(top, high) - minf(low, 0.0)
+	return GSSimZombieView.measure(skeleton, model, head_top)
 
 
 ## The bone origins of [param p_kind]'s body in the body's own space as drawn (turned, scaled to
 ## its height and girth), filed under the returned key in [method GSNpcLimbs.rest_points]: the
 ## server draws nothing, and its limb regions must still sit where a client sees the limbs.
 static func limb_rest(p_kind: StringName, p_variant: int) -> String:
-	var look := look_for(p_kind, p_variant)
-	var scene := _scene(BODIES.get(look["body"], ""))
-
-	if scene == null:
-		return ""
-
-	var key := "zz-rest:%s:%.3f:%.3f" % [look["body"], float(look["height"]), float(look["girth"])]
-	var filed := GSNpcLimbs.rest_points(key)
-
-	if not filed.is_empty():
-		return key
-
-	var root := scene.instantiate() as Node3D
-	var found := root.find_children("*", "Skeleton3D", true, false)
-
-	if not found.is_empty():
-		var skeleton := found[0] as Skeleton3D
-		var chain := Transform3D.IDENTITY
-		var node: Node = skeleton
-
-		while node != null and node != root:
-			if node is Node3D:
-				chain = (node as Node3D).transform * chain
-			node = node.get_parent()
-
-		var fit := float(look["height"]) / maxf(_measure(skeleton, root, float(HEAD_TOP.get(look["body"], 1.22))), 0.01)
-		var girth := float(look["girth"])
-		var drawn := Basis(Vector3.UP, PI).scaled(Vector3(fit * girth, fit, fit * girth))
-
-		for i in skeleton.get_bone_count():
-			var bone := skeleton.get_bone_name(i)
-			filed[StringName(bone)] = drawn * (chain * skeleton.get_bone_global_rest(i)).origin
-
-			if skeleton.get_bone_parent(i) >= 0:
-				filed["@" + bone] = StringName(skeleton.get_bone_name(skeleton.get_bone_parent(i)))
-
-	root.free()
-	GSNpcLimbs.store_rest_points(key, filed)
-	return key
+	return GSSimZombieView.rest_points(preload("zz_zombie_view_base.gd"), p_kind, p_variant)
