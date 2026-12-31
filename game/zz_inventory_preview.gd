@@ -116,39 +116,7 @@ func show_weapon(id: StringName, fitting: GSWeaponFitting, atlas: String, colour
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick
 func _dress() -> void:
-	if _atlas != "":
-		if _figure == null or _figure.atlas != _atlas or not _figure.team_colour.is_equal_approx(_colour):
-			if _figure == null:
-				_figure = ZzFigure.new()
-				_avatar_view.add_child(_figure)
-			_figure.look_seed = _seed
-			_figure.build(BODY_HEIGHT, _atlas, _colour)
-		_figure.hold(_id, false)
-		if _figure.held != null and _fitting != null:
-			_figure.held.set_fitting(_fitting)
-
-	if _gun != null:
-		_gun.queue_free()
-		_gun = null
-	var art: ZeeWeaponArt = ZeeWeaponArtTable.get_art(_id) if _id != &"" else null
-	var model: Node3D = ZeeModelCache.instantiate(art.model_path) if art != null and art.has_model() else null
-	if model == null:
-		return
-	_gun = Node3D.new()
-	var turn: Basis = art.orientation()
-	var box: AABB = Transform3D(turn, Vector3.ZERO) * ZeeModelCache.bounds(art.model_path)
-	model.transform = Transform3D(turn, -box.get_center())
-	_gun.add_child(model)
-	_gun_view.add_child(_gun)
-	Dress.ensure_sockets(model, art)
-	var _parts := Dress.apply(model, _fitting, art.model_forward, {})  # perf-lint: allow all inventory UI, only while the menu is open
-
-	# Room left on both ends for what a muzzle or a sight adds.
-	var aspect := float(GUN_SIZE.y) / float(GUN_SIZE.x)
-	_camera.size = maxf(maxf(box.size.y * 1.6, box.size.z * aspect) * 1.3, 0.05)
-	_camera.far = maxf(box.size.length() * 4.0, 10.0)
-	_camera.position = Vector3(maxf(box.size.length() * 2.0, 2.0), 0.0, 0.0)
-	_camera.rotation = Vector3(0.0, PI * 0.5, 0.0)
+	dress_preview()
 
 
 func _on_turn(event: InputEvent) -> void:

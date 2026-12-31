@@ -102,7 +102,7 @@ func _init() -> void:
 	_timer = Timer.new()
 	_timer.wait_time = LOOK_EVERY
 	_timer.process_mode = Node.PROCESS_MODE_ALWAYS
-	_timer.timeout.connect(refresh)
+	_preview.bind_refresh(_timer, self)
 	add_child(_timer)
 
 
@@ -129,21 +129,7 @@ func close() -> void:
 ## Looks again and redraws what changed. Not mid-drag: a row freed under the pointer is a drop that never lands.
 # hot-script: inventory UI, runs on open, change or a click, never per tick
 func refresh() -> void:
-	if not visible or not state_fn.is_valid() or (is_inside_tree() and get_viewport().gui_is_dragging()):
-		return
-	_state = state_fn.call()  # perf-lint: allow all inventory UI, only while the menu is open
-	if _state.is_empty():
-		close_requested.emit()
-		return
-	var fits: Array[String] = []  # perf-lint: allow all inventory UI, only while the menu is open
-	for row: Array in _guns():
-		var fitting: GSWeaponFitting = fitting_fn.call(StringName(str(row[0])), int(row[3]))  # perf-lint: allow all inventory UI, only while the menu is open
-		fits.append(fitting.key() if fitting != null else "")
-	var now := [_state, fits, _selected, _order].hash()  # perf-lint: allow all inventory UI, only while the menu is open
-	if now == _signature:
-		return
-	_signature = now
-	_rebuild()
+	_preview.refresh_menu(self)
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick

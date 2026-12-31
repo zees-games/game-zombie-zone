@@ -206,30 +206,15 @@ func close_fitting() -> void:
 
 ## What the inventory shows: the server's CARRY document plus what only this side knows. Empty closes it.
 # hot-script: inventory UI, runs on open, change or a click, never per tick
-func _inventory_state() -> Dictionary:  # perf-lint: allow all inventory UI, only while the menu is open
-	if player == null or weapons == null or (game.spectate != null and game.spectate.is_spectating(player.player_id)):
-		return {}  # perf-lint: allow all inventory UI, only while the menu is open
-	var carried := _carry_state
-	if _offline or bridge == null:
-		var asked: Variant = JSON.parse_string(game.carry.state_json(player))
-		carried = asked if asked is Dictionary else {}
-	var out := carried.duplicate()  # perf-lint: allow all inventory UI, only while the menu is open
-	var current := weapons.arsenal.current()
-	out["held"] = String(_items.held) if _items.held != &"" else (String(current.id()) if current != null else "")
-	out["counts"] = {"medkit": ZzItemSlots.count(player, ZzItemSlots.MEDKIT), "pills": ZzItemSlots.count(player, ZzItemSlots.PILLS)}  # perf-lint: allow all inventory UI, only while the menu is open
-	out["assigned"] = _items.assigned.duplicate()  # perf-lint: allow all inventory UI, only while the menu is open
-	out["moved"] = _items.moved.duplicate()  # perf-lint: allow all inventory UI, only while the menu is open
-	return out
+func _inventory_state() -> Dictionary:
+	return GSSimZzInventoryPreviewNode.inventory_state(self)
 
 
 ## The fitting [param weapon_id] wears: the saved one, or what the CARRY code says.
 # hot-script: inventory UI, runs on open, change or a click, never per tick
 func _fitting_of(weapon_id: StringName, code: int) -> GSWeaponFitting:
-	var saved := _saved_fittings()
-	if saved.has(weapon_id):
-		return saved[weapon_id]
-	var base := ZzWeapons.def_of(weapon_id)
-	return ZzPacks.attachment_catalogue().decode(base, code) if base != null else GSWeaponFitting.new()
+	var fitting: GSWeaponFitting = GSSimZzInventoryPreviewNode.inventory_fit(self, weapon_id, code)
+	return fitting if fitting != null else GSWeaponFitting.new()
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick

@@ -5,14 +5,4 @@ extends GSMapEntity
 
 
 func _input(p_io: RefCounted, name: String, param: String, activator: Variant, _caller: Variant) -> bool:
-	var io: GSMapIO = p_io
-	match name:
-		"display":
-			if enabled:
-				io.event("hud_text", {"entity": index, "message": key("message"), "all": has_spawnflag(1) or not activator is Object,
-						"hold": key_float("holdtime", 2.0), "color": key("color", "255 255 255"), "activator": activator})
-			return true
-		"settext":
-			keys["message"] = param
-			return true
-	return false
+	return GSSimZzTick.game_text(self, p_io, name, param, activator)
