@@ -332,14 +332,14 @@ func _report(measured: int) -> void:
 	var npcs := _game.horde.spawner.all_npcs().size()
 	var secs := float(measured) / float(_rate)
 	# What interest leaves each peer, averaged over the peers: the number a snapshot's cost follows.
-	var all_identities := _net.registry.all()
+	var all_identities: Array[GSNetIdentity] = _net.registry.all()
 	var told := 0
 	var asked := 0
 	for p in _game.survivors():
 		var peer := _bridge.peer_for_player(_bridge.session_of(p.player_id))
 		if peer <= 0:
 			continue
-		var seen := _net.interest.relevant_for(_net._observer_for(peer), all_identities, peer, {"tick": 0, "config": _net.config})
+		var seen: Array = _net.interest.relevant_for(_net._observer_for(peer), all_identities, peer, {"tick": 0, "config": _net.config})
 		told += seen.size()
 		asked += 1
 	var row := {"snapshot_rate": _net.config.snapshot_rate, "staggered": _net.config.stagger_snapshots, "acks": _acks, "relevance": _relevance, "far_every": _net.interest.far_every, "far": _net.interest.far_distance, "far_coherent": _net.interest.far_coherent, "far_tiers": _net.interest.far_tiers, "workers": _workers, "npc_workers": _npc_workers, "native": "on", "relevant_per_peer": snappedf(float(told) / float(maxi(asked, 1)), 0.1), "entities": all_identities.size(), "n": _n, "rate": _rate, "commons_cap": _cap, "commons": commons, "npcs": npcs, "up": up,
@@ -538,7 +538,7 @@ func _tick_logic_tail(g: ZzGame, delta: float, at: int) -> int:
 func _tick_net(tick: int, at: int) -> int:
 	# The manager's half of net.server_tick, apart: the entities' pull, then the snapshots.
 	_net.clock.tick = maxi(_net.clock.tick, tick)
-	var identities := _net.registry.all()
+	var identities: Array[GSNetIdentity] = _net.registry.all()
 	var step := _net.clock.tick_duration()
 	for identity in identities:
 		if identity.can_simulate():
@@ -606,7 +606,7 @@ func _ack_later(peer_id: int, payload: PackedByteArray) -> void:
 		return
 	var ack := GSNetWriter.new()
 	ack.write_uint(int(list.pop_front()), 32)
-	var _taken := _net.receive_ack_payload(peer_id, ack.to_bytes())
+	var _taken: GSResult = _net.receive_ack_payload(peer_id, ack.to_bytes())
 
 
 func _add(phase: String, since: int) -> int:

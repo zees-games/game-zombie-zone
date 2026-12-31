@@ -591,7 +591,7 @@ func _test_zombies_replicate() -> void:
 	await _steps(6)
 	_check(_heard.has("npc") and _heard["npc"][1] == ZzNpcs.COMMON, "the client is told a common is there")
 	var net_id: int = _heard["npc"][0] if _heard.has("npc") else 0
-	var mirror := _client_bridge.zombie_mirror(net_id)
+	var mirror: Node3D = _client_bridge.zombie_mirror(net_id)
 	_check(mirror != null and _client_bridge.zombie_count() == _server_bridge.zombie_count(),
 		"and draws it, and every other zombie the server has", "%d of %d" % [_client_bridge.zombie_count(), _server_bridge.zombie_count()])
 
@@ -606,7 +606,7 @@ func _test_zombies_replicate() -> void:
 	var from := npc.position()
 	await _steps(SERVER_TICK_RATE)
 	var moved := npc.position().distance_to(from)
-	var apart := mirror.global_position.distance_to(npc.position()) if mirror != null else INF
+	var apart: float = mirror.global_position.distance_to(npc.position()) if mirror != null else INF
 	_check(moved > 1.0, "it comes for the survivor on the server", "%.1f m in a second" % moved)
 	_check(apart < 0.6, "and the client's copy is where the server's is", "%.2f m apart" % apart)
 
@@ -719,7 +719,7 @@ func _test_a_pack_monster_replicates() -> void:
 	await _steps(6)
 	var told: Array = _heard.get("npc", [])
 	_check(tiger != null and told.size() == 3 and told[1] == &"zhm_tiger", "the client is told a tiger is there, by the pack's kind", str(told.slice(0, 2)))
-	var mirror := _client_bridge.zombie_mirror(int(told[0])) if told.size() == 3 else null
+	var mirror: Node3D = _client_bridge.zombie_mirror(int(told[0])) if told.size() == 3 else null
 	_check(mirror != null and mirror.kind == &"zhm_tiger", "and mirrors it as that kind")
 	var look: Dictionary = ZzZombieView.look_for(&"zhm_tiger", mirror.variant if mirror != null else 0)
 	_check(look["body"] == ZzZombieView.look_for(&"leaper", 0)["body"] and look["body"] != ZzZombieView.look_for(&"common", 0)["body"],
@@ -729,7 +729,7 @@ func _test_a_pack_monster_replicates() -> void:
 	# Told to hunt, it comes: far enough to run, near enough to pounce and claw.
 	tiger.brain.call(&"force_target", server_me.player_id)
 	var from := tiger.position()
-	var mirror_from := mirror.global_position if mirror != null else Vector3.INF
+	var mirror_from: Vector3 = mirror.global_position if mirror != null else Vector3.INF
 	var posed := false
 	var apart := INF
 	for i in SERVER_TICK_RATE * 3:
@@ -796,10 +796,10 @@ func _test_only_what_is_near_is_sent() -> void:
 	common.node.global_position += Vector3(20.0, 0.0, 0.0)
 	boss.node.global_position += Vector3(20.0, 0.0, 0.0)
 	await _steps(40)
-	var boss_mirror := _client_bridge.zombie_mirror(boss_id)
-	var common_mirror := _client_bridge.zombie_mirror(common_id)
-	var boss_apart := boss_mirror.global_position.distance_to(boss.position()) if boss_mirror != null else INF
-	var common_apart := common_mirror.global_position.distance_to(common.position()) if common_mirror != null else INF
+	var boss_mirror: Node3D = _client_bridge.zombie_mirror(boss_id)
+	var common_mirror: Node3D = _client_bridge.zombie_mirror(common_id)
+	var boss_apart: float = boss_mirror.global_position.distance_to(boss.position()) if boss_mirror != null else INF
+	var common_apart: float = common_mirror.global_position.distance_to(common.position()) if common_mirror != null else INF
 	_check(boss_mirror != null and boss_apart < 1.0, "a boss far from every survivor is still where the server has it",
 		"%.1f m apart" % boss_apart)
 	_check(common_mirror != null and common_apart > 10.0, "a common out of range is not sent, so its copy stays where it was told last",
@@ -1157,7 +1157,7 @@ func _test_a_head_shot_off_reaches_the_client() -> void:
 	var net_id: int = _heard["npc"][0] if _heard.has("npc") else 0
 	var body := npc.node as ZzZombieBody
 	_check(body != null and body.limbs != null and body.limbs.limb_names().has(&"armL"), "a common has its limbs on the server")
-	var mirror := _client_bridge.zombie_mirror(net_id)
+	var mirror: Node3D = _client_bridge.zombie_mirror(net_id)
 	_check(mirror != null and mirror.limbs != null and mirror.limb_mask == 0, "and on the client, all attached")
 
 	# A body shot at the left arm: gone, and the zombie lives, slower to hurt.

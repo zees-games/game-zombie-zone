@@ -202,7 +202,7 @@ func _world_key(doc: Dictionary) -> String:
 ## here.[/b] The hub keys a player by their scoped profile key, which only admission knows; a lookup by `u<session>` finds nobody, every time, and falls through to stock —
 ## which reads as "this player has no avatar" rather than as a wrong key. Duck-typed, because a server without gs-platform is a configuration.
 func _avatar_for(session_id: int) -> GSAvatar:
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var platform: Object = server.modules.get_module("platform") \
 		if server != null and server.modules != null else null
 
@@ -229,7 +229,7 @@ func _hold_voteban_target(target: StringName, _starter: StringName, _reason: Str
 
 ## The connected session for [param userid], or the voteban's target after they have left.
 func _voteban_session(userid: int) -> GSClientSession:
-	var session := server.session_by_userid(userid) if server != null else null
+	var session: GSClientSession = server.session_by_userid(userid) if server != null else null
 
 	if session == null and _voteban_target != null and _voteban_target.userid == userid:
 		return _voteban_target
