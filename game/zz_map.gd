@@ -1685,10 +1685,8 @@ func apply_mover_state(index: int, start: int, from_thousandths: int, dir: int, 
 
 ## A brush copy as the server sent it; kept until the mechanics exist.
 func apply_copy(id: int, model: int, offset: Vector3, alive: bool, mover: int = -1) -> void:
-	if mechanics != null:
-		mechanics.apply_copy(id, model, offset, alive, "", mover)
-	else:
-		_pending_copies.append([id, model, offset, alive, mover])
+	GSSimZzMechanics.map_copy(self, id, model, offset, alive, mover)
+
 
 ## Takes a bake off: what was baked was the boxes.
 func _unbake() -> void:

@@ -80,6 +80,7 @@ var _copies: Dictionary = {}
 var _cmovers: Dictionary = {}
 
 var _copy_next: int = 0
+var _copy_origins: Dictionary = {}
 
 var _last_tick: int = 0
 
@@ -99,6 +100,10 @@ func build(world: RefCounted, put_on: Callable, doors_only: bool = false) -> voi
 	var early: Variant = world.get("manifest")
 	_manifest = early if early is Dictionary else {}
 	var template_sources := template_models()
+	_copy_origins.clear()
+	for model: int in template_sources:
+		_copy_origins[model] = world.call(&"model_origin", model)
+		world.call(&"hull_shapes", model)
 	var models := {}
 	for model: int in world.call(&"models"):
 		models[model] = true
@@ -779,7 +784,7 @@ func _build_logic() -> void:
 		_r = io.register_handler(cls, _own_input)
 	_r = io.register_class("logic_waves", LogicWaves)
 	_r = io.register_class("logic_gamerules", LogicGameRules)
-	io.state_changed.connect(_on_logic_state)
+	io.state_changed.connect(Callable(native, &"logic_state").bind(self))
 	var loaded := io.load_records(records)
 	if not loaded.ok:
 		GSLog.warn(CHANNEL, "the map's logic did not load", {"why": loaded.error.message})
@@ -801,24 +806,12 @@ func _own_input(e: GSMapEntity, input_name: String, param: String, activator: Va
 
 ## A door's copy is not a mover, so an Open on it is over at once (its OnFullyOpen then kills the streak or sprite it was made with).
 func _copy_door_input(e: GSMapEntity, input_name: String, activator: Variant) -> bool:
-	if not _copies.has(e.index) or not COPY_DOORS.has(e.classname.to_lower()):
-		return false
-	match input_name.to_lower():
-		"open", "toggle":
-			e.fire(_logic, "OnOpen", activator)
-			e.fire(_logic, "OnFullyOpen", activator)
-			return true
-		"close":
-			return true
-	return false
+	return GSSimZzMechanics.copy_door(self, e, input_name, activator)
+
 
 func _on_logic_event(kind: String, data: Dictionary) -> void:
-	match kind:
-		"template_spawn":
-			_copy_made(data)
-		"collision_pair":
-			_set_pair(data)
-	logic_event.emit(kind, data)
+	GSSimZzMechanics.logic_event(self, kind, data)
+
 
 ## The survival hold began wave [param number] (and [param ended] when it was cleared): every logic_waves naming it fires.
 func wave_changed(number: int, ended: bool = false) -> void:
@@ -857,11 +850,6 @@ func maker_child_gone(maker: int) -> void:
 	GSSimZzTick.maker_gone(self, maker)
 
 
-func _on_logic_state(e: GSMapEntity, key: String, value: Variant, _tick: int) -> void:
-	if key == "alive" and value == false and _copies.has(e.index):
-		_drop_copy(e.index)
-
-
 # Template copies
 
 ## The brush models a point_template names, from the manifest: they are not in the map until it is asked, so they are not drawn
@@ -885,140 +873,18 @@ func template_models() -> Dictionary:
 				out[int(d["model"])] = true
 	return out
 
-func _copy_made(data: Dictionary) -> void:
-	var src := _logic.entity_of(int(data["source"]))
-	if src == null or not src.key("model").begins_with("*"):
-		return
-	var offset := Vector3.ZERO
-	if int(data.get("maker", -1)) >= 0:
-		var maker := _logic.entity_of(int(data["maker"]))
-		var tpl := _logic.entity_of(int(data["template"]))
-		if maker != null and tpl != null:
-			offset = maker.origin(_logic) - tpl.origin(_logic)
-	var id := int(data["entity"])
-	apply_copy(id, int(src.key("model").substr(1)), offset, true, src.classname)
-
 ## A copy of brush [param model] stands [param offset] from where the model does ([param alive]), or goes. A client is told the same.
 func apply_copy(id: int, model: int, offset: Vector3, alive: bool, classname: String = "", mover_index: int = -1) -> void:
-	if not alive:
-		_drop_copy(id)
-		return
-	if _copies.has(id):
-		return
-	var c := {"id": id, "model": model, "offset": offset, "node": null, "body": null, "mover": -1}
-	_copies[id] = c
-	var source: Variant = _source_mover(model)
-	if source != null:
-		_make_copy_mover(c, source, mover_index)
-	_show_copy(c)
-	if _world != null and (c["mover"] != -1 or (authoritative and COPY_SOLID.has(classname.to_lower()))):
-		_solidify_copy(c)
-	if authoritative:
-		copy_changed.emit(id, model, offset, true)
+	GSSimZzMechanics.apply_copy(self, id, model, offset, alive, classname, mover_index)
 
-## The mover that stands for brush [param model] in the map (a door or lift a template names), else null.
-func _source_mover(model: int) -> Variant:
-	for m in _movers:
-		if int(m["model"]) == model and not m.has("door"):
-			return m
-	return null
 
-## Gives copy [param c] a mover of its own, posed like its source. The server hands out the next index; a client takes the one
-## it was sent, which must lie in the copy range.
-func _make_copy_mover(c: Dictionary, source: Dictionary, wanted: int) -> void:
-	var index := wanted
-	if authoritative:
-		index = _copy_base() + _copy_next
-	if _cmovers.size() >= MAX_COPY_MOVERS or index < _copy_base() or index >= _copy_base() + MAX_COPY_MOVERS or _cmovers.has(index):
-		return
-	if authoritative:
-		_copy_next += 1
-	var m := source.duplicate()
-	var offset: Vector3 = c["offset"]
-	var zone: AABB = source["zone"]
-	zone.position += offset
-	var mv: Variant = source["mv"]
-	m["entity"] = int(c["id"])
-	m["idx"] = index
-	m["origin"] = (source["origin"] as Vector3) + offset
-	m["zone"] = zone
-	m["body"] = null
-	m["node"] = null
-	m["posed"] = -1.0
-	m["from"] = mv.rest_fraction() if str(m["kind"]) != "path" else 0.0
-	m["dir"] = 0
-	m["start"] = _last_tick
-	m["locked"] = m["initial_locked"]
-	m["ready"] = 0
-	m["close_at"] = -1
-	m["copy"] = true
-	_cmovers[index] = m
-	native.call(&"changed")  # perf-lint: allow dynamic_call a native class reached by name
-	_by_entity[int(c["id"])] = {"type": &"cmover", "i": index}
-	c["mover"] = index
-
-## The wire index of copy [param id]'s mover, or -1.
 func copy_mover_index(id: int) -> int:
-	var c: Variant = _copies.get(id)
-	return -1 if c == null else int((c as Dictionary)["mover"])
+	return GSSimZzMechanics.copy_index(self, id)
 
-func _show_copy(c: Dictionary) -> void:
-	if c["node"] != null or not _model_nodes.has(int(c["model"])):
-		return
-	var from := _model_nodes[int(c["model"])] as Node3D
-	var made := from.duplicate() as Node3D
-	made.name = "Copy%d" % int(c["id"])
-	made.visible = true
-	from.get_parent().add_child(made)
-	made.position = from.position + (c["offset"] as Vector3)
-	c["node"] = made
-	if int(c["mover"]) != -1:
-		_cmovers[int(c["mover"])]["node"] = made
-		_posed_tick = -2147483648
-
-func _solidify_copy(c: Dictionary) -> void:
-	var shapes: Array = _world.call(&"hull_shapes", int(c["model"]))
-	if shapes.is_empty():
-		return
-	var body := StaticBody3D.new()
-	body.name = "CopyBody%d" % int(c["id"])
-	for s: Dictionary in shapes:
-		var cs := CollisionShape3D.new()
-		cs.shape = s["shape"]
-		body.add_child(cs)
-	add_child(body)
-	if _put_on.is_valid():
-		_put_on.call(body)
-	if int(c["mover"]) != -1:
-		body.position = _cmovers[int(c["mover"])]["origin"]
-	else:
-		body.position = (_world.call(&"model_origin", int(c["model"])) as Vector3) + (c["offset"] as Vector3)
-	c["body"] = body
-	if int(c["mover"]) != -1:
-		var m: Dictionary = _cmovers[int(c["mover"])]
-		m["body"] = body
-		_by_body[body.get_instance_id()] = int(c["mover"])
-		_posed_tick = -2147483648
 
 func _drop_copy(id: int, tell: bool = true) -> void:
-	var c: Variant = _copies.get(id)
-	if c == null or not _copies.erase(id):
-		return
-	var slot := int((c as Dictionary)["mover"])
-	if slot != -1:
-		var _m := _cmovers.erase(slot)
-		native.call(&"changed")  # perf-lint: allow dynamic_call a native class reached by name
-		var _t := _told.erase(slot)
-		var _e := _by_entity.erase(id)
-		var body: Variant = (c as Dictionary)["body"]
-		if body is Node:
-			var _b := _by_body.erase((body as Node).get_instance_id())
-	for k: String in ["node", "body"]:
-		var n: Variant = (c as Dictionary)[k]
-		if n is Node and is_instance_valid(n):
-			(n as Node).queue_free()
-	if tell and authoritative:
-		copy_changed.emit(id, int((c as Dictionary)["model"]), (c as Dictionary)["offset"], false)
+	GSSimZzMechanics.drop_copy(self, id, tell)
+
 
 ## The copies standing now, for a client that joins: `[{id, model, offset}]`.
 func copies() -> Array:
@@ -1028,32 +894,6 @@ func copies() -> Array:
 		out.append({"id": id, "model": c["model"], "offset": c["offset"], "mover": c["mover"]})
 	return out
 
-
-# Collision pairs
-
-## A logic_collision_pair: the bodies of the two named entities pass through each other, or collide again. Bodies are found by
-## targetname among the entities a node is bound to.
-func _set_pair(data: Dictionary) -> void:
-	var a := _body_named(str(data["a"]))
-	var b := _body_named(str(data["b"]))
-	if a == null or b == null:
-		_note_unsupported("collision_pair without bodies")
-		return
-	if bool(data["collide"]):
-		a.remove_collision_exception_with(b)
-	else:
-		a.add_collision_exception_with(b)
-
-func _body_named(targetname: String) -> PhysicsBody3D:
-	if _logic == null or targetname.is_empty():
-		return null
-	for e: GSMapEntity in _logic.find(targetname):
-		if e.node is PhysicsBody3D:
-			return e.node as PhysicsBody3D
-		if e.node != null:
-			for c in e.node.find_children("*", "PhysicsBody3D", true, false):
-				return c as PhysicsBody3D
-	return null
 
 ## What the map's links asked for that nothing here answers, for checks and the log:
 ## `{entities, unresolved (targets nothing carries), unhandled (class|input), denied commands, loop trips}`.
