@@ -314,21 +314,12 @@ func span(id: StringName, key: String, low := 0.0, high := -1.0) -> Vector2:
 
 ## One draw of that number.
 func number(id: StringName, key: String, low := 0.0, high := -1.0) -> float:
-	return _draw(span(id, key, low, high))
+	return GSSimZzTick.box_number(self, id, key, low, high)
 
 
 ## One draw of that number as a whole count.
 func count(id: StringName, key: String, low := 0, high := -1) -> int:
-	var range_of := span(id, key, float(low), float(high))
-	var top := roundi(range_of.y)
-	return top if _extreme else _rng.randi_range(roundi(range_of.x), top)
-
-
-func _draw(range_of: Vector2) -> float:
-	if _extreme or range_of.x >= range_of.y:
-		return range_of.y
-
-	return _rng.randf_range(range_of.x, range_of.y)
+	return GSSimZzTick.box_count(self, id, key, low, high)
 
 
 ## A config pair: [param low] when [param high] is negative (or no higher), else a draw between.
@@ -424,41 +415,6 @@ func run(actions: Array, ctx: Dictionary) -> void:
 	GSSimZzTick.box_actions(self, actions, ctx)
 
 
-# Whom
-
-func _who(a: Dictionary, ctx: Dictionary) -> Array:
-	var opener = ctx["opener"]
-	var everyone: Array = []
-
-	for p in game.survivors():
-		if p.is_alive() and not p.watching:
-			everyone.append(p)
-
-	match str(a.get("who", "opener")):
-		"team":
-			return everyone
-		"others":
-			return everyone.filter(func(p) -> bool: return p != opener)
-		"near":
-			var radius := float(a.get("radius", 8.0))
-			return everyone.filter(func(p) -> bool: return p.feet().distance_to(ctx["at"]) <= radius)
-		"random":
-			return [everyone[_rng.randi_range(0, everyone.size() - 1)]] if not everyone.is_empty() else []
-		"nearest":
-			var sorted := everyone.duplicate()
-			sorted.sort_custom(func(x, y) -> bool:
-				return x.feet().distance_to(ctx["at"]) < y.feet().distance_to(ctx["at"]))
-			return sorted.slice(0, int(a.get("count", 2)))
-		"downed":
-			return everyone.filter(func(p) -> bool: return p.is_down())
-		"dead":
-			return game.survivors().filter(func(p) -> bool: return not p.is_alive())
-		_:
-			return [opener] if opener != null and opener.is_alive() else []
-
-
-# The verbs
-
 ## Stands a sentry turret where the opener is looking (gs-combat's GSSentry; the rules are
 ## `zz_turrets.gd`). `seconds`, `ammo`, `damage`, `reach` and `interval` come from the outcome. When
 ## there is nowhere to stand it, the opener is told and the box goes back in their hands.
@@ -486,43 +442,10 @@ func register_handler(effect_name: StringName, script: Script) -> void:
 	_handlers[String(effect_name)] = script.new()
 
 
-func _handler(effect_name: StringName) -> Object:
-	var key := String(effect_name)
-
-	if not _handlers.has(key) and _scripts.has(key):
-		_handlers[key] = (_scripts[key] as Script).new()
-
-	return _handlers.get(key)
-
-
 ## The seconds a box lasts, drawn uniformly from its range now: 0 for instant, -1 for the round.
 ## A handler may adjust the range first (Instakill's cvars).
 func roll_duration(box_id: StringName, effect_name: StringName = &"") -> float:
-	var box: Dictionary = types.get(box_id, {})  # perf-lint: allow all a box event, not per tick
-	var spec: Dictionary = box.get("duration", {"mode": "instant", "min": 0.0, "max": 0.0})  # perf-lint: allow all a box event, not per tick
-	var handler := _handler(effect_name)
-
-	if handler != null:
-		spec = handler.duration(game.config, spec)
-
-	var range_of := Vector2(float(spec["min"]), maxf(float(spec["max"]), float(spec["min"])))
-	var over: Dictionary[String, float] = game.config.box_params
-
-	if float(over.get("%s.duration.min" % box_id, -1.0)) >= 0.0:  # perf-lint: allow all a box event, not per tick
-		range_of.x = float(over["%s.duration.min" % box_id])  # perf-lint: allow all a box event, not per tick
-
-	if float(over.get("%s.duration.max" % box_id, -1.0)) >= 0.0:  # perf-lint: allow all a box event, not per tick
-		range_of.y = float(over["%s.duration.max" % box_id])  # perf-lint: allow all a box event, not per tick
-
-	range_of.y = maxf(range_of.x, range_of.y)
-
-	match str(spec["mode"]):  # perf-lint: allow all a box event, not per tick
-		"round":
-			return -1.0
-		"seconds":
-			return _draw(range_of)
-
-	return 0.0
+	return GSSimZzTick.effect_duration(self, box_id, effect_name)
 
 
 ## Starts the named effect [param effect_name] for the box [param box_id] opened as [param ctx]
@@ -530,98 +453,7 @@ func roll_duration(box_id: StringName, effect_name: StringName = &"") -> float:
 ## lands on is the box's `impact`; a repeat of a non-stacking effect on the same holder only
 ## lengthens it, and a stacking one adds a stack up to `max_stacks`, then also only lengthens.
 func activate(effect_name: StringName, box_id: StringName, ctx: Dictionary) -> Dictionary:
-	var handler := _handler(effect_name)
-
-	if handler == null:
-		return {}  # perf-lint: allow all a box event, not per tick
-
-	var box: Dictionary = types.get(box_id, {})  # perf-lint: allow all a box event, not per tick
-	var seconds := roll_duration(box_id, effect_name)
-	var reach := number(box_id, "radius", float(box.get("radius", 0.0)))
-	var holders: Array[StringName] = []  # perf-lint: allow all a box event, not per tick
-
-	# `params.impacts` draws who it lands on for this opening.
-	var impact := str(box.get("impact", "game"))  # perf-lint: allow all a box event, not per tick
-	var impacts: Array = (box.get("params", {}) as Dictionary).get("impacts", [])  # perf-lint: allow all a box event, not per tick
-
-	if not impacts.is_empty():
-		impact = str(impacts[_rng.randi_range(0, impacts.size() - 1)])  # perf-lint: allow all a box event, not per tick
-
-	_open_at = ctx.get("at", _open_at)
-
-	match impact:
-		"self":
-			if ctx.get("opener") != null:
-				holders.append((ctx["opener"] as Object).get("player_id"))  # perf-lint: allow all a box event, not per tick
-		"everyone":
-			for p in _who({"who": "team"}, ctx):  # perf-lint: allow all a box event, not per tick
-				holders.append(p.player_id)
-		"radius":
-			for p in _who({"who": "near", "radius": reach if reach > 0.0 else 8.0}, ctx):  # perf-lint: allow all a box event, not per tick
-				holders.append(p.player_id)
-		_:
-			holders.append(&"")
-
-	var first := {}  # perf-lint: allow all a box event, not per tick
-
-	for who in holders:
-		var fx := _start_one(handler, effect_name, box, box_id, seconds, who, ctx, impact, reach)
-
-		if first.is_empty():
-			first = fx
-
-	if not holders.is_empty():
-		_apply()
-		effects_changed.emit()
-
-	return first
-
-
-func _start_one(handler: Object, effect_name: StringName, box: Dictionary, box_id: StringName, seconds: float, who: StringName, ctx: Dictionary, impact: String, reach: float) -> Dictionary:
-	var now: float = game.now()
-	var until := -1.0 if seconds < 0.0 else now + seconds
-	# `params.area`: every opening is its own thing at its own spot (a pool, a fire), never merged.
-	var found := {} if bool((box.get("params", {}) as Dictionary).get("area", false)) else _find(String(effect_name), who)  # perf-lint: allow all a box event, not per tick
-	var cap := int(box.get("max_stacks", 1))
-
-	if (box.get("params", {}) as Dictionary).has("max_stacks"):  # perf-lint: allow all a box event, not per tick
-		cap = count(box_id, "max_stacks", cap)
-
-	if not found.is_empty():
-		# A longer one replaces the clock; a shorter one never cuts the first short.
-		found["until"] = -1.0 if (until < 0.0 or float(found["until"]) < 0.0) else maxf(float(found["until"]), until)
-
-		if bool(box.get("stacks", false)) and (cap <= 0 or int(found["stacks"]) < cap):
-			found["stacks"] = int(found["stacks"]) + 1
-			handler.on_stack(self, found)
-
-		return found
-
-	var fx := {  # perf-lint: allow all a box event, not per tick
-		"id": _next_effect, "what": String(effect_name), "scale": 1.0, "until": until, "title": str(box.get("title", String(effect_name))),  # perf-lint: allow all a box event, not per tick
-		"who": String(who), "box": String(box_id), "stacks": 1, "max_stacks": cap,
-		"impact": impact, "polarity": str(box.get("polarity", "mixed")),  # perf-lint: allow all a box event, not per tick
-		"radius": reach, "survives_round": bool(box.get("survives_round", false)),
-		"params": box.get("params", {}), "data": {}, "handler": handler, "started": now, "at": _open_at,  # perf-lint: allow all a box event, not per tick
-	}
-	_next_effect += 1
-
-	if seconds == 0.0:
-		handler.on_start(self, fx, ctx)
-		handler.on_end(self, fx)
-		return fx
-
-	effects.append(fx)
-	handler.on_start(self, fx, ctx)
-	return fx
-
-
-func _find(what: String, who: StringName) -> Dictionary:
-	for e in effects:
-		if e["what"] == what and str(e["who"]) == String(who) and e.has("handler"):
-			return e
-
-	return {}  # perf-lint: allow all a box event, not per tick
+	return GSSimZzTick.activate_box(self, effect_name, box_id, ctx)
 
 
 ## A timed modifier with no handler (`blind`, `invulnerable`, `damage`, `freeze`, `mob_rate`,
@@ -674,6 +506,10 @@ func zombie_damage(kind: StringName, max_health: float, amount: float, by: Strin
 
 
 ## Whether the named effect is on (for [param who], or the whole game by default).
+func _find(what: String, who: StringName) -> Dictionary:
+	return GSSimZzTick.find_effect(self, StringName(what), who)
+
+
 func is_active(effect_name: StringName, who: StringName = &"") -> bool:
 	return not _find(String(effect_name), who).is_empty()
 
