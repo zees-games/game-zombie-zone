@@ -338,98 +338,19 @@ func _on_hazard_gone(node: Node3D) -> void:
 # Thrown things
 
 func throw(id: int, kind: StringName, from: Vector3, velocity: Vector3) -> void:
-	if kind == &"beam_zap" or kind == &"beam_pull":
-		var zap := kind == &"beam_zap"
-		var _beam := GSFxBeam.zap(self, from, from + velocity,
-			Color(0.5, 0.85, 1.0) if zap else Color(0.9, 0.5, 1.0), 0.25, 0.3 if zap else 0.2)
-		if audio != null:
-			var _zzt := audio.cue_at(&"mutant", &"zap" if zap else &"grab", from)
-		return
+	GSSimZzFrame.hazard_throw(id, kind, from, velocity, self)
 
-	var node := MeshInstance3D.new()
-	node.name = "Thrown_%d" % id
-	var sphere := SphereMesh.new()
-	var colour := Color(0.5, 0.85, 0.15)
-	var size := 0.25
 
-	match kind:
-		&"rock":
-			colour = Color(0.45, 0.42, 0.4)
-			size = 0.9
-		&"pipe":
-			colour = Color(0.2, 0.2, 0.22)
-			size = 0.18
-		&"shell":
-			colour = Color(0.15, 0.15, 0.15)
-			size = 0.3
-		&"molotov":
-			colour = Color(0.9, 0.5, 0.1)
-			size = 0.15
-		&"grenade":
-			colour = Color(0.22, 0.3, 0.16)
-			size = 0.16
-		&"rocket":
-			colour = Color(0.75, 0.75, 0.7)
-			size = 0.2
-		&"bile":
-			colour = Color(0.45, 0.65, 0.1)
-			size = 0.16
-		&"goo_spit":
-			colour = Color(0.02, 0.02, 0.04)
-			size = 0.45
-
-	sphere.radius = size * 0.5
-	sphere.height = size
-	node.mesh = sphere
-	node.material_override = _material(colour)
-	add_child(node)
-	node.global_position = from
-	_scene.call(&"throw", id, node, velocity, kind)  # perf-lint: allow dynamic_call a native class reached by name
-
-	if audio != null and kind != &"shell":
-		var _woosh := audio.at(ZzAudio.WOOSH, from)
-
-## The server's grenade struck the world: start its arc again from there with the velocity it left with.
-# native-twin: GSSimZombieScene.bounce
 func bounce(id: int, at: Vector3, velocity: Vector3) -> void:
-	_scene.call(&"bounce", id, at, velocity)  # perf-lint: allow dynamic_call a native class reached by name
+	GSSimZzFrame.hazard_bounce(id, at, velocity, self)
+
 
 func land(id: int, kind: StringName, at: Vector3) -> void:
-	# A pipe (or a grenade on its fuse) lies where it landed, and a pipe beeps; everything else is gone.
-	var known: bool = _scene.call(&"land", id, at, kind == &"pipe" or kind == &"grenade")  # perf-lint: allow dynamic_call a native class reached by name
+	GSSimZzFrame.hazard_land(id, kind, at, self)
 
-	if known and kind == &"rock" and audio != null:
-		var _crack := audio.at(ZzAudio.ROCK, at)
 
-## An explosion's flash, its fire and its noise.
 func blast(at: Vector3, radius: float, kind: StringName) -> void:
-	var node := Node3D.new()
-	node.name = "Blast"
-	add_child(node)
-	node.global_position = at
-
-	var bile := kind == &"bile"
-	var colour := Color(0.55, 0.75, 0.1) if bile else (Color(0.6, 0.55, 0.5) if kind == &"slam" else Color(1.0, 0.6, 0.2))
-	var puff := _particles(colour, radius * 0.5, 60, kind != &"slam")
-	puff.one_shot = true
-	puff.explosiveness = 0.95
-	puff.initial_velocity_min = radius * 1.2
-	puff.initial_velocity_max = radius * 2.4
-	puff.direction = Vector3.UP
-	puff.spread = 80.0
-	node.add_child(puff)
-
-	var light := OmniLight3D.new()
-	light.light_color = colour
-	light.omni_range = radius * 3.0
-	light.light_energy = 0.0 if bile else 6.0
-	light.position.y = 1.0
-	node.add_child(light)
-	# A pipe or a grenade lying here goes with it: it is no longer beeping.
-	_scene.call(&"blast", node, light, BLAST_SECONDS * (2.0 if not bile else 1.5))  # perf-lint: allow dynamic_call a native class reached by name
-
-	if audio != null:
-		var _boom := audio.at(ZzAudio.SPLAT if bile else ZzAudio.EXPLOSION, at)
+	GSSimZzFrame.hazard_blast(at, radius, kind, self)
 
 
 # Tongues
@@ -543,32 +464,6 @@ func wound_near(point: Vector3) -> void:
 
 # Making things
 
-
-## [param additive] is fire; a slam grey dust is alpha-blended like smoke (additive grey just glows).
-func _particles(colour: Color, radius: float, amount: int, additive: bool = true) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.amount = amount
-	p.lifetime = 0.8
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = maxf(radius * 0.6, 0.2)
-	p.direction = Vector3.UP
-	p.spread = 25.0
-	p.initial_velocity_min = 0.8
-	p.initial_velocity_max = 2.2
-	p.gravity = Vector3(0.0, 1.5, 0.0)
-	p.scale_amount_min = 0.2
-	p.scale_amount_max = 0.5
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.5, 0.5)
-	# gs-fx's soft sprite: an untextured quad was a hard square, the "big pixels" of the fire.
-	var material := GSFxSoftSprite.material(Color(colour.r, colour.g, colour.b, 1.0), additive)
-	quad.material = material
-	p.mesh = quad
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color(colour.r, colour.g, colour.b, 1.0))
-	gradient.set_color(1, Color(colour.r * 0.5, colour.g * 0.3, colour.b * 0.2, 0.0))
-	p.color_ramp = gradient
-	return p
 
 func clear() -> void:
 	if ragdolls != null:
