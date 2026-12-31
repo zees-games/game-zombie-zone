@@ -81,17 +81,7 @@ func release() -> void:
 ## [param homes] on [param on] (any graph), in that order. Its [member GSNpcNavGraph.filter] is restored.
 static func routes_on(on: Variant, origins: PackedVector3Array, homes: PackedVector3Array,
 		out: Array[PackedVector3Array]) -> void:
-	var saved_filter: GSNpcNavFilter = on.filter
-	on.filter = null
-
-	for o: Vector3 in origins:
-		for h: Vector3 in homes:
-			var path: PackedVector3Array = on.find_path(o, h, 2.5, true)
-
-			if path.size() >= 3 and not on.last_partial:
-				out.append(path)
-
-	on.filter = saved_filter
+	GSSimZzHordeTick.routes_on(on, origins, homes, out)
 
 
 ## Takes in the links, the pieces and the searches a copy built: what [method add_drop],
@@ -123,10 +113,4 @@ static func _adopt(on: Variant, twin: Variant) -> bool:
 
 ## Puts [method ZzNavNotes.link_pairs]' answer on [param graph] (a `ZzNavGraph`, or a worker's copy of it) and labels its pieces again.
 static func put_links(graph: Variant, drops: PackedInt32Array, climbs: PackedInt32Array) -> void:
-	for i in range(0, drops.size(), 2):
-		graph.add_drop(drops[i], drops[i + 1])
-
-	for i in range(0, climbs.size(), 2):
-		graph.add_climb(climbs[i], climbs[i + 1])
-
-	graph.relabel()
+	GSSimZzHordeTick.put_links(graph, drops, climbs)

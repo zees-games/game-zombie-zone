@@ -184,29 +184,7 @@ func is_ready() -> bool:
 ## Advances the work by one tick. Returns true on the tick the annotations arrive, which is when
 ## the caller should [method plan].
 func tick() -> bool:
-	match state:
-		State.WAITING:
-			# Two physics frames: the first moves the colliders into the space, the second is the
-			# margin a stand-alone suite needs.
-			if Engine.get_physics_frames() < _frame + 2 or not _root.is_inside_tree():
-				return false
-
-			return _bake()
-		State.BAKING:
-			return _bake_landed()
-		State.ANNOTATING:
-			var began := Time.get_ticks_usec()
-
-			# At least one slice, then until the tick's share is spent: a big map's slice is
-			# several milliseconds and six of them a tick were a visible stall.
-			while _annotator.step():
-				if Time.get_ticks_usec() - began > SLICE_BUDGET_US:
-					break
-
-			if _annotator.is_settled():
-				return _annotated()
-
-	return false
+	return GSSimZzHordeTick.notes_tick(self)
 
 
 func _bake() -> bool:
@@ -364,10 +342,10 @@ func plan(graph, zombie_spawns: PackedVector3Array, posts: PackedVector3Array) -
 	# The links, the pieces, the unfiltered search and the routes on a worker; the graph keeps its searches meanwhile.
 	if background and not empty and GSPlatform.has_threads() and graph is ZzNavGraph:
 		graph.allow_climb = bool(_config.zombie_climb)
-		var drops := PackedInt32Array()
-		var climbs := PackedInt32Array()
-		link_pairs(graph, _make_link_test(), drops, climbs)
-		_planning = ZzNavPlanThread.begin(graph, func(on: Variant) -> void: ZzNavPlanThread.put_links(on, drops, climbs),
+		var pairs := link_pairs(graph, _make_link_test())
+		var drops: PackedInt32Array = pairs[0]
+		var climbs: PackedInt32Array = pairs[1]
+		_planning = ZzNavPlanThread.begin(graph, GSSimZzHordeTick.put_links.bind(drops, climbs),
 			_sample(zombie_spawns, 6), _sample(posts, 6))
 		return
 
@@ -388,23 +366,7 @@ func planning() -> bool:
 ## Takes in the worker's plan once it is done: 1 when it landed, 0 while there is none or it runs, -1 when the graph
 ## changed meanwhile and nothing was taken (plan again).
 func land_plan() -> int:
-	for i in range(_dropped.size() - 1, -1, -1):
-		if _dropped[i].done():
-			_dropped[i].release()
-			_dropped.remove_at(i)
-
-	if _planning == null or not _planning.done():
-		return 0
-
-	var job := _planning
-	_planning = null
-
-	if not job.finish():
-		return -1
-
-	routes = job.routes
-	_choose_chokes(job.graph)
-	return 1
+	return GSSimZzHordeTick.land_plan(self)
 
 
 ## Which of [member all_chokes] the [member routes] pass, in route order, with where to stand behind each.
@@ -427,16 +389,7 @@ func _sample(list: PackedVector3Array, count: int) -> PackedVector3Array:
 # --- Links on the graph -------------------------------------------------------------------------
 
 func _collect_links() -> void:
-	_drops.clear()
-	_climbs.clear()
-
-	for link in annotations.links:
-		var kind := int(link["kind"])
-
-		if kind == GSNpcAiNavAnnotations.LINK_DROP:
-			_drops.append([link["from"], link["to"]])
-		elif kind == GSNpcAiNavAnnotations.LINK_JUMP_UP:
-			_climbs.append([link["from"], link["to"]])
+	GSSimZzHordeTick.collect_links(self)
 
 
 ## Puts the drops (and, for `zz_zombie_climb`, the jump ups) on [param graph] again: a gate that
@@ -449,10 +402,8 @@ func apply_links(graph) -> void:
 		return
 
 	graph.allow_climb = bool(_config.zombie_climb)
-	var drops := PackedInt32Array()
-	var climbs := PackedInt32Array()
-	link_pairs(graph, _make_link_test(), drops, climbs)
-	ZzNavPlanThread.put_links(graph, drops, climbs)
+	var pairs := link_pairs(graph, _make_link_test())
+	ZzNavPlanThread.put_links(graph, pairs[0], pairs[1])
 
 
 ## The ray test a link must pass ([method link_pairs]): a link joins two floors by a diagonal the grid prune never saw,
@@ -461,40 +412,9 @@ func _make_link_test() -> Callable:
 	return ZzNavPrune.edge_test(link_world.direct_space_state, link_mask, link_passable) if link_world != null and link_mask != 0 else Callable()
 
 
-## The drops (with `zz_zombie_drops`) and the jump ups as [param graph]'s points, the ones [param blocked]
-## ([method _make_link_test]; ray tests, so on the main thread) refuses left out, appended to [param drops] (high, low, ...)
-## and [param climbs] (low, high, ...). Counts them in [member drops_applied] and [member climbs_applied].
-func link_pairs(graph: Variant, blocked: Callable, drops: PackedInt32Array, climbs: PackedInt32Array) -> void:
-
-	if bool(_config.zombie_drops):
-		for pair: Array in _drops:
-			var high: int = _point_at(graph, pair[0])
-			var low: int = _point_at(graph, pair[1])
-
-			if high >= 0 and low >= 0 and high != low and absf(graph.data.points[high].y - graph.data.points[low].y) > 0.8 \
-					and not _link_blocked(blocked, graph, high, low):
-				drops.append(high)
-				drops.append(low)
-
-	for pair: Array in _climbs:
-		var low: int = _point_at(graph, pair[0])
-		var high: int = _point_at(graph, pair[1])
-
-		if high >= 0 and low >= 0 and high != low and not _link_blocked(blocked, graph, low, high):
-			climbs.append(low)
-			climbs.append(high)
-
-	drops_applied = drops.size() / 2
-	climbs_applied = climbs.size() / 2
-
-
-func _link_blocked(blocked: Callable, graph, from: int, to: int) -> bool:
-	return blocked.is_valid() and bool(blocked.call(graph.data.points[from], graph.data.points[to]))
-
-
-func _point_at(graph, at: Vector3) -> int:
-	return graph.data.nearest_point_where(at, 1.6, func(i: int) -> bool:
-		return absf(graph.data.points[i].y - at.y) < 0.9)
+## The drops and the climbs snapped to the graph, with blocked links removed.
+func link_pairs(graph: Variant, blocked: Callable) -> Array:
+	return GSSimZzHordeTick.link_pairs(self, graph, blocked)
 
 
 # --- Asking -------------------------------------------------------------------------------------
