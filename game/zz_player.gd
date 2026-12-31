@@ -520,27 +520,16 @@ func reset_map() -> void:
 ## Becomes [param id] with [param skin] on and [param def]'s movement; both ends run it (the server
 ## when it deals the class, a client when CLASSED arrives), so what they predict agrees.
 func apply_class(id: StringName, skin: StringName, def: GSPlayerClassDef) -> void:
-	class_id = id
-	class_skin = skin
-	class_def = def
-	retune()
+	GSSimZzTick.class_apply(self, id, skin, def)
 
 
 func retune() -> void:
-	if controller == null:
-		return
-
-	# The mask is carried over: a fresh one is the world alone, and a classed player falls through clips.
-	controller.tunables = tunables_for(config, class_def, slide_rules, controller.tunables.collision_mask)
-
-	if sampler != null:
-		sampler.tunables = controller.tunables
+	GSSimZzTick.retune_player(self)
 
 
 ## Puts the slide cvars on the live tunables in place (the combat feel and the sampler hold them).
 func retune_slide() -> void:
-	if controller != null and controller.tunables != null:
-		apply_slide(controller.tunables, config, slide_rules)
+	GSSimZzTick.retune_slide(self)
 
 
 # Drawing (client side)

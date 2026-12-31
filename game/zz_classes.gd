@@ -112,45 +112,19 @@ static func model_mode(def: GSPlayerClassDef) -> String:
 
 ## The skin ids a class may wear, as strings.
 static func models_of(def: GSPlayerClassDef) -> PackedStringArray:
-	var out := PackedStringArray()
-	var list: Variant = def.attributes.get("models", [])
-	if list is Array:
-		for m: Variant in list:
-			out.append(str(m))
-	return out
+	return GSSimZzTick.class_models(def)
 
 
 ## The skin for this spawn. [param wanted] is the player's own pick (used only in `select` mode and
 ## only if it is on the list); `random` draws from [param rng]; `first` is the head of the list.
 ## Empty means the class has no models: the player keeps their own avatar.
 static func pick_model(def: GSPlayerClassDef, wanted: String, rng: RandomNumberGenerator) -> String:
-	var models := models_of(def)
-	if models.is_empty():
-		return ""
-	match model_mode(def):
-		"select":
-			return wanted if models.has(wanted) else models[0]
-		"first":
-			return models[0]
-		_:
-			return models[rng.randi() % models.size()]
+	return GSSimZzTick.class_skin(def, wanted, rng)
 
 
 ## The class ids a survivor may ask for now: empty when selection is off.
 static func offered(select_on: bool, allowed_csv: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	if not select_on:
-		return out
-	var wanted := PackedStringArray()
-	for part in allowed_csv.split(",", false):
-		wanted.append(part.strip_edges())
-	var ids: Array = all().keys()
-	ids.sort()
-	for id: String in ids:
-		var def: GSPlayerClassDef = all()[id]
-		if (wanted.is_empty() and def.selectable) or wanted.has(id):
-			out.append(id)
-	return out
+	return GSSimZzTick.class_offers(all(), select_on, allowed_csv)
 
 
 ## Whether [param id] may be chosen; the refusal names why.
@@ -166,19 +140,7 @@ static func check_choice(id: String, select_on: bool, allowed_csv: String) -> GS
 
 ## The class a stand-in is dealt, by `bot_weight` (0 never), or the default; deterministic in [param rng].
 static func draw_for_bot(rng: RandomNumberGenerator) -> String:
-	var ids: Array = all().keys()
-	ids.sort()
-	var total := 0.0
-	for id: String in ids:
-		total += float((all()[id] as GSPlayerClassDef).attributes.get("bot_weight", 0.0))
-	if total <= 0.0:
-		return default_id()
-	var point := rng.randf() * total
-	for id: String in ids:
-		point -= float((all()[id] as GSPlayerClassDef).attributes.get("bot_weight", 0.0))
-		if point < 0.0:
-			return id
-	return default_id()
+	return GSSimZzTick.class_draw(all(), rng)
 
 
 ## The default class, or null when no profile loads (then config alone applies).

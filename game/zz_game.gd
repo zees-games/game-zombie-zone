@@ -1310,27 +1310,12 @@ func class_health(player: ZzPlayer) -> float:
 ## `bot_weight`, a person gets what they asked for if the server offers it, else the default. The
 ## result is told to every client.
 func assign_class(player: ZzPlayer) -> void:
-	if not authoritative:
-		return
-	ZzClasses.set_default(config.class_default)
-	var id := ""
-	if player.is_bot:
-		id = ZzClasses.draw_for_bot(_class_rng)
-	elif player.class_wanted != &"" and ZzClasses.check_choice(String(player.class_wanted), config.class_select, config.class_allowed).ok:
-		id = String(player.class_wanted)
-	else:
-		id = ZzClasses.default_id()
-	var def := ZzClasses.def_of(id)
-	var skin := ZzClasses.pick_model(def, String(player.model_wanted), _class_rng) if def != null else ""
-	set_class(player, StringName(id), StringName(skin), def)
-	player_classed.emit(player.player_id, StringName(id), StringName(skin))
+	GSSimZzTick.class_assign(self, player, ZzClasses)
 
 
 ## Puts [param player] in a class on this end. The sprint rules re-apply on tracking, so the class's own numbers go on after them.
 func set_class(player: ZzPlayer, id: StringName, skin: StringName, def: GSPlayerClassDef) -> void:
-	player.apply_class(id, skin, def)
-	combat_feel.track_tunables(player.controller.tunables)
-	var _classed := GSPlayerClassApply.to_movement(def, player.controller.tunables, ZzPlayer.tunables_for(config, GSPlayerClassDef.new()))
+	GSSimZzTick.class_set(self, player, id, skin, def)
 
 
 ## A survivor asks to be [param id] (and, if that class lets them pick, [param model]) from the next spawn.
