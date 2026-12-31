@@ -313,7 +313,7 @@ func setup(directory: String, report: bool) -> GSResult:
 	if not awarded.ok:
 		return awarded.wrap("zombiezone achievements")
 
-	achievements.unlocked.connect(_on_unlocked)
+	achievements.unlocked.connect(GSSimZzTick.achievement_unlocked.bind(self))
 
 	link = GSAchievementStatsLink.new()
 	link.name = "StatsLink"
@@ -326,17 +326,12 @@ func setup(directory: String, report: bool) -> GSResult:
 
 func _build_feed() -> void:
 	feed = GSStatsEventFeed.new(stats)
-	feed.key_of = func(id: Variant) -> StringName:
-		var who: StringName = player_of_entity.call(id) if player_of_entity.is_valid() else StringName(str(id))
-		if who == &"":
-			return StringName("npc:%s" % str(id))
-		var body: ZzPlayer = players.get(who)
-		return _begin_for(who, body) if body != null and not body.is_bot else &""
+	feed.key_of = GSSimZzTick.progress_entity.bind(self)
 	points = GSStatsPoints.new()
 	points.stat_id = POINTS
 	# A kill pays 10 times its weight (common 1, special 5, brute 25, as the survivor's in-game points); a rescue is an objective.
 	points.sources = {GSStatsPoints.SOURCE_KILL: 10, GSStatsPoints.SOURCE_HEADSHOT: 5, GSStatsPoints.SOURCE_OBJECTIVE: 50}
-	points.record_fn = func(who: Variant, stat: StringName, value: float) -> void: record(StringName(who), stat, value)
+	points.record_fn = GSSimZzTick.file_stat.bind(self)
 	rank = GSStatsRank.new()
 	rank.stat_id = RANK_SCORE
 	rank.terms = [
@@ -347,8 +342,8 @@ func _build_feed() -> void:
 		{"stat": String(SAVES), "weight": 1.0},
 		{"stat": String(DEATHS), "weight": -0.5},
 	]
-	rank.record_fn = func(who: Variant, stat: StringName, value: float) -> void: record(who, stat, value)
-	rank.key_fn = func(who: Variant) -> StringName: return _key(StringName(who))
+	rank.record_fn = GSSimZzTick.file_stat.bind(self)
+	rank.key_fn = GSSimZzTick.progress_key.bind(self)
 
 
 ## Every wall a resolved shot crossed, for the site's Penetration cost panel (the shape is gs-stats').
@@ -417,20 +412,7 @@ func _begin_for(player_id: StringName, body: ZzPlayer) -> StringName:
 ## minute, because the tracker marks a save each time.
 # hot-script: hook twice a minute
 func flush_playtime(player_id: StringName) -> void:
-	var body: ZzPlayer = players.get(player_id)
-
-	if stats == null or achievements == null or body == null or body.is_bot:
-		return
-
-	var pending: float = float(_playtime_pending.get(player_id, 0.0))
-	var key := _begin_for(player_id, body)
-	var held := achievements.progress_of(String(key))
-
-	if held == null:
-		return
-
-	_playtime_pending[player_id] = 0.0
-	var _set := achievements.set_value(String(key), SECONDS_PLAYED, held.value_of(SECONDS_PLAYED) + pending)
+	GSSimZzTick.flush_progress(self, player_id)
 
 
 ## Lifetime seconds played, as of the last flush plus what is waiting to be written; 0 for a
@@ -571,72 +553,36 @@ func on_survived(player_id: StringName, hold: bool) -> void:
 
 
 func on_zombie_killed(player_id: StringName, kind: StringName, headshot: bool) -> void:
-	if points != null:
-		var weight := 1.0 if kind == &"common" or kind == &"sleeper" else (25.0 if kind == &"brute" else 5.0)
-		var _got := points.award(player_id, GSStatsPoints.SOURCE_KILL, weight)
-
-		if headshot:
-			var _bonus := points.award(player_id, GSStatsPoints.SOURCE_HEADSHOT)
-
-	match kind:
-		&"common":
-			record(player_id, COMMONS_KILLED)
-			_map_kills[player_id] = int(_map_kills.get(player_id, 0)) + 1
-		&"brute":
-			record(player_id, BRUTES_KILLED)
-			record(player_id, SPECIALS_KILLED)
-		&"sleeper":
-			record(player_id, SLEEPERS_KILLED)
-		_:
-			record(player_id, SPECIALS_KILLED)
-
-	if headshot:
-		record(player_id, HEADSHOTS)
-
-	publish_rank(player_id)
+	GSSimZzTick.zombie_progress(self, player_id, kind, headshot)
 
 
 func on_revived(by: StringName) -> void:
-	_award_rescue(by)
-	record(by, REVIVES)
-
-
-func _award_rescue(by: StringName) -> void:
-	if points != null:
-		var _got := points.award(by, GSStatsPoints.SOURCE_OBJECTIVE)
+	GSSimZzTick.player_progress(self, by, 1)
 
 
 func on_saved(by: StringName) -> void:
-	_award_rescue(by)
-	record(by, SAVES)
+	GSSimZzTick.player_progress(self, by, 3)
 
 
 func on_healed(healer: StringName, who: StringName) -> void:
 	if healer != who:
-		record(healer, TEAM_HEALS)
+		GSSimZzTick.player_progress(self, healer, 4)
 
 
 func on_box(player_id: StringName) -> void:
-	record(player_id, BOXES_OPENED)
+	GSSimZzTick.player_progress(self, player_id, 5)
 
 
 func on_downed(player_id: StringName) -> void:
-	record(player_id, DOWNS)
+	GSSimZzTick.player_progress(self, player_id, 0)
 
 
 func on_died(player_id: StringName) -> void:
-	record(player_id, DEATHS)
-	publish_rank(player_id)
+	GSSimZzTick.player_progress(self, player_id, 2)
 
 
 func _on_unlocked(player: String, achievement: GSAchievement) -> void:
-	# INFO: what an admin keeps. "I did the thing and was not told" is answered here.
-	GSLog.info(CHANNEL, "an achievement was unlocked", {
-		"player": player, "achievement": String(achievement.id), "points": achievement.points,
-	})
-	# Back to the world's id: the world tells the player, and the world knows them by that.
-	earned.emit(_ids.get(StringName(player), StringName(player)),
-		achievement.display_name, achievement.points)
+	GSSimZzTick.achievement_unlocked(player, achievement, self)
 
 
 func describe() -> Dictionary:

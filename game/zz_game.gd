@@ -600,9 +600,7 @@ func _build_progress() -> void:
 	progress = ZzProgress.new()
 	progress.name = "Progress"
 	progress.players = players
-	progress.player_of_entity = func(entity: int) -> StringName:
-		var body := player_for_entity(entity)
-		return body.player_id if body != null else &""
+	progress.player_of_entity = GSSimZzTick.progress_player.bind(self)
 	progress.stats_file = stats_file
 	add_child(progress)
 
@@ -615,9 +613,7 @@ func _build_progress() -> void:
 		progress = null
 		return
 
-	progress.earned.connect(func(id: StringName, title: String, points: int) -> void:
-		achievement_earned.emit(id, title, points)
-	)
+	progress.earned.connect(GSSimZzTick.progress_earned.bind(self))
 	# Accuracy: one shot per trigger pull, a hit when it met someone (players only; the feed's key_of refuses NPCs).
 	var _bound := progress.feed.bind_shots(combat.shot_resolved)
 
