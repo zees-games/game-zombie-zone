@@ -1672,48 +1672,7 @@ func barricade_to_mend(player: ZzPlayer) -> int:
 ## [member ZzConfig.barricade_repair], and a broken one standing again unless a zombie is in the
 ## gap, which is where it would stand.
 func mend_barricade(index: int, by: ZzPlayer) -> bool:
-	var list: Array = map_doc.get("barricades", [])
-
-	if index < 0 or index >= list.size():
-		return false
-
-	var id := String((list[index] as Dictionary)["id"])
-	var e: Dictionary = barricades.get(id, {})
-
-	if e.is_empty():
-		return false
-
-	if barricade_torn(id):
-		if by != null:
-			refused.emit(by.player_id, "They are tearing at it. Clear them off first.")
-		return false
-
-	if not bool(e["intact"]) and horde != null:
-		var box := map.barricade_bounds(id).grow(0.4)
-
-		for npc in horde.spawner.npcs_near(box.get_center(), box.size.length() * 0.5 + 0.5):
-			var p := npc.position()
-			if npc.is_alive() and p.x >= box.position.x and p.x <= box.end.x and p.z >= box.position.z and p.z <= box.end.z:
-				if by != null:
-					refused.emit(by.player_id, "Something is in the gap.")
-				return false
-
-	e["health"] = minf(float(e["health"]) + config.barricade_repair, float(e["max"]))
-	var was_broken := not bool(e["intact"])
-	e["intact"] = true
-	var fraction := float(e["health"]) / float(e["max"])
-	map.set_barricade(id, true, fraction)
-
-	if was_broken:
-		_clear_gap(id)
-		_tell_horde_barricades()
-
-	barricade_changed.emit(id, fraction, true)
-
-	if by != null:
-		by.points += 1
-
-	return true
+	return GSSimZzTick.mend_barricade(self, index, by)
 
 
 ## Steps survivors standing in the gap of barricade [param id] out of it, to the side they are
