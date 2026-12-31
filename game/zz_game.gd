@@ -724,7 +724,7 @@ func _build_horde() -> void:
 		horde = null
 		return
 
-	horde.zombie_died.connect(_on_zombie_died)
+	_tick_native.connect_zombie_deaths(self, horde)
 	horde.maker_child_gone.connect(func(maker: int) -> void:
 		if map != null and map.mechanics != null:
 			map.mechanics.maker_child_gone(maker))
@@ -2290,19 +2290,8 @@ func rock_hit(victim: StringName, at: Vector3, amount: float, owner: int) -> voi
 
 
 ## Covered in bile: blinded for a while, and every common in earshot is coming.
-func bile_survivor(victim: StringName, seconds: float, _owner: int) -> void:
-	var player := player_by_id(victim)
-
-	if player == null or not player.is_alive():
-		return
-
-	player.biled_until = maxf(player.biled_until, now() + seconds)
-	player.biled = true
-
-	if horde != null:
-		horde.bile_on(victim, seconds)
-
-	player_biled.emit(victim, seconds)
+func bile_survivor(victim: StringName, seconds: float, owner: int) -> void:
+	_tick_native.bile_survivor(self, victim, seconds, owner)
 
 
 ## A zombie burning: fire damage, credited to nobody.
@@ -2379,33 +2368,7 @@ func _die(player: ZzPlayer, by: StringName, why: StringName, damage: GSDamage = 
 ## Killing hit's direction, else away from the killer; bleeding out and falling push nothing.
 ## A heavy friend's weapon may launch the body as it would a zombie.
 func decide_death(player: ZzPlayer, damage: GSDamage) -> GSPlayerDeath:
-	var direction := Vector3.ZERO
-	var headshot := false
-	var amount := 0.0
-	var weapon: Object = null
-
-	if damage != null:
-		direction = damage.direction
-		headshot = damage.is_headshot()
-		amount = damage.amount
-		weapon = ZzWeapons.def_of(damage.weapon_id) if damage.weapon_id != &"" else null
-
-		if direction.length_squared() < 0.0001 and damage.attacker != 0:
-			var from := Vector3.INF
-			var attacker := player_for_entity(damage.attacker)
-			if attacker != null and attacker != player:
-				from = attacker.feet()
-			elif horde != null:
-				var npc := horde.npc_for_entity(damage.attacker)
-				if npc != null:
-					from = npc.position()
-			if from != Vector3.INF:
-				direction = (player.feet() - from) * Vector3(1, 0, 1)
-
-	return GSPlayerDeath.decide(
-		ragdoll_rules.reactions(), headshot, amount, direction,
-		GSPlayerDeath.seed_of(player.entity_id, _tick), weapon
-	)
+	return _tick_native.player_reaction(self, player, damage)
 
 
 ## Seconds a survivor who just died waits under timed respawn ([ZzRespawn]).
@@ -2425,48 +2388,6 @@ func _advance_bodies(delta: float) -> void:
 
 
 # Zombies dying
-
-func _on_zombie_died(npc: GSNpcInstance, killer: StringName, damage: GSDamage) -> void:
-	var kind := npc.def.id
-	var at := npc.position()
-	var headshot := damage != null and damage.hit_group == GSHitGroup.HEAD
-	var player := player_by_id(killer)
-
-	if player != null:
-		if kind == ZzNpcs.COMMON:
-			player.commons_killed += 1
-			player.points += 1
-		else:
-			player.specials_killed += 1
-			player.points += 5 if kind != ZzNpcs.BRUTE else 25
-
-		if progress != null:
-			progress.on_zombie_killed(player.player_id, kind, headshot)
-
-	# The bloater bursts whatever killed it: bile on everybody close, and a shove.
-	if kind == ZzNpcs.BLOATER:
-		var reach := float(npc.def.meta.get("burst_radius", 3.6))
-
-		for victim in survivors_within(at, reach, 2.0):
-			bile_survivor(victim.player_id, float(npc.def.meta.get("bile_seconds", 15.0)), 0)
-
-		if horde != null:
-			horde.blast(at, reach)
-
-		exploded.emit(at, reach, &"bile")
-
-	# A spitter leaves a little of itself.
-	if kind == ZzNpcs.SPITTER and hazards != null:
-		var _pool := hazards.add(ZzHazards.ACID, at, 1.6, 4.0, 3.0, 0)
-
-	if drops != null:
-		var _laid := drops.on_kill(kind, at)
-
-	if boxes != null and config.boxes_enabled:
-		boxes.maybe_drop(kind, at)
-
-	zombie_killed.emit(kind, killer, headshot)
-
 
 # Weapons
 

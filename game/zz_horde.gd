@@ -1102,22 +1102,8 @@ func bile_at(at: Vector3, seconds: float, radius: float) -> void:
 			(npc.node as ZzZombieBody).set_flag(ZzZombieBody.FLAG_BILED, true)
 
 func bile_on(victim: StringName, seconds: float) -> void:
-	var at := survivor_position(victim)
+	GSSimZzTick.bile_on(self, victim, seconds)
 
-	if at == Vector3.INF:
-		return
-
-	var fresh := not _bile.has(victim)
-	_bile[victim] = maxf(float(_bile.get(victim, 0.0)), _time + seconds)
-
-	for npc in spawner.npcs_near(at, config.bile_radius):
-		if _heeds_lures(npc.def.id) and npc.brain != null:
-			npc.brain.call(&"force_target", victim)
-			if npc.def.id == ZzNpcs.COMMON:
-				(npc.node as ZzZombieBody).set_flag(ZzZombieBody.FLAG_MOB, true)
-
-	if fresh:
-		spawn_mob(int(round(float(_mob_size()) * 0.8)), victim)
 
 # native-twin: GSSimZzHorde.expire_bile
 func _advance_bile() -> void:
@@ -1688,10 +1674,8 @@ func shove(origin: Vector3, facing: Vector3, reach: float, half_angle_deg: float
 
 ## A blast: zombies inside stagger away from it. The damage is gs-combat's (`explode`).
 func blast(at: Vector3, radius: float) -> void:
-	for npc in spawner.npcs_near(at, radius):
-		if npc.brain != null and npc.brain.has_method(&"stagger") and npc.def.id != ZzNpcs.BRUTE:
-			var away := npc.position() - at
-			npc.brain.call(&"stagger", away, 1.2, 9.0)
+	GSSimZzTick.blast(self, at, radius)
+
 
 func _rescale_health(npc: GSNpcInstance, factor: float) -> void:
 	var health: GSHealth = npc.node.get_node_or_null(^"Health")
@@ -1895,20 +1879,8 @@ func _on_died(npc: GSNpcInstance, by: StringName) -> void:
 ## anything else drops it. Seeded from the zombie and the tick, never `randf()`, so a test can
 ## say what it will be.
 func decide_death(npc: GSNpcInstance, fatal: GSDamage) -> GSPlayerDeath:
-	var weapon: Object = null
-	var direction := Vector3.ZERO
-	var headshot := false
-	var amount := 0.0
+	return GSSimZzTick.zombie_reaction(self, npc, fatal)
 
-	if fatal != null:
-		weapon = ZzWeapons.def_of(fatal.weapon_id) if fatal.weapon_id != &"" else null
-		direction = fatal.direction
-		headshot = fatal.is_headshot()
-		amount = fatal.amount
-
-	var tick: int = game.current_tick() if game != null else 0
-	return GSPlayerDeath.decide(death_reactions, headshot, amount, direction,
-		GSPlayerDeath.seed_of(npc.seed, tick), weapon)
 
 ## gs-combat decided a death; gs-npc has to be told, so the brain hears it and the budget
 ## comes back.
