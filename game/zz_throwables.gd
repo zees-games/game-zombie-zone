@@ -146,16 +146,7 @@ static func narrow(arsenal: GSWeaponArsenal, before: int) -> void:
 ## The next weapon in the hand's slot, passing over grenade types with none left.
 # hot-script: one-off pickup, key press, drop or blast events
 static func cycle(arsenal: GSWeaponArsenal, tick: int) -> bool:
-	var slot := arsenal.current_slot()
-	var moved := false
-	for _i in arsenal.weapons_in(slot).size() - 1:
-		if not arsenal.cycle_slot(tick):
-			break
-		moved = true
-		var def := arsenal.current_def()
-		if slot != SLOT or def.ammo_type == &"" or arsenal.ammo().count(def.ammo_type) > 0:
-			break
-	return moved
+	return GSSimZzHands.cycle_slot(arsenal, tick)
 
 
 ## [method give] for a rig: a grenade goes in beside the ones already held.
