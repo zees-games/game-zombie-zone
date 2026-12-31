@@ -626,36 +626,8 @@ func set_effects(rows: Array) -> void:
 func _alpha_of(kind: StringName) -> float:
 	return ZzNpcs.fade_alpha(fade_config, kind, hard_stacks) if fade_config != null else 1.0
 
-## Redraws every zombie when a stack or a cvar moved, so a change mid-life shows at once.
-func _refresh_fade() -> void:
-	if fade_config == null:
-		return
-
-	var now := [hard_stacks, fade_config.get(&"mutant_fade"), fade_config.get(&"mutant_min_alpha"),  # perf-lint: allow alloc one row to compare a tick
-		fade_config.get(&"mutant_fade_per_stack"), fade_config.get(&"common_fade")]
-
-	if now == _fade_seen:
-		return
-
-	_fade_seen = now
-
-	for key: Variant in _zombies:
-		var entry: Dictionary = _zombies[key]
-		var view: ZzZombieView = entry["view"]
-
-		if is_instance_valid(view):
-			view.set_fade(_alpha_of(entry["kind"]))
-
 func present(delta: float, listener: Vector3) -> void:
-	_refresh_fade()
-	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var cost := GSFrameCost.now()
-	var gone: PackedInt64Array = _views.call(&"present", delta, listener, camera, lod, audio)  # perf-lint: allow dynamic_call a native class reached by name
-	for key in gone:
-		_zombies.erase(key)
-	GSFrameCost.add(&"zz.client.zombies", cost)
-	_views.call(&"present_corpses", delta)  # perf-lint: allow dynamic_call a native class reached by name
-	_scene.call(&"present", delta, camera, self, GRAVITY)  # perf-lint: allow dynamic_call a native class reached by name
+	GSSimZombieViews.present_world(self, delta, listener)
 
 ## A shot landed at [param point]: the nearest zombie within reach gets a wound mark there (client only).
 # native-twin: GSSimZombieViews.nearest
