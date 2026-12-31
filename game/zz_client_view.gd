@@ -51,6 +51,7 @@ func is_spectating() -> bool:
 var cl_viewarms_held: bool = true
 var _held_grip: GSViewGrip = null
 var _held_arms_script: Script = null
+var _native_draw_depth: bool = false
 var _held_on: bool = false
 var _held_pose: StringName = &""
 var _held_medieval := preload("zz_held_grips.gd").new()
@@ -94,17 +95,7 @@ static func shared_fit_available() -> bool:
 ## `cl_viewarms_held 1` (the default; 0 for the view model's own arms): the survivor's arms hold the weapon where the view model measured its grip, in place of
 ## the view model's own hands.
 func _on_hands_reached(anchor: Node3D, grip: Vector3, fore: Vector3, pose: StringName) -> void:
-	if _held_arms_script == null:
-		_held_arms_script = load(HELD_ARMS_SCRIPT)
-	_held_pose = pose
-	# The gun is drawn metres away and the arms at life size: without this the arms draw over all of it and hide a pistol.
-	if GSAddonApi.build_level("gs_player_char") >= DRAWN_DEPTH_LEVEL:
-		view_arms.draw_depth = _held_arms_script.call(&"drawn_depth", anchor)  # perf-lint: allow dynamic_call gs-player-char 135 API
-	var own := _held_medieval.grip(anchor)
-	if own != null:
-		_held_grip = own
-		return
-	_held_grip = _held_arms_script.call(&"grip_for", _held_grip, anchor, grip, fore, pose)
+	_frame.hands_reached(anchor, grip, fore, pose, self)
 
 
 ## A fresh grip for each weapon: a medieval one's axes must not outlive it into a gun's.
@@ -118,9 +109,14 @@ func _on_model_ready(id: StringName, weapon: Node3D) -> void:
 func _take_held_hands(model: Node3D) -> void:
 	if not held_arms_available():
 		return
-	model.connect(&"hands_reached", _on_hands_reached)
+	_held_arms_script = load(HELD_ARMS_SCRIPT)
+	_native_draw_depth = GSAddonApi.build_level("gs_player_char") >= DRAWN_DEPTH_LEVEL
+	var reached := Callable(_frame, &"hands_reached").bind(self)
+	if GSNativeHooks.overridden(self, load("zz_client_view.gd"), ["_on_hands_reached"], "held view arms"):
+		reached = _on_hands_reached
+	model.connect(&"hands_reached", reached)
 	model.connect(&"model_ready", _on_model_ready)
-	load(HELD_ARMS_SCRIPT).call(&"fit_view_model", model)  # perf-lint: allow dynamic_call gs-player-char 64 API, once per weapon
+	_held_arms_script.call(&"fit_view_model", model)  # perf-lint: allow dynamic_call gs-player-char 64 API, once per weapon
 
 
 ## Whether this shell's gs-player-char has the held view arms.
