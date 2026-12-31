@@ -1,7 +1,7 @@
 # What a dead zombie leaves: ammunition and health. Every default lives in game/zz_drops.gd (DEFAULTS);
 # this file only names the keys. ALL .yml files here are read in name order, then cfg/game/game-zombie-zone/zombie_zone/,
-# then the operator's cfg/server/addons/zombie_zone/ and cfg/server/game/game-zombie-zone/zombie_zone/.
-# Keep a server's changes in its own file (cfg/server/addons/zombie_zone/90-drops.yml).
+# then the operator's cfg/server/addon/zombie_zone/ and cfg/server/game/game-zombie-zone/zombie_zone/.
+# Keep a server's changes in its own file (cfg/server/addon/zombie_zone/90-drops.yml).
 drops:
   # enabled: true            # false: nothing is dropped (boxes are separate: zz_box_drops)
   # multiplier: 1.0          # times every chance; 2.0 is twice the drops, 0 none (above 1 a kill can drop twice)

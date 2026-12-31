@@ -156,7 +156,7 @@ Anybody pinned needs a friend: shoot what holds them or shove it off. Every spec
 | `zz_drop_despawn_seconds` | 90 | how long a drop lies |
 | `zz_drop_max_lying` | 40 | most drops on the ground; the oldest goes first |
 
-Per-type odds are in `cfg/addon/zombie_zone/drops.yml` (a server keeps its changes in `cfg/server/addons/zombie_zone/90-drops.yml`).
+Per-type odds are in `cfg/addon/zombie_zone/drops.yml` (a server keeps its changes in `cfg/server/addon/zombie_zone/90-drops.yml`).
 
 **Boxes.** Specials often drop boxes. A box does not say what it is until it is opened; then the chat and a notice bottom right name who opened which. A box you pick up (E) comes into your hands in place of the gun: hold primary fire to set it down and open it (about a second, `zz_box_deploy_seconds`; walk off, let go or switch weapon to cancel). X puts it away and takes it out again. Both keys are rebindable on the Controls page.
 

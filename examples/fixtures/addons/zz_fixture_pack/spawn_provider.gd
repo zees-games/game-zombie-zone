@@ -7,7 +7,7 @@ extends RefCounted
 static func spawn_entries() -> Array[Dictionary]:
 	return [
 		{"category": "Weapons", "id": "fx_rifle", "name": "Fixture Rifle", "icon": "", "kind": "weapon",
-			"spawn": {"weapon": "fx_rifle"}, "cfg_hint": "cfg/addons/zz_fixture_pack/*.yml"},
+			"spawn": {"weapon": "fx_rifle"}, "cfg_hint": "cfg/addon/zz_fixture_pack/*.yml"},
 		{"category": "Weapons", "id": "fx_unbacked", "name": "No definition", "icon": "", "kind": "weapon",
 			"spawn": {"weapon": "fx_unbacked"}, "cfg_hint": ""},
 		{"category": "Monsters", "id": "fx_ghoul", "name": "Fixture Ghoul", "icon": "res://examples/fixtures/addons/zz_fixture_pack/ghoul.png", "kind": "npc",

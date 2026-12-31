@@ -1,4 +1,4 @@
-# Aiming down sights (ZeeAdsRules). Override on a server in cfg/server/addons/zee_weapons/ads.yml.
+# Aiming down sights (ZeeAdsRules). Override on a server in cfg/server/addon/zee_weapons/ads.yml.
 # view_scale multiplies the gun's hip size, view_shift_* moves it (metres, view space); zoom is a field-of-view multiplier, 0 takes the art.
 # Default 1.0: the modern pack's guns carry their own hip size and hold (their weapon profile `extra: view:`).
 ads:
