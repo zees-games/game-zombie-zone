@@ -125,15 +125,4 @@ func _ride(node: Node3D) -> void:
 
 ## The node of one status, asked for when it is first worn.
 func _dress(status: int) -> Node3D:
-	match status:
-		BURNING:
-			var fire := GSFxFire.engulf()
-			fire._material.set_shader_parameter(&"fade", 1.0)  # gs-fx tweens it on put_out and never sets it
-			var _burn := ZzBoxSfx.loop(fire, "fire_loop", 20.0, -6.0)
-			return fire
-		ZAPPED:
-			var arcs := GSFxArcs.shock()
-			var _zap := ZzBoxSfx.loop(arcs, "zap", 30.0)
-			return arcs
-
-	return GSFxSparks.emitter(30, PLAGUE_GREEN)
+	return GSSimZzWorn.dress(self, status)
