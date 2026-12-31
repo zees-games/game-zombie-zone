@@ -62,32 +62,6 @@ func move(id: StringName, key: int, arsenal: GSWeaponArsenal) -> void:
 	GSSimZzInventoryPreviewNode.move_key(self, id, key, arsenal)
 
 
-## The key that picks the weapon [param id], whose def's slot is [param slot].
-# hot-script: menu, key press and HUD redraw on change only
-func key_for(id: StringName, slot: int) -> int:
-	return moved.get(id, key_of(slot))
-
-
-## The weapon [param key] brings up once any has been moved: the one after what is in the hand when that is on
-## the key, else the first; &"" when none carried is on it.
-# hot-script: a key press
-func pick(key: int, arsenal: GSWeaponArsenal) -> StringName:
-	var there: Array[StringName] = [] # perf-lint: allow alloc a key press
-	for slot: int in arsenal.slots():
-		var ids: Array[StringName] = [] # perf-lint: allow alloc a key press
-		for w: GSWeaponSlot in arsenal.weapons_in(slot):
-			if key_for(w.id(), slot) == key:
-				ids.append(w.id())
-		# The arsenal turns a slot's list as it cycles; a sorted one cannot skip a weapon.
-		ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-		there.append_array(ids)
-	if there.is_empty():
-		return &""
-	var current := arsenal.current()
-	var at := there.find(current.id()) if current != null else -1
-	return there[(at + 1) % there.size()]
-
-
 # hot-script: menu, key press and HUD redraw on change only
 ## The slot [param item] is on, or 0.
 # hot-script: menu, key press and HUD redraw on change only
@@ -101,26 +75,3 @@ func slot_of(item: StringName) -> int:
 # hot-script: menu, key press and HUD redraw on change only
 static func count(player: ZzPlayer, item: StringName) -> int:
 	return player.medkits if item == MEDKIT else player.pills
-
-
-## The key that picks a weapon of def slot [param slot].
-# hot-script: menu, key press and HUD redraw on change only
-static func key_of(slot: int) -> int:
-	if slot == HEAVY:
-		return PRIMARY
-	return HEAVY if slot == ZzThrowables.SLOT else slot
-
-
-## The def slot key [param key] (1 to 4) asks for, from [param wanted] (the slot last asked for, 0 for none).
-# hot-script: menu, key press and HUD redraw on change only
-static func slot_for(key: int, wanted: int, arsenal: GSWeaponArsenal) -> int:
-	if key == HEAVY:
-		return ZzThrowables.SLOT
-	if key != PRIMARY or arsenal == null:
-		return key
-	var from := wanted if wanted != 0 else arsenal.current_slot()
-	if from == PRIMARY:
-		return HEAVY if not arsenal.weapons_in(HEAVY).is_empty() else PRIMARY
-	if from == HEAVY:
-		return PRIMARY if not arsenal.weapons_in(PRIMARY).is_empty() else HEAVY
-	return HEAVY if arsenal.weapons_in(PRIMARY).is_empty() and not arsenal.weapons_in(HEAVY).is_empty() else PRIMARY

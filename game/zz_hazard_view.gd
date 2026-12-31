@@ -31,12 +31,6 @@ static func see(world: Node, game: Object) -> void:
 	GSSimZzMapLook.attach_hazards(view, game.SURVIVORS)
 
 
-# native-twin: GSSimZzWorn.ride
-func _ride(node: Node3D) -> void:
-	if _worn != null:
-		_worn.ride(node, _game, _game.SURVIVORS)
-
-
 ## The node of one status, asked for when it is first worn.
 func _dress(status: int) -> Node3D:
 	return GSSimZzWorn.dress(self, status)

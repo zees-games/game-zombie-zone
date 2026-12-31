@@ -102,12 +102,8 @@ func _build_knives() -> void:
 	knives.is_authority = game.authoritative
 	knives.draws = DisplayServer.get_name() != "headless"
 	knives.tick_rate = game.tick_rate
-	knives.player_for = func(entity: int) -> Object: return game.player_for_entity(entity)
-	knives.player_ids = func() -> Array:
-		var ids: Array = []
-		for player in game.players.values():
-			ids.append(player.entity_id)
-		return ids
+	knives.player_for = Callable(game._tick_native, &"knife_player").bind(game)
+	knives.player_ids = Callable(game._tick_native, &"knife_seats").bind(game)
 	knives.look_of = GSSimWeaponTicks.zz_look
 	game.add_child(knives)
 

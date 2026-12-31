@@ -14,8 +14,6 @@ const ZzZombieBody := preload("../../npcs/zz_zombie_body.gd")
 ## NPC event that announces it; a per-tick field would send the same sixteen bits forty times a
 ## second per zombie for ever.
 
-static var _mirror: Object = null
-
 var npc: GSNpcInstance = null
 
 ## The body this moves: the server's zombie, or a client's mirror of it.
@@ -36,14 +34,3 @@ var net_hit: int = 0
 var state_msec: int = 0
 ## Client: the newest interpolator tick seen for this zombie (`GSSimZzMirrors` keeps it: a new tick counts as heard from, though no value changed).
 var seen_tick: int = -1
-
-
-## `GSSimBodyMirror`, which reads and draws these without a call to this script.
-# hot-script: rules the process's one native object, made on first use
-static func mirror() -> Object:
-	return _mirror if _mirror != null else _make_mirror()
-
-
-static func _make_mirror() -> Object:
-	_mirror = preload("../zz_native.gd").create(&"GSSimBodyMirror")
-	return _mirror

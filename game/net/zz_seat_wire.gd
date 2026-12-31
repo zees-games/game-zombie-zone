@@ -121,30 +121,3 @@ static func wire() -> Object:
 		# Down (`ZzPlayer.Life.DOWN`) lays the hitboxes flat; the owner's own counts go onto the gun it draws.
 		_wire.call(&"call_back", &"life", 1, &"fit_hitboxes", &"view_rig", &"correct_view_rig")  # perf-lint: allow dynamic_call a native class reached by name
 	return _wire
-
-
-## What each peer last sent, onto its player. A bot has no peer and is driven by the game itself.
-# native-twin: GSSimSeatWire.commands
-static func commands(behaviours: Dictionary) -> void:  # perf-lint: allow untyped_array handed to gs-sim, which takes any row
-	wire().call(&"commands", behaviours)  # perf-lint: allow dynamic_call a native class reached by name
-
-
-## Every survivor as the tick left them.
-# native-twin: GSSimSeatWire.pull_all
-static func pull_all(behaviours: Dictionary) -> void:  # perf-lint: allow untyped_array handed to gs-sim, which takes any row
-	wire().call(&"pull_all", behaviours, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call a native class reached by name
-
-
-# native-twin: GSSimSeatWire.pull
-static func pull(net: Object) -> void:
-	wire().call(&"pull", net, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call a native class reached by name
-
-
-# native-twin: GSSimSeatWire.applied
-static func applied(net: Object, tick: int) -> void:
-	wire().call(&"applied", net, tick, GSFpsNetSync.timer_scale, false)  # perf-lint: allow dynamic_call a native class reached by name
-
-
-# native-twin: GSSimSeatWire.interpolated
-static func interpolated(net: Object) -> void:
-	wire().call(&"interpolated", net, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call a native class reached by name

@@ -10,7 +10,6 @@ const ZzBoxModels := preload("zz_box_models.gd")
 const SIZE := Vector3(0.40, 0.22, 0.28)
 ## The model's own width, to scale it down to [constant SIZE].
 const CHEST_WIDTH := 0.592
-const OPEN_DEGREES := 112.0
 
 static var _accents: Dictionary[Color, StandardMaterial3D] = {}
 
@@ -48,13 +47,6 @@ static func build(colour: Color, layer_mask: int = 1) -> Dictionary:
 	root.add_child(model)
 	crate["root"] = root
 	return crate
-
-
-## Opens the lid by [param open] (0..1) and lights the inside once it is ajar.
-static func set_open(crate: Dictionary, open: float) -> void:
-	var lid: Node3D = crate["lid"]
-	lid.rotation.x = deg_to_rad(OPEN_DEGREES) * open
-	(crate["glow"] as Node3D).visible = open > 0.05
 
 
 ## A lying box on [param node]: the chest turned about the body's centre (what a tipped box turns
