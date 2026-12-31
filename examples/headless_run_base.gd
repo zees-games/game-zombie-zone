@@ -191,12 +191,12 @@ func _test_the_first_play_test() -> void:
 	_check(rows.size() == 2 and rows[0] == "%s|%d|0.50" % [other.display_name, int(ceilf(other.health.health))]
 		and rows[1].ends_with("|DOWN|0.00"), "the team list is a drawn bar per survivor, not typed blocks", str(rows))
 
-	_check(ZzClient.feed_line("You", "is down", "", &"", &"strangler", true) == "You are down (strangler)"
-		and ZzClient.feed_line("You", "died", "", &"", &"common", true) == "You died (common)"
-		and ZzClient.feed_line("Odell", "is down", "", &"", &"strangler") == "Odell is down (strangler)"
-		and ZzClient.feed_line("You", "was picked up", "", &"", &"", true) == "You were picked up",
+	_check(GSSimZzFrame.feed_line("You", "is down", "", &"", &"strangler", true) == "You are down (strangler)"
+		and GSSimZzFrame.feed_line("You", "died", "", &"", &"common", true) == "You died (common)"
+		and GSSimZzFrame.feed_line("Odell", "is down", "", &"", &"strangler", false) == "Odell is down (strangler)"
+		and GSSimZzFrame.feed_line("You", "was picked up", "", &"", &"", true) == "You were picked up",
 		"the feed says \"You are down\", and somebody else \"is down\"",
-		ZzClient.feed_line("You", "is down", "", &"", &"strangler", true))
+		GSSimZzFrame.feed_line("You", "is down", "", &"", &"strangler", true))
 
 	# Christian asked for a darker HUD by default that the menu's theme restyles.
 	var settings := ZzSettings.new()

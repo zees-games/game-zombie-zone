@@ -345,11 +345,6 @@ func random_type(source: StringName, rng: RandomNumberGenerator) -> StringName:
 	return GSSimZzTick.random_box(self, source, rng)
 
 
-## Whether [param id] is a box with something behind it here: a known type whose effects have handlers.
-func built(id: StringName) -> bool:
-	return types.has(id) and _has_use(types[id])
-
-
 func _drop_weight(id: StringName, source: StringName) -> float:
 	return GSSimZzTick.box_weight(self, id, source)
 

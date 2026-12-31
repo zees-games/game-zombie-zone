@@ -317,7 +317,7 @@ func _test_a_start_point_waits_for_the_tick() -> void:
 	for id: StringName in game.players:
 		player = game.players[id]
 		break
-	_check(player != null and not ZzMap.space_open(), "a seated player, between ticks, physics threaded")
+	_check(player != null and not Engine.is_in_physics_frame(), "a seated player, between ticks, physics threaded")
 	if player != null:
 		var pending_before := gate.pending()
 		game.seat_on_start(player, 0)
@@ -326,7 +326,7 @@ func _test_a_start_point_waits_for_the_tick() -> void:
 		var unchecked: Vector3 = game.map.spawn("survivors", 0)[0]
 		var seen := {}
 		gate.run(func() -> void:
-			seen["in_step"] = ZzMap.space_open()
+			seen["in_step"] = Engine.is_in_physics_frame()
 			seen["want"] = game.map.clear_spot(unchecked)
 			seen["feet"] = player.global_position)
 		var ran := await _until(func() -> bool: return gate.pending() == 0, 5.0)

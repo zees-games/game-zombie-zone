@@ -1261,7 +1261,7 @@ func _place_everybody() -> void:
 
 
 ## Puts [param player] on survivor start point [param seat]. A join or a module load runs between ticks; on a threaded
-## server ([method ZzMap.space_open]) the start point cannot be checked for a prop there, so the check runs first thing in
+## server ([member ZzMap.threaded_physics]) the start point cannot be checked for a prop there, so the check runs first thing in
 ## the next tick through [member tick_gate], unless something moved the player meanwhile.
 func seat_on_start(player: ZzPlayer, seat: int) -> void:
 	_tick_native.seat_on_start(self, player, seat)

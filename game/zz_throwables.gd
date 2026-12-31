@@ -109,50 +109,10 @@ static func is_fused(def: GSWeaponDef) -> bool:
 		and int(def.params.get(&"fuse_ticks", 0)) > 0 # perf-lint: allow dynamic_call a typed Dictionary read, only with a charge weapon
 
 
-## [method GSWeaponArsenal.give], keeping every other grenade already carried (they stack in the one slot).
-# hot-script: one-off pickup, key press, drop or blast events
-static func give(arsenal: GSWeaponArsenal, id: StringName, full: bool = true) -> GSResult:
-	var def := arsenal.catalogue.get_def(id)
-	if def == null or def.slot != SLOT:
-		return arsenal.give(id, full)
-	var before := widen(arsenal)
-	var out := arsenal.give(id, full)
-	narrow(arsenal, before)
-	return out
-
-
-## Opens the arsenal's slots to the grenade capacity; hand the result back to [method narrow].
-static func widen(arsenal: GSWeaponArsenal) -> int: # hot-script: one-off pickup or key press events
-	if arsenal.carry == null:
-		arsenal.carry = GSWeaponCarry.new()
-		arsenal.carry.enabled = false
-	var before := arsenal.carry.slot_capacity
-	var most := int(ZzPackList.cfg("weapons.thrown_capacity", 0))
-	arsenal.carry.slot_capacity = maxi(before, most if most > 0 else UNLIMITED)
-	return before
-
-
-# hot-script: one-off pickup, key press, drop or blast events
-static func narrow(arsenal: GSWeaponArsenal, before: int) -> void:
-	arsenal.carry.slot_capacity = before
-
-
 ## The next weapon in the hand's slot, passing over grenade types with none left.
 # hot-script: one-off pickup, key press, drop or blast events
 static func cycle(arsenal: GSWeaponArsenal, tick: int) -> bool:
 	return GSSimZzHands.cycle_slot(arsenal, tick)
-
-
-## [method give] for a rig: a grenade goes in beside the ones already held.
-# hot-script: one-off pickup, key press, drop or blast events
-static func rig_give(rig: ZeeWeaponRig, id: StringName) -> GSResult:
-	var def := rig.arsenal.catalogue.get_def(id)
-	if def == null or def.slot != SLOT:
-		return rig.give(id, true)
-	var before := widen(rig.arsenal)
-	var out := rig.give(id, true)
-	narrow(rig.arsenal, before)
-	return out
 
 
 ## A holder who dies with a grenade armed drops it live. Call before the dead arsenal gives up its guns.

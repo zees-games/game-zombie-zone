@@ -150,9 +150,3 @@ static func lay_stations(game) -> void:  # perf-lint: allow all round start or a
 		var id: int = game.loot.add(&"ammo", &"station", game.loot.rest(&"box", at))
 		game.loot.entries[id]["types"] = types
 		laid.append(spot)
-
-
-## The arsenal's pools, only those named in [param types] when it names any (an ammo station's).
-# hot-script: one ammo pickup, an event
-static func pools(arsenal: GSWeaponArsenal, types: PackedStringArray) -> Array:  # perf-lint: allow all one ammo pickup
-	return arsenal.ammo().pools().filter(func(pool: Variant) -> bool: return types.is_empty() or types.has(String(pool)))  # perf-lint: allow all one ammo pickup

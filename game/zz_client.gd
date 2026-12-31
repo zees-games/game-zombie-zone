@@ -675,22 +675,6 @@ func _hear_the_world() -> void:
 		game.boxes.effects_changed.connect(GSSimZzFrame.effects_changed.bind(self))
 
 
-## The local world's ids are `local` for this keyboard and `u<session>` for everybody else.
-func _session(id: StringName) -> int:
-	return _watch_id if id == &"local" else GSSimZzNetworkNode.session_of(id)
-
-
-func _player_of(session_id: int) -> ZzPlayer:
-	if session_id == _watch_id and player != null:
-		return player
-	return game.players.get(ZzNetBridge.player_key(session_id))
-
-
-func _name_of(session_id: int) -> String:
-	var who := _player_of(session_id)
-	return who.display_name if who != null else "somebody"
-
-
 func _on_notice(text: String) -> void:
 	GSSimZzFrame.text_notice(text, self)
 
@@ -754,26 +738,6 @@ func _on_round(number: int, began: bool, won: bool, why: String = "") -> void:
 
 	if chat != null and why != "":
 		chat.say_locally(why, Color(0.98, 0.86, 0.40))
-
-
-## One line of the feed. [param mine]: it is about the person reading it, whose name is
-## "You" and whose verb agrees with it ("You are down", "You bled out"); the first play test
-## read "You is down (strangler)". The killer's kind is said as a name ("a strangler").
-static func feed_line(name_of: String, what: String, by_name: String, why: StringName, by_kind: StringName,
-		mine: bool = false) -> String:
-	var who := "You" if mine else name_of
-	var verb := what
-	if mine:
-		verb = {"is down": "are down", "is back": "are back", "was picked up": "were picked up"}.get(what, what)
-	if by_kind != &"":
-		return "%s %s (%s)" % [who, verb, String(by_kind).replace("_", " ")]
-	if by_name != "":
-		return "%s %s (%s)" % [who, verb, by_name]
-	if why == ZzGame.BY_FELL:
-		return "%s fell" % who
-	if why == ZzGame.BY_BLED:
-		return "%s bled out" % who
-	return "%s %s" % [who, verb]
 
 
 ## The defibrillator's hands under the camera, made once; `GSSimZzFrame` shows them while one charges.

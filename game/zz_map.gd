@@ -1825,12 +1825,10 @@ func spawn(side: String, seat: int) -> Array:
 ## Read at startup; a suite sets it to drive the threaded path.
 static var threaded_physics: bool = bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false))
 
-static func space_open() -> bool:
-	return not threaded_physics or Engine.is_in_physics_frame()
 
 ## [param at] if a standing survivor fits there, else the nearest spot within [constant SPAWN_SEARCH] metres where one does and
 ## the ground is under it: a converted map's start point can land inside a prop. Unchanged before the map is in a world, and
-## off the physics step on a threaded server ([method space_open]), where ZzGame clears it again in the next tick.
+## off the physics step on a threaded server ([member threaded_physics]), where ZzGame clears it again in the next tick.
 func clear_spot(at: Vector3) -> Vector3:
 	return GSSimZzTick.map_clear(self, at)
 
