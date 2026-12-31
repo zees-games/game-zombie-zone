@@ -119,18 +119,7 @@ func _parse_placed(doc: Variant) -> Array[Variant]:
 
 
 func add(kind: StringName, item: StringName, at: Vector3, lifetime: float = -1.0, price: int = 0) -> int:
-	var id := _next_id
-	_next_id += 1
-	if kind == WEAPON or kind == THROWABLE:
-		item = ZzWeapons.resolve(item)
-	# A drop never lands inside another one: two crates drawn through each other cannot be told apart or picked.
-	if lifetime > 0.0:
-		at = _clear_spot(at)
-	if lifetime > 0.0:
-		_next_end = minf(_next_end, game.now() + lifetime)
-	entries[id] = {"kind": kind, "item": item, "at": at, "until": game.now() + lifetime if lifetime > 0.0 else -1.0, "price": price}
-	added.emit(id, kind, item, at)
-	return id
+	return GSSimZzTick.add_loot(self, kind, item, at, lifetime, price)
 
 
 ## Ends entry [param id] in [param seconds], for one added with no lifetime (a thrown one keeps its place).
@@ -140,40 +129,8 @@ func expire_after(id: int, seconds: float) -> void:
 		_next_end = minf(_next_end, game.now() + seconds)
 
 
-## [param at], or the nearest spot on a ring round it that is at least [constant SPACING] from every entry, has floor under it and no wall between it and [param at].
-func _clear_spot(at: Vector3) -> Vector3:
-	for ring in 4:
-		for step in 8 if ring > 0 else 1:
-			var angle := TAU * float(step) / 8.0 + float(ring) * 0.4
-			var spot := at + Vector3(cos(angle), 0.0, sin(angle)) * SPACING * float(ring)
-
-			if ring > 0:
-				var up := Vector3(0.0, 0.5, 0.0)
-
-				if game.ray_hit(at + up, spot + up) != Vector3.INF:
-					continue
-
-				var floor_at: Vector3 = game.ray_hit(spot + Vector3(0.0, 1.0, 0.0), spot + Vector3(0.0, -2.0, 0.0))
-
-				if floor_at == Vector3.INF:
-					continue
-
-				spot = floor_at
-
-			var free := true
-			for other: Dictionary in entries.values():
-				var there: Vector3 = other["at"]
-				if Vector2(there.x - spot.x, there.z - spot.z).length() < SPACING and absf(there.y - spot.y) < 1.0:
-					free = false
-					break
-			if free:
-				return spot
-	return at
-
-
 func remove(id: int, by: StringName = &"") -> void:
-	if entries.erase(id):
-		removed.emit(id, by)
+	GSSimZzTick.remove_loot(self, id, by)
 
 
 ## What using entry [param id] costs in points (the shop's price; 0 is free).

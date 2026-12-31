@@ -360,106 +360,17 @@ func _pair(low: float, high: float) -> float:
 ## A zombie of [param kind] died at [param at]: maybe a box, and from a special or a brute maybe
 ## several (a brute usually many, sometimes none).
 func maybe_drop(kind: StringName, at: Vector3) -> void:
-	if types.is_empty():
-		return
-
-	var config = game.config  # perf-lint: allow all a box event, not per tick
-	var source := &"common"
-	var chance := _pair(config.box_drop_common, config.box_drop_common_max)
-
-	if kind == ZzNpcs.BRUTE:
-		source = &"brute"
-		chance = _pair(config.box_drop_brute, config.box_drop_brute_max)
-	elif ZzNpcs.is_special(kind):
-		source = &"special"
-		chance = _pair(config.box_drop_special, config.box_drop_special_max)
-
-	chance *= float(data_of(&"careful-what-you-wish-for").get(String(source), 1.0))
-
-	if _rng.randf() >= chance:
-		return
-
-	var many := 1
-
-	if source == &"brute":
-		# The best of `box_brute_bias` draws: more of them, more often many.
-		many = 0
-		for _i in maxi(config.box_brute_bias, 1):
-			many = maxi(many, _rng.randi_range(config.box_brute_count_min, maxi(config.box_brute_count_min, config.box_brute_count_max)))
-	elif source == &"special" and _rng.randf() < _pair(config.box_special_multi, config.box_special_multi_max):
-		many = _rng.randi_range(config.box_special_count_min, maxi(config.box_special_count_min, config.box_special_count_max))
-
-	for i in many:
-		var where := at
-
-		if i > 0:
-			var angle := float(i) * 2.4 + _rng.randf()
-			var to := at + Vector3(cos(angle), 0.0, sin(angle)) * _pair(config.box_scatter_min, config.box_scatter_max)
-
-			# Not through a wall.
-			if game.ray_hit(at + Vector3.UP, to + Vector3.UP) == Vector3.INF:
-				where = to
-
-		var type := random_type(source, _rng)
-
-		if type != &"":
-			drop(type, where)
+	GSSimZzTick.maybe_drop(self, kind, at)
 
 
 ## Puts a box of [param type_id] on the ground at [param at].
 func drop(type_id: StringName, at: Vector3) -> int:
-	if not types.has(type_id) or not game.config.boxes_enabled:
-		return -1
-
-	var loot = game.loot
-
-	while game.config.max_boxes > 0 and loot.count_of(ZzLoot.BOX) >= game.config.max_boxes:
-		loot.remove(loot.oldest(ZzLoot.BOX))
-
-	var ground: Vector3 = game.ray_hit(at + Vector3(0.0, 1.0, 0.0), at + Vector3(0.0, -4.0, 0.0))
-	var lifetime := float((types[type_id] as Dictionary).get("lifetime", 0.0))
-	var where: Vector3 = ground if ground != Vector3.INF else at
-	# The sound of the type a client may know: a hidden box sounds like every other.
-	var _h := sounds.fire(shown_item(type_id), &"spawn", where)
-	return loot.add(ZzLoot.BOX, type_id, loot.rest(ZzLoot.BOX, where), lifetime if lifetime > 0.0 else game.config.box_lifetime)
+	return GSSimZzTick.drop_box(self, type_id, at)
 
 
-## A type drawn by its drop weight for [param source] (`common`, `special`, `brute`, `map`), times its
-## `weight` number. Empty when nothing can drop.
+## Draws a visible type for this source.
 func random_type(source: StringName, rng: RandomNumberGenerator) -> StringName:
-	var weights: Array[float] = []  # perf-lint: allow all a box event, not per tick
-	var total := 0.0
-
-	for id in order:
-		var weight := _drop_weight(id, source)
-
-		if weight > 0.0:
-			var times := span(id, "weight", 1.0)
-			weight *= rng.randf_range(times.x, times.y) if times.y > times.x else times.x
-
-		weights.append(weight)
-		total += weight
-
-	var roll := rng.randf() * total
-
-	for i in order.size():
-		roll -= weights[i]
-
-		if weights[i] > 0.0 and roll <= 0.0:
-			return order[i]
-
-	return &""
-
-
-## How likely [param id] is to drop from [param source]: 0 when every outcome it has is a named
-## effect that is not built, or says it would do nothing here (a crawl box where nobody can crawl).
-func _drop_weight(id: StringName, source: StringName) -> float:
-	var box: Dictionary = types[id]
-
-	if not bool(box.get("enabled", true)) or not _has_use(box):
-		return 0.0
-
-	return float((box["drop"] as Dictionary).get(String(source), 1.0))
+	return GSSimZzTick.random_box(self, source, rng)
 
 
 ## Whether [param id] is a box with something behind it here: a known type whose effects have handlers.
