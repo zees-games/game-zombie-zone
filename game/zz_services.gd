@@ -166,15 +166,6 @@ func _voice_default_channel() -> int:
 	return GSVoiceRouter.Channel.TEAM
 
 
-## Which side somebody is on, for the team channel and for team voice.
-##
-## [b]Read off the game rather than cached, because sides change between rounds.[/b] Anything
-## holding a team id would put a player in the conversation they were in last round.
-func _team_of(peer_id: int) -> int:
-	var player := _player_of(peer_id)
-	return (game as ZzGame).team_of(player.player_id) if player != null else 0
-
-
 func _player_of(peer_id: int) -> ZzPlayer:
 	if bridge == null or game == null:
 		return null
