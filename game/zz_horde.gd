@@ -680,48 +680,12 @@ func _nearest_survivor(at: Vector3) -> Array:
 ## Puts [param npc] at [param at] facing [param yaw_degrees] (a map's teleport), stopped, with its path forgotten so it paths from
 ## there and not along the walk it had.
 func warp(npc: GSNpcInstance, at: Vector3, yaw_degrees: float) -> void:
-	var b := npc.node as ZzZombieBody
-
-	if b == null or not is_instance_valid(b) or b.anchored:
-		return
-
-	b.global_position = at
-	b.velocity = Vector3.ZERO
-	b.push = Vector3.ZERO
-	b.wish = Vector3.ZERO
-	b.flying = false
-	b.last_floor_at = at
-	b.rotation.y = deg_to_rad(yaw_degrees)
-	var brain: Variant = npc.brain
-
-	if brain != null and brain.get(&"path") != null:
-		(brain.get(&"path") as GSNpcPath).clear()
-
-## Upward speed (m/s) past which a volume's throw lifts a zombie off the floor as a leap.
-const THROW_LIFT := 0.5
+	tick_native.warp(npc, at, yaw_degrees)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## A push volume's throw: [param velocity] (m/s) as a shove along the floor, else a leap unless it is already moving that way
 ## at least as fast.
 func throw_zombie(npc: GSNpcInstance, velocity: Vector3) -> void:
-	var b := npc.node as ZzZombieBody
-
-	if b == null or not is_instance_valid(b) or b.anchored:
-		return
-
-	# Along the floor it is a shove on top of its own walk, so it slides off what it is pushed against: a leap
-	# drops the wish, and a volume pushing every step pinned a common to a wall for the whole round.
-	if not b.flying and b.is_on_floor() and absf(velocity.y) < THROW_LIFT:
-		var flat := Vector3(velocity.x, 0.0, velocity.z)
-		var way := flat.normalized()
-		b.push += way * maxf(0.0, flat.length() - b.push.dot(way))
-		return
-
-	var along := b.velocity.dot(velocity.normalized())
-
-	if b.flying and along >= velocity.length() * 0.9:
-		return
-
-	b.leap(velocity)
+	tick_native.throw_zombie(npc, velocity)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## Where the zombies round [param npc] are (gs-npc-ai's `neighbours`); spacing itself goes
 ## through [member crowd] without this array ([method ZzZombieBrain.separation]).
@@ -978,27 +942,11 @@ func send_map_commons() -> int:
 
 ## Commons queued to spawn and not yet out: what a release must leave room for.
 func pending_commons() -> int:
-	var n := 0
-
-	for entry: Array in _pending:
-		if entry[0] == ZzNpcs.COMMON:
-			n += 1
-
-	return n
+	return tick_native.pending_commons(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## Wave zombies still alive, queued, or about to be.
 func wave_alive() -> int:
-	var n := 0
-
-	for npc in spawner.npcs_of(WAVE):
-		if npc.is_alive():
-			n += 1
-
-	for entry: Array in _pending:
-		if entry.size() > 4 and entry[4] == WAVE:
-			n += 1
-
-	return n
+	return tick_native.wave_alive(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 ## The wave ended on its overtime: what is left of it a long way from everybody (stuck, lost)
 ## is tidied away, and the rest are sent at the team. Returns how many were tidied. A brute
@@ -1130,23 +1078,6 @@ func shove(origin: Vector3, facing: Vector3, reach: float, half_angle_deg: float
 ## A blast: zombies inside stagger away from it. The damage is gs-combat's (`explode`).
 func blast(at: Vector3, radius: float) -> void:
 	GSSimZzTick.blast(self, at, radius)
-
-
-func _rescale_health(npc: GSNpcInstance, factor: float) -> void:
-	var health: GSHealth = npc.node.get_node_or_null(^"Health")
-
-	if health != null:
-		_set_health(npc, health.max_health * factor)
-
-func _set_health(npc: GSNpcInstance, amount: float) -> void:
-	var health: GSHealth = npc.node.get_node_or_null(^"Health")
-
-	if health == null:
-		return
-
-	health.max_health = amount
-	health.health = amount
-	npc.health = amount
 
 
 # --- Combat ------------------------------------------------------------------------------------
