@@ -273,44 +273,7 @@ func _pace_give(since: int, owed: float, every: int) -> void:
 ## the attack press at whoever is in reach in front, and the swing, stagger and freeze rules the AI
 ## obeys. A special's trick goes through [method _driven_ability] on the ability button.
 func _npc_driven(delta: float) -> void:
-	bashing = false
-	if npc == null or not npc.is_alive() or body() == null or drive == null:
-		return
-
-	_driven_clock = maxf(_driven_clock + delta, context.now if context != null else 0.0)
-
-	var h := horde()
-	if h != null and float(h.get(&"zombie_speed_scale")) <= 0.0:
-		halt()
-		cancel_swing()
-		return
-
-	_advance_swing()
-
-	var pressed := drive.take_pressed()
-
-	if staggered():
-		halt()
-		return
-
-	if _driven_ability(delta, pressed):
-		return
-
-	var b := body()
-	var speed := npc.def.move_speed if npc.def != null else 3.0
-	var wish := drive.wish_velocity(speed)
-
-	if drive.buttons & DRIVE_ATTACK != 0 or pressed & DRIVE_ATTACK != 0:
-		var victim := _victim_in_front()
-		if victim != &"":
-			swing_at(victim)
-
-	if swinging():
-		wish = Vector3.ZERO
-
-	b.wish = wish
-	b.rotation.y = drive.yaw
-	b.anim = swing_anim() if swinging() else (ZzZombieBody.Anim.RUN if wish != Vector3.ZERO else ZzZombieBody.Anim.IDLE)
+	GSSimZzBrains.driven(self, delta)
 
 
 ## A kind's trick while a player holds it. [param pressed] is the buttons that went down this tick

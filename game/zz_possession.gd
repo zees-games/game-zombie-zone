@@ -48,18 +48,7 @@ func possess(player: Object, npc: GSNpcInstance) -> bool:
 
 
 func release(player_id: StringName) -> void:
-	var id := body_of(player_id)
-
-	if id == 0:
-		return
-
-	holds.erase(player_id)
-	var npc: GSNpcInstance = game.horde.spawner.get_npc(id) if game.horde != null else null
-
-	if npc != null and npc.brain != null and npc.brain.drive != null:
-		npc.brain.drive.release()
-
-	changed.emit(player_id, 0)
+	GSSimZzHolds.release_hold(self, player_id)
 
 
 # native-twin: GSSimZzSmallTicks.possession
@@ -70,14 +59,7 @@ func tick(_delta: float) -> void:
 ## The body [param player_id] held is gone.
 # hot-script: rules a body that died, not a tick
 func _body_lost(player_id: StringName) -> void:
-	var player: Object = game.players.get(player_id)
-	var last: Vector3 = player.global_position if player != null else Vector3.ZERO
-	release(player_id)
-
-	# The body is gone and the player with it: the death camera starts over where the
-	# body fell, instead of carrying on from where the player first died.
-	if player != null and player.life == ZzPlayer.Life.DEAD and game.spectate != null and game.authoritative:
-		game.spectate.on_died(player_id, &"", false, last, game.map.kill_height() + 8.0, game.current_tick())
+	GSSimZzHolds.lost(self, player_id)
 
 
 ## How far a driven body's camera keeps off a wall it was pulled in by.
