@@ -122,8 +122,7 @@ func stump_limb(limb: StringName, d: Dictionary) -> Vector3:
 
 ## A pool where a crawler drags itself along; the drawing core says where and how often.
 func _trail(at: Vector3) -> void:
-	if is_inside_tree():
-		var _pool := GSNpcGibs.add_pool(get_tree(), at, 0.2)
+	GSSimZombieView.trail(self, at)
 
 
 ## A wet mark on the body where a shot landed (client only, pooled and capped by GSNpcGore.max_wounds).
@@ -297,31 +296,7 @@ func present(delta: float, anim: int, flags: int) -> void:
 
 
 func _draw_flags(flags: int) -> void:
-	var burning := (flags & ZzZombieBody.FLAG_BURNING) != 0
-
-	if burning and _fire == null:
-		_fire = _make_fire()
-		add_child(_fire)
-	if _fire != null:
-		_fire.emitting = burning
-
-	var startled := (flags & ZzZombieBody.FLAG_STARTLED) != 0 or (flags & ZzZombieBody.FLAG_ENRAGED) != 0
-
-	if startled and _eyes == null:
-		_eyes = OmniLight3D.new()
-		_eyes.light_color = Color(1.0, 0.15, 0.1)
-		_eyes.omni_range = 2.5
-		_eyes.light_energy = 1.2
-		_eyes.position = Vector3(0.0, float(_look["height"]) * 0.92, -0.2)
-		add_child(_eyes)
-	if _eyes != null:
-		_eyes.visible = startled
-
-	var worn := _mesh.material_override as ShaderMaterial if _mesh != null else null
-
-	if worn != null and kind == &"brute":
-		var enraged := (flags & ZzZombieBody.FLAG_ENRAGED) != 0
-		worn.set_shader_parameter(&"flash", 0.6 if enraged else 0.0)
+	GSSimZombieView.draw_flags(self, flags)
 
 
 # Dying
@@ -330,28 +305,7 @@ func _draw_flags(flags: int) -> void:
 ## (`GSPlayerDeath`), [param push] the shot's direction scaled by its strength, [param seed] the
 ## death's own number. Animated by the drawing core, not physical.
 func die(reaction: StringName, push: Vector3, seed: int) -> void:
-	if not _death.is_empty():
-		return
-
-	var region := int(_core.call(&"read", &"last_region"))
-	_death = {"reaction": reaction, "push": push, "seed": seed, "region": region}
-	_death_from = transform
-
-	# The kit's death clip falls backwards, so it is turned to have its back to where the shot was going: every
-	# reaction falls away from the gun. A shot leg gives way under it: that one folds toward the gun.
-	var yaw_to := rotation.y
-	var away := Vector3(push.x, 0.0, push.z)
-	if away.length() > 0.05:
-		yaw_to = atan2(away.x, away.z) + (PI if region == 4 else 0.0)
-
-	if _drip != null:
-		_drip.emitting = false
-
-	# A heavy blast to the chest at full gore tears the upper body off at the waist: head, arms and ribs go as one gib.
-	if region == 2 and reaction == &"power_launch" and GSNpcGore.level >= 3 and push.length() > 0.05:
-		sever_limb(&"torso", TORSO_GIB, push.normalized() * clampf(push.length(), 1.5, 4.0))
-
-	_core.call(&"die", reaction, push, seed, _death_from, yaw_to)
+	GSSimZombieView.fall_event(self, reaction, push, seed)
 
 
 func _make_fire() -> CPUParticles3D:
