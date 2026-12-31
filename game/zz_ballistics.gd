@@ -4,7 +4,6 @@ extends Node
 
 const PATH := "res://game/zz_ballistics.gd"
 const ZzNative := preload("zz_native.gd")
-const NATIVE_WORLD := "res://addons/gs_weapon/runtime/gs_weapon_bullet_world.gd"
 
 
 ## The game's own, taken at attach (the game script preloads this one, so it is not typed here).
@@ -66,29 +65,13 @@ func _ready() -> void:
 
 ## A client's bullets, built by [member native] when the server announces the first one.
 func _build_mirrors() -> void:
-	mirrors = GSWeaponBullets.new()
-	mirrors.name = "BulletMirrors"
-	mirrors.tick_rate = tick_rate
-	var cast := Callable(native, &"mirror_cast")
-	mirrors.cast_fn = cast
-	if GSAddonApi.build_level("gs_weapon") >= 95:
-		_world = (load(NATIVE_WORLD) as GDScript).new()
-		mirrors.call(&"use_world", _world, cast)
-	mirrors.expired.connect(Callable(native, &"forget"))
-	mirrors.hit.connect(Callable(native, &"forget_hit"))
-	add_child(mirrors)
-	_trace(mirrors)
+	GSSimZzBallistics.build_mirrors(self)
 
 
 ## Nothing drawn on a headless server or from a server's own sim thread.
 # hot-script: once per set of bullets
 func _trace(bullets: GSWeaponBullets) -> void:
-	if DisplayServer.get_name() == "headless" or OS.get_thread_caller_id() != OS.get_main_thread_id():
-		return
-	tracers = GSWeaponTracers.new()
-	tracers.name = "Tracers"
-	add_child(tracers)
-	tracers.follow(bullets)
+	GSSimZzBallistics.trace(self, bullets)
 
 
 ## Bullets of the old map do not fly on into the new one.
