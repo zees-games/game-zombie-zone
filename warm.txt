@@ -429,7 +429,6 @@ addons/gs_net/gs_net_manager.gd
 addons/gs_net/gs_net_manager_receive.gd
 addons/gs_net/gs_net_manager_send.gd
 addons/gs_net/gs_net_manager_state.gd
-addons/gs_net/gs_net_manager_wire.gd
 addons/gs_net/interest/gs_net_interest_distance.gd
 addons/gs_net/interest/gs_net_interest.gd
 addons/gs_net/interest/gs_net_interest_grid.gd
@@ -450,7 +449,6 @@ addons/gs_net/replication/gs_net_sim_codec.gd
 addons/gs_net/replication/gs_net_spawner.gd
 addons/gs_net/replication/gs_net_var.gd
 addons/gs_net/snapshot/gs_net_interpolator.gd
-addons/gs_net/snapshot/gs_net_interp_track.gd
 addons/gs_net/snapshot/gs_net_snapshot_batch.gd
 addons/gs_net/stats/gs_net_stats.gd
 addons/gs_net/wire/gs_net_message.gd
@@ -472,16 +470,13 @@ addons/gs_npc_ai_director/core/gs_npc_director_difficulty.gd
 addons/gs_npc_ai_director/core/gs_npc_director_flow.gd
 addons/gs_npc_ai_director/core/gs_npc_director_grace.gd
 addons/gs_npc_ai_director/core/gs_npc_director_rules.gd
-addons/gs_npc_ai_director/core/gs_npc_director_skill.gd
 addons/gs_npc_ai_director/core/gs_npc_director_specials.gd
-addons/gs_npc_ai_director/core/gs_npc_director_stress.gd
 addons/gs_npc_ai_director/core/gs_npc_director_waves.gd
 addons/gs_npc_ai_director/core/gs_npc_stuck_rescue.gd
 addons/gs_npc_ai_director/core/gs_wave_set.gd
 addons/gs_npc_ai_director/core/gs_wave_spec.gd
 addons/gs_npc_ai_director/runtime/gs_npc_director.gd
 addons/gs_npc_ai_director/runtime/gs_npc_director_inputs.gd
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd
 addons/gs_npc/core/gs_npc_catalogue.gd
 addons/gs_npc/core/gs_npc_def.gd
 addons/gs_npc/core/gs_npc_gore.gd
@@ -558,7 +553,6 @@ addons/gs_player_char/nodes/gs_player_view_arms_mesh.gd
 addons/gs_player_char/nodes/gs_player_view_arms_pole.gd
 addons/gs_player_char/nodes/gs_player_view_arms_state.gd
 addons/gs_player_char/nodes/gs_ragdoll_scan.gd
-addons/gs_player_char/nodes/gs_view_arms_clear.gd
 addons/gs_player_char/nodes/gs_view_arms_material.gd
 addons/gs_player_char/nodes/gs_view_arms_pose_debug.gd
 addons/gs_player_char/nodes/gs_view_hand.gd
@@ -857,7 +851,6 @@ addons/zee_weapons/view/zee_charge_fx.gd
 addons/zee_weapons/view/zee_glove_colour.gd
 addons/zee_weapons/view/zee_glove_mesh.gd
 addons/zee_weapons/view/zee_hand_reach.gd
-addons/zee_weapons/view/zee_hands_frame.gd
 addons/zee_weapons/view/zee_hip_hold.gd
 addons/zee_weapons/view/zee_own_sight.gd
 addons/zee_weapons/view/zee_reload_parts.gd
@@ -890,7 +883,6 @@ addons/zee_weapons/view/zee_weapon_pose_tunables.gd
 addons/zee_weapons/view/zee_weapon_sound.gd
 addons/zee_weapons/view/zee_weapon_view_warm.gd
 addons/zee_weapons/view/zee_world_model.gd
-addons/zee_weapons/view/zee_world_wall_ray.gd
 game/grenades/zz_grenade_cloud.gd
 game/net/zz_event.gd
 game/net/zz_events.gd
@@ -911,7 +903,6 @@ game/zz_bestiary.gd
 game/zz_bestiary_menu.gd
 game/zz_bindings.gd
 game/zz_blood.gd
-game/zz_bot_ladders.gd
 game/zz_bot_profiles.gd
 game/zz_bots_base.gd
 game/zz_bots.gd
@@ -985,7 +976,6 @@ game/zz_map_commands.gd
 game/zz_map_config.gd
 game/zz_map_doc_base.gd
 game/zz_map_doc.gd
-game/zz_map_drop.gd
 game/zz_map.gd
 game/zz_map_light.gd
 game/zz_map_objects.gd
@@ -1047,7 +1037,6 @@ game/zz_team_damage.gd
 game/zz_touch.gd
 game/zz_turrets.gd
 game/zz_unstick.gd
-game/zz_view_grip.gd
 game/zz_view_motion.gd
 game/zz_watch_cull.gd
 game/zz_water_rules.gd
