@@ -512,7 +512,7 @@ func _build_netcode() -> GSResult:
 	bridge.splat_received.connect(_hands_relay.remote_splat.bind(self))
 	bridge.impact_received.connect(_hands_relay.remote_marks.bind(self))
 	bridge.notice_received.connect(GSSimZzFrame.text_notice.bind(self))
-	bridge.fitting_received.connect(_on_fitting_resync)
+	bridge.fitting_received.connect(GSSimZzInventoryPreviewNode.fitting_resync.bind(self))
 	bridge.possess_received.connect(func(net_id: int) -> void: _possessed_net_id = net_id)
 	bridge.shop_received.connect(GSSimZzFrame.shop_received.bind(self))
 	bridge.carry_received.connect(GSSimZzFrame.carry_received.bind(self))

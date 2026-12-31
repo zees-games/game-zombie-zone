@@ -14,54 +14,12 @@ static var _fittings := GSSimArsenalTurn.new()
 
 ## Weapon id -> [GSWeaponFitting] from [param text]; malformed parts are skipped.
 static func parse(text: String) -> Dictionary:
-	var out: Dictionary = {}
-
-	for part in text.substr(0, MAX_TEXT).split(";", false):
-		if out.size() >= MAX_WEAPONS:
-			break
-
-		var head := part.split(":", true, 1)
-		var weapon := head[0].strip_edges() if head.size() == 2 else ""
-
-		if weapon == "":
-			continue
-
-		var fitting := GSWeaponFitting.make(StringName(weapon))
-
-		for pair in head[1].split(",", false):
-			if fitting.mounts().size() >= MAX_MOUNTS:
-				break
-
-			var kv := pair.split("=")
-
-			if kv.size() == 2 and kv[0].strip_edges() != "" and kv[1].strip_edges() != "":
-				fitting.fit(StringName(kv[0].strip_edges()), StringName(kv[1].strip_edges()))
-
-		out[fitting.weapon_id] = fitting
-
-	return out
+	return GSSimZzInventoryPreviewNode.parse_fittings(text)
 
 
-## The inverse of [method parse], in id order; an empty fitting is left out.
+## The inverse of parse, in id order. An empty fitting is left out.
 static func format(fittings: Dictionary) -> String:
-	var ids: Array = fittings.keys()
-	ids.sort_custom(func(a: Variant, b: Variant) -> bool: return String(a) < String(b))
-	var parts := PackedStringArray()
-
-	for id: Variant in ids:
-		var fitting := fittings[id] as GSWeaponFitting
-
-		if fitting == null or fitting.is_empty():
-			continue
-
-		var pairs := PackedStringArray()
-
-		for mount in fitting.mounts():
-			pairs.append("%s=%s" % [mount, fitting.attachment_on(mount)])
-
-		parts.append("%s:%s" % [id, ",".join(pairs)])
-
-	return ";".join(parts)
+	return GSSimZzInventoryPreviewNode.format_fittings(fittings)
 
 
 ## Fits every weapon in hand in [param arsenal] that [param fittings] names and does not

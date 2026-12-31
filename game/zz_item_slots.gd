@@ -52,44 +52,14 @@ func _init() -> void:
 ## Puts [param item] on [param slot], taking it off the one it was on; a slot outside 5 to 9 only takes it off.
 # hot-script: menu, key press and HUD redraw on change only
 func assign(item: StringName, slot: int) -> void:
-	var old := slot_of(item)
-	if old != 0:
-		var _gone := assigned.erase(old)
-	if slot >= FIRST and slot <= LAST:
-		assigned[slot] = item
-	_save()
+	GSSimZzInventoryPreviewNode.assign_key(self, item, slot)
 
 
 ## Puts the weapon [param id] on [param key] (1 to 4). One other weapon there takes the key it leaves (a swap);
 ## with several there it joins them, and the key cycles through them all.
 # hot-script: menu, key press and HUD redraw on change only
 func move(id: StringName, key: int, arsenal: GSWeaponArsenal) -> void:
-	if key < 1 or key > WEAPON_KEYS or arsenal == null:
-		return
-	var from := 0
-	var there: Array[GSWeaponDef] = [] # perf-lint: allow alloc a menu drag
-	var own := {} # perf-lint: allow all a menu drag
-	for slot: int in arsenal.slots():
-		for w: GSWeaponSlot in arsenal.weapons_in(slot):
-			own[w.id()] = key_of(slot)
-			if w.id() == id:
-				from = key_for(id, slot)
-			elif key_for(w.id(), slot) == key:
-				there.append(w.def)
-	if from == 0 or from == key:
-		return
-	_put(id, key, own[id])
-	if there.size() == 1:
-		_put(there[0].id, from, own[there[0].id])
-	_save()
-
-
-# hot-script: menu, key press and HUD redraw on change only
-func _put(id: StringName, key: int, own: int) -> void:
-	if key == own:
-		var _gone := moved.erase(id)
-	else:
-		moved[id] = key
+	GSSimZzInventoryPreviewNode.move_key(self, id, key, arsenal)
 
 
 ## The key that picks the weapon [param id], whose def's slot is [param slot].
@@ -119,15 +89,6 @@ func pick(key: int, arsenal: GSWeaponArsenal) -> StringName:
 
 
 # hot-script: menu, key press and HUD redraw on change only
-func _save() -> void:
-	var file := ConfigFile.new()
-	for at: int in assigned:
-		file.set_value("slots", String(assigned[at]), at)
-	for id: StringName in moved:
-		file.set_value("weapons", String(id), moved[id])
-	var _saved := file.save(PATH)
-
-
 ## The slot [param item] is on, or 0.
 # hot-script: menu, key press and HUD redraw on change only
 func slot_of(item: StringName) -> int:
