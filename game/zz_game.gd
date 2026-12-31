@@ -359,51 +359,12 @@ func _volume_bodies() -> Array:
 ## A hurt volume's hit on a survivor or a zombie. Lethal ones kill outright (a down is for being bitten); the rest go through combat,
 ## and count as a hazard's down.
 func _volume_damage(body: Variant, amount: float, kind: String, entity: int) -> void:
-	if body is ZzPlayer:
-		var player: ZzPlayer = body
-
-		if not player.is_alive() or player.watching or not can_be_harmed(player.player_id):
-			return
-
-		if amount >= VOLUME_LETHAL:
-			_die(player, &"", BY_HAZARD)
-			return
-
-		var type := &"fire" if kind in ["burn", "slowburn"] else (&"blast" if kind == "blast" else &"acid")
-		var hit := GSDamage.make(0, player.entity_id, amount, combat.damage_type(type))
-		hit.tick = _tick
-		hit.weapon_id = type
-		hit.context = {"why": BY_HAZARD, "volume": entity}
-		var _applied := combat.apply_damage(hit)
-		player_hurt.emit(player.player_id, amount, player.feet())
-	elif body is GSNpcInstance and horde != null:
-		var npc: GSNpcInstance = body
-
-		if not npc.is_alive():
-			return
-
-		var victim := horde.entity_id_for(npc)
-		var health := npc.node.get_node_or_null(^"Health") as GSHealth
-		var dealt := amount if health == null or amount < VOLUME_LETHAL else health.health + health.armour + 1.0
-		var hit := GSDamage.make(0, victim, dealt, combat.damage_type(&"fire" if kind in ["burn", "slowburn"] else &"acid"))
-		hit.tick = _tick
-		hit.context = {"volume": entity}
-		var _applied := combat.apply_damage(hit)
+	GSSimZzMechanics.volume_damage(self, body, amount, kind, entity)
 
 
-## A teleport moves a survivor with nothing carried (their velocity is dropped) and a zombie where it is sent, to repath from
-## there; a push on a zombie throws it, while a survivor's is predicted by their own controller (gs-sim's after-move step).
+## A teleport moves a survivor with nothing carried, or a zombie that must repath.
 func _volume_move(body: Variant, motion: Variant) -> void:
-	if motion is Transform3D:
-		var at := (motion as Transform3D).origin
-		var yaw := rad_to_deg((motion as Transform3D).basis.get_euler().y)
-
-		if body is ZzPlayer:
-			(body as ZzPlayer).place_at(at, yaw)
-		elif body is GSNpcInstance and horde != null:
-			horde.warp(body as GSNpcInstance, at, yaw)
-	elif motion is Vector3 and body is GSNpcInstance and horde != null:
-		horde.throw_zombie(body as GSNpcInstance, motion as Vector3)
+	GSSimZzMechanics.volume_move(self, body, motion)
 
 
 ## What a map's own logic asks for: its text on the HUD, a zombie from its spawner, a setting from the short list

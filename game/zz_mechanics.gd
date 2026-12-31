@@ -475,26 +475,7 @@ func _occupied(zone: AABB) -> bool:
 
 ## A survivor's use key: the nearest live button or hand-operated door in reach, if any.
 func try_press(eye: Vector3, look: Vector3, reach: float, tick: int) -> bool:
-	if not authoritative:
-		return false
-	var best := -1
-	var best_d := reach
-	for m in _movers:
-		var usable: bool = BUTTON_KINDS.has(str(m["kind"])) or (bool(m["mv"].use) and not bool(m["auto"]) and SOLID_KINDS.has(str(m["kind"])))
-		if not usable or not bool(m["live"]) and BUTTON_KINDS.has(str(m["kind"])):
-			continue
-		var hit: Variant = (m["zone"] as AABB).grow(PRESS_PAD).intersects_ray(eye, look.normalized())
-		if hit != null:
-			var d := eye.distance_to(hit as Vector3)
-			if d <= best_d:
-				best_d = d
-				best = int(m["idx"])
-	if best < 0:
-		return false
-	_activator = eye
-	_apply_input(_movers[best]["entity"], "Press", "", tick)
-	_activator = null
-	return true
+	return native.try_press(self, eye, look, reach, tick)
 
 
 # Outputs and inputs
