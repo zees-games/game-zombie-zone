@@ -855,7 +855,7 @@ func _build_camera() -> void:
 	# person between the camera and you. It rides the camera wherever the camera goes.
 	_fade = GSCameraFade.new()
 	_fade.name = "Fade"
-	_fade.bodies_fn = _other_players
+	_fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
 	if game.physics != null:
 		_fade.collision_mask = game.physics.layer_mask(&"zombie")
 	camera.add_child(_fade)
@@ -874,12 +874,6 @@ func _place_camera() -> void:
 ## Swaps the view where the server allows.
 func toggle_view() -> void:
 	GSSimZzFrame.toggle_view(self)
-
-
-## Everybody but this player, for the camera fade.
-# native-twin: GSSimZzOnlookers.others
-func _other_players() -> Array:
-	return _onlookers.others(game.players if game != null else {}, player)
 
 
 func _build_hud() -> void:
