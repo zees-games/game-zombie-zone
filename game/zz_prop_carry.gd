@@ -28,54 +28,18 @@ func carrying(player_id: StringName) -> bool:
 
 ## Picks up the loose toy [param player_id] looks at, if it is liftable and not already held. The toy's index, or -1.
 func pick_up(box: GSPropBodyBox, player_id: StringName, eye: Vector3, direction: Vector3, mask: int) -> int:
-	if box == null or not box.authoritative or not box.rules.enabled or not box.is_inside_tree() or held.has(player_id):
-		return -1
-	var query := PhysicsRayQueryParameters3D.create(eye, eye + direction.normalized() * REACH, mask | box.loose_layer)
-	query.collide_with_areas = false
-	var found := box.get_world_3d().direct_space_state.intersect_ray(query)
-	var toy := GSPropBodyBox.toy_of(found.get("collider")) if not found.is_empty() else null
-	if toy == null or toy.body == null or not KINDS.has(toy.kind):
-		return -1
-	if float(toy.def.get("mass", 1.0)) > max_mass or held.values().has(toy.index):
-		return -1
-	_box_id = box.get_instance_id()
-	held[player_id] = toy.index
-	toy.body.linear_velocity = Vector3.ZERO
-	toy.body.angular_velocity = Vector3.ZERO
-	toy.body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-	toy.body.freeze = true
-	toy.touched_at = box._now
-	return toy.index
+	return GSSimZzPropCarry.pick(self, box, player_id, eye, direction, mask)
 
 
 ## Puts the prop down where it is held, at rest. The toy's index, or -1 when nothing was held.
 func put_down(box: GSPropBodyBox, player_id: StringName) -> int:
-	if not held.has(player_id):
-		return -1
-	var index: int = held[player_id]
-	held.erase(player_id)
-	var toy := box.toy(index) if box != null and is_instance_valid(box) else null
-	if toy != null and toy.body != null and is_instance_valid(toy.body):
-		toy.body.freeze = false
-		toy.body.linear_velocity = Vector3.ZERO
-		toy.body.angular_velocity = Vector3.ZERO
-		toy.body.sleeping = false
-		toy.touched_at = box._now
-	return index
+	return GSSimZzPropCarry.put(self, box, player_id)
 
 
 ## Throws the held prop along [param direction]: put down, then given [param scale] times [constant THROW_IMPULSE] (capped, so a light ball leaves at
 ## THROW_SPEED_MAX and a heavy barrel slower). The toy's index, or -1 when nothing was held.
 func throw_held(box: GSPropBodyBox, player_id: StringName, direction: Vector3, scale: float = 1.0) -> int:
-	var index := put_down(box, player_id)
-	var toy := box.toy(index) if index >= 0 else null
-	if toy == null or toy.body == null:
-		return index
-	var mass := maxf(float(toy.def.get("mass", 1.0)), 0.25)
-	var speed := minf(THROW_IMPULSE * maxf(scale, 0.0) / mass, THROW_SPEED_MAX)
-	toy.body.linear_velocity = (direction.normalized() + Vector3(0.0, 0.15, 0.0)).normalized() * speed
-	toy.body.sleeping = false
-	return index
+	return GSSimZzPropCarry.throw_prop(self, box, player_id, direction, scale)
 
 
 ## Moves every held prop to its carrier's hold point (`GSSimZzPropCarry`); a carrier who is gone, dead or down drops it.

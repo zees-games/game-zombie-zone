@@ -2155,8 +2155,7 @@ func _weapon_keys(player: ZzPlayer, pressed: int) -> void:
 ## Fire went down: a prop in hand is thrown.
 # hot-script: hook fire went down
 func _throw_prop(player: ZzPlayer) -> void:
-	if prop_carry.carrying(player.player_id) and map != null:
-		var _thrown: int = prop_carry.throw_held(map.toys, player.player_id, player.aim_direction(), _prop_force().multiplier(&"throw", &"default"))
+	GSSimZzPropCarry.throw_from_game(self, player)
 
 
 ## Down, dead, watching or pinned: a use ends, and a shove or fire press goes to the grab.
@@ -2177,60 +2176,7 @@ func _share_keys(player: ZzPlayer, pressed: int) -> void:
 
 
 func _begin_use(player: ZzPlayer) -> void:
-	# A prop in hand is put down first: the key that picked it up.
-	if prop_carry.carrying(player.player_id):
-		var _put: int = prop_carry.put_down(map.toys if map != null else null, player.player_id)
-		return
-
-	# Somebody down in front of you comes first: it is the one thing that cannot wait.
-	var downed := _looked_at_survivor(player, config.revive_range + 0.4, true)
-
-	if downed != null:
-		_start(player, &"revive", downed.entity_id, config.revive_seconds)
-		return
-
-	var body := _body_to_defib(player)
-
-	if body != null:
-		_begin_defib(player, body)
-		return
-
-	var thing := loot.looked_at(player.eye_position(), player.aim_direction(), config.use_reach) if loot != null else -1
-
-	if thing >= 0:
-		var needs := loot.use_seconds(thing)
-
-		if spawners != null and not spawners.may_use(thing, player):
-			return
-
-		if needs <= 0.0:
-			loot.use(thing, player)
-		else:
-			_start(player, &"loot", thing, needs)
-		return
-
-	if map != null and map.toys != null \
-			and prop_carry.pick_up(map.toys, player.player_id, player.eye_position(), player.aim_direction(), world_mask()) >= 0:
-		return
-
-	var index := current_objective()
-
-	if index >= 0 and phase == Phase.PLAY:
-		var o: Dictionary = (map_doc["objectives"] as Array)[index]
-
-		if o["kind"] == "use" and objective_states[index] == &"waiting" \
-				and player.eye_position().distance_to(ZzMapDoc.v3(o["at"])) <= float(o["radius"]) + 0.6:
-			_start(player, &"objective", index, float(o["seconds"]))
-			return
-
-	if map != null and map.mechanics != null \
-			and map.mechanics.try_press(player.eye_position(), player.aim_direction(), config.use_reach, _tick):
-		return
-
-	var mend := barricade_to_mend(player)
-
-	if mend >= 0:
-		_start(player, &"repair", mend, config.barricade_repair_seconds)
+	GSSimZzPropCarry.begin_use_in_game(self, player)
 
 
 ## The flashlight config, made on first use.
@@ -3151,11 +3097,7 @@ func _prop_force() -> RefCounted:
 
 ## A blast moves toys at TOY_BLAST_SPEED times the force table's row for the explosion's kind (grenade, bile...), column `default`.
 func _on_exploded_near_toys(at: Vector3, radius: float, kind: StringName) -> void:
-	var speed: float = TOY_BLAST_SPEED * float(_prop_force().multiplier(kind, &"default"))
-	if authoritative and crates != null:
-		var _flung := crates.blast(at, maxf(radius, 2.0), speed)
-	if authoritative and map != null and map.toys != null:
-		var _thrown := map.toys.blast(at, maxf(radius, 2.0), speed)
+	GSSimZzPropCarry.blast_props(self, at, radius, kind)
 
 
 func delta_for_tick() -> float:
