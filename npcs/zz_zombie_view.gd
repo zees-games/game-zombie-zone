@@ -309,35 +309,7 @@ func die(reaction: StringName, push: Vector3, seed: int) -> void:
 
 
 func _make_fire() -> CPUParticles3D:
-	var fire := CPUParticles3D.new()
-	fire.name = "Fire"
-	fire.amount = 24
-	fire.lifetime = 0.6
-	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	fire.emission_box_extents = Vector3(0.25, float(_look["height"]) * 0.4, 0.25)
-	fire.position = Vector3(0.0, float(_look["height"]) * 0.5, 0.0)
-	fire.direction = Vector3.UP
-	fire.spread = 15.0
-	fire.initial_velocity_min = 1.0
-	fire.initial_velocity_max = 2.5
-	fire.gravity = Vector3(0.0, 2.0, 0.0)
-	fire.scale_amount_min = 0.15
-	fire.scale_amount_max = 0.35
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.4, 0.4)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	material.albedo_color = Color(1.0, 0.55, 0.12, 0.85)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	quad.material = material
-	fire.mesh = quad
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color(1.0, 0.8, 0.3, 1.0))
-	gradient.set_color(1, Color(0.6, 0.1, 0.0, 0.0))
-	fire.color_ramp = gradient
-	return fire
+	return GSSimZombieView.fire(self)
 
 
 ## Where the mouth is in the world (a tongue starts here), or the top of the body without a skeleton.
