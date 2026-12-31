@@ -309,26 +309,7 @@ func colour_of(type_id: StringName) -> Color:
 ## number or [min, max]), else the fallbacks, under the cvars `zz_box_<id>_<key>_min`/`_max`.
 # hot-script: a box event, two dictionary reads
 func span(id: StringName, key: String, low := 0.0, high := -1.0) -> Vector2:
-	var raw: Variant = ((types.get(id, {}) as Dictionary).get("params", {}) as Dictionary).get(key)  # perf-lint: allow all a box event, not per tick
-
-	if raw is Array and not (raw as Array).is_empty():
-		low = float(raw[0])
-		high = float(raw[raw.size() - 1])
-	elif raw is float or raw is int:
-		low = float(raw)
-		high = low
-
-	# The box file is read without a game too (the export tool, the suite's draw check).
-	var over: Dictionary[String, float] = NO_OVERRIDES
-
-	if game != null:
-		over = game.config.box_params
-
-	var set_low := float(over.get("%s.%s.min" % [id, key], -1.0))  # perf-lint: allow all a box event, not per tick
-	var set_high := float(over.get("%s.%s.max" % [id, key], -1.0))  # perf-lint: allow all a box event, not per tick
-	low = set_low if set_low >= 0.0 else low
-	high = set_high if set_high >= 0.0 else high
-	return Vector2(low, maxf(low, high))
+	return GSSimZzTick.box_span(self, id, key, low, high)
 
 
 ## One draw of that number.
@@ -378,23 +359,12 @@ func built(id: StringName) -> bool:
 	return types.has(id) and _has_use(types[id])
 
 
+func _drop_weight(id: StringName, source: StringName) -> float:
+	return GSSimZzTick.box_weight(self, id, source)
+
+
 func _has_use(box: Dictionary) -> bool:
-	for outcome: Dictionary in box["outcomes"]:
-		var useful := true
-
-		for a: Dictionary in outcome["actions"]:
-			if str(a.get("do", "")) != "effect":
-				continue
-
-			var handler := _handler(StringName(str(a.get("name", ""))))
-
-			if handler == null or not handler.available(self, box.get("params", {})):
-				useful = false
-
-		if useful:
-			return true
-
-	return false
+	return GSSimZzTick.box_use(self, box)
 
 
 # Carrying
