@@ -51,7 +51,7 @@ func build() -> void:
 	drops.draws = DisplayServer.get_name() != "headless"
 	drops.collision_mask = game.ragdoll_rules.collision_mask
 	drops.keep_slots = KEEP_SLOTS
-	drops.look_of = _look
+	drops.look_of = GSSimWeaponTicks.zz_look
 	game.add_child(drops)
 	if drops.is_authority:
 		drops_warming = true
@@ -108,7 +108,7 @@ func _build_knives() -> void:
 		for player in game.players.values():
 			ids.append(player.entity_id)
 		return ids
-	knives.look_of = _look
+	knives.look_of = GSSimWeaponTicks.zz_look
 	game.add_child(knives)
 
 
@@ -145,15 +145,6 @@ func knife_tick(tick: int, delta: float) -> void:
 		return
 	knives.combat = game.combat
 	knives.tick(tick, delta)
-
-
-func _look(weapon_id: StringName) -> Node3D:
-	var art: Variant = ZeeWeaponArtTable.table().get(ZzWeapons.resolve(weapon_id))
-	if not (art is ZeeWeaponArt):
-		return null
-	var model := ZeeWorldModel.new()
-	var _drawn := model.equip(art as ZeeWeaponArt)
-	return model
 
 
 ## Whether [param player] may handle a weapon now.
