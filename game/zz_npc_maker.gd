@@ -14,10 +14,6 @@ func on_map_spawn(p_io: RefCounted) -> void:
 	GSSimZzTick.start_maker(self, p_io)
 
 
-func _input(p_io: RefCounted, name: String, param: String, activator: Variant, _caller: Variant) -> bool:
-	return GSSimZzTick.maker_input(self, p_io, name, param, activator)
-
-
 ## One of this maker's zombies died, was removed, or could not be placed.
 func child_gone(p_io: RefCounted) -> void:
 	GSSimZzTick.child_gone(self, p_io)
@@ -26,7 +22,3 @@ func child_gone(p_io: RefCounted) -> void:
 ## How many of its zombies are alive.
 func live() -> int:
 	return _live
-
-
-func _enabled_changed(p_io: RefCounted, on: bool) -> void:
-	GSSimZzTick.enable_maker(self, p_io, on)

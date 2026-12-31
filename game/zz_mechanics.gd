@@ -773,8 +773,11 @@ func _build_logic() -> void:
 		owned[str(vol.classname).to_lower()] = true
 	for cls: String in COPY_DOORS:
 		owned[cls] = true
+	var handler := Callable(native, &"own_input").bind(self)
+	if GSNativeHooks.overridden(self, preload("zz_mechanics.gd"), PackedStringArray(["_own_input"]), "map input"):
+		handler = _own_input
 	for cls: String in owned:
-		_r = io.register_handler(cls, _own_input)
+		_r = io.register_handler(cls, handler)
 	_r = io.register_class("logic_waves", LogicWaves)
 	_r = io.register_class("logic_gamerules", LogicGameRules)
 	io.state_changed.connect(Callable(native, &"logic_state").bind(self))
