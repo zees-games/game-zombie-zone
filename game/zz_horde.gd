@@ -730,116 +730,14 @@ func nearest_zombie(point: Vector3) -> GSNpcInstance:
 
 ## Acts on the stuck watch's answer [param act] (action, metres to the nearest survivor, that survivor): a repath, or a
 ## relocation close to the survivors and out of their sight.
-func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:  # perf-lint: allow untyped_array an answer of gs-sim
-	var b := npc.node as ZzZombieBody
-	if b == null or act.is_empty():
-		return
+func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:
+	GSSimZzHordeTick.rescue_stuck(self, npc, act)
 
-	# One that tears at a prop is getting through, not stuck.
-	if b.at_prop:
-		stuck.forget(npc.instance_id)
-		return
-
-	var action: int = act[0]
-	var nearest: float = act[1]
-	var nearest_id: StringName = act[2]
-
-	var kind := String(npc.def.id) if npc.def != null else "?"
-
-	if action == GSNpcStuckRescue.REPATH or action == GSNpcStuckRescue.RELOCATE:
-		_mark_stall(npc)
-
-	var edge := _last_edge
-
-	if action == GSNpcStuckRescue.REPATH:
-		if npc.brain != null:
-			if npc.brain.get(&"path") != null:
-				(npc.brain.get(&"path") as GSNpcPath).clear()
-
-			npc.brain.call(&"force_target", nearest_id)
-
-		var nudged := _nudge_sideways(b, survivor_position(nearest_id))
-		stuck_nudges += int(nudged)
-		if stuck_log_at < 0.0 or _time < stuck_log_at or _time - stuck_log_at >= config.stuck_log_interval:
-			stuck_log_at = _time
-			GSLog.info(CHANNEL, "stuck infected repathed", {"kind": kind, "at": str(npc.position().snappedf(0.1)), "nudged": nudged, "edge": edge,
-				"survivor_gap": snappedf(nearest, 0.1), "left": infected_left(), "map": String(_doc.get("id", "")), "suppressed": stuck_log_skipped})
-			stuck_log_skipped = 0
-		else:
-			stuck_log_skipped += 1
-		return
-
-	if action == GSNpcStuckRescue.REMOVE:
-		GSLog.warn(CHANNEL, "stuck infected removed after relocations changed nothing", {"kind": kind, "at": str(npc.position().snappedf(0.1)),
-			"survivor_gap": snappedf(nearest, 0.1), "left": infected_left(), "map": String(_doc.get("id", ""))})
-
-		# The wave owes it again, as for one that fell out of the map.
-		if npc.owner_id == WAVE:
-			refused_wave += 1
-
-		stuck.forget(npc.instance_id)
-		var _gone := spawner.remove(npc.instance_id, GSNpcSpawner.REASON_CLEANUP)
-		return
-
-	var spot := _spawn_point(14.0, 45.0, false)
-
-	if spot == Vector3.INF:
-		spot = _wave_origin()
-
-	if spot == Vector3.INF:
-		GSLog.warn(CHANNEL, "stuck infected has nowhere to be moved to", {"kind": kind, "at": str(npc.position().snappedf(0.1))})
-		return
-
-	var from := npc.position()
-	warp(npc, spot, _rng.randf_range(0.0, 360.0))
-
-	if npc.brain != null:
-		npc.brain.call(&"force_target", nearest_id)
-
-	GSLog.info(CHANNEL, "stuck infected relocated near the survivors", {"kind": kind, "from": str(from.snappedf(0.1)),
-		"to": str(spot.snappedf(0.1)), "edge": edge, "survivor_gap": snappedf(nearest, 0.1), "left": infected_left(), "map": String(_doc.get("id", ""))})
 
 ## The distance to, and the id of, the survivor nearest [param at] (INF and an empty id with none).
 # native-twin: GSSimZzHorde.nearest_survivor
 func _nearest_survivor(at: Vector3) -> Array:
 	return tables.nearest_survivor(_survivors, at)  # perf-lint: allow dynamic_call a native class reached by name
-
-## Costs up, for the whole horde, the place [param npc] stalled at and the next corner of the path it was on, so later paths go round
-## them; the pair is kept in [member _last_edge] for the log line.
-func _mark_stall(npc: GSNpcInstance) -> void:
-	_last_edge = "-"
-
-	if spawner == null or not spawner.nav is GSNpcNavGraph:
-		return
-
-	var graph := spawner.nav as GSNpcNavGraph
-	graph.expire_bad(_time)
-	var path: GSNpcPath = npc.brain.get(&"path") if npc.brain != null else null
-	var next := path.current(Vector3.INF) if path != null else Vector3.INF
-	var here := graph.mark_bad(npc.position(), _time + config.stuck_bad_edge_seconds)
-	var there := graph.mark_bad(next, _time + config.stuck_bad_edge_seconds) if next != Vector3.INF else -1
-	stuck_marked += int(here >= 0) + int(there >= 0)
-	_last_edge = "%d>%d" % [here, there]
-
-## Steps [param b] half a metre sideways to its way to [param toward], to the side with room (a corner its path cut); false when both are shut.
-func _nudge_sideways(b: ZzZombieBody, toward: Vector3) -> bool:
-	var heading := toward - b.global_position
-	heading.y = 0.0
-
-	if heading.length() < 0.1:
-		return false
-
-	var side := heading.normalized().cross(Vector3.UP) * 0.5
-
-	if _rng.randf() < 0.5:
-		side = -side
-
-	for step: Vector3 in [side, -side]:
-		if not b.test_move(b.global_transform, step):
-			b.global_position += step
-			return true
-
-	return false
 
 ## Puts [param npc] at [param at] facing [param yaw_degrees] (a map's teleport), stopped, with its path forgotten so it paths from
 ## there and not along the walk it had.
