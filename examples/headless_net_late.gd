@@ -3,7 +3,6 @@ extends "headless_net_base.gd"
 ## The net suite's later sections: gates, doors, map cues, drops, the ending, the hold, hands and leaving.
 
 const ZzHandsSounds := preload("../game/zz_hands_sounds.gd")
-const ZzNetHands := preload("../game/net/zz_net_hands.gd")
 
 
 func _test_a_gate_reaches_the_client() -> void:
@@ -107,9 +106,9 @@ func _test_map_cues_reach_the_client() -> void:
 	_client_game.map_sound_spin.connect(on_spin)
 	_client_game.map_beat.connect(on_beat)
 
-	_server_game._on_map_logic_event("sound_fade", {"entity": 12, "name": "hum", "in": true, "seconds": 3.0, "from": 0.0, "to": 0.5})
-	_server_game._on_map_logic_event("sound_spin", {"entity": 12, "name": "hum", "seconds": 2.0, "from": 50.0, "to": 100.0})
-	_server_game._on_map_logic_event("beat", {"beat": 3, "downbeat": true})
+	_server_game._tick_native.map_logic("sound_fade", {"entity": 12, "name": "hum", "in": true, "seconds": 3.0, "from": 0.0, "to": 0.5}, _server_game)
+	_server_game._tick_native.map_logic("sound_spin", {"entity": 12, "name": "hum", "seconds": 2.0, "from": 50.0, "to": 100.0}, _server_game)
+	_server_game._tick_native.map_logic("beat", {"beat": 3, "downbeat": true}, _server_game)
 	await _steps(6)
 	var fades := heard_fx.filter(func(h: Array) -> bool: return h[0] == "fade")
 	var spins := heard_fx.filter(func(h: Array) -> bool: return h[0] == "spin")
@@ -121,7 +120,7 @@ func _test_map_cues_reach_the_client() -> void:
 	var endings: Array = []
 	var on_end := func(won: bool, scale: float, seconds: float, camera: Variant) -> void: endings.append([won, scale, seconds, camera])
 	_client_game.map_ending.connect(on_end)
-	_server_game._on_map_logic_event("round_end", {"won": true, "time_scale": 0.0, "seconds": 99.0, "camera": Vector3(4.0, 1.0, 2.0)})
+	_server_game._tick_native.map_logic("round_end", {"won": true, "time_scale": 0.0, "seconds": 99.0, "camera": Vector3(4.0, 1.0, 2.0)}, _server_game)
 	await _steps(6)
 	_client_game.map_ending.disconnect(on_end)
 	_check(endings.size() == 1 and endings[0][0] == true and endings[0][1] == ZzEvents.END_SCALE_MIN and endings[0][2] == ZzEvents.END_SECONDS_MAX
@@ -129,7 +128,7 @@ func _test_map_cues_reach_the_client() -> void:
 
 	heard_fx.clear()
 	for i in 200:
-		_server_game._on_map_logic_event("beat", {"beat": i % 256, "downbeat": false})
+		_server_game._tick_native.map_logic("beat", {"beat": i % 256, "downbeat": false}, _server_game)
 	await _steps(6)
 	_check(heard_fx.size() > 0 and heard_fx.size() < 40, "a burst of 200 beats is rate-limited, not queued", str(heard_fx.size()))
 
@@ -144,7 +143,7 @@ func _test_a_map_drop_reaches_the_client() -> void:
 	var at := STREET + Vector3(-1.0, 0.2, -2.0)
 	_heard.erase("loot")
 	var before: int = _server_game.loot.entries.size()
-	_server_game._on_map_logic_event("spawn_object", {"entity": 3, "name": "", "object": 2, "at": at})
+	_server_game._tick_native.map_logic("spawn_object", {"entity": 3, "name": "", "object": 2, "at": at}, _server_game)
 	await _steps(4)
 	_check(_server_game.loot.entries.size() == before + 1, "the server lays one piece", str(_server_game.loot.entries.size()))
 	_check(_heard.has("loot") and _heard["loot"][1] == ZzLoot.MEDKIT, "the client is told of a medkit", str(_heard.get("loot")))
@@ -152,7 +151,7 @@ func _test_a_map_drop_reaches_the_client() -> void:
 		"where the break was", str(_heard.get("loot")))
 	var made: int = int(_heard["loot"][0]) if _heard.has("loot") else -1
 	_heard.erase("loot")
-	_server_game._on_map_logic_event("spawn_object", {"entity": 3, "name": "", "object": 99, "at": at})
+	_server_game._tick_native.map_logic("spawn_object", {"entity": 3, "name": "", "object": 99, "at": at}, _server_game)
 	await _steps(4)
 	_check(not _heard.has("loot"), "an object number off the list tells the client nothing")
 	if made > 0:
@@ -358,7 +357,7 @@ func _test_hands_reach_the_client() -> void:
 		if (link["callable"] as Callable).get_method() == &"_on_dry":
 			dry.disconnect(link["callable"])
 	var gone := ZzNetBridge.new()
-	dry.connect(ZzNetHands._on_dry.bind(gone, _stand_in.player_id, [0] as Array[int]))
+	dry.connect(gone._on_dry.bind(gone, _stand_in.player_id, [0] as Array[int]))
 	gone.free()
 	_server_game.arm(_stand_in, &"zz_axe")
 	await _steps(4)

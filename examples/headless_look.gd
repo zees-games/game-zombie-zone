@@ -173,7 +173,7 @@ func _fade() -> void:
 	flesh.material_override = StandardMaterial3D.new()
 	gib.add_child(flesh)
 	add_child(gib)
-	a._fade_new_parts(&"test", Vector3.ZERO)
+	GSSimZombieViews.fade_new_parts(a, &"test", Vector3.ZERO)
 	_check(is_equal_approx((flesh.material_override as BaseMaterial3D).albedo_color.a, 0.5), "a limb cut off a faded zombie flies at its alpha, a plain material too")
 	gib.free()
 	a.set_fade(0.3)

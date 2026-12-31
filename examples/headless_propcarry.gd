@@ -152,7 +152,7 @@ func _test_blast_and_hint() -> void:
 		await _sim(game, 0.3)
 		var start := barrel.body.global_position
 		force.table["grenade"] = {"default": scale}
-		game._on_exploded_near_toys(at, 4.0, &"grenade")
+		game._tick_native.toy_blast(at, 4.0, &"grenade", game)
 		await _sim(game, 0.2)
 		moved.append(barrel.body.global_position.distance_to(start))
 	_check(moved[0] < 0.05, "a kind with force 0 moves nothing", "%.2f m" % moved[0])

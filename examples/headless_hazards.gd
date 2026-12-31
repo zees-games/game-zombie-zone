@@ -175,13 +175,13 @@ func _test_oil_director() -> void:
 	var game := await _team(1, _quiet)
 	game.config.oil_monster_chance = 1.0
 	game.config.oil_monster_min_wave = 0
-	var allowed: Array = game.horde._allowed_specials()
+	var allowed: Array = GSSimZzHordeTick.allowed_specials(game.horde)
 	_check(allowed.has(ZzNpcs.OIL_MONSTER), "with chance 1 it is a candidate")
 	game.config.oil_monster_chance = 0.0
-	_check(not game.horde._allowed_specials().has(ZzNpcs.OIL_MONSTER), "with chance 0 it never is")
+	_check(not GSSimZzHordeTick.allowed_specials(game.horde).has(ZzNpcs.OIL_MONSTER), "with chance 0 it never is")
 	game.config.oil_monster_chance = 1.0
 	game.config.oil_monster_min_wave = 50
-	_check(not game.horde._allowed_specials().has(ZzNpcs.OIL_MONSTER), "and not before its first wave")
+	_check(not GSSimZzHordeTick.allowed_specials(game.horde).has(ZzNpcs.OIL_MONSTER), "and not before its first wave")
 	_finished()
 
 

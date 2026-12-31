@@ -184,8 +184,10 @@ func _trader() -> void:
 	_ok(menu.category == "weapons", "clicking Weapons returns")
 
 	var target := ""
-	for id: String in menu._rows:
-		var it: Dictionary = menu._item(id)
+	for it: Dictionary in menu.items:
+		var id := str(it.get("id"))
+		if not menu._rows.has(id):
+			continue
 		if str(menu.state_fn.call(it)) == "" and int(it.get("price", 0)) <= menu.money and id != menu.selected:
 			target = id
 			break

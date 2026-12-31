@@ -436,7 +436,7 @@ func _test_shots_count_online() -> void:
 		await _armed_steps(10, false, false, slot)
 	await _armed_steps(30, false, false, slot)
 	var server_mag := server_me.weapons.arsenal.current().magazine
-	hud._draw_weapon()
+	GSSimZzFrame.draw_weapon(hud)
 	_check(before - server_mag == 3, "three pulls spend three of the server's rounds", "%d -> %d" % [before, server_mag])
 	_check(rig.arsenal.current().magazine == server_mag and hud.ammo.magazine == server_mag,
 		"the drawn gun and the HUD say the same", "drawn %d, HUD %s" % [rig.arsenal.current().magazine, hud.ammo.count_text()])
@@ -446,7 +446,7 @@ func _test_shots_count_online() -> void:
 	var pool := server_me.weapons.current_def().ammo_type
 	server_me.weapons.arsenal.ammo().set_count(pool, 7)
 	await _armed_steps(int(ceilf(ZzPlayer.VIEW_RIG_SETTLE_SEC * CLIENT_ENGINE_TICK_RATE)) + 12, false, false, slot)
-	hud._draw_weapon()
+	GSSimZzFrame.draw_weapon(hud)
 	_check(hud.ammo.reserve == 7, "a reserve the server changed reaches the HUD", hud.ammo.count_text())
 
 	# R, online: the server reloads and fills from the 7; the client shows it.
@@ -461,7 +461,7 @@ func _test_shots_count_online() -> void:
 		"%d ticks later" % waited)
 	var takes := rig.arsenal.ticks_for(rig.current_def(), rig.current_def().reload_ticks)
 	await _armed_steps(takes + int(ceilf(ZzPlayer.VIEW_RIG_SETTLE_SEC * CLIENT_ENGINE_TICK_RATE)) + 12, false, false, slot)
-	hud._draw_weapon()
+	GSSimZzFrame.draw_weapon(hud)
 	var filled := mini(missing, 7)
 	_check(server_me.weapons.arsenal.current().magazine == server_mag + filled and hud.ammo.magazine == server_mag + filled
 		and hud.ammo.reserve == 7 - filled, "and refills from the reserve after its time, on the HUD too", hud.ammo.count_text())
@@ -472,7 +472,7 @@ func _test_shots_count_online() -> void:
 	var pile := _server_game.loot.add(ZzLoot.AMMO, &"", STREET)
 	_server_game.loot.use(pile, server_me)
 	await _armed_steps(int(ceilf(ZzPlayer.VIEW_RIG_SETTLE_SEC * CLIENT_ENGINE_TICK_RATE)) + 12, false, false, slot)
-	hud._draw_weapon()
+	GSSimZzFrame.draw_weapon(hud)
 	var reserve := server_me.weapons.arsenal.ammo().count(pool)
 	_check(int(_heard.get("ammo", 0)) == heard_before + 1 and reserve > 7 and hud.ammo.reserve == reserve,
 		"an ammo pile is told to its owner as AMMO, and the HUD shows the server's reserve",

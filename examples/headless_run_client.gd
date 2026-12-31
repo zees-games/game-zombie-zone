@@ -166,7 +166,7 @@ func _check_client_wheel(client: ZzClient) -> void:
 	# The press itself is gated on a captured pointer, which a headless run cannot have; the
 	# routing is the action match above, so this drives what the action calls.
 	client.pointer_forced = true
-	var _stepped: bool = client._wheel_pressed(wheel)
+	client._step_slot(1)
 	var after: int = client._slot
 	var expected: int = before
 	if slots.size() > 1:

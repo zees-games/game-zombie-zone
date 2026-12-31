@@ -224,7 +224,7 @@ func _test_fitting() -> void:
 		_finished()
 		return
 
-	_client._fit_requested(base.id, mount, pick)
+	GSSimZzInventoryPreviewNode.fit_requested(base.id, mount, pick, _client)
 	var slot := _client.weapons.arsenal.current_slot()
 	_check(_client.weapons.arsenal.fitting_at(slot).attachment_on(mount) == pick,
 		"the client's rig wears %s on %s" % [pick, mount])
@@ -238,7 +238,7 @@ func _test_fitting() -> void:
 			and me.weapons.arsenal.fitting_at(me.weapons.arsenal.current_slot()).attachment_on(mount) == pick,
 		"a fitting the catalogue refuses is not applied")
 
-	_client._fit_requested(base.id, mount, pick)
+	GSSimZzInventoryPreviewNode.fit_requested(base.id, mount, pick, _client)
 	_check(_client.weapons.arsenal.fitting_at(slot).is_empty()
 			and me.weapons.arsenal.fitting_at(me.weapons.arsenal.current_slot()).is_empty(),
 		"choosing it again takes it off both rigs")
@@ -246,13 +246,13 @@ func _test_fitting() -> void:
 	# The server's answer to a refused fit (Kind.FITTING): that fitting is saved and worn.
 	var told := GSWeaponFitting.make(base.id)
 	told.fit(mount, pick)
-	_client._on_fitting_resync(base.id, catalogue.encode(base, told))
+	GSSimZzInventoryPreviewNode.fitting_resync(base.id, catalogue.encode(base, told), _client)
 	_check(_client._saved_fittings().has(base.id)
 			and (_client._saved_fittings()[base.id] as GSWeaponFitting).attachment_on(mount) == pick,
 		"the server's fitting from a resync is the saved one")
 	_check(_client.weapons.arsenal.fitting_at(slot).attachment_on(mount) == pick,
 		"and the client's rig wears it")
-	_client._on_fitting_resync(base.id, 0)
+	GSSimZzInventoryPreviewNode.fitting_resync(base.id, 0, _client)
 	_finished()
 
 
@@ -426,8 +426,8 @@ func _test_rearmed() -> void:
 	var me := _client.player
 	var id := me.view_rig.arsenal.current().def.id
 	var def := ZzWeapons.def_of(id)
-	_client._on_armed(_client._watch_id, &"")
-	_client._on_armed(_client._watch_id, id)
+	GSSimZzFrame.arm_received(_client._watch_id, &"", _client)
+	GSSimZzFrame.arm_received(_client._watch_id, id, _client)
 	_check(me.view_rig.arsenal.current() != null and _reserve(me.view_rig) == def.reserve,
 		"stripped and handed the same gun, the drawn reserve is the gun's own",
 		"%d, the gun gives %d" % [_reserve(me.view_rig), def.reserve])

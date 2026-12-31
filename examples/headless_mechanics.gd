@@ -1140,9 +1140,9 @@ func _test_map_events() -> void:
 	_check(ammo > 0 and game.loot.kind_of(ammo) == ZzLoot.AMMO and float(game.loot.entries[ammo]["fraction"]) > 0.0, "object 5 lays a part-filled ammo pile")
 	_check(objects.spawn(2, Vector3(INF, 0.0, 0.0)) == -1 and objects.spawn(2, Vector3(1.0e9, 0.0, 0.0)) == -1, "a non-finite or absurd place lays nothing")
 	var held: int = game.loot.entries.size()
-	game._on_map_logic_event("spawn_object", {"entity": 1, "name": "nothing_by_this_name", "object": 2, "at": Vector3.ZERO})
+	game._tick_native.map_logic("spawn_object", {"entity": 1, "name": "nothing_by_this_name", "object": 2, "at": Vector3.ZERO}, game)
 	_check(game.loot.entries.size() == held, "an event with no place and no node to find lays nothing")
-	game._on_map_logic_event("spawn_object", {"entity": 1, "name": "", "object": 2, "at": floor_at})
+	game._tick_native.map_logic("spawn_object", {"entity": 1, "name": "", "object": 2, "at": floor_at}, game)
 	_check(game.loot.entries.size() == held + 1, "the game's handler lays the piece at the event's place")
 	for i in 40:
 		var _laid: int = objects.spawn(3, floor_at)

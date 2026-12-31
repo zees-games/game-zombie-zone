@@ -2090,7 +2090,7 @@ func _test_box_framework() -> void:
 	_fire(me, true)
 	await _sim(game, deploy * 0.4)
 	var lying := game.loot.count_of(ZzLoot.BOX)
-	game._go_down(me, &"", &"test")
+	game._tick_native.go_down(game, me, &"", &"test")
 	await _sim(game, 0.2)
 	_fire(me, false)
 	_check(me.using == &"" and me.carried.is_empty() and game.loot.count_of(ZzLoot.BOX) == lying + 1,

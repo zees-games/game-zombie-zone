@@ -370,7 +370,7 @@ func _avatar_state(clip: String) -> void:
 		var forward: Array[StringName] = [&"gs_fps_forward"]
 		await _capture(clip, count, func(i: int) -> void:
 			if i == _count(0.2):
-				_game.call("_go_down", _local, &"visual_qa", &"visual_qa")
+				_game.get("_tick_native").call("go_down", _game, _local, &"visual_qa", &"visual_qa")
 			elif i == _count(3.0):
 				_game.call("_revive", _local, null)
 			_press(forward, i >= _count(0.6) and i < _count(2.8)))

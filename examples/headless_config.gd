@@ -378,13 +378,13 @@ func _turrets(binder: GSGameConfigBinder, console: GSConsole, config: ZzConfig) 
 	var d := turrets.defaults()
 	_check(d == {"seconds": 40.0, "ammo": 220, "damage": 14.0, "reach": 20.0, "interval": 0.14}, "the rules read the old action defaults from the config")
 	turrets.turrets = {1: {"owner": 5}, 2: {"owner": 5}}
-	turrets._make_room(5)
+	GSSimZzTurrets.make_room(turrets, 5)
 	var at_default := turrets.count_for(5)
 	game.config = config
 	console.set_cvar("zz_turret_max_per_owner", "3")
 	console.set_cvar("zz_turret_ammo", "99")
 	turrets.turrets = {1: {"owner": 5}, 2: {"owner": 5}}
-	turrets._make_room(5)
+	GSSimZzTurrets.make_room(turrets, 5)
 	_check(at_default == 1 and turrets.count_for(5) == 2 and turrets.defaults()["ammo"] == 99, "zz_turret_max_per_owner and zz_turret_ammo change what the turret rules do")
 
 
