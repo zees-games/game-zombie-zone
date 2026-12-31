@@ -1,4 +1,4 @@
-extends HBoxContainer
+extends GSSimZzInventoryPreviewNode
 
 ## The inventory's live view: your avatar holding the chosen weapon, and that weapon close up with its attachments. Both draw in their own worlds and only while [method set_live] is on (the menu is open); a model is loaded on a thread the first time, so choosing a weapon never stalls a frame.
 
@@ -112,16 +112,6 @@ func show_weapon(id: StringName, fitting: GSWeaponFitting, atlas: String, colour
 			_loading = path
 	if _loading == "":
 		_dress()
-
-
-# hot-script: the inventory's one posed figure, only while the menu is open
-func _process(_delta: float) -> void:
-	if _loading != "" and ResourceLoader.load_threaded_get_status(_loading) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		var _held := ResourceLoader.load_threaded_get(_loading)
-		_loading = ""
-		_dress()
-	if _figure != null:
-		_figure.pose(Vector3.ZERO, _turn, 0.0)
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick

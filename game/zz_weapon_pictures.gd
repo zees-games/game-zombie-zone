@@ -1,4 +1,4 @@
-extends Node
+extends GSSimZzPicturesNode
 
 ## A picture of each weapon drawn from its own model (side-on, muzzle right, clear background), for any menu that lists weapons (the trader, the HUD's loadout, the inventory): `const ZzWeaponPictures := preload("zz_weapon_pictures.gd")`, then `ZzWeaponPictures.texture(id)`. Every pack's weapons get one with no art to ship. The texture returned is blank at first and fills in by itself; one weapon is drawn at a time over a few frames, its model loaded on a thread, so no menu waits. Kept for the life of the program.
 
@@ -10,6 +10,7 @@ static var _queue: Array[StringName] = []
 static var _worker: Node = null
 static var _environment: Environment = null
 
+var _pending: Array[StringName] = _queue
 var _id: StringName = &""
 var _loading: String = ""
 var _held: Resource = null
@@ -46,29 +47,6 @@ static func _wake() -> void:
 func _ready() -> void:
 	name = "ZzWeaponPictures"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-
-
-# hot-script: menu art, drawn once per weapon
-func _process(_delta: float) -> void:
-	if _view != null:
-		_wait -= 1
-		if _wait <= 0:
-			_take()
-		return
-	if _id == &"":
-		if _queue.is_empty():
-			set_process(false)
-			return
-		_id = _queue.pop_front()
-		_request()
-	if _loading != "":
-		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(_loading)
-		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			return
-		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			_held = ResourceLoader.load_threaded_get(_loading)
-		_loading = ""
-	_build_view()
 
 
 # hot-script: menu art, drawn once per weapon

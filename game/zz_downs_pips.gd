@@ -45,22 +45,6 @@ func chip_width() -> float:
 	return 14.0 + text_width("DOWNS", 12) + 10.0 + dots + 4.0
 
 
-func _process(delta: float) -> void:
-	super._process(delta)
-	var moving := false
-	var step := 1.0 - exp(-EASE * delta)
-	while _fill.size() < _total:
-		_fill.append(1.0)
-	_fill.resize(_total)
-	for i in _total:
-		var goal := 1.0 if i < _left else 0.0
-		if absf(_fill[i] - goal) > 0.01:
-			_fill[i] = lerpf(_fill[i], goal, step)
-			moving = true
-	if moving:
-		queue_redraw()
-
-
 func _draw() -> void:
 	if _total <= 0:
 		return
