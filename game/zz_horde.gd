@@ -179,13 +179,7 @@ func _adopt_links(graph: ZzNavGraph, linked := false) -> void:
 	lap = ZzLaps.lap(sections, &"links_pushes", lap)
 
 func _plan_notes() -> void:
-	var posts := PackedVector3Array()
-
-	for p: Array in usable_posts():
-		posts.append(ZzMapDoc.v3(p))
-
-	_mark_narrow()
-	notes.plan(spawner.nav, spawn_ground, posts)
+	GSSimZzHordeTick.plan_notes(self)
 
 ## Set by the hosts (the client and the server), not by a suite: the graph is then built off the
 ## frame ([ZzConfig.nav_threads]) and play waits for the first one ([method nav_blocks_play]).
@@ -286,42 +280,8 @@ func _drop_nav_job() -> void:
 ## Once a tick: lets a sliced build work for its budget, and takes a finished graph in.
 # hot-script: rules only while the map's navigation builds
 func _poll_nav() -> void:
-	if _warming != null and _warming.advance(config.nav_budget_ms):
-		_warming = _warming.land(sections)
-		_finish_map_build()
+	GSSimZzHordeTick.poll_nav(self)
 
-	if _nav_job == null or (_pruning == null and not _nav_job.advance(config.nav_budget_ms)):
-		return
-
-	# The landed graph's capsule queries go to a worker; this tick and the next ones only look whether it is done.
-	if _pruning == null and config.nav_prune_thread:
-		_pruning = ZzNavPruneThread.begin(game, _nav_job, _required_spots, PRUNE_VERSION)
-
-		# Listing the tree's bodies is this tick's work; the copy slices start on the next one.
-		if _pruning != null:
-			return
-
-	if _pruning != null:
-		if not _pruning.advance(config.nav_budget_ms):
-			return
-
-		_pruning.finish(sections)
-		_pruning = null
-
-	var job := _nav_job
-	_nav_job = null
-	job.flush_log()
-	var applied := _apply_nav(job.nav, job)
-
-	if not applied.ok:
-		GSLog.error(CHANNEL, "the horde has nowhere to walk on this map", {"why": applied.error.message})
-		_map_nav_pending = false
-		return
-
-	# Every search play asks for, built on a worker while the round waits (ZzNavWarmThread).
-	_warming = ZzNavWarmThread.begin(spawner.nav, _mark_narrow) if _map_nav_pending and config.nav_warm_bots and GSPlatform.has_threads() else null
-	if _map_nav_pending and _warming == null:
-		_finish_map_build()
 # hot-script: rules runs once when a nav build lands, not per tick
 func _apply_nav(graph: GSNpcNavData, job: ZzNavJob) -> GSResult:
 	nav = graph
