@@ -85,62 +85,32 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 		game.round_over.connect(_on_round_over)
 		game.phase_changed.connect(_on_phase_changed)
 		game.player_died.connect(_on_player_died)
-		game.player_downed.connect(func(id: StringName, by: StringName, why: StringName) -> void:
-			_broadcast(ZzEvents.Kind.DOWN, ZzEvents.write_death(session_of(id), _session_or_zero(by), why, _kind_or_empty(by))))
-		game.player_revived.connect(func(id: StringName, by: StringName) -> void:
-			_broadcast(ZzEvents.Kind.REVIVE, ZzEvents.write_pair(session_of(id), _session_or_zero(by))))
-		game.defibbed.connect(func(id: StringName, by: StringName) -> void:
-			_broadcast(ZzEvents.Kind.DEFIB, ZzEvents.write_pair(session_of(id), _session_or_zero(by))))
-		game.player_rescued.connect(func(id: StringName) -> void:
-			_broadcast(ZzEvents.Kind.RESCUE, ZzEvents.write_player(session_of(id))))
-		game.player_biled.connect(func(id: StringName, seconds: float) -> void:
-			_broadcast(ZzEvents.Kind.BILE, ZzEvents.write_bile(session_of(id), seconds)))
-		# To the one who was hurt: which way it came from is theirs to see.
-		game.player_hurt.connect(func(id: StringName, amount: float, from: Vector3) -> void:
-			var peer_id := ZzNetHands.hurt(self, id)
-			if peer_id > 0:
-				_tell(peer_id, ZzEvents.Kind.HURT, ZzEvents.write_hurt(amount, from)))
-		# To the one who hit: their marker and numbers are drawn from this, never predicted.
-		game.hit_landed.connect(func(id: StringName, victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
-			var peer_id := peer_for_player(session_of(id))
-			if peer_id > 0:
-				_tell(peer_id, ZzEvents.Kind.HIT, ZzEvents.write_hit(victim, amount, point, killed, headshot))
-			ZzNetHands.landed(self, id, peer_id, point))
+		game.player_downed.connect(_on_downed)
+		game.player_revived.connect(_on_revived)
+		game.defibbed.connect(_on_defibbed)
+		game.player_rescued.connect(_on_rescued)
+		game.player_biled.connect(_on_biled)
+		game.player_hurt.connect(_on_hurt)
+		game.hit_landed.connect(_on_hit_landed)
 		game.shot_marked.connect(_marks_to_all)
-		game.ammo_given.connect(func(id: StringName) -> void:
-			var peer_id := peer_for_player(session_of(id))
-			if peer_id > 0:
-				_tell(peer_id, ZzEvents.Kind.AMMO, ZzEvents.write_player(session_of(id))))
+		game.ammo_given.connect(_on_ammo)
 		game.notice.connect(func(text: String) -> void:
 			_broadcast(ZzEvents.Kind.NOTICE, ZzEventsText.write_notice(text)))
-		game.objective_changed.connect(func(index: int, state: StringName) -> void:
-			_broadcast(ZzEvents.Kind.OBJECTIVE, ZzEvents.write_objective(index, GSSimZzNetworkNode.objective_code(state))))
-		game.gate_opened.connect(func(gate: String) -> void:
-			_broadcast(ZzEvents.Kind.GATE, ZzEvents.write_gate(gate)))
-		game.support_broken.connect(func(index: int) -> void:
-			_broadcast(ZzEvents.Kind.SUPPORT, ZzEvents.write_id(index)))
-		game.mover_changed.connect(func(index: int) -> void:
-			if game.map != null and game.map.mechanics != null:
-				_broadcast(ZzEvents.Kind.MOVER, ZzEvents.write_mover(game.map.mechanics.snapshot(index), index)))
+		game.objective_changed.connect(_on_objective)
+		game.gate_opened.connect(_on_gate)
+		game.support_broken.connect(_on_support)
+		game.mover_changed.connect(_on_mover)
 		game.copy_changed.connect(func(id: int, model: int, offset: Vector3, alive: bool) -> void:
 			var slot := game.map.mechanics.copy_mover_index(id) if game.map != null and game.map.mechanics != null else -1
 			_broadcast(ZzEvents.Kind.COPY, ZzEvents.write_copy(id, model, offset, alive, slot)))
-		game.map_sound_fade.connect(func(entity: int, fading_in: bool, seconds: float, from: float, to: float) -> void:
-			_remember_sound(ZzEvents.MapFx.FADE, entity, fading_in, to)
-			_map_fx(ZzEventsMapFx.write_map_fade(entity, fading_in, seconds, from, to)))
-		game.map_sound_spin.connect(func(entity: int, seconds: float, from: float, to: float) -> void:
-			_remember_sound(ZzEvents.MapFx.SPIN, entity, true, to)
-			_map_fx(ZzEventsMapFx.write_map_spin(entity, seconds, from, to)))
-		game.map_beat.connect(func(beat: int, downbeat: bool) -> void:
-			_map_fx(ZzEventsMapFx.write_map_beat(beat, downbeat)))
+		game.map_sound_fade.connect(_on_fade)
+		game.map_sound_spin.connect(_on_spin)
+		game.map_beat.connect(_on_beat)
 		game.map_ending.connect(func(won: bool, time_scale: float, seconds: float, camera: Variant) -> void:
 			_broadcast(ZzEvents.Kind.MAP_FX, ZzEventsMapFx.write_map_end(won, time_scale, seconds, camera)))
 		game.barricade_changed.connect(func(id: String, fraction: float, intact: bool) -> void:
 			_broadcast(ZzEvents.Kind.BARRICADE, ZzEvents.write_barricade(id, fraction, intact)))
-		game.survival_changed.connect(func() -> void:
-			var held: Dictionary = game.survival_state()
-			if not held.is_empty():
-				_broadcast(ZzEvents.Kind.SURVIVAL, ZzEvents.write_survival(held)))
+		game.survival_changed.connect(_on_survival)
 		_serve_player_events()
 
 		if game.pins != null:
@@ -152,22 +122,16 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 		if game.hazards != null:
 			game.hazards.area_added.connect(func(id: int, kind: StringName, at: Vector3, radius: float, seconds: float, height: float) -> void:
 				_broadcast(ZzEvents.Kind.HAZARD, ZzEvents.write_hazard(id, kind, at, radius, seconds, height)))
-			game.hazards.area_ended.connect(func(id: int) -> void:
-				_broadcast(ZzEvents.Kind.HAZARD_GONE, ZzEvents.write_id(id)))
-			game.hazards.launched.connect(func(id: int, kind: StringName, from: Vector3, velocity: Vector3) -> void:
-				_broadcast(ZzEvents.Kind.THROW, ZzEvents.write_throw(id, kind, from, velocity)))
-			game.hazards.landed.connect(func(id: int, kind: StringName, at: Vector3) -> void:
-				_broadcast(ZzEvents.Kind.LANDED, ZzEvents.write_landed(id, kind, at)))
-			game.hazards.bounced.connect(func(id: int, at: Vector3, velocity: Vector3) -> void:
-				_broadcast(ZzEvents.Kind.BOUNCE, ZzEvents.write_bounce(id, at, velocity)))
+			game.hazards.area_ended.connect(_on_hazard_ended)
+			game.hazards.launched.connect(_on_thrown)
+			game.hazards.landed.connect(_on_landed)
+			game.hazards.bounced.connect(_on_bounced)
 
 		if game.turrets != null:
 			game.turrets.placed.connect(func(id: int, at: Vector3, yaw: float, seconds: float) -> void:
 				_broadcast(ZzEvents.Kind.TURRET, ZzEvents.write_turret(id, at, yaw, seconds)))
-			game.turrets.fired.connect(func(id: int, target: Vector3) -> void:
-				_broadcast(ZzEvents.Kind.TURRET_FIRE, ZzEvents.write_turret_fire(id, target)))
-			game.turrets.ended.connect(func(id: int) -> void:
-				_broadcast(ZzEvents.Kind.TURRET_GONE, ZzEvents.write_id(id)))
+			game.turrets.fired.connect(_on_turret_fire)
+			game.turrets.ended.connect(_on_turret_ended)
 
 		_serve_item_events()
 
@@ -207,8 +171,7 @@ func _serve_item_events() -> void:
 			_broadcast(ZzEvents.Kind.LOOT, ZzEvents.write_loot(id, kind, game.loot.shown(kind, item), at, game.loot.price_of(id))))
 		game.loot.removed.connect(func(id: int, by: StringName) -> void:
 			_broadcast(ZzEvents.Kind.LOOT_GONE, ZzEvents.write_loot_gone(id, _session_or_zero(by))))
-		game.loot.moved_many.connect(func(batch: Array) -> void:
-			_broadcast(ZzEvents.Kind.LOOT_MOVED, ZzEvents.write_loot_moved(batch)))
+		game.loot.moved_many.connect(_on_loot_moved)
 
 	var layer: GSWeaponDrops = game.weapon_layer.drops
 	if layer != null:
@@ -917,56 +880,9 @@ func _drive_sound(kind: String, fx: Dictionary) -> void:
 	var _heard := game.map.sound_driver.handle(kind, data)
 
 
-func _map_fx(body: PackedByteArray) -> void:
-	var now := Time.get_ticks_msec() * 0.001
-	_map_fx_budget = minf(MAP_FX_PER_SECOND, _map_fx_budget + (now - _map_fx_at) * MAP_FX_PER_SECOND)
-	_map_fx_at = now
-	if _map_fx_budget < 1.0:
-		return
-	_map_fx_budget -= 1.0
-	_broadcast(ZzEvents.Kind.MAP_FX, body)
-
-
-## Server: tells everybody but [param except_peer] that blood landed on the surface behind [param point] as
-## seen from [param from]. Returns whether it was sent (a surface was found and the budget allowed).
-func splat(point: Vector3, from: Vector3, except_peer: int = 0) -> bool:
-	if net == null or not net.is_server or game == null or _ready_peers.size() - (1 if _ready_peers.has(except_peer) else 0) <= 0:
-		return false
-	var now := Time.get_ticks_msec() * 0.001
-	_splat_budget = minf(SPLAT_PER_SECOND, _splat_budget + (now - _splat_at) * SPLAT_PER_SECOND)
-	_splat_at = now
-	var along := point - from
-	if _splat_budget < 1.0 or along.length() < 0.01:
-		return false
-	var world := game.get_world_3d()
-	if world == null:
-		return false
-	var query := PhysicsRayQueryParameters3D.create(point, point + along.normalized() * SPLAT_REACH, game.world_mask())
-	var found := world.direct_space_state.intersect_ray(query)
-	if found.is_empty():
-		return false
-	_splat_budget -= 1.0
-	var body := ZzEvents.write_splat(found["position"], found["normal"])
-	for peer_id in _ready_peers.keys():
-		if int(peer_id) != except_peer:
-			_tell(int(peer_id), ZzEvents.Kind.SPLAT, body)
-	return true
-
-
 const IMPACT_PER_SECOND := 30.0
 var _impact_budget := IMPACT_PER_SECOND
 var _impact_at := 0.0
-
-
-## Server: a resolved shot's marks to every client, within a per-second budget (a full-auto crowd cannot flood the wire).
-func _marks_to_all(marks: Array) -> void:
-	var now := Time.get_ticks_msec() * 0.001
-	_impact_budget = minf(IMPACT_PER_SECOND, _impact_budget + (now - _impact_at) * IMPACT_PER_SECOND)
-	_impact_at = now
-	if _impact_budget < 1.0:
-		return
-	_impact_budget -= 1.0
-	_broadcast(ZzEvents.Kind.IMPACT, ZzEvents.write_impact(marks))
 
 
 # Client: what it does with all that
@@ -1234,8 +1150,6 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 			var bar := ZzEvents.read_barricade(reader)
 			if bool(bar["ok"]):
 				game.apply_barricade(str(bar["id"]), float(bar["fraction"]), bool(bar["intact"]))
-		ZzEvents.Kind.HAND:
-			ZzNetHands.receive(self, reader)
 		_:
 			_on_world_event_last(kind, reader)
 
@@ -1275,6 +1189,7 @@ const NEAR_KEPT := 30.0
 var _mirrors: Object = preload("../zz_native.gd").create(&"GSSimZzMirrors")
 ## The ticks' loops, and what they need of this script's preloads and constants.
 var _zz_codec: Object = ZzEvents.codec()
+var _weapon_sounds: Script = preload("../zz_weapon_sounds.gd")
 var _seat_scale: Script = GSFpsNetSync
 var _tick_ctx := {
 	"event": ZzEvent, "seat_wire": ZzSeatWire.wire(), "toy": ZzToyNet.mirror(), "events": ZzEvents,
