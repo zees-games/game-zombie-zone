@@ -156,7 +156,7 @@ func begin() -> GSResult:
 	cleared = 0
 	twist = &""
 	_last_twist = &""
-	waves.stage_changed.connect(_on_stage)
+	waves.stage_changed.connect(Callable(_rules, &"stage_changed").bind(self))
 	waves.begin(_team())
 	GSLog.info(CHANNEL, "the hold began", {"style": waves.style_name(), "count": waves.count, "team": _team()})
 	return GSResult.success(waves)
@@ -164,8 +164,9 @@ func begin() -> GSResult:
 
 func stop() -> void:
 	if waves != null:
-		if waves.stage_changed.is_connected(_on_stage):
-			waves.stage_changed.disconnect(_on_stage)
+		var stage_callback := Callable(_rules, &"stage_changed").bind(self)
+		if waves.stage_changed.is_connected(stage_callback):
+			waves.stage_changed.disconnect(stage_callback)
 		waves.stop()
 
 	ZzWeapons.wave = 0
@@ -192,103 +193,6 @@ func _send_special(horde: Object) -> void:
 	GSSimZzHordeTick.wave_special(self, horde)
 
 
-## The schedule moved on.
-func _on_stage(stage: int, index: int) -> void:
-	var horde = game.horde
-
-	match stage:
-		GSNpcDirectorWaves.Stage.QUIET:
-			horde.stop_pacing()
-			_set_twist(&"")
-
-			if index > 1:
-				cleared += 1
-				var straggled := 0
-				if waves.style == GSNpcDirectorWaves.Style.ROUNDS:
-					if waves.overtime:
-						straggled = horde.clear_wave_stragglers(30.0)
-				else:
-					straggled = horde.dawn(30.0)
-				_breather()
-				# A wave held is a round over: what the boxes did to the game ends with it.
-				if game.boxes != null:
-					game.boxes.end_round()
-				game.notice.emit(_cleared_line(index - 1))
-				game.map_wave_changed(index - 1, true)
-				GSLog.info(CHANNEL, "a breather", {"after": index - 1, "tidied": straggled})
-			else:
-				# Four of the big maps have no loose items, only caches, and a cache was filled
-				# only by the first breather: wave 1 began with nothing to pick up.
-				var _placed := restock()
-				game.notice.emit(_opening_line())
-
-		GSNpcDirectorWaves.Stage.HORDE:
-			# Nothing walks the map until the setup time is over.
-			horde.populate_map()
-
-			if waves.style == GSNpcDirectorWaves.Style.ROUNDS:
-				_begin_wave(index)
-			else:
-				horde.intensity = waves.strength()
-				horde.start_pacing(true)
-				if waves.style == GSNpcDirectorWaves.Style.CYCLE:
-					game.notice.emit("Night %d of %d. Hold on until dawn." % [index, waves.count] if index < waves.count \
-						else "The last night. Hold on until dawn.")
-				else:
-					game.notice.emit("Here they come.")
-
-		GSNpcDirectorWaves.Stage.DONE:
-			horde.stop_pacing()
-			_set_twist(&"")
-			cleared += 1
-			game.map_wave_changed(waves.count, true)
-			game.survival_finished(_won_line())
-
-
-func _begin_wave(index: int) -> void:
-	ZzWeapons.wave = index
-	var c = game.config
-	var horde = game.horde
-	# A brute's wave plays straight: a brute on top of sprinters or a swarm downed half a team
-	# at once, and wave 5 was where most holds ended (zz-survival-retune-1).
-	var brute_wave: bool = c.brute_every_waves > 0 and (index % c.brute_every_waves == 0 or waves.is_last())
-	_set_twist(_draw_twist(index) if c.wave_twists and index >= 3 and not brute_wave else &"")
-	var t: Dictionary = TWISTS.get(twist, {"size": 1.0, "specials": 1.0})
-
-	# The twist's size is the wave's own: written back into the budget the schedule just set.
-	waves.budget = maxi(int(round(float(waves.budget) * float(t["size"]))), 1)
-
-	var team := _team()
-	_specials_owed = int(round((float(index - 1) * c.wave_specials_growth + (1.0 if index >= 2 else 0.0))
-		* maxf(float(team) / c.survivors_per_wave_special, 1.0) * float(t["specials"])))
-	_next_special = _time + 6.0
-	_brutes_this_wave = 0
-	if c.brute_every_waves > 0:
-		_brutes_this_wave = 2 if waves.is_last() else int(index % c.brute_every_waves == 0)
-
-	_brutes_owed = _brutes_this_wave
-	horde.start_waves()
-	var _called_in: int = horde.send_map_commons()
-
-	var title := "Wave %d of %d" % [index, waves.count] if not waves.is_last() else "The last wave"
-	game.map_wave_changed(index)
-	if not game.map_announcer_off():
-		game.notice.emit("%s%s" % [title, (" — %s" % str(TWISTS[twist]["title"])) if twist != &"" else ""])
-	GSLog.info(CHANNEL, "a wave", {"index": index, "size": waves.budget, "twist": String(twist),
-		"specials": _specials_owed, "brutes": _brutes_owed, "team": team})
-
-
-func _draw_twist(index: int) -> StringName:
-	var names: Array = TWISTS.keys()
-	names.erase(_last_twist)
-	# One wave in three plays straight: a twist every wave is no twist at all.
-	if index % 3 == 1:
-		return &""
-	var pick: StringName = names[_rng.randi_range(0, names.size() - 1)]
-	_last_twist = pick
-	return pick
-
-
 func _set_twist(t: StringName) -> void:
 	twist = t
 	var horde = game.horde
@@ -301,70 +205,8 @@ func _set_twist(t: StringName) -> void:
 	horde.wave_health_scale = float(spec["health"])
 
 
-## The breather: up, back, patched, restocked.
-func _breather() -> void:
-	for player in game.survivors():
-		if player.watching:
-			continue
-
-		if player.is_down():
-			game.stand_up(player)
-		elif player.life == ZzPlayer.Life.DEAD and game.config.respawn_on_wave_end:
-			var _back: bool = game.rescue(player)
-
-		if player.is_up():
-			player.health.health = minf(player.health.health + float(game.config.breather_heal), player.health.max_health)
-
-	restock()
-
-
-## Every cache the map has gets ammunition, a medkit or pills, a throwable, and a gun from the
-## tier the wave has reached. What was left on a cache from last time is cleared first, so a
-## cache is never a pile.
-# hot-script: cache restock between waves, an event
 func restock() -> int:
-	var loot = game.loot
-
-	if loot == null:
-		return 0
-
-	var tier := _tier()
-	var placed := 0
-
-	for raw: Array in game.map_doc.get("caches", []):
-		var at := ZzMapDoc.v3(raw)
-
-		for id: int in loot.entries.keys():
-			if not loot.entries[id].has("types") and (loot.position_of(id) as Vector3).distance_to(at) < 1.6:
-				loot.remove(id)
-
-		var gun: StringName = ZzWeapons.random_of(tier, _rng, &"cache")
-		var things := [
-			[ZzLoot.AMMO, &"", Vector3(-0.45, 0.0, 0.0)],
-			[ZzLoot.MEDKIT if _rng.randf() < 0.5 else ZzLoot.PILLS, &"", Vector3(0.0, 0.0, 0.0)],
-			[ZzLoot.WEAPON, gun, Vector3(0.45, 0.0, 0.0)],
-		]
-
-		if waves != null and waves.index >= 3:
-			things.append([ZzLoot.THROWABLE, ZzWeapons.random_of(&"thrown", _rng, &"cache"), Vector3(0.0, 0.0, 0.4)])
-
-		for thing: Array in things:
-			if ZzLootRules.GUNS.has(thing[0]) and not ZzLootRules.may_lie(game, ZzWeapons.resolve(thing[1])):
-				continue
-
-			var _id: int = loot.add(thing[0], thing[1], loot.rest(thing[0], at + (thing[2] as Vector3)))
-			placed += 1
-
-	return placed
-
-
-## Better guns as the hold goes on: primaries from the start, heavies past the middle.
-func _tier() -> StringName:
-	if waves == null:
-		return &"primary"
-
-	var share := float(waves.index) / maxf(float(waves.count), 1.0)
-	return &"heavy" if share > 0.55 and _rng.randf() < share else &"primary"
+	return GSSimZzWaves.restock(self)
 
 
 func _team() -> int:
@@ -375,32 +217,6 @@ func _team() -> int:
 			n += 1
 
 	return maxi(n, 1)
-
-
-func _opening_line() -> String:
-	match waves.style:
-		GSNpcDirectorWaves.Style.ROUNDS:
-			return "%d waves are coming. Find the doors, the caches and each other." % waves.count
-		GSNpcDirectorWaves.Style.CYCLE:
-			return "Night falls in %d seconds. Get ready." % int(waves.first_quiet_seconds)
-	return "Here they come."
-
-
-func _cleared_line(index: int) -> String:
-	if waves.style == GSNpcDirectorWaves.Style.CYCLE:
-		return "Dawn. Night %d is over: the caches are full, mend what they broke." % index
-
-	return "Wave %d cleared. %d seconds: restock at the caches, mend the barricades." % [index, int(waves.quiet_seconds)]
-
-
-func _won_line() -> String:
-	match waves.style:
-		GSNpcDirectorWaves.Style.ROUNDS:
-			return "held through %d waves" % waves.count
-		GSNpcDirectorWaves.Style.CYCLE:
-			return "lived through %d nights" % waves.count
-
-	return "held out for %d:%02d" % [int(waves.elapsed) / 60, int(waves.elapsed) % 60]
 
 
 ## What a client is told and the HUD draws: `{style, stage, index, count, left, remaining,

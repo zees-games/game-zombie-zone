@@ -1589,29 +1589,7 @@ func _check_round() -> void:
 
 
 func _decide(won: bool, why: String) -> void:
-	if _decided:
-		return
-
-	_decided = true
-	_won = won
-	_why = why
-
-	grace.clear()
-	if horde != null:
-		horde.stop_pacing()
-
-	if won:
-		for player in survivors():
-			if player.is_alive() and not player.watching:
-				player.points += 10 + (5 if player.is_up() else 0)
-
-				if progress != null:
-					progress.on_survived(player.player_id, is_survival())
-
-	GSLog.info(CHANNEL, "the map is decided", {"won": won, "why": why})
-
-	if map != null and map.mechanics != null:
-		map.mechanics.round_decided(won)
+	GSSimZzTick.decide(self, won, why)
 
 
 static func _clock(seconds: float) -> String:
