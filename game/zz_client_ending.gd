@@ -5,7 +5,7 @@ extends "zz_client_fitting.gd"
 ## A map's own ending slows the client's time for a moment and, with a camera point, takes the view there;
 ## the game's clock is the server's, so only what is drawn and heard slows.
 func _on_map_ending(_won: bool, raw_scale: float, raw_seconds: float, raw_point: Variant) -> void:
-	var sane := ZzEventsMapFx.sane_end(raw_scale, raw_seconds, raw_point)
+	var sane := GSSimZzWire.sane_end(raw_scale, raw_seconds, raw_point)
 	var time_scale: float = sane["time_scale"]
 	var seconds: float = sane["seconds"]
 	var camera_point: Variant = sane["camera"]

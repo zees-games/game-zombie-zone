@@ -140,7 +140,7 @@ func _test_rules() -> void:
 func _test_wire() -> void:
 	_section("wire: KNIFE round-trips through ZzEvents")
 	var at := Vector3(1.0, 2.0, 3.0)
-	var k := ZzEvents.read_knife(GSNetReader.new(ZzEvents.write_knife(5, 7, GSWeaponKnives.Phase.STUCK, 9, at, Vector3(0.0, 0.0, -1.0))))
+	var k := GSSimZzWire.read_knife(GSNetReader.new(GSSimZzWire.write_knife(5, 7, GSWeaponKnives.Phase.STUCK, 9, at, Vector3(0.0, 0.0, -1.0))))
 	_check(bool(k["ok"]) and int(k["id"]) == 5 and int(k["owner"]) == 7 and int(k["victim"]) == 9, "ids and phase survive", str(k))
 	_check((k["at"] as Vector3).distance_to(at) < 0.05, "the place survives", str(k["at"]))
 	_check(ZzEvents.Kind.KNIFE < (1 << 6), "the kind fits the event header")

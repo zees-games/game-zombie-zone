@@ -104,7 +104,7 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 		game.map_sound_spin.connect(_on_spin)
 		game.map_beat.connect(_on_beat)
 		game.map_ending.connect(func(won: bool, time_scale: float, seconds: float, camera: Variant) -> void:
-			_broadcast(ZzEvents.Kind.MAP_FX, ZzEventsMapFx.write_map_end(won, time_scale, seconds, camera)))
+			_broadcast(ZzEvents.Kind.MAP_FX, GSSimZzWire.write_map_end(won, time_scale, seconds, camera)))
 		game.barricade_changed.connect(_on_barricade)
 		game.survival_changed.connect(_on_survival)
 		_serve_player_events()
@@ -218,18 +218,6 @@ static func player_key(session_id: int) -> StringName:
 	return StringName("u%d" % session_id)
 
 
-static func session_of(id: StringName) -> int:
-	return String(id).trim_prefix("u").to_int()
-
-
-func peer_for_player(session_id: int) -> int:
-	return int(_peer_of_player.get(session_id, 0))
-
-
-func player_for_peer(peer_id: int) -> int:
-	return int(_player_of_peer.get(peer_id, 0))
-
-
 # Server: players
 
 ## Puts a connected peer into the game. What [GSGameRoster] calls.
@@ -307,7 +295,7 @@ func remove_player(session_id: int) -> void:
 		if net.interest != null:
 			net.interest.forget_peer(peer_id)
 
-	_broadcast(ZzEvents.Kind.LEAVE, ZzEvents.write_player(session_id))
+	_broadcast(ZzEvents.Kind.LEAVE, GSSimZzWire.write_player(session_id))
 	roster_changed.emit(session_id)
 
 
@@ -356,7 +344,7 @@ func _on_player_removed(id: StringName) -> void:
 	if _behaviours.has(session_id):
 		# The game removed them itself; the entity and the LEAVE are still ours.
 		_release_entity(session_id)
-		_broadcast(ZzEvents.Kind.LEAVE, ZzEvents.write_player(session_id))
+		_broadcast(ZzEvents.Kind.LEAVE, GSSimZzWire.write_player(session_id))
 		roster_changed.emit(session_id)
 
 
@@ -388,16 +376,6 @@ func _build_entity(player: ZzPlayer, peer_id: int) -> GSNetIdentity:
 	return identity
 
 
-func _release_entity(session_id: int) -> void:
-	var behaviour: ZzPlayerNet = _behaviours.get(session_id)
-	_behaviours.erase(session_id)
-
-	if behaviour == null or behaviour.identity == null or net == null:
-		return
-
-	_unregister(behaviour.identity.net_id)
-
-
 # Server: the world
 
 ## A new map: the whole document, to everybody, before anything that stands on it.
@@ -409,8 +387,8 @@ func _on_world_rebuilt() -> void:
 	var encoded := ZzMapDoc.encode(game.map.doc)
 
 	_map_seq += 1
-	_map_parts = ZzEvents.write_map_parts(encoded, _map_seq)
-	_map_body = PackedByteArray() if not _map_parts.is_empty() else ZzEvents.write_map(encoded)
+	_map_parts = GSSimZzWire.write_map_parts(encoded, _map_seq)
+	_map_body = PackedByteArray() if not _map_parts.is_empty() else GSSimZzWire.write_map(encoded)
 
 	if _map_parts.is_empty():
 		_broadcast(ZzEvents.Kind.MAP, _map_body)
@@ -422,8 +400,6 @@ func _on_world_rebuilt() -> void:
 	_register_toys()
 
 
-# Server: the round
-
 # Server: what a joining peer is told
 
 ## A client asked to fit a weapon. The code is decoded against the server's catalogue and
@@ -433,187 +409,8 @@ func _fit_asked(peer_id: int, asked: Dictionary) -> void:
 		GSSimZzTicks.fit_request(self, peer_id, asked["id"], int(asked["code"]))
 
 
-## Somebody who is out asked to look at somebody else; the server's list, the server's rule. A refusal
-## goes back as a notice, because a key that silently does nothing is reported as broken.
-func _spectate_step(peer_id: int, direction: int) -> void:
-	var session_id := player_for_peer(peer_id)
-
-	if session_id == 0 or game.spectate == null:
-		return
-
-	var moved: GSResult = game.spectate.step(player_key(session_id), direction)
-
-	if not moved.ok:
-		notice(peer_id, moved.error.message)
-
-
-## Everything in the world, to one peer, once its own copy exists: on READY, not on connect, because
-## signon finishes and THEN the client builds its scene, so an earlier JOIN and MAP land on a node
-## that does not exist yet and are lost.
-func _admit(peer_id: int) -> void:
-	if peer_id <= 0:
-		return
-
-	if not _player_of_peer.has(peer_id):
-		_ready_unseated[peer_id] = true
-		return
-
-	_ready_peers[peer_id] = true
-
-	if not net.peers().has(peer_id):
-		net.add_peer(peer_id)
-
-	var session_id := int(_player_of_peer[peer_id])
-
-	_tell(peer_id, ZzEvents.Kind.HELLO, ZzEvents.write_hello(
-		session_id, game.tick_rate, net.clock.tick, game.config.difficulty, game.config.max_incaps, ZzCaps.advertise()
-	))
-
-	if profile_link != null:
-		profile_link.peer_joined(peer_id)
-
-	# The map, before anything that stands on it.
-	if not _map_body.is_empty():
-		_tell(peer_id, ZzEvents.Kind.MAP, _map_body)
-	for part in _map_parts:
-		_tell(peer_id, ZzEvents.Kind.MAP_PART, part)
-
-	# The map's toys by net id in toy order, which the joiner's own copies are paired with.
-	if not _toys_body.is_empty():
-		_tell(peer_id, ZzEvents.Kind.TOYS, _toys_body)
-
-	for other in _behaviours.keys():
-		_tell(peer_id, ZzEvents.Kind.JOIN, _join_body(int(other)))
-
-	_tell_the_world(peer_id)
-	_tell(peer_id, ZzEvents.Kind.PHASE, ZzEvents.write_phase(game.phase))
-	for who: StringName in game.players:
-		var classed: ZzPlayer = game.players[who]
-		if classed.class_id != &"":
-			_tell(peer_id, ZzEvents.Kind.CLASSED, ZzEventsText.write_classed(session_of(who), classed.class_id, classed.class_skin))
-	if game.shop != null:
-		_tell(peer_id, ZzEvents.Kind.SHOP, ZzEventsText.write_shop(game.shop.state_json()))
-	for owner_session: int in _peer_of_player:
-		if int(_peer_of_player[owner_session]) == peer_id and game.players.has(player_key(owner_session)):
-			var mine: ZzPlayer = game.players[player_key(owner_session)]
-			_tell(peer_id, ZzEvents.Kind.CARRY, ZzEventsText.write_carry(game.carry.state_json(mine)))
-			# The seat was armed before this READY, so that ARMED reached nobody; the client's load gate waits on it.
-			var held := mine.weapons.current_def() if mine.weapons != null else null
-			_tell(peer_id, ZzEvents.Kind.ARMED, ZzEvents.write_armed(owner_session, held.id if held != null else &""))
-	_tell(peer_id, ZzEvents.Kind.CLOCK, _clock_body())
-
-	if _nav_sent >= 0:
-		_tell(peer_id, ZzEvents.Kind.NAV, ZzEvents.write_nav(_nav_sent))
-
-	peer_admitted.emit(peer_id)
-
-
 ## Last percent of the navigation build sent, -1 when none was running.
 var _nav_sent: int = -1
-
-
-## Tells everybody how far the navigation build has got when it moved, and once more when it ended.
-func _broadcast_nav() -> void:
-	var now := game.nav_percent()
-
-	if now != _nav_sent:
-		_nav_sent = now
-		_broadcast(ZzEvents.Kind.NAV, ZzEvents.write_nav(now))
-
-
-## Everything already in the world, to a joiner: every zombie, everything on the ground, every
-## pool, who is held, what is done, which gates are open, what the boxes are doing.
-func _tell_the_world(peer_id: int) -> void:
-	for instance_id in _zombie_nets.keys():
-		var behaviour: ZzNpcNet = _zombie_nets[instance_id]
-		if behaviour.identity != null and behaviour.npc != null and behaviour.npc.is_alive():
-			_tell(peer_id, ZzEvents.Kind.NPC, ZzEvents.write_npc(
-				behaviour.identity.net_id, behaviour.npc.def.id, behaviour.body.variant, behaviour.npc.position()))
-
-	if game.loot != null:
-		for id: int in game.loot.entries:
-			var e: Dictionary = game.loot.entries[id]
-			_tell(peer_id, ZzEvents.Kind.LOOT, ZzEvents.write_loot(id, e["kind"], game.loot.shown(e["kind"], e["item"]), e["at"], int(e.get("price", 0))))
-
-	if game.weapon_layer.drops != null:
-		for entry in game.weapon_layer.drops.snapshot():
-			_tell(peer_id, ZzEvents.Kind.WEAPON_DROP, _weapon_drop_body(
-				int(entry["id"]), entry["state"], entry["at"], Vector3.ZERO, float(entry["life"]), bool(entry["rest"])))
-
-	if game.weapon_layer.knives != null:
-		for k in game.weapon_layer.knives.entries():
-			var motion: Vector3 = k.velocity if k.phase == GSWeaponKnives.Phase.FLY else k.facing
-			_tell(peer_id, ZzEvents.Kind.KNIFE, ZzEvents.write_knife(k.id, k.owner, k.phase, k.victim, k.at, motion))
-
-	if game.hazards != null:
-		for id: int in game.hazards.areas:
-			var a: Dictionary = game.hazards.areas[id]
-			_tell(peer_id, ZzEvents.Kind.HAZARD, ZzEvents.write_hazard(id, a["kind"], a["at"], float(a["radius"]),
-				maxf(float(a["until"]) - game.now(), 0.0), float(a.get("height", 0.0))))
-
-	if game.turrets != null:
-		for id: int in game.turrets.turrets:
-			var sentry: GSSentry = game.turrets.turrets[id]["sentry"]
-			_tell(peer_id, ZzEvents.Kind.TURRET, ZzEvents.write_turret(id, sentry.position, sentry.yaw,
-				maxf(sentry.seconds_left(game.now()), 0.0)))
-
-	if game.pins != null:
-		for victim: StringName in game.pins.pins:
-			var held: Dictionary = game.pins.pins[victim]
-			_tell(peer_id, ZzEvents.Kind.PIN, ZzEvents.write_pin(session_of(victim), _npc_net_id(int(held["entity"])), held["kind"]))
-
-	for index in game.objective_states.size():
-		if game.objective_states[index] != &"waiting":
-			_tell(peer_id, ZzEvents.Kind.OBJECTIVE, ZzEvents.write_objective(index, GSSimZzNetworkNode.objective_code(game.objective_states[index])))
-
-	if game.horde != null:
-		for gate in game.horde.open_gates:
-			_tell(peer_id, ZzEvents.Kind.GATE, ZzEvents.write_gate(gate))
-
-	if game.map != null:
-		for support in game.map.supports:
-			if support.is_broken():
-				_tell(peer_id, ZzEvents.Kind.SUPPORT, ZzEvents.write_id(support.index))
-
-	if game.map != null and game.map.mechanics != null:
-		for index in game.map.mechanics.told_indices():
-			_tell(peer_id, ZzEvents.Kind.MOVER, ZzEvents.write_mover(game.map.mechanics.snapshot(index), index))
-		for c: Dictionary in game.map.mechanics.copies():
-			_tell(peer_id, ZzEvents.Kind.COPY, ZzEvents.write_copy(int(c["id"]), int(c["model"]), c["offset"], true, int(c["mover"])))
-
-	for key: int in _sound_last:
-		var kept: Array = _sound_last[key]
-		var fx := key % 4
-		var end := float(kept[1])
-		_tell(peer_id, ZzEvents.Kind.MAP_FX, ZzEventsMapFx.write_map_fx(fx, key / 4, bool(kept[0]), 0.0, end, end) if fx == ZzEvents.MapFx.SPIN
-			else ZzEventsMapFx.write_map_fx(fx, key / 4, bool(kept[0]), 0.0, end * 200.0, end * 200.0))
-
-	for id: String in game.barricades:
-		var b: Dictionary = game.barricades[id]
-		if float(b["health"]) < float(b["max"]) or not bool(b["intact"]):
-			_tell(peer_id, ZzEvents.Kind.BARRICADE, ZzEvents.write_barricade(id, float(b["health"]) / float(b["max"]), bool(b["intact"])))
-
-	var held: Dictionary = game.survival_state()
-	if not held.is_empty():
-		_tell(peer_id, ZzEvents.Kind.SURVIVAL, ZzEvents.write_survival(held))
-
-	if game.boxes != null:
-		_tell(peer_id, ZzEvents.Kind.EFFECTS, ZzEvents.write_effects(game.boxes.effects_summary()))
-
-
-func _join_body(session_id: int) -> PackedByteArray:
-	var behaviour: ZzPlayerNet = _behaviours.get(session_id)
-
-	if behaviour == null or behaviour.identity == null or behaviour.player == null:
-		return PackedByteArray()
-
-	return ZzEvents.write_join(
-		session_id,
-		behaviour.identity.net_id,
-		behaviour.player.display_name,
-		game.team_of(behaviour.player.player_id),
-		behaviour.player.avatar
-	)
 
 
 ## Tells everybody who somebody is now: a late profile, a wardrobe change, an operator's rename.
@@ -636,9 +433,6 @@ func refresh_player(session_id: int, display_name: String, avatar: GSAvatar) -> 
 	return true
 
 
-## To every peer that has said it is ready, and to nobody else. An empty body is dropped, not sent:
-## it means an encoder was handed something already gone, and a zero-length event decodes as a valid
-## message about nothing (the truncation bug).
 ## Splatters per second the server will announce, all shooters together; a shotgun or a full-auto
 ## crowd fight gets the first of them and the rest are only seen by the shooter.
 const SPLAT_PER_SECOND := 24.0
@@ -661,32 +455,6 @@ var _sound_last: Dictionary = {}
 const IMPACT_PER_SECOND := 30.0
 var _impact_budget := IMPACT_PER_SECOND
 var _impact_at := 0.0
-
-
-# Client: what it does with all that
-
-func _on_game_event(event: ZzEvent) -> void:
-	var reader := event.reader()
-	match event.kind:
-		ZzEvents.Kind.HELLO:
-			_apply_hello(reader)
-		ZzEvents.Kind.MAP:
-			_apply_map(reader)
-		ZzEvents.Kind.MAP_PART:
-			_apply_map_part(reader)
-		ZzEvents.Kind.TOYS:
-			var told := ZzEvents.read_toys(reader)
-			if bool(told["ok"]):
-				_apply_toys(told)
-		ZzEvents.Kind.JOIN:
-			_apply_join(reader)
-		ZzEvents.Kind.LEAVE:
-			var session_id := ZzEvents.read_player(reader)
-			_release_entity(session_id)
-			game.remove_player(player_key(session_id))
-			roster_changed.emit(session_id)
-		ZzEvents.Kind.SKY:
-			preload("zz_events_sky.gd").hear(self, reader)
 
 
 # Zombies
@@ -715,164 +483,13 @@ var _client_ctx := {
 }
 var _frame_ctx := {"interest": Interest, "stale_msec": STALE_MSEC, "near_kept": NEAR_KEPT, "brute": ZzNpcs.BRUTE}
 
-## The entity id a zombie's net id is known by, for a PIN. 0 when it is not replicated.
-func _npc_net_id(entity: int) -> int:
-	if game == null or game.horde == null:
-		return 0
-
-	var npc: GSNpcInstance = game.horde.npc_for_entity(entity)
-
-	if npc == null:
-		return 0
-
-	var behaviour: ZzNpcNet = _zombie_nets.get(npc.instance_id)
-	return behaviour.identity.net_id if behaviour != null and behaviour.identity != null else 0
-
-
-## A client's copy of a zombie: the same scene, no brain, moved by its net behaviour.
-func _mirror_zombie(info: Dictionary) -> void:
-	var net_id := int(info["net_id"])
-
-	if _zombie_mirrors.has(net_id) or net == null:
-		return
-
-	var scene: Variant = load(ZOMBIE_SCENE) if ResourceLoader.exists(ZOMBIE_SCENE) else null
-
-	if not (scene is PackedScene):
-		GSLog.warn(CHANNEL, "the zombie scene would not load", {"path": ZOMBIE_SCENE})
-		return
-
-	var body := (scene as PackedScene).instantiate() as ZzZombieBody
-	body.mirror = true
-	body.kind = info["kind"]
-	body.variant = int(info["variant"])
-
-	if _zombie_world == null or not is_instance_valid(_zombie_world):
-		_zombie_world = Node3D.new()
-		_zombie_world.name = "ZombieMirrors"
-		game.add_child(_zombie_world)
-
-	_zombie_world.add_child(body)
-	body.global_position = info["at"]
-
-	var behaviour := ZzNpcNet.new()
-	behaviour.name = "Net"
-	behaviour.body = body
-	body.add_child(behaviour)
-
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = 0
-	identity.authority = GSNetIdentity.Authority.SERVER
-	body.add_child(identity)
-
-	var registered := net.registry.register(identity, net_id, net.clock.tick, net.config)
-
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not mirror a zombie", {"error": str(registered.error)})
-		body.queue_free()
-		return
-
-	_zombie_mirrors[net_id] = behaviour
-	# The mask the server sends needs limbs to land on, drawn or not.
-	var _limbs := ZzZombieLimbs.attach(body, body.kind, body.variant)
-	npc_added.emit(net_id, body.kind, body.variant, body)
-
-
-func _drop_zombie_mirror(net_id: int, killed: bool, death: GSPlayerDeath = null) -> void:
-	var behaviour: ZzNpcNet = _zombie_mirrors.get(net_id)
-	_zombie_mirrors.erase(net_id)
-
-	if behaviour == null:
-		return
-
-	if net != null:
-		net.registry.unregister(net_id)
-
-	var body := behaviour.body
-
-	# A killed zombie's body stays a moment, for the client to drop it; the client frees it.
-	if body != null and is_instance_valid(body):
-		behaviour.queue_free()
-		body.death = death
-		npc_removed.emit(net_id, killed, body)
-
-		if not killed:
-			body.queue_free()
-
-
-## The mirror for a zombie's net id, on a client. Null when there is none.
-func zombie_mirror(net_id: int) -> ZzZombieBody:
-	var behaviour: ZzNpcNet = _zombie_mirrors.get(net_id)
-	return behaviour.body if behaviour != null else null
-
 
 ## How many zombies this end replicates or draws.
 func zombie_count() -> int:
 	return _zombie_nets.size() if net != null and net.is_server else _zombie_mirrors.size()
 
 
-func _apply_hello(reader: GSNetReader) -> void:
-	var hello := ZzEvents.read_hello(reader)
-
-	if not bool(hello["ok"]):
-		return
-
-	local_player_id = int(hello["player_id"])
-
-	# The server's map limits and tick rate top, before the tick rate and any map are checked against them.
-	if not String(hello["caps"]).is_empty() and not net.is_server:
-		for why in ZzCaps.adopt_advertised(String(hello["caps"])):
-			GSLog.error(CHANNEL, "the server's limits are not usable", {"why": why})
-
-	# The server's tick rate, before anything is derived from it, and before `sync_from_server`, since
-	# the clock converts its error and lead through `tick_rate`. HELLO carrying it with nothing reading it
-	# once left a client at 60 against a server on 128, every replicated time out by 128/60.
-	_adopt_tick_rate(int(hello["tick_rate"]))
-
-	var rtt := float(rtt_source.call()) if rtt_source.is_valid() else 0.0
-	net.clock.sync_from_server(int(hello["server_tick"]), maxf(0.0, rtt))
-
-	game.config.difficulty = int(hello["difficulty"])
-	game.config.max_incaps = int(hello["max_incaps"])
-
-	_claim_local_player()
-
-	hello_received.emit(local_player_id)
-
-
-## Puts the whole client (world, controllers and the ENGINE) on the server's rate. The engine too: a
-## 60 against 128 mismatch ran the ticks in bursts and changed apparent speed 47 % eight times a
-## second. A server never calls this: its rate is `sv_tickrate`.
-func _adopt_tick_rate(rate: int) -> void:
-	if net == null or net.is_server or game == null or rate == game.tick_rate:
-		return
-
-	var before := game.tick_rate
-
-	if not game.set_tick_rate(rate):
-		return
-
-	net.config.tick_rate = game.tick_rate
-	# The LIVE one, which is built from the config back at `setup()` and is therefore not
-	# updated by writing the config alone.
-	net.clock.tick_rate = game.tick_rate
-	# gs-net API 7 has GSNetClock.adopt_tick_rate(), which also raises the engine's step cap to
-	# a quarter second of ticks, so a slow-frame client keeps up with the server. A shell built
-	# before it gets the same rule here; remove this branch when the oldest shell is API 7.
-	if GSAddonApi.build_level("gs_net") >= 7:
-		GSNetClock.adopt_tick_rate(game.tick_rate)
-	else:
-		Engine.max_physics_steps_per_frame = maxi(Engine.max_physics_steps_per_frame, ceili(0.25 * float(game.tick_rate)))
-		Engine.physics_ticks_per_second = game.tick_rate
-
-	GSLog.info(CHANNEL, "adopted the server's tick rate", {
-		"was": before, "now": game.tick_rate, "engine": Engine.physics_ticks_per_second,
-	})
-
-
-## The map, which on a client is a document built exactly as the server did. Refused with a line,
-## never half built: a client a format behind gets no map and a WARN rather than a map with holes.
+# Toys
 
 ## The map's toys on the wire, one behaviour per toy in toy order, and the TOYS event that names
 ## their net ids (kept for a joiner).
@@ -880,279 +497,12 @@ var _toy_nets: Array = []
 var _toys_body: PackedByteArray = PackedByteArray()
 
 ## Client: which map the last TOYS was for. Its mirrors are registered at once and handed their
-## toys when this end's toys for that map exist ([method _pair_pending_toys]).
+## toys when this end's toys for that map exist (`_pair_pending_toys`).
 var _toys_map: StringName = &""
 
 ## Client: where the mirrors live, which is not under the toys: a client registers them the
 ## moment TOYS arrives, before its own map may be built, and keeps them through a map change.
 var _toy_holder: Node3D = null
-
-
-## Server: an entity for each of the map's toys, and TOYS naming them.
-func _register_toys() -> void:
-	if net == null or not net.is_server or game == null:
-		return
-	_release_toys()
-	var ids := PackedInt64Array()
-	if game.map != null and game.map.toys != null:
-		for toy in game.map.toys.toys:
-			var behaviour := _toy_entity(toy, toy, 0)
-			if behaviour == null:
-				break
-			ids.append(behaviour.identity.net_id)
-	_toys_body = ZzEvents.write_toys(game.map.id() if game.map != null else &"", ids)
-	_broadcast(ZzEvents.Kind.TOYS, _toys_body)
-
-
-## A toy's behaviour and identity under [param parent], registered under [param net_id] (0
-## allocates: the server); null when the registry refused it. The behaviour before the
-## identity, which collects behaviours in its `_ready`.
-func _toy_entity(toy: GSPropBody, parent: Node, net_id: int) -> ZzToyNet:
-	var behaviour := ZzToyNet.new()
-	behaviour.name = "Net"
-	behaviour.toy = toy
-	var holder := Node3D.new() if parent != toy else null
-	if holder != null:
-		holder.name = "Toy%d" % _toy_nets.size()
-		parent.add_child(holder)
-	var at: Node = holder if holder != null else toy
-	at.add_child(behaviour)
-	if net.is_server:
-		behaviour.pull()
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = 0
-	identity.authority = GSNetIdentity.Authority.SERVER
-	at.add_child(identity)
-	var registered := net.registry.register(identity, net_id, net.clock.tick, net.config)
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not replicate a toy", {"toy": _toy_nets.size(), "error": str(registered.error)})
-		at.remove_child(behaviour)
-		at.remove_child(identity)
-		behaviour.queue_free()
-		identity.queue_free()
-		if holder != null:
-			parent.remove_child(holder)
-			holder.queue_free()
-		return null
-	_toy_nets.append(behaviour)
-	return behaviour
-
-
-## Every toy entity out of the registry and out of the tree at once: a new identity on the same
-## toy collects every behaviour under it in its `_ready`, and a freed one found there broke the
-## next snapshot. The server's, on a map change or a new set.
-func _release_toys() -> void:
-	for behaviour: ZzToyNet in _toy_nets:
-		if not is_instance_valid(behaviour):
-			continue
-		if behaviour.identity != null and net != null and net.registry.has(behaviour.identity.net_id):
-			if net.is_server:
-				_unregister(behaviour.identity.net_id)
-			else:
-				net.registry.unregister(behaviour.identity.net_id)
-		var at := behaviour.get_parent()
-		for node: Node in [behaviour.identity, behaviour]:
-			if node != null and is_instance_valid(node) and node.get_parent() != null:
-				node.get_parent().remove_child(node)
-				node.queue_free()
-		if at != null and at.get_parent() == _toy_holder and _toy_holder != null:
-			_toy_holder.remove_child(at)
-			at.queue_free()
-	_toy_nets.clear()
-
-
-## Client, on TOYS: a mirror for every id at once, under the holder, whether this end's toys exist yet.
-## A client must know every entity a snapshot carries: gs-net stops reading at the first unknown
-## one, so a missing mirror froze every player after it. Paired with its toy by index once both are here.
-func _apply_toys(told: Dictionary) -> void:
-	if net == null or net.is_server:
-		return
-	_release_toys()
-	if _toy_holder == null:
-		_toy_holder = Node3D.new()
-		_toy_holder.name = "ToyMirrors"
-		add_child(_toy_holder)
-	_toys_map = told["map_id"]
-	for id in (told["ids"] as PackedInt64Array):
-		var _mirror := _toy_entity(null, _toy_holder, int(id))
-	_pair_pending_toys()
-
-
-## Client: each mirror handed this end's toy at its index, once this end's toys are for the map
-## TOYS named; none while they are not (a map change on the way, or another map).
-func _pair_pending_toys() -> void:
-	if net == null or net.is_server or game == null:
-		return
-	var box := game.map.toys if game.map != null and game.map.toys != null and game.map.id() == _toys_map else null
-	if box != null and box.count() != _toy_nets.size():
-		GSLog.warn(CHANNEL, "the server's map has a different number of toys", {"server": _toy_nets.size(), "here": box.count()})
-	for i in range(_toy_nets.size()):
-		var behaviour: ZzToyNet = _toy_nets[i]
-		behaviour.toy = box.toy(i) if box != null else null
-
-
-## Client: the old map's toys are about to go; the mirrors stay registered, without them.
-func _unpair_toys() -> void:
-	for behaviour: ZzToyNet in _toy_nets:
-		if is_instance_valid(behaviour):
-			behaviour.toy = null
-
-
-## How many toys this end replicates (a client: mirrors paired with a toy). For a check.
-func toy_count() -> int:
-	var n := 0
-	for behaviour: ZzToyNet in _toy_nets:
-		if is_instance_valid(behaviour) and (net.is_server or behaviour.toy != null):
-			n += 1
-	return n
-
-
-func _apply_map_part(reader: GSNetReader) -> void:
-	var part := ZzEvents.read_map_part(reader)
-
-	if not bool(part["ok"]):
-		return
-
-	if _incoming_map.is_empty() or int(_incoming_map["seq"]) != int(part["seq"]):
-		_incoming_map = {"seq": int(part["seq"]), "count": int(part["count"]), "pieces": {}}
-		# The first piece of a map: the client covers the screen now, before the map is built.
-		# Not for a map this end already has built, as far as its first piece shows (a new round on
-		# the same map): the cover stays down, and a late difference holds it when the whole map is here.
-		if not _is_built_prefix(int(part["index"]), int(part["count"]), part["piece"]):
-			map_incoming.emit()
-
-	(_incoming_map["pieces"] as Dictionary)[int(part["index"])] = part["piece"]
-
-	if (_incoming_map["pieces"] as Dictionary).size() < int(_incoming_map["count"]):
-		return
-
-	var whole := PackedByteArray()
-	for i in int(_incoming_map["count"]):
-		whole.append_array((_incoming_map["pieces"] as Dictionary).get(i, PackedByteArray()))
-	_incoming_map = {}
-	_build_told_map(whole)
-
-
-func _apply_map(reader: GSNetReader) -> void:
-	var told := ZzEvents.read_map(reader)
-
-	if not bool(told["ok"]) or game == null:
-		return
-
-	_build_told_map(told["encoded"])
-
-
-## Client: whether this piece is the same slice of the map this end last built from the server's word.
-func _is_built_prefix(index: int, count: int, piece: PackedByteArray) -> bool:
-	if _built_bytes.is_empty() or game == null or game.map == null:
-		return false
-
-	var at := index * ZzEvents.MAP_PART_BYTES
-	var expected_count := (_built_bytes.size() + ZzEvents.MAP_PART_BYTES - 1) / ZzEvents.MAP_PART_BYTES
-	return count == expected_count and _built_bytes.slice(at, at + piece.size()) == piece and piece.size() <= _built_bytes.size() - at
-
-
-func _build_told_map(encoded: PackedByteArray) -> void:
-	if game == null:
-		return
-
-	# The map this end already has, told again (the server's next round on the same map): nothing
-	# to tear down or rebuild, so no cover. The per-round state restarts and the client hears it as a map.
-	if game.map != null and not _built_bytes.is_empty() and encoded == _built_bytes:
-		game.restart_same_map()
-		map_repeated.emit(game.map.id())
-		return
-
-	var decoded := ZzMapDoc.decode(encoded)
-
-	if not decoded.ok:
-		GSLog.warn(CHANNEL, "the server sent a map this build cannot build", {
-			"why": decoded.error.message, "detail": decoded.error.detail,
-		})
-		return
-
-	var built := game.build_map(decoded.value)
-
-	if built.ok:
-		_built_bytes = encoded
-		map_received.emit(game.map.id())
-
-
-func _apply_join(reader: GSNetReader) -> void:
-	var join := ZzEvents.read_join(reader)
-
-	if not bool(join["ok"]):
-		return
-
-	var session_id := int(join["player_id"])
-	var id := player_key(session_id)
-	var player: ZzPlayer = game.players.get(id)
-
-	if player == null:
-		player = game.add_player(id, str(join["name"]), int(join["team"]))
-
-		if player == null:
-			return
-
-		# A client never samples: the client loop hands it commands, and the local player is
-		# the only one whose commands exist at all.
-		player.sampler = null
-		player.samples_input = false
-
-		# This client's own player is owned by this client, nobody else's: with owner 0 for all,
-		# `is_owner` was false, `client_tick` predicted nobody and the camera lurched. By session, not a wire
-		# peer id (JOIN carries none); [method _apply_hello] still claims a player that got here first.
-		var identity := _build_entity(player, _mirror_owner(session_id))
-		var registered := net.registry.register(
-			identity, int(join["net_id"]), net.clock.tick, net.config
-		)
-
-		if not registered.ok:
-			GSLog.warn(CHANNEL, "could not mirror a player", {"error": str(registered.error)})
-			return
-	else:
-		player.display_name = str(join["name"])
-
-	# Both branches: a JOIN for somebody this client already has is the server saying who
-	# they are NOW — see [method refresh_player].
-	player.avatar = join["avatar"]
-	game.sides[id] = int(join["team"])
-	player.team = int(join["team"])
-	roster_changed.emit(session_id)
-
-
-## Who owns a mirrored player on this client: this client if it is its own player, else the server's 0.
-## Never the local peer for anybody else, or it would predict a person whose keys it never had; a client
-## whose local peer is 0 claims nothing (0 is the server's owner id; `ZzClient` never gets 0).
-func _mirror_owner(session_id: int) -> int:
-	if net == null or net.local_peer_id <= 0:
-		return 0
-
-	if local_player_id != 0 and session_id == local_player_id:
-		return net.local_peer_id
-
-	return 0
-
-
-## The local player's mirror, claimed if it arrived before HELLO said whose it was. Belt and braces:
-## `_admit` sends HELLO first, but a JOIN ahead of it would leave the local player unpredicted for the
-## session with every check still passing (see [method _apply_join]).
-func _claim_local_player() -> void:
-	var mine: ZzPlayerNet = _behaviours.get(local_player_id)
-
-	if mine == null or mine.identity == null or not mine.identity.is_registered():
-		return
-
-	var claimed := _mirror_owner(local_player_id)
-
-	if claimed == 0 or mine.identity.owner_peer_id == claimed:
-		return
-
-	GSLog.debug(CHANNEL, "claimed the local player after HELLO", {
-		"session": local_player_id, "net_id": mine.identity.net_id,
-	})
-	var _changed := net.registry.change_owner(mine.identity.net_id, claimed)
 
 
 # Reporting

@@ -607,7 +607,7 @@ func _test_spawner() -> void:
 	me.points = 10
 	game.loot.remove(cheap, me.player_id)
 	_check(me.points == 0, "a charge never takes the points below zero", str(me.points))
-	var wire := ZzEvents.read_loot(GSNetReader.new(ZzEvents.write_loot(7, &"weapon", &"zz_shotgun", Vector3.ZERO, 250)))
+	var wire := GSSimZzWire.read_loot(GSNetReader.new(GSSimZzWire.write_loot(7, &"weapon", &"zz_shotgun", Vector3.ZERO, 250)))
 	_check(int(wire["price"]) == 250 and bool(wire["ok"]), "the loot event carries the price to the client")
 	_finished()
 

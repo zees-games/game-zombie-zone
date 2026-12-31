@@ -272,7 +272,7 @@ func _build_vote(world: ZzGame) -> void:
 			if player == null or player.is_bot:
 				continue
 
-			var userid := ZzNetBridge.session_of(StringName(str(id)))
+			var userid := GSSimZzNetworkNode.session_of(StringName(str(id)))
 
 			if userid > 0:
 				out.append(StringName(str(userid)))
@@ -374,7 +374,7 @@ func _build_voteban(world: ZzGame) -> void:
 
 		for id: Variant in world.players:
 			if not (world.players[id] as ZzPlayer).is_bot:
-				out.append(StringName(str(ZzNetBridge.session_of(StringName(str(id))))))
+				out.append(StringName(str(GSSimZzNetworkNode.session_of(StringName(str(id))))))
 
 		return out)
 	voteban.set("role_fn", func(who: StringName) -> String: return _role_of(String(who).to_int()))
@@ -393,7 +393,7 @@ func _build_voteban(world: ZzGame) -> void:
 
 		for id: Variant in world.players:
 			var who: ZzPlayer = world.players[id]
-			var userid := ZzNetBridge.session_of(StringName(str(id)))
+			var userid := GSSimZzNetworkNode.session_of(StringName(str(id)))
 
 			if who.is_bot or userid <= 0:
 				continue
@@ -410,7 +410,7 @@ func _build_voteban(world: ZzGame) -> void:
 			var who: ZzPlayer = world.players[id]
 
 			if not who.is_bot and who.display_name.to_lower().contains(wanted):
-				found = StringName(str(ZzNetBridge.session_of(StringName(str(id)))))
+				found = StringName(str(GSSimZzNetworkNode.session_of(StringName(str(id)))))
 				count += 1
 
 		return found if count == 1 else &"")
@@ -418,12 +418,12 @@ func _build_voteban(world: ZzGame) -> void:
 	_bind_voteban()
 
 	world.team_damage.voteban_wanted.connect(func(player_id: StringName, damage: float) -> void:
-		var target := StringName(str(ZzNetBridge.session_of(player_id)))
+		var target := StringName(str(GSSimZzNetworkNode.session_of(player_id)))
 		var started: GSResult = voteban.call("start", &"", target,
 			"%d team damage in %d seconds" % [int(damage), int(world.config.team_damage_window)])
 		GSLog.result(CHANNEL, "a voteban for team damage", started))
 	world.team_damage.ban_wanted.connect(func(player_id: StringName, damage: float, minutes: float) -> void:
-		var userid := ZzNetBridge.session_of(player_id)
+		var userid := GSSimZzNetworkNode.session_of(player_id)
 
 		if bool(voteban.get("rules").call("is_immune", _role_of(userid))):
 			return
@@ -516,7 +516,7 @@ func _wire_progress(world: ZzGame) -> void:
 
 	if world.progress != null:
 		world.progress.durable_key_fn = func(id: StringName) -> String:
-			var session := server.session_by_userid(ZzNetBridge.session_of(id)) \
+			var session := server.session_by_userid(GSSimZzNetworkNode.session_of(id)) \
 				if server != null else null
 			return String(stats_feed.key_for(session)) if session != null and stats_feed != null else ""
 
@@ -538,7 +538,7 @@ func _wire_progress(world: ZzGame) -> void:
 			var _on := report.set_value("1")
 
 	world.achievement_earned.connect(func(id: StringName, title: String, points: int) -> void:
-		var peer_id: int = bridge.call("peer_for_player", ZzNetBridge.session_of(id))
+		var peer_id: int = bridge.call("peer_for_player", GSSimZzNetworkNode.session_of(id))
 
 		if peer_id > 0:
 			bridge.call("notice", peer_id, "Achievement: %s (+%d)" % [title, points])

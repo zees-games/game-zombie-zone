@@ -1663,13 +1663,13 @@ func _check_death_wire() -> void:
 	fall.reaction = &"face_plant"
 	fall.roll_seed = 1234
 	fall.direction = Vector3(1, 0, 0)
-	var died := ZzEvents.read_death(GSNetReader.new(ZzEvents.write_death(5, 6, ZzGame.BY_ZOMBIE, &"common", fall)))
+	var died := GSSimZzWire.read_death(GSNetReader.new(GSSimZzWire.write_death(5, 6, ZzGame.BY_ZOMBIE, &"common", fall, &"")))
 	var carried: GSPlayerDeath = died.get("death")
-	var bare := ZzEvents.read_death(GSNetReader.new(ZzEvents.write_death(5, 6, ZzGame.BY_ZOMBIE, &"common")))
+	var bare := GSSimZzWire.read_death(GSNetReader.new(GSSimZzWire.write_death(5, 6, ZzGame.BY_ZOMBIE, &"common", null, &"")))
 	_check(bool(died["ok"]) and carried != null and carried.reaction == &"face_plant" and carried.roll_seed == 1234
 		and died["by_kind"] == &"common" and bool(bare["ok"]) and not bare.has("death"),
 		"a DEATH carries the fall the server picked, and one without a fall still reads")
-	var armed_death := ZzEvents.read_death(GSNetReader.new(ZzEvents.write_death(5, 6, ZzGame.BY_ZOMBIE, &"", fall, &"rifle")))
+	var armed_death := GSSimZzWire.read_death(GSNetReader.new(GSSimZzWire.write_death(5, 6, ZzGame.BY_ZOMBIE, &"", fall, &"rifle")))
 	var carried_again: GSPlayerDeath = armed_death.get("death")
 	_check(armed_death["weapon_id"] == &"rifle" and carried_again != null and carried_again.roll_seed == 1234 and bare["weapon_id"] == &"",
 		"a DEATH carries the weapon that landed it (the killcam's icon), before the fall")

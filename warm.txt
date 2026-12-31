@@ -897,7 +897,6 @@ addons/zee_weapons/view/zee_world_wall_ray.gd
 game/grenades/zz_grenade_cloud.gd
 game/net/zz_event.gd
 game/net/zz_events.gd
-game/net/zz_events_map_fx.gd
 game/net/zz_events_text.gd
 game/net/zz_net_bridge.gd
 game/net/zz_net_bridge_state.gd

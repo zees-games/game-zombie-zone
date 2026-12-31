@@ -126,7 +126,7 @@ func _test_oil_catalogue() -> void:
 	def.meta["goo_dps"] = 20.0
 	hazards.configure_from_meta(def.meta)
 	_check(trail.trail_spacing == 3.0 and goo.dps == 20.0 and trail.dps == 5.0, "a changed key moves only its own pool")
-	var r := ZzEvents.read_hazard(GSNetReader.new(ZzEvents.write_hazard(5, ZzHazards.GOO_TRAIL, Vector3(1, 0, 2), 1.1, 6.0)))
+	var r := GSSimZzWire.read_hazard(GSNetReader.new(GSSimZzWire.write_hazard(5, ZzHazards.GOO_TRAIL, Vector3(1, 0, 2), 1.1, 6.0, 0.0)))
 	_check(r["ok"] and r["kind"] == ZzHazards.GOO_TRAIL, "a trail puddle's kind survives the wire")
 	_finished()
 

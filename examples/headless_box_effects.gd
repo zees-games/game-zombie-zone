@@ -232,7 +232,7 @@ func _test_areas_and_wire() -> void:
 	game.hazards.area_added.connect(func(_id: int, kind: StringName, _at: Vector3, _r: float, _s: float, h: float) -> void: told.append([kind, h]))
 	_open(game, &"fire")
 	_check(told == [[ZzHazards.BOX_FIRE, 3.0]], "the area is announced with the rolled height", str(told))
-	var read := ZzEvents.read_hazard(GSNetReader.new(ZzEvents.write_hazard(4, ZzHazards.BOX_FIRE, SPOT, 6.0, 10.0, 3.0)))
+	var read := GSSimZzWire.read_hazard(GSNetReader.new(GSSimZzWire.write_hazard(4, ZzHazards.BOX_FIRE, SPOT, 6.0, 10.0, 3.0)))
 	_check(bool(read["ok"]) and read["id"] == 4 and read["kind"] == ZzHazards.BOX_FIRE and absf(float(read["height"]) - 3.0) < 0.1, "and the height survives the wire", str(read))
 	_finished()
 

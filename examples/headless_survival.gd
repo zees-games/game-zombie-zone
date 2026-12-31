@@ -567,7 +567,7 @@ func _test_the_wire() -> void:
 	back = ZzEvents.read_survival(GSNetReader.new(ZzEvents.write_survival(held)))
 	_check(float(back["left"]) == -1.0 and int(back["remaining"]) == 37 and float(back["daylight"]) == -1.0,
 		"including 'none' for a clock and the light", str(back))
-	var bar := ZzEvents.read_barricade(GSNetReader.new(ZzEvents.write_barricade("gym_doors", 0.5, true)))
+	var bar := GSSimZzWire.read_barricade(GSNetReader.new(GSSimZzWire.write_barricade("gym_doors", 0.5, true)))
 	_check(bool(bar["ok"]) and str(bar["id"]) == "gym_doors" and absf(float(bar["fraction"]) - 0.5) < 0.01 and bool(bar["intact"]),
 		"BARRICADE too", str(bar))
 	_check(ZzEvents.Kind.size() <= (1 << ZzEvent.KIND_BITS), "and both kinds fit the kind's bits", "%d kinds" % ZzEvents.Kind.size())

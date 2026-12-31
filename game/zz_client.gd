@@ -677,7 +677,7 @@ func _hear_the_world() -> void:
 
 ## The local world's ids are `local` for this keyboard and `u<session>` for everybody else.
 func _session(id: StringName) -> int:
-	return _watch_id if id == &"local" else ZzNetBridge.session_of(id)
+	return _watch_id if id == &"local" else GSSimZzNetworkNode.session_of(id)
 
 
 func _player_of(session_id: int) -> ZzPlayer:

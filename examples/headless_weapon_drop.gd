@@ -283,9 +283,9 @@ func _test_wire() -> void:
 	var table := ZzBindings.make()
 	_check(not table.row_for_action(ZzBindings.DROP).is_empty(), "the Controls page lists the drop key")
 	var at := Transform3D(Basis.IDENTITY, Vector3(4, 1, -7))
-	var d := ZzEvents.read_weapon_drop(GSNetReader.new(ZzEvents.write_weapon_drop(7, &"m4", 12, 90, at, Vector3(1, 2, 3), 20.0, false)))
+	var d := GSSimZzWire.read_weapon_drop(GSNetReader.new(GSSimZzWire.write_weapon_drop(7, &"m4", 12, 90, at, Vector3(1, 2, 3), 20.0, false)))
 	_check(d["ok"] and d["id"] == 7 and d["magazine"] == 12 and d["reserve"] == 90 and d["at"].origin.distance_to(at.origin) < 0.1, "a weapon drop round-trips")
-	var st := ZzEvents.read_weapon_settled(GSNetReader.new(ZzEvents.write_weapon_settled(7, at)))
+	var st := GSSimZzWire.read_weapon_settled(GSNetReader.new(GSSimZzWire.write_weapon_settled(7, at)))
 	_check(st["id"] == 7 and st["at"].origin.distance_to(at.origin) < 0.1, "a settle round-trips")
 	_finished()
 

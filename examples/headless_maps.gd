@@ -170,10 +170,10 @@ func _test_solid_prop_budget() -> void:
 	_check(back.ok and (back.value["solid_props"] as Array).size() == count, "the client reads them all back")
 	_check(ZzMapDoc.digest(res.value) == ZzMapDoc.digest(back.value), "both ends digest the same text")
 	var encoded := ZzMapDoc.encode(res.value)
-	var parts := ZzEvents.write_map_parts(encoded, 7)
+	var parts := GSSimZzWire.write_map_parts(encoded, 7)
 	var joined := PackedByteArray()
 	for part in parts:
-		var told := ZzEvents.read_map_part(GSNetReader.new(part))
+		var told := GSSimZzWire.read_map_part(GSNetReader.new(part))
 		joined.append_array(told["piece"])
 	_check(encoded.size() > ZzEvents.MAP_PART_BYTES and not parts.is_empty() and joined == encoded, "a document past one message is cut into pieces that join back", "%d bytes, %d pieces" % [encoded.size(), parts.size()])
 	var small := (game.catalogue.maps[&"zz_practice"] as Dictionary).duplicate(true)
