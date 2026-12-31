@@ -41,15 +41,3 @@ static func _make_mirror() -> Object:
 	return _mirror
 
 
-func _register_net_vars() -> void:
-	mirror().call(&"bind", self, "zz_toy_net.gd", &"toy")  # perf-lint: allow dynamic_call a native class reached by name
-	replicate(&"net_position", GSNetVar.Type.VECTOR3_POSITION).interpolated()
-	# Nine bits an element, under a degree: nobody lines a ball up to a degree.
-	replicate(&"net_rotation", GSNetVar.Type.QUATERNION).bits(9).interpolated()
-	replicate(&"net_on", GSNetVar.Type.BOOL)
-	replicate(&"net_count", GSNetVar.Type.UINT).bits(8)
-
-
-## Authority only: the toy's state into the replicated fields.
-func pull() -> void:
-	mirror().call(&"pull", self)  # perf-lint: allow dynamic_call a native class reached by name
