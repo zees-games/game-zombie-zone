@@ -18,6 +18,7 @@ var _horde: Object
 var _watched := PackedInt64Array()
 ## A `GSSimSpawnWatch` asked only for the living ids.
 var _living_of: Object = ZzNative.create(&"GSSimSpawnWatch")
+var _native: Object = ZzNative.create(&"GSSimZzHordeTick")
 ## The kinds of the zombies sampled this tick.
 var _kinds: Array[StringName] = []
 
@@ -39,8 +40,8 @@ func _init(p_horde: Object, kill_y: float) -> void:
 	rules.far_sec = 1.0e9
 	watch = GSSpawnWatch.new(rules)
 	cull = GSSpawnCull.new(rules)
-	cull.nudge_fn = _nudge
-	cull.despawn_fn = _despawn
+	cull.nudge_fn = Callable(_native, &"watch_nudge").bind(self)
+	cull.despawn_fn = Callable(_native, &"watch_despawn").bind(self)
 
 
 ## The ids of the horde's living zombies.
@@ -59,60 +60,8 @@ func walks(npc: GSNpcInstance, survivors: Variant) -> bool:
 ## A wave's overtime tidy: [param npcs] go through the cull as lost ("far"), so they are counted
 ## like any other removal. Returns how many were removed.
 func tidy_far(npcs: Array[GSNpcInstance]) -> int:
-	var verdicts: Array[GSSpawnVerdict] = []
-
-	for npc in npcs:
-		var v := GSSpawnVerdict.new()
-		v.id = npc.instance_id
-		v.kind = npc.def.id if npc.def != null else &""
-		v.category = GSSpawnVerdict.Category.FAR
-		v.seconds = watch.rules.far_sec
-		v.position = npc.position()
-		v.time = watch.now
-		verdicts.append(v)
-
-	return cull.apply(cull.process(verdicts))
+	return GSSimZzHordeTick.tidy_far(self, npcs)
 
 
 func describe() -> String:
 	return "%s; removed %s" % [cull.describe(), removed]
-
-
-func _nudge(id: Variant, v: GSSpawnVerdict) -> void:
-	var npc: GSNpcInstance = _horde.spawner.get_npc(int(id))
-	var b := npc.node as ZzZombieBody if npc != null else null
-
-	if b == null or b.anchored:
-		return
-
-	var toward := Vector3.INF
-	var best := INF
-
-	for sid: StringName in _horde.survivor_ids():
-		var p: Vector3 = _horde.survivor_position(sid)
-		var gap := p.distance_to(v.position)
-
-		if gap < best:
-			best = gap
-			toward = p
-
-	if toward != Vector3.INF and ZzUnstick.nudge(b, toward - b.global_position):
-		_horde.stuck_nudges += 1
-
-
-func _despawn(id: Variant, v: GSSpawnVerdict) -> void:
-	var npc: GSNpcInstance = _horde.spawner.get_npc(int(id))
-
-	if npc == null:
-		return
-
-	var label := GSSpawnVerdict.category_name(v.category)
-	removed[label] = int(removed.get(label, 0)) + 1
-
-	if v.category == GSSpawnVerdict.Category.FELL_OUT:
-		_horde.note_fallen(npc)
-
-	if npc.owner_id == WAVE:
-		_horde.refused_wave += 1
-
-	var _gone: bool = _horde.spawner.remove(npc.instance_id, GSNpcSpawner.REASON_CLEANUP)

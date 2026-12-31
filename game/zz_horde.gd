@@ -497,35 +497,16 @@ func clear() -> void:
 
 ## Starts the clocks: the team has left the start area, or a night fell.
 func start_pacing(p_survival: bool) -> void:
-	pacing = true
-	waves_mode = false
-	survival = p_survival
-	_next_mob = _time + _rng.randf_range(config.mob_interval_min, config.mob_interval_max) * (0.5 if survival else 1.0)
-	_next_special = _time + _rng.randf_range(8.0, 20.0)
+	GSSimZzHordeTick.pacing(self, true, false, p_survival)
 
-	if config.brute_interval_max > 0.0:
-		_next_brute = _time + _rng.randf_range(config.brute_interval_min, config.brute_interval_max) * (0.6 if survival else 1.0)
-	else:
-		_next_brute = INF
 
-	director.enabled = config.director_enabled
-	GSLog.info(CHANNEL, "the horde is coming", {"survival": survival})
-
-## A wave is on: perception, brains and panic run, and nothing spawns but what the survival
-## runtime releases through [method spawn_wave], [method spawn_special] and [method spawn_brute].
 func start_waves() -> void:
-	pacing = true
-	waves_mode = true
-	survival = true
-	director.enabled = false
-	_next_mob = INF
-	_next_special = INF
-	_next_brute = INF
+	GSSimZzHordeTick.pacing(self, true, true, true)
+
 
 func stop_pacing() -> void:
-	pacing = false
-	waves_mode = false
-	director.enabled = false
+	GSSimZzHordeTick.pacing(self, false, false, false)
+
 
 ## Sleepers sit where the map put them.
 func _place_sleepers() -> void:
@@ -1175,20 +1156,8 @@ func _wave_origin() -> Vector3:
 ## survival wave calls it as it begins: a wanderer left idle in the far stands holds a place
 ## under the cap the wave needs. Returns how many were sent.
 func send_map_commons() -> int:
-	var ids := survivor_ids()
-	var sent := 0
+	return GSSimZzHordeTick.send_map_commons(self)
 
-	if ids.is_empty():
-		return 0
-
-	for npc in spawner.npcs_of(&"map"):
-		if not npc.is_alive() or npc.def == null or npc.def.id != ZzNpcs.COMMON or npc.brain == null:
-			continue
-
-		npc.brain.call(&"force_target", ids[_rng.randi_range(0, ids.size() - 1)])
-		sent += 1
-
-	return sent
 
 ## Commons queued to spawn and not yet out: what a release must leave room for.
 func pending_commons() -> int:
@@ -1219,43 +1188,11 @@ func wave_alive() -> int:
 ## still standing leaves with the far ones wherever it is: sent at the team, it went on through
 ## the breather into the next wave (zz-survival-retune-2).
 func clear_wave_stragglers(far: float = 30.0) -> int:
-	var ids := survivor_ids()
-	var lost: Array[GSNpcInstance] = []
+	return GSSimZzHordeTick.stragglers(self, far)
 
-	for npc in spawner.npcs_of(WAVE):
-		if not npc.is_alive():
-			continue
 
-		var nearest := INF
-		for id in ids:
-			nearest = minf(nearest, npc.position().distance_to(survivor_position(id)))
-
-		if nearest > far or (npc.def != null and npc.def.id == ZzNpcs.BRUTE):
-			lost.append(npc)
-		elif npc.brain != null and not ids.is_empty():
-			npc.brain.call(&"force_target", ids[_rng.randi_range(0, ids.size() - 1)])
-
-	return wcull.tidy_far(lost) if wcull != null else 0
-
-## At dawn the dark's own leave: every zombie further than [param far] from every survivor and
-## chasing nobody goes back to wherever they go by day. Returns how many.
 func dawn(far: float = 30.0) -> int:
-	var gone := 0
-	var ids := survivor_ids()
-
-	for npc in spawner.all_npcs():
-		if not npc.is_alive() or npc.owner_id == &"map":
-			continue
-
-		var nearest := INF
-		for id in ids:
-			nearest = minf(nearest, npc.position().distance_to(survivor_position(id)))
-
-		if nearest > far:
-			var _removed := spawner.remove(npc.instance_id, GSNpcSpawner.REASON_CLEANUP)
-			gone += 1
-
-	return gone
+	return GSSimZzHordeTick.dawn(self, far)
 
 
 # --- Barricades --------------------------------------------------------------------------------
