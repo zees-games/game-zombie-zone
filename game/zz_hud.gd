@@ -45,6 +45,10 @@ func bind(p_game: ZzGame, p_player: ZzPlayer) -> void:
 	if _root == null:
 		_build()
 
+func _stamina_value() -> float:
+	return _stamina_pct
+
+
 func _build() -> void:
 	# A full-rect Control between the CanvasLayer and the labels: a CanvasLayer does not lay its
 	# children out, so anchors on a Label parented straight to one resolve against nothing.
@@ -177,7 +181,7 @@ func _build() -> void:
 	stamina_bar.offset_top = -PLATE_BOTTOM - 64.0
 	stamina_bar.offset_bottom = -PLATE_BOTTOM - 58.0
 	stamina_bar.visible = false
-	var _bound := stamina_bar.bind(func() -> Variant: return _stamina_pct)
+	var _bound := stamina_bar.bind(_stamina_value)
 	_root.add_child(stamina_bar)
 
 	kits = GSKeyHints.new()
@@ -520,35 +524,11 @@ var _loadout_sig: int = 0
 ## The client's number keys 5 to 9, set by it: which supply sits where and which is in the hand.
 var items: ZzItemSlots = null
 
-var _build_loadout_rows: Callable = func(arsenal: GSWeaponArsenal) -> Array:
-	var rows: Array = []
-	for key in arsenal.slots():
-		var held: Array[GSWeaponSlot] = arsenal.weapons_in(key)
-		if held.is_empty():
-			continue
-		var weapon: GSWeaponSlot = held[0]
-		var def := weapon.def
-		var picture: Texture2D = _icons.icon_for(def.id)
-		if picture == null:
-			picture = ZzWeaponIcons.shared.texture(def.id)
-		var line := ""
-		var low := false
-		if def.magazine > 0:
-			if def.infinite_reserve:
-				line = "%d / ∞" % weapon.magazine
-			else:
-				line = "%d / %d" % [weapon.magazine, arsenal.ammo().count(def.ammo_type) if def.ammo_type != &"" else 0]
-			low = float(weapon.magazine) <= float(def.magazine) * 0.25
-		# The selected weapon's ammo lives in the counter; its slot would only repeat it.
-		if key == arsenal.current_slot():
-			line = ""
-		var title := ZzWeapons.title_of(def.id)
-		if held.size() > 1:
-			title = "%s +%d" % [title, held.size() - 1]
-		rows.append({"key": str(ZzItemSlots.key_of(key) if items == null else items.key_for(def.id, key)), "icon": picture, "name": title, "text": line,
-			"selected": key == arsenal.current_slot() and (items == null or items.held == &""), "low": low})
-	ZzHudKit.append(rows, player, items, _kit_keys, _heal_fraction)
-	return rows
+var _build_loadout_rows: Callable = _rows_for_loadout
+
+func _rows_for_loadout(arsenal: GSWeaponArsenal) -> Array:
+	return GSSimZzFrame.loadout_rows(self, arsenal)
+
 
 ## 0..1 of a hold-to-heal in progress, set by whatever runs the heal (the inventory work); 0 draws no bar.
 var _heal_fraction: float = 0.0
