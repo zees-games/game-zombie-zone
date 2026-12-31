@@ -1661,19 +1661,7 @@ static func scope_view_zoom(hands: Object) -> float:
 
 ## A low-pass on the SFX bus while the camera is under water; added once, taken off on the way out.
 func _muffle(under: bool) -> void:
-	var bus := AudioServer.get_bus_index(&"SFX")
-
-	if bus < 0:
-		return
-
-	if under and _muffler_slot < 0:
-		var filter := AudioEffectLowPassFilter.new()
-		filter.cutoff_hz = 900.0
-		AudioServer.add_bus_effect(bus, filter)
-		_muffler_slot = AudioServer.get_bus_effect_count(bus) - 1
-	elif not under and _muffler_slot >= 0:
-		AudioServer.remove_bus_effect(bus, _muffler_slot)
-		_muffler_slot = -1
+	GSSimZzFrame.muffle(self, under)
 
 
 func _on_shop_json(json: String) -> void:

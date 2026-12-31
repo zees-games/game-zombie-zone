@@ -44,16 +44,8 @@ func set_spread(degrees: float, fov: float = 75.0, gap_scale: float = 1.0) -> vo
 
 ## The client's hands this frame: the scope follows their progressive fade-in and the crosshair gives way as it rises.
 func follow_hands(hands: ZeeViewModel, camera: Camera3D = null) -> void:
-	set_aim(hands.aim_fraction() if hands != null else 0.0, hands != null and hands.scope_fraction() > 0.0)
-	if scope != null and hands != null:
-		scope.follow(hands)
-		# The lens view draws the zoom with a second camera that follows the player's and leaves the hands out, only for hands
-		# that keep the main camera at the hip in lens mode (`view_fov_scale`); a lens on a zee-weapons copy that zooms the
-		# main camera would zoom twice. By name, as such a copy's overlay has no `mode` (ZzClient.scope_view_zoom).
-		var overlay: Object = scope
-		if camera != null and hands.has_method(&"view_fov_scale") and "mode" in overlay and int(overlay.get(&"mode")) == 1 \
-				and overlay.has_method(&"bind_camera"):
-			overlay.call(&"bind_camera", camera, (1 << (hands.view_layer - 1)) if hands.view_layer > 0 else 0)
+	GSSimZzFrame.follow_hands(self, hands, camera)
+
 
 ## The aim this frame: the dot fades as the gun comes up; [param scoped] hides it for the scope.
 func set_aim(fraction: float, scoped: bool) -> void:
