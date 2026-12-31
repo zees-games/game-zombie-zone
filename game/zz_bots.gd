@@ -155,13 +155,8 @@ func _primary_slots() -> PackedInt64Array:
 ## Where seat [param seat] starts: its post on a map without posts.
 # hot-script: hook the map answers, kept
 func _spawn_post(seat: int) -> Vector3:
-	var key := [game.map.get_instance_id(), seat]  # perf-lint: allow alloc a two-part key
+	return GSSimZzBots.spawn_post(self, seat)
 
-	# spawn() probes the physics world and scans the map's entities (~3 ms): a start does not move.
-	if not _spawn_posts.has(key):
-		_spawn_posts[key] = (game.map.spawn("survivors", seat) as Array)[0]
-
-	return _spawn_posts[key]
 
 # hot-script: hook the map answers
 func _barricade_box(id: String) -> AABB:
