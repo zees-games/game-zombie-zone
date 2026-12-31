@@ -21,25 +21,7 @@ func _ready() -> void:
 
 ## Draws the unit while [param out]; [param charge] is 0..1 and makes it shake as it fills.
 func present(out: bool, charge: float, delta: float) -> void:
-	visible = out
-
-	if not out:
-		_raise = 0.0
-		return
-
-	if _model == null:
-		_build()
-
-	_raise = minf(_raise + delta / RAISE_SECONDS, 1.0)
-	var rise := smoothstep(0.0, 1.0, _raise)
-	var shake := charge * 0.006 * sin(Time.get_ticks_msec() * 0.06)
-	_model.position = HOLD + Vector3(shake, -0.4 * (1.0 - rise) + shake, 0.0)
-	_model.rotation_degrees = TILT
-
-	if _arms != null:
-		var right := _model.position + _model.basis * Vector3(0.17, 0.08, 0.0)
-		var left := _model.position + _model.basis * Vector3(-0.17, 0.08, 0.0)
-		_arms.reach(right, left, &"rifle", Vector3.UP, Vector3.UP, 0.04)
+	GSSimZzFrame.present_defib(self, out, charge, delta)
 
 
 func _build() -> void:
