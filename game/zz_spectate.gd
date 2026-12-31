@@ -100,6 +100,7 @@ func set_overview_pair(field: Transform3D, showdown: Transform3D) -> void:
 ##
 ## [param at] is where they died. A fall is recorded at the kill height, so the death camera
 ## is moved back up over the point they went down -- see [constant DROP_CAM_RISE].
+@warning_ignore("native_method_override")
 func on_died(
 	player_id: StringName, by: StringName, fell: bool, at: Vector3, deck_height: float, tick: int
 ) -> void:
@@ -129,6 +130,7 @@ func _display_name(key: String) -> String:
 	return body.display_name if body != null else key
 
 
+@warning_ignore("native_method_override")
 func _participants() -> PackedStringArray:
 	var out := PackedStringArray()
 
@@ -138,10 +140,12 @@ func _participants() -> PackedStringArray:
 	return out
 
 
+@warning_ignore("native_method_override")
 func _team_of(key: String) -> int:
 	return int(sides.get(StringName(key), 0))
 
 
+@warning_ignore("native_method_override")
 func _is_alive(key: String) -> bool:
 	var body: ZzPlayer = players.get(StringName(key))
 	# Somebody in the gallery is up and is not in the fight; a camera on them is a camera on
@@ -155,6 +159,7 @@ func _is_alive(key: String) -> bool:
 ## once a tick, so a camera hung on it advances in steps. A mirror's remote players are
 ## written once a frame by the interpolator, so there the node is already right, and a
 ## rider's controller is not simulated at all.
+@warning_ignore("native_method_override")
 func _pose_of(key: String) -> Transform3D:
 	var body: ZzPlayer = players.get(StringName(key))
 
