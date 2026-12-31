@@ -127,37 +127,20 @@ func _clear_of_humans(player: ZzPlayer, post: Vector3) -> Vector3:
 ## Whether there is a route graph to walk by now.
 # hot-script: hook the horde answers
 func _nav_ready() -> bool:
-	var horde: Object = game.horde
+	return GSSimZzBots.nav_ready(self)
 
-	if horde == null or horde.spawner == null or horde.nav_blocks_play():
-		return false
 
-	var nav: GSNpcNavGraph = horde.spawner.nav
-	return nav != null and nav.is_ready()
+func _route(from: Vector3, to: Vector3, partial: bool, horizon: int) -> Array:
+	return GSSimZzBots.route(self, from, to, partial, horizon)
 
-## The way between two places on the stand-ins' part of the graph, and whether it ends short: [path, partial].
-# hot-script: hook a stand-in wants a new way
-func _route(from: Vector3, to: Vector3, partial: bool, horizon: int) -> Array:  # perf-lint: allow untyped_array two answers for gs-sim
-	var nav: GSNpcNavGraph = game.horde.spawner.nav
-	var kept: GSNpcNavFilter = nav.filter
-	var zz_nav := nav as ZzNavGraph
-
-	if zz_nav != null:
-		nav.filter = zz_nav.bot_filter
-
-	var cost := GSFrameCost.now()
-	var path: PackedVector3Array = nav.find_smooth_path(from, to, 2.5, partial, horizon)
-	GSFrameCost.add(&"zz.bots.reach", cost)
-	nav.filter = kept
-	return [path, nav.last_partial]  # perf-lint: allow alloc once a way
 
 # hot-script: hook a stuck stand-in
 func _nudge(player: ZzPlayer, heading: Vector3, yaw_degrees: float) -> bool:
-	return ZzUnstick.nudge_player(player, heading, yaw_degrees)
+	return GSSimZzBots.escape(self, player, heading, yaw_degrees, false)
 
 # hot-script: hook a stuck stand-in
 func _relocate(player: ZzPlayer, goal: Vector3, yaw_degrees: float) -> bool:
-	return ZzUnstick.relocate_player(player, goal, yaw_degrees)
+	return GSSimZzBots.escape(self, player, goal, yaw_degrees, true)
 
 ## What a stand-in weighs about a weapon; empty for one nobody knows.
 # hot-script: hook the weapon table answers
