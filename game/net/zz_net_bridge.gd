@@ -100,36 +100,29 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 		game.gate_opened.connect(_on_gate)
 		game.support_broken.connect(_on_support)
 		game.mover_changed.connect(_on_mover)
-		game.copy_changed.connect(func(id: int, model: int, offset: Vector3, alive: bool) -> void:
-			var slot := game.map.mechanics.copy_mover_index(id) if game.map != null and game.map.mechanics != null else -1
-			_broadcast(ZzEvents.Kind.COPY, ZzEvents.write_copy(id, model, offset, alive, slot)))
+		game.copy_changed.connect(_on_copy)
 		game.map_sound_fade.connect(_on_fade)
 		game.map_sound_spin.connect(_on_spin)
 		game.map_beat.connect(_on_beat)
 		game.map_ending.connect(func(won: bool, time_scale: float, seconds: float, camera: Variant) -> void:
 			_broadcast(ZzEvents.Kind.MAP_FX, ZzEventsMapFx.write_map_end(won, time_scale, seconds, camera)))
-		game.barricade_changed.connect(func(id: String, fraction: float, intact: bool) -> void:
-			_broadcast(ZzEvents.Kind.BARRICADE, ZzEvents.write_barricade(id, fraction, intact)))
+		game.barricade_changed.connect(_on_barricade)
 		game.survival_changed.connect(_on_survival)
 		_serve_player_events()
 
 		if game.pins != null:
-			game.pins.pinned.connect(func(victim: StringName, kind: StringName, attacker: int) -> void:
-				_broadcast(ZzEvents.Kind.PIN, ZzEvents.write_pin(session_of(victim), _npc_net_id(attacker), kind)))
-			game.pins.released.connect(func(victim: StringName, _kind: StringName, why: StringName) -> void:
-				_broadcast(ZzEvents.Kind.UNPIN, ZzEvents.write_death(session_of(victim), 0, why)))
+			game.pins.pinned.connect(_on_pin)
+			game.pins.released.connect(_on_unpin)
 
 		if game.hazards != null:
-			game.hazards.area_added.connect(func(id: int, kind: StringName, at: Vector3, radius: float, seconds: float, height: float) -> void:
-				_broadcast(ZzEvents.Kind.HAZARD, ZzEvents.write_hazard(id, kind, at, radius, seconds, height)))
+			game.hazards.area_added.connect(_on_hazard)
 			game.hazards.area_ended.connect(_on_hazard_ended)
 			game.hazards.launched.connect(_on_thrown)
 			game.hazards.landed.connect(_on_landed)
 			game.hazards.bounced.connect(_on_bounced)
 
 		if game.turrets != null:
-			game.turrets.placed.connect(func(id: int, at: Vector3, yaw: float, seconds: float) -> void:
-				_broadcast(ZzEvents.Kind.TURRET, ZzEvents.write_turret(id, at, yaw, seconds)))
+			game.turrets.placed.connect(_on_turret)
 			game.turrets.fired.connect(_on_turret_fire)
 			game.turrets.ended.connect(_on_turret_ended)
 
@@ -167,26 +160,17 @@ func _serve_player_events() -> void:
 func _serve_item_events() -> void:
 	game.ballistics.native.serve_world(self, ZzEvents.Kind.WORLD, ZzEvents.WORLD_EXTENT, preload("zz_events_sky.gd"))
 	if game.loot != null:
-		game.loot.added.connect(func(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
-			_broadcast(ZzEvents.Kind.LOOT, ZzEvents.write_loot(id, kind, game.loot.shown(kind, item), at, game.loot.price_of(id))))
-		game.loot.removed.connect(func(id: int, by: StringName) -> void:
-			_broadcast(ZzEvents.Kind.LOOT_GONE, ZzEvents.write_loot_gone(id, _session_or_zero(by))))
+		game.loot.added.connect(_on_loot_added)
+		game.loot.removed.connect(_on_loot_removed)
 		game.loot.moved_many.connect(_on_loot_moved)
 
 	var layer: GSWeaponDrops = game.weapon_layer.drops
 	if layer != null:
-		layer.dropped.connect(func(id: int, state: Dictionary, at: Transform3D, velocity: Vector3, _owner: int) -> void:
-			_broadcast(ZzEvents.Kind.WEAPON_DROP, _weapon_drop_body(id, state, at, velocity, layer.rules.lifetime, false)))
-		var changed := func(id: int) -> void:
-			var pose := layer.pose_of(id)
-			if not pose.is_empty():
-				_broadcast(ZzEvents.Kind.WEAPON_DROP, _weapon_drop_body(id, pose["state"], pose["at"], pose["velocity"], layer.rules.lifetime, bool(pose["rest"])))
-		layer.pushed.connect(func(id: int, _at: Transform3D, _v: Vector3, _spin: Vector3) -> void: changed.call(id))
-		layer.ammo_changed.connect(func(id: int, _state: Dictionary) -> void: changed.call(id))
-		layer.settled.connect(func(id: int, at: Transform3D) -> void:
-			_broadcast(ZzEvents.Kind.WEAPON_SETTLED, ZzEvents.write_weapon_settled(id, at)))
-		layer.removed.connect(func(id: int, taker: int) -> void:
-			_broadcast(ZzEvents.Kind.WEAPON_GONE, ZzEvents.write_loot_gone(id, taker)))
+		layer.dropped.connect(_on_drop)
+		layer.pushed.connect(_on_drop_pushed)
+		layer.ammo_changed.connect(_on_drop_ammo)
+		layer.settled.connect(_on_drop_settled)
+		layer.removed.connect(_on_drop_removed)
 
 	var knives: GSWeaponKnives = game.weapon_layer.knives
 	if knives != null:
@@ -194,9 +178,7 @@ func _serve_item_events() -> void:
 			_broadcast(ZzEvents.Kind.KNIFE, ZzEvents.write_knife(id, owner, phase, victim, at, motion)))
 
 	if game.boxes != null:
-		game.boxes.opened.connect(func(id: StringName, type_id: StringName, title: String, message: String) -> void:
-			# Open, the type is public: clients colour and name it. Hidden only until then.
-			_broadcast(ZzEvents.Kind.BOX, ZzEvents.write_box(session_of(id), type_id, title, message)))
+		game.boxes.opened.connect(_on_box)
 		game.boxes.effects_changed.connect(func() -> void:
 			_broadcast(ZzEvents.Kind.EFFECTS, ZzEvents.write_effects(game.boxes.effects_summary())))
 
@@ -481,19 +463,6 @@ func _on_world_rebuilt() -> void:
 
 # Server: the round
 
-func _on_round_began(number: int, _map_id: StringName) -> void:
-	_broadcast(ZzEvents.Kind.ROUND, ZzEvents.write_round(number, true, false))
-
-
-func _on_round_over(number: int, won: bool, why: String) -> void:
-	var next_in := game.match_node.rules.intermission_sec if game.match_node != null and game.match_node.rules != null else -1.0
-	_broadcast(ZzEvents.Kind.ROUND, ZzEvents.write_round(number, false, won, why, next_in, String(game.next_map_id)))
-
-
-func _on_phase_changed(phase: int) -> void:
-	_broadcast(ZzEvents.Kind.PHASE, ZzEvents.write_phase(phase))
-
-
 func _on_player_died(player_id: StringName, by: StringName, why: StringName) -> void:
 	var who: ZzPlayer = game.players.get(player_id) if game != null else null
 	_broadcast(ZzEvents.Kind.DEATH, ZzEvents.write_death(
@@ -523,24 +492,6 @@ func _on_spectate_changed(key: String) -> void:
 	_tell(peer_id, ZzEvents.Kind.SPECTATE, ZzEvents.write_spectate(
 		session_id, int(view.mode), target, killer, view.death_position
 	))
-
-
-## Tells a turned survivor which body is theirs (0: none now). To the one peer: a hold is private
-## and a stand-in, whose peer is zero, is told nothing.
-func _on_possession_changed(player_id: StringName, npc_id: int) -> void:
-	var peer_id := peer_for_player(session_of(player_id))
-
-	if peer_id <= 0 or not _ready_peers.has(peer_id):
-		return
-
-	var behaviour: ZzNpcNet = _zombie_nets.get(npc_id)
-	var net_id: int = behaviour.identity.net_id if behaviour != null and behaviour.identity != null else 0
-	_tell(peer_id, ZzEvents.Kind.POSSESS, ZzEvents.write_possess(net_id))
-
-
-## Says what somebody was handed.
-func announce_armed(player_id: StringName, weapon_id: StringName) -> void:
-	_broadcast(ZzEvents.Kind.ARMED, ZzEvents.write_armed(session_of(player_id), weapon_id))
 
 
 ## Says which class somebody is and the skin it gave them.
@@ -838,11 +789,6 @@ func refresh_player(session_id: int, display_name: String, avatar: GSAvatar) -> 
 ## To every peer that has said it is ready, and to nobody else. An empty body is dropped, not sent:
 ## it means an encoder was handed something already gone, and a zero-length event decodes as a valid
 ## message about nothing (the truncation bug).
-func _weapon_drop_body(id: int, state: Dictionary, at: Transform3D, velocity: Vector3, seconds: float, rest: bool) -> PackedByteArray:
-	return ZzEvents.write_weapon_drop(id, StringName(state["id"]), int(state.get("magazine", 0)),
-		int(state.get("reserve", 0)), at, velocity, seconds, rest)
-
-
 ## Splatters per second the server will announce, all shooters together; a shotgun or a full-auto
 ## crowd fight gets the first of them and the rest are only seen by the shooter.
 const SPLAT_PER_SECOND := 24.0
@@ -930,14 +876,8 @@ func _on_game_event(event: ZzEvent) -> void:
 			_release_entity(session_id)
 			game.remove_player(player_key(session_id))
 			roster_changed.emit(session_id)
-		ZzEvents.Kind.TEAM:
-			_apply_team(reader)
-		ZzEvents.Kind.ROUND:
-			_apply_round(reader)
 		ZzEvents.Kind.DEATH:
 			_apply_death(reader)
-		ZzEvents.Kind.ARMED:
-			_apply_armed(reader)
 		ZzEvents.Kind.CHAT:
 			var wire := ZzEventsText.read_chat(reader)
 
@@ -961,43 +901,6 @@ func _on_game_event(event: ZzEvent) -> void:
 
 
 
-## A team change: the side is kept on the table and the player.
-func _apply_team(reader: GSNetReader) -> void:
-	var side := ZzEvents.read_team(reader)
-
-	if bool(side["ok"]):
-		var id := player_key(int(side["player_id"]))
-		game.sides[id] = int(side["team"])
-
-		if game.players.has(id):
-			(game.players[id] as ZzPlayer).team = int(side["team"])
-
-		roster_changed.emit(int(side["player_id"]))
-
-
-## A round began or ended.
-func _apply_round(reader: GSNetReader) -> void:
-	var round_info := ZzEvents.read_round(reader)
-
-	if bool(round_info["ok"]):
-		game.round_number = int(round_info["round"])
-
-		game.remote_next_round = -1.0 if bool(round_info["began"]) else float(round_info["next_in"])
-		game.remote_next_map = &"" if bool(round_info["began"]) else StringName(str(round_info["next_map"]))
-
-		if bool(round_info["began"]):
-			game.phase_elapsed = 0.0
-			game.survival_elapsed = 0.0
-			game._reset_objectives()
-
-		round_changed.emit(
-			int(round_info["round"]),
-			bool(round_info["began"]),
-			bool(round_info["won"]),
-			str(round_info["why"])
-		)
-
-
 ## A death: the fall goes on the player before anybody hears of it.
 func _apply_death(reader: GSNetReader) -> void:
 	var death := ZzEvents.read_death(reader)
@@ -1012,23 +915,6 @@ func _apply_death(reader: GSNetReader) -> void:
 		death_received.emit(
 			int(death["player_id"]), int(death["by"]), death["why"], death["by_kind"], death["weapon_id"]
 		)
-
-
-## A weapon dealt to a player, noted on it for every client.
-func _apply_armed(reader: GSNetReader) -> void:
-	var armed := ZzEvents.read_armed(reader)
-
-	if bool(armed["ok"]):
-		# Noted on the player here rather than by whoever listens, so every client
-		# draws the gun in a watched player's hand: see `ZzPlayer.dealt`.
-		var dealt_to: ZzPlayer = game.players.get(player_key(int(armed["player_id"]))) \
-			if game != null else null
-		if dealt_to != null:
-			if armed["weapon_id"] == &"":
-				dealt_to.dealt.clear()
-			else:
-				dealt_to.note_dealt(armed["weapon_id"], game.round_number)
-		armed_received.emit(int(armed["player_id"]), armed["weapon_id"])
 
 
 ## A spectator's view.
@@ -1059,58 +945,10 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 			var gone := ZzEvents.read_npc_gone(reader)
 			if bool(gone["ok"]):
 				_drop_zombie_mirror(int(gone["net_id"]), bool(gone["killed"]), gone["death"])
-		ZzEvents.Kind.DOWN:
-			var down := ZzEvents.read_death(reader)
-			if bool(down["ok"]):
-				downed_received.emit(int(down["player_id"]), int(down["by"]), down["why"], down["by_kind"])
-		ZzEvents.Kind.PIN:
-			var pin := ZzEvents.read_pin(reader)
-			if bool(pin["ok"]):
-				pin_received.emit(int(pin["player_id"]), int(pin["npc"]), pin["kind"])
-		ZzEvents.Kind.UNPIN:
-			var free := ZzEvents.read_death(reader)
-			if bool(free["ok"]):
-				unpin_received.emit(int(free["player_id"]), free["why"])
-		ZzEvents.Kind.LOOT:
-			var loot := ZzEvents.read_loot(reader)
-			if bool(loot["ok"]):
-				loot_added.emit(int(loot["id"]), loot["kind"], loot["item"], loot["at"])
-				if int(loot["price"]) > 0:
-					loot_priced.emit(int(loot["id"]), int(loot["price"]))
-		ZzEvents.Kind.LOOT_GONE:
-			var taken := ZzEvents.read_loot_gone(reader)
-			if bool(taken["ok"]):
-				loot_removed.emit(int(taken["id"]), int(taken["by"]))
-		ZzEvents.Kind.WEAPON_DROP:
-			var wd := ZzEvents.read_weapon_drop(reader)
-			if bool(wd["ok"]) and game.weapon_layer.drops != null:
-				game.weapon_layer.drops.mirror_drop(int(wd["id"]), {
-					"id": wd["weapon"], "magazine": int(wd["magazine"]), "reserve": int(wd["reserve"]),
-				}, wd["at"], wd["velocity"], float(wd["seconds"]), bool(wd["rest"]))
-		ZzEvents.Kind.WEAPON_SETTLED:
-			var ws := ZzEvents.read_weapon_settled(reader)
-			if bool(ws["ok"]) and game.weapon_layer.drops != null:
-				game.weapon_layer.drops.mirror_settled(int(ws["id"]), ws["at"])
-		ZzEvents.Kind.WEAPON_GONE:
-			var wg := ZzEvents.read_loot_gone(reader)
-			if bool(wg["ok"]) and game.weapon_layer.drops != null:
-				game.weapon_layer.drops.mirror_removed(int(wg["id"]))
 		ZzEvents.Kind.KNIFE:
 			var kn := ZzEvents.read_knife(reader)
 			if bool(kn["ok"]) and game.weapon_layer.knives != null:
 				game.weapon_layer.knives.mirror(int(kn["id"]), int(kn["owner"]), int(kn["phase"]), int(kn["victim"]), kn["at"], kn["motion"])
-		ZzEvents.Kind.BOX:
-			var box := ZzEvents.read_box(reader)
-			if bool(box["ok"]):
-				box_received.emit(int(box["player_id"]), box["type"], str(box["title"]), str(box["message"]))
-		ZzEvents.Kind.HAZARD:
-			var h := ZzEvents.read_hazard(reader)
-			if bool(h["ok"]):
-				hazard_added.emit(int(h["id"]), h["kind"], h["at"], float(h["radius"]), float(h["seconds"]), float(h["height"]))
-		ZzEvents.Kind.TURRET:
-			var tu := ZzEvents.read_turret(reader)
-			if bool(tu["ok"]):
-				turret_added.emit(int(tu["id"]), tu["at"], float(tu["yaw"]), float(tu["seconds"]))
 		_:
 			_on_world_event_more(kind, reader)
 
@@ -1118,20 +956,6 @@ func _on_world_event(kind: int, reader: GSNetReader) -> void:
 ## The rest of the world's events (objectives and map toys to hits): [method _on_world_event]'s second half.
 func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 	match kind:
-		ZzEvents.Kind.SUPPORT:
-			var sp := ZzEvents.read_id(reader)
-			if bool(sp["ok"]) and game.map != null:
-				game.map.break_support(int(sp["id"]))
-				support_received.emit(int(sp["id"]))
-		ZzEvents.Kind.GATE:
-			var g := ZzEvents.read_gate(reader)
-			if bool(g["ok"]):
-				game.map.open_gate(str(g["gate"]))
-				gate_received.emit(str(g["gate"]))
-		ZzEvents.Kind.COPY:
-			var cp := ZzEvents.read_copy(reader)
-			if bool(cp["ok"]) and game.map != null:
-				game.map.apply_copy(int(cp["id"]), int(cp["model"]), cp["offset"], bool(cp["alive"]), int(cp["mover"]))
 		ZzEvents.Kind.MAP_FX:
 			var fx := ZzEventsMapFx.read_map_fx(reader)
 			if bool(fx["ok"]):
@@ -1146,10 +970,6 @@ func _on_world_event_more(kind: int, reader: GSNetReader) -> void:
 						game.map_beat.emit(int(fx["from"]), bool(fx["flag"]))
 					ZzEvents.MapFx.END:
 						game.map_ending.emit(bool(fx["won"]), float(fx["time_scale"]), float(fx["seconds"]), fx["camera"])
-		ZzEvents.Kind.BARRICADE:
-			var bar := ZzEvents.read_barricade(reader)
-			if bool(bar["ok"]):
-				game.apply_barricade(str(bar["id"]), float(bar["fraction"]), bool(bar["intact"]))
 		_:
 			_on_world_event_last(kind, reader)
 
