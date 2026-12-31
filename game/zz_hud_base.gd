@@ -258,10 +258,8 @@ var hit_numbers_enabled := false
 ## A hit of this survivor's that the server confirmed: the marker round the crosshair, and,
 ## when [member hit_numbers_enabled], the number rising off the body. Never called from the local prediction.
 func confirm_hit(victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
-	if hit_fx != null:
-		hit_fx.marker.flash(killed, headshot)
-		if hit_numbers_enabled and amount > 0.0:
-			hit_fx.numbers.add(victim, amount, point, headshot)
+	GSSimZzHandsWatch.marker(self, victim, amount, point, killed, headshot)
+
 
 ## A hit from [param from]: a red mark on that side of the crosshair.
 func hurt_from(from: Vector3, amount: float) -> void:

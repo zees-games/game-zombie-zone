@@ -118,6 +118,8 @@ func add_zombie(key: int, kind: StringName, variant: int, body: Node3D) -> void:
 	var entry := {"body": body, "view": view, "kind": kind, "voice": 0}
 	_zombies[key] = entry
 
+	if audio != null:
+		audio.prepare_hit_cue(kind)
 	if kind != &"common" and audio != null:
 		var handle := audio.special_voice(kind, body.global_position)
 
@@ -632,9 +634,7 @@ func present(delta: float, listener: Vector3) -> void:
 ## A shot landed at [param point]: the nearest zombie within reach gets a wound mark there (client only).
 # native-twin: GSSimZombieViews.nearest
 func wound_near(point: Vector3) -> void:
-	var hit: Variant = _views.call(&"nearest", point, 1.4)  # perf-lint: allow dynamic_call a native class reached by name
-	if hit != null:
-		(hit as ZzZombieView).wound_at(point)
+	GSSimZzHandsWatch.wound_near(self, point)
 
 
 # Making things

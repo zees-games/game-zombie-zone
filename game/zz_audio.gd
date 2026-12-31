@@ -612,6 +612,12 @@ func defib(id: StringName, where: Vector3) -> int:
 	return at(id, where)
 
 
+## Cache the profile and catalogue lookup when the zombie first enters the view.
+func prepare_hit_cue(kind: StringName) -> void:
+	if not _cues.has(kind):
+		cue(kind, &"hurt")
+
+
 ## The kind's cue for [param key] (`idle`, `rage`, `attack`, `die`, `hurt`, `voice`, ...): its profile's
 ## `cue_<key>`, else the shipped list; an id the catalogue lacks gives the first-generation sound.
 func cue(kind: StringName, key: StringName) -> StringName:

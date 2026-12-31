@@ -278,6 +278,7 @@ const ZzPickupSounds := preload("zz_pickup_sounds.gd")
 const ZzHurtView := preload("zz_hurt_view.gd")
 var hands: ZzHandsSounds
 var _hands_relay := GSSimZzHandsWatch.new()
+var _hit_numbers := false
 const ZzZombieReads := preload("zz_zombie_reads.gd")
 const ZzModuleWorkbench := preload("zz_module_workbench.gd")
 ## The zombie warm-up's files read on the loader's threads, asked in _ready, taken in [method _warm_zombies].
@@ -514,7 +515,7 @@ func _build_netcode() -> GSResult:
 		if hud != null:
 			hud.set_effects(rows))
 	ZzHurtView.wire_bridge(self, _on_hurt)
-	bridge.hit_received.connect(_on_hit)
+	bridge.hit_received.connect(_hands_relay.confirmed.bind(self))
 	bridge.splat_received.connect(func(point: Vector3, normal: Vector3) -> void:
 		if blood != null:
 			var _splat := blood.splat_at(point, normal))
@@ -638,9 +639,7 @@ func _hear_the_world() -> void:
 	game.player_healed.connect(func(id: StringName, _by: StringName, _amount: float) -> void: _on_healed(id == &"local"))
 	game.player_biled.connect(func(id: StringName, seconds: float) -> void: _on_bile(_session(id), seconds))
 	ZzHurtView.wire_offline(self, _on_hurt)
-	game.hit_landed.connect(func(id: StringName, victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
-		if id == &"local":
-			_on_hit(victim, amount, point, killed, headshot))
+	game.hit_landed.connect(_hands_relay.local_hit.bind(self))
 	game.notice.connect(_on_notice)
 	game.map_ending.connect(_on_map_ending)
 	game.told.connect(func(id: StringName, text: String) -> void:
@@ -1031,37 +1030,13 @@ func _apply_gore_pref() -> void:
 
 ## A hit the server confirmed: the marker and the number on the body.
 func _on_hit(victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
-	if hud != null:
-		hud.hit_numbers_enabled = settings != null and settings.settings.get_bool(&"hitmarker_hp", false)
-		hud.confirm_hit(victim, amount, point, killed, headshot)
-	_draw_body_hit(weapons, point)
-	hands.hit(player, point)
-	if world_view != null and not killed:
-		world_view.wound_near(point)
-	if audio != null and world_view != null:
-		var kind := world_view.kind_of(victim)
-		if kind != &"":
-			if killed:
-				audio.gore_at(point, headshot)
-			else:
-				var _h := audio.cue_at(kind, &"hurt", point, 0.8)
-	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	if blood != null and camera != null:
-		var _splat := blood.on_body_hit(victim, point, camera.global_position)
+	GSSimZzHandsWatch.hit_stock(self, victim, amount, point, killed, headshot)
 
 
 ## The hit drawn on the body the server says was hit: zee's red burst at [param point], for a body the client's presentation ray never meets (a zombie is drawn as a figure and hit through the server's hitboxes).
 ## The rig's effects skip a second drawing of a hit the ray already drew. Through `has_method`: an older shell's zee has no `play_body_hit`.
 func _draw_body_hit(rig: Object, point: Vector3) -> void:
-	if rig == null or not is_instance_valid(rig) or not rig.has_method(&"shot_fx"):
-		return
-	var fx: Object = rig.call(&"shot_fx")
-	if fx == null or not fx.has_method(&"play_body_hit"):
-		return
-	var from: Vector3 = point + Vector3.UP
-	if player != null and is_instance_valid(player):
-		from = player.global_position + Vector3(0.0, 1.6, 0.0)
-	fx.call(&"play_body_hit", point, point - from)
+	GSSimZzHandsWatch.draw_body_hit(self, rig, point)
 
 
 func _on_zombie(kind: StringName, appeared: bool) -> void:
@@ -1530,7 +1505,10 @@ func _build_settings() -> void:
 	if hud != null:
 		settings.bind_fx(hud.senses)
 
+	_hit_numbers = settings.settings.get_bool(&"hitmarker_hp", false)
 	settings.settings.changed.connect(func(key: StringName, _value: Variant, _why: StringName) -> void:
+		if key == &"hitmarker_hp":
+			_hit_numbers = bool(_value)
 		if key == &"gore":
 			_apply_gore_pref()
 		_apply_motion_scales(key)

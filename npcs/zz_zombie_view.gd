@@ -128,8 +128,7 @@ func _trail(at: Vector3) -> void:
 
 ## A wet mark on the body where a shot landed (client only, pooled and capped by GSNpcGore.max_wounds).
 func wound_at(world_point: Vector3, size := 0.09) -> void:
-	if _skeleton != null and kind != &"":
-		var _mark := GSNpcGibs.add_wound(_skeleton, world_point, size)
+	GSSimZzHandsWatch.wound(self, world_point, size)
 
 
 func restore_limbs() -> void:
