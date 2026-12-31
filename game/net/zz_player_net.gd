@@ -118,6 +118,8 @@ var _seen_fire_seq: int = 0
 ## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
 ## methods below are for a script that calls or extends them.
 var _work: RefCounted = ZzSeatWire.make_work()
+var _seat_native: Object = ZzSeatWire.wire()
+var _seat_scale: Script = GSFpsNetSync
 
 ## Retained, not cleared: a player whose packet was lost keeps moving in a straight line
 ## rather than stopping dead. The controller says the same of its own command.
@@ -195,33 +197,3 @@ func _register_net_vars() -> void:
 	replicate(&"net_beacon", GSNetVar.Type.BOOL).server_driven()
 	replicate(&"net_flashlight", GSNetVar.Type.BOOL).server_driven()
 	replicate(&"net_warp", GSNetVar.Type.UINT).bits(4).server_driven()
-
-
-func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	if _work != null:
-		_work.apply_input(self, input)
-
-
-## On the authority the whole game ticks as one, so the first behaviour through drives the world and the rest find it done.
-## On a predicting client there is one predicted player, and simulating it is all a client may compute.
-func _net_simulate(tick: int, delta: float) -> void:
-	if _work != null:
-		_work.simulate(self, tick, delta)
-
-
-## What the simulation left this player as.
-func pull() -> void:
-	ZzSeatWire.pull(self)
-
-
-## The server's answer, adopted wholesale. On the owner it is the rewind half of
-## reconciliation and the predictor replays every unacknowledged command on top. The node of a predicted entity is
-## not moved: the predictor reads it as what the client is showing.
-func _net_state_applied(tick: int) -> void:
-	ZzSeatWire.applied(self, tick)
-
-
-## Every frame on a remote player. Without this the interpolator's work sits in a property
-## nothing reads and a remote player moves in snapshot-sized steps.
-func _net_interpolated(_tick: int) -> void:
-	ZzSeatWire.interpolated(self)

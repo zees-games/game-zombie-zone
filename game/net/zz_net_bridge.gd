@@ -1340,8 +1340,9 @@ const STALE_MSEC := 1000
 const NEAR_KEPT := 30.0
 var _mirrors: Object = preload("../zz_native.gd").create(&"GSSimZzMirrors")
 ## The ticks' loops, and what they need of this script's preloads and constants.
+var _seat_scale: Script = GSFpsNetSync
 var _tick_ctx := {
-	"event": ZzEvent, "seat_wire": ZzSeatWire, "toy": ZzToyNet, "events": ZzEvents,
+	"event": ZzEvent, "seat_wire": ZzSeatWire.wire(), "toy": ZzToyNet.mirror(), "events": ZzEvents,
 	"clock_every": CLOCK_EVERY, "clock_kind": ZzEvents.Kind.CLOCK, "survival_kind": ZzEvents.Kind.SURVIVAL,
 }
 var _command_factory := func() -> GSNetInput: return ZzNetCommand.new()
