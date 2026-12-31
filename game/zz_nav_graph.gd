@@ -143,40 +143,6 @@ func find_path(from: Vector3, to: Vector3, snap_radius: float = -1.0, allow_part
 	return again
 
 
-## [method find_path]'s batch with the same second chance.
-func find_paths(queries: Array, workers: int) -> void:
-	super(queries, workers)
-	var again: Array = []
-
-	for q: GSNpcNavGraph.PathQuery in queries:
-		if q.points.is_empty() and q.filter != null and (q.filter.exclude_flags & NARROW) != 0:
-			var retry := GSNpcNavGraph.PathQuery.new()
-			retry.from = q.from
-			retry.to = q.to
-			retry.filter = _relaxed(q.filter)
-			retry.snap_radius = q.snap_radius
-			retry.allow_partial = q.allow_partial
-			retry.smooth = q.smooth
-			retry.horizon = q.horizon
-			again.append(retry)
-			again.append(q)
-
-	if again.is_empty():
-		return
-
-	var retries: Array = []
-
-	for i in range(0, again.size(), 2):
-		retries.append(again[i])
-
-	super(retries, workers)
-
-	for i in range(0, again.size(), 2):
-		var q: GSNpcNavGraph.PathQuery = again[i + 1]
-		q.points = (again[i] as GSNpcNavGraph.PathQuery).points
-		q.partial = (again[i] as GSNpcNavGraph.PathQuery).partial
-
-
 ## [param base] without the NARROW exclusion, kept per base so the native search keeps one graph for it.
 func _relaxed(base: GSNpcNavFilter) -> GSNpcNavFilter:
 	if _relaxed_for.has(base):
