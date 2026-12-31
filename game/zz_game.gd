@@ -3159,35 +3159,7 @@ func _advance_weapons() -> void:
 func _throw(player: ZzPlayer, spawn: GSWeaponSpawn) -> void: # hot-script: once per throw
 	var def := ZzWeapons.def_of(spawn.id)
 	if ZzThrowables.cooked_off(self, player, spawn, def):
-		return
-	if grenades.handles(def):
-		grenades.throw(player, spawn, def)
-		return
-
-	var tags: Array = def.tags if def != null else []
-	var amount := spawn.splash_damage if spawn.splash_damage > 0.0 else spawn.damage
-	var kind := ZzHazards.GRENADE
-
-	if tags.has(&"molotov"):
-		kind = ZzHazards.MOLOTOV
-		amount = maxf(amount, 8.0)
-	elif tags.has(&"pipe_bomb"):
-		kind = ZzHazards.PIPE
-		amount = maxf(amount, 300.0)
-	elif tags.has(&"bile"):
-		kind = ZzHazards.BILE
-
-	# A launcher's shell that barely drops is drawn and flown as a rocket: straight, on both
-	# ends (a client is told only the start and the velocity, and falls by full gravity).
-	var gravity := spawn.gravity_scale
-
-	if kind == ZzHazards.GRENADE and spawn.gravity_scale < 0.5:
-		kind = ZzHazards.ROCKET
-		gravity = 0.0
-
-	var fuse := float(spawn.fuse_ticks) / float(maxi(tick_rate, 1)) if kind == ZzHazards.GRENADE else -1.0
-	var _id: int = hazards.launch(kind, spawn.origin, spawn.velocity, player.entity_id, amount,
-		fuse, spawn.splash_radius, gravity)
+	GSSimZzArms.throw_spawn(self, player, spawn)
 
 
 ## The command [param player]'s gun simulates this tick, from the buttons on their movement

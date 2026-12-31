@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## One server tick of every survivor's weapon in one native call (GSSimZzArms): whose turn it is, the idle ones in one
-## batch, and for the rest their hands, shots and throws. [method ZzGame._throw] still runs in script for each throw.
+## batch, and for the rest their hands, shots and throws.
 
 const ZzWeapons := preload("zz_weapons.gd")
 
