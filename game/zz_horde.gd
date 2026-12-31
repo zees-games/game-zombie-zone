@@ -885,11 +885,8 @@ func _land_alerts() -> void:
 ## Something that draws the crowd: a beeping charge, a flare. Commons within [param radius]
 ## go to it and stay there until [param seconds] pass.
 func lure(at: Vector3, seconds: float, radius: float = 40.0) -> void:
-	_lures.append({"at": at, "until": _time + seconds, "radius": radius})
+	GSSimZombieHazards.lure_at(self, at, seconds, radius)
 
-	for npc in spawner.npcs_near(at, radius):
-		if _heeds_lures(npc.def.id) and npc.brain != null:
-			npc.brain.call(&"lure_to", at)
 
 ## Commons, and the pack monsters (their generated brain answers `lure_to` and `force_target`).
 func _heeds_lures(kind: StringName) -> bool:
@@ -905,11 +902,8 @@ func _advance_lures() -> void:
 ## splashed ones (the genre's half of a bile jar) is not here yet: a common's brain only ever
 ## targets survivors.
 func bile_at(at: Vector3, seconds: float, radius: float) -> void:
-	lure(at, seconds, radius)
+	GSSimZombieHazards.bile_at(self, at, seconds, radius)
 
-	for npc in spawner.npcs_near(at, config.bile_splash):
-		if npc.def.id == ZzNpcs.COMMON and npc.node is ZzZombieBody:
-			(npc.node as ZzZombieBody).set_flag(ZzZombieBody.FLAG_BILED, true)
 
 func bile_on(victim: StringName, seconds: float) -> void:
 	GSSimZzTick.bile_on(self, victim, seconds)
@@ -1240,56 +1234,14 @@ var _in_limb_hit := false
 ## near the neck). A head off kills it, through the same damage path a bullet uses, credited to
 ## the shooter and counted as a headshot.
 func limb_hit(damage: GSDamage) -> void:
-	if _in_limb_hit or damage.refused or damage.amount <= 0.0 or not is_npc_entity(damage.victim):
-		return
+	GSSimZzHordeTick.limb_hit(self, damage)
 
-	var npc := npc_for_entity(damage.victim)
-	var body := npc.node as ZzZombieBody if npc != null else null
-
-	if body == null or body.limbs == null or not npc.is_alive():
-		return
-
-	var limbs := body.limbs
-	var head := damage.hit_group == GSHitGroup.HEAD
-	var limb: StringName = &"head" if head else limbs.limb_at(damage.point)
-
-	if limb == &"" or (limb == &"head" and not head):
-		return
-
-	ZzZombieLimbs.land_hit(body, limb, damage, float(npc.def.meta.get("height", 1.75)), limb_damage(npc, damage))
-
-	if not limbs.is_lethal():
-		return
-
-	var health := npc.node.get_node_or_null(^"Health") as GSHealth
-
-	if health == null or not health.alive:
-		return
-
-	var kill := GSDamage.make(damage.attacker, damage.victim, health.health + health.armour + 1.0, damage.type)
-	kill.hit_group = GSHitGroup.HEAD
-	kill.point = damage.point
-	kill.direction = damage.direction
-	_in_limb_hit = true
-	var _applied = game.combat.apply_damage(kill)
-	_in_limb_hit = false
 
 ## What a hit does to a limb. Limbs are sized from the kind's base health, so a later wave's or a
 ## brute's real health, and Instakill's boosted damage, would strip them in a hit or two.
 func limb_damage(npc: GSNpcInstance, damage: GSDamage) -> float:
-	if not game.config.limb_follow_health:
-		return damage.amount
+	return GSSimZzHordeTick.limb_damage(self, npc, damage)
 
-	var by: Object = game.player_for_entity(damage.attacker)
-	var capped: bool = damage.base_amount > 0.0 and game.boxes != null and (game.boxes.is_active(&"instakill") or (by != null and game.boxes.is_active(&"instakill", by.player_id)))
-	var amount := minf(damage.amount, damage.base_amount) if capped else damage.amount
-
-	var health := npc.node.get_node_or_null(^"Health") as GSHealth
-
-	if health != null and health.max_health > 0.0 and npc.def.max_health > 0.0:
-		amount *= npc.def.max_health / health.max_health
-
-	return amount
 
 ## Spawns nearer or further than the stock distances; takes effect at once.
 func set_spawn_distance_scale(scale: float) -> void:

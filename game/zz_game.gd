@@ -459,7 +459,7 @@ func _build_combat() -> void:
 
 	add_child(combat)
 	combat.damage_applied.connect(_on_hit_landed)
-	combat.damage_applied.connect(_on_limb_damage)
+	combat.damage_applied.connect(GSSimZzHordeTick.on_limb_hit.bind(self))
 	combat.damage_applied.connect(Callable(arms._walk, &"npc_damage").bind(self))
 
 
@@ -488,8 +488,7 @@ func _on_hit_landed(damage: GSDamage) -> void:
 
 ## Every applied hit on a zombie also goes to its limbs (the server only: a client's are told).
 func _on_limb_damage(damage: GSDamage) -> void:
-	if authoritative and horde != null:
-		horde.limb_hit(damage)
+	GSSimZzHordeTick.on_limb_hit(damage, self)
 
 
 func _adjust_damage(damage: GSDamage) -> void:
