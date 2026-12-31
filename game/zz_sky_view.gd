@@ -96,23 +96,15 @@ func live() -> Array:  # perf-lint: allow untyped_array handed to gs-sim, which 
 ## A missile, bomb or meteor at the end of its path.
 # hot-script: hook something from the sky landed
 func _arrived(kind: int, at: Vector3, size: float) -> void:
-	if kind == ZzSkyField.METEOR:
-		_land(at, size)
-	elif kind == ZzSkyField.MISSILE:
-		_once(at, _missile_impact, 380.0, 30.0)
-	else:
-		_once(at, _bomb_impact, 450.0, 40.0)
+	GSSimZzSkyFlight.arrive(self, kind, at, size)
 
 
 func _land(at: Vector3, size: float) -> void:
-	GSFxSparks.burst(self, to_local(at) + Vector3.UP * 0.2, SPARK, clampi(roundi(size * 30.0), 8, 60))
+	GSSimZzSkyFlight.arrive(self, ZzSkyField.METEOR, at, size)
 
 
-## The meteor's roar and thud, started early enough that the thud is the landing.
 func _meteor_roar(at: Vector3, size: float, skip: float) -> void:
-	var player := _once(at, _meteor_sound, 60.0 + size * 40.0, 6.0 + size * 8.0)
-	player.pitch_scale = clampf(1.4 - size * 0.4, 0.6, 1.3)
-	player.play(maxf(skip, 0.0))
+	GSSimZzSkyFlight.meteor_roar(self, at, size, skip)
 
 
 ## A sound at [param parent], playing; it goes when its parent does.
