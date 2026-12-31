@@ -222,16 +222,6 @@ static func session_of(id: StringName) -> int:
 	return String(id).trim_prefix("u").to_int()
 
 
-## A candidate id's session, or 0 for anything that is not a player (a zombie kind, empty).
-static func _session_or_zero(id: StringName) -> int:
-	return session_of(id) if String(id).begins_with("u") else 0
-
-
-## What a killer is when it is not a player: a zombie kind, or empty.
-static func _kind_or_empty(id: StringName) -> StringName:
-	return &"" if id == &"" or String(id).begins_with("u") else id
-
-
 func peer_for_player(session_id: int) -> int:
 	return int(_peer_of_player.get(session_id, 0))
 
@@ -666,24 +656,6 @@ var _map_fx_at := 0.0
 ## Where each sound's last fade or spin ended, so a joiner hears the state, not the history: `entity * 4 + fx` -> [flag, end].
 ## One entry per (effect, entity) the map has, so it is bounded by the map, not by a number here.
 var _sound_last: Dictionary = {}
-
-
-func _remember_sound(fx: int, entity: int, flag: bool, end: float) -> void:
-	var key := maxi(entity, 0) * 4 + fx
-	if end >= 0.0:
-		_sound_last[key] = [flag, end]
-
-
-## Client: the same fade or spin the server's map ran, on the player the entity index names here (an index with none does nothing).
-func _drive_sound(kind: String, fx: Dictionary) -> void:
-	if game.map == null or game.map.sound_driver == null:
-		return
-	var data := {"entity": int(fx["entity"]), "name": "", "seconds": float(fx["seconds"]), "in": bool(fx["flag"])}
-	if float(fx["from"]) >= 0.0:
-		data["from"] = float(fx["from"])
-	if float(fx["to"]) >= 0.0:
-		data["to"] = float(fx["to"])
-	var _heard := game.map.sound_driver.handle(kind, data)
 
 
 const IMPACT_PER_SECOND := 30.0

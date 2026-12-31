@@ -46,13 +46,6 @@ static func _roots() -> PackedStringArray:
 	return out
 
 
-## The id every survivor starts as (`zz_class_default`); an unknown id falls back to [constant SURVIVOR].
-static func set_default(id: String) -> void:
-	var clean := id.strip_edges() if id.strip_edges() != "" else SURVIVOR
-	if str(Engine.get_meta(META_DEFAULT, SURVIVOR)) != clean:
-		Engine.set_meta(META_DEFAULT, clean)
-
-
 static func default_id() -> String:
 	var id := str(Engine.get_meta(META_DEFAULT, SURVIVOR))
 	return id if all().has(id) else SURVIVOR
@@ -174,9 +167,3 @@ static func _def_host() -> Object:
 ## The carry limit for a survivor: the class's, else [param fallback].
 static func carry_limit(fallback: float) -> float:
 	return GSPlayerClassApply.carry_limit(survivor(), fallback)
-
-
-## Writes the survivor class's `immune_to` onto [param combat] for [param entity]; no profile clears it.
-## Called at every spawn, so a respawn never keeps what the last life had.
-static func apply_immunity(combat: Object, entity: int) -> int:
-	return GSGameClassImmunity.apply(combat, survivor(), entity)

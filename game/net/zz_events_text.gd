@@ -105,7 +105,6 @@ static func read_carry(r: GSNetReader) -> Dictionary:
 	return {"json": raw.get_string_from_utf8(), "ok": r.ok()}
 
 
-
 static func write_classed(player_id: int, class_id: StringName, skin: StringName) -> PackedByteArray:
 	var w := GSNetWriter.new()
 	w.write_varint(player_id)
@@ -127,20 +126,10 @@ static func write_shop(json: String) -> PackedByteArray:
 	return w.to_bytes()
 
 
-static func read_shop(r: GSNetReader) -> Dictionary:
-	var raw := r.read_bytes(SHOP_BYTES)
-	return {"json": raw.get_string_from_utf8(), "ok": r.ok()}
-
-
 static func write_buy(item_id: String) -> PackedByteArray:
 	var w := GSNetWriter.new()
 	w.write_string(item_id, ZzEvents.ID_BYTES)
 	return w.to_bytes()
-
-
-static func read_buy(r: GSNetReader) -> Dictionary:
-	var id := r.read_string(ZzEvents.ID_BYTES)
-	return {"id": id, "ok": r.ok()}
 
 
 ## A fitting asked for: the weapon and its [method GSWeaponAttachments.encode] code, which both
@@ -150,12 +139,6 @@ static func write_fit(weapon_id: StringName, code: int) -> PackedByteArray:
 	w.write_string(String(weapon_id), ZzEvents.ID_BYTES)
 	w.write_varint(maxi(code, 0))
 	return w.to_bytes()
-
-
-static func read_fit(r: GSNetReader) -> Dictionary:
-	var id := r.read_string(ZzEvents.ID_BYTES)
-	var code := r.read_varint()
-	return {"id": StringName(id), "code": code, "ok": r.ok() and code >= 0}
 
 
 static func write_notice(text: String) -> PackedByteArray:

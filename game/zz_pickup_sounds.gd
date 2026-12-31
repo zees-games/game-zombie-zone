@@ -55,9 +55,6 @@ static func ammo(own: bool) -> Array[StringName]:
 
 ## Ammunition the server has just handed the local survivor.
 # hot-script: one-off pickup event
-static func own_ammo(audio: ZzAudio, survivor: Node3D) -> void:
-	if survivor != null:
-		play(audio, ammo(true), survivor.global_position)
 
 
 # hot-script: one-off pickup event

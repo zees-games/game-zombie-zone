@@ -275,16 +275,3 @@ func goo_slow(factor: float) -> void:
 			var _on := add_modifier(id)
 		elif has_modifier(id):
 			var _off := remove_modifier(id)
-
-
-## The knock modifier that throws somebody along [param direction] (horizontal).
-static func knock_toward(direction: Vector3) -> StringName:
-	var flat := Vector3(direction.x, 0.0, direction.z)
-
-	if flat.length() < 0.001:
-		flat = Vector3.FORWARD
-
-	# Index 0 is -Z and the indices run clockwise seen from above, which is +X next.
-	var angle := atan2(flat.x, -flat.z)
-	var index := posmod(roundi(angle / (TAU / float(KNOCK_DIRECTIONS))), KNOCK_DIRECTIONS)
-	return StringName(KNOCK_PREFIX + str(index))

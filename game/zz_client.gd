@@ -680,16 +680,6 @@ func _session(id: StringName) -> int:
 	return _watch_id if id == &"local" else ZzNetBridge.session_of(id)
 
 
-func _session_of_killer(by: StringName) -> int:
-	if by == &"local":
-		return _watch_id
-	return ZzNetBridge.session_of(by) if String(by).begins_with("u") else 0
-
-
-func _kind_of_killer(by: StringName) -> StringName:
-	return &"" if by == &"" or by == &"local" or String(by).begins_with("u") else by
-
-
 func _player_of(session_id: int) -> ZzPlayer:
 	if session_id == _watch_id and player != null:
 		return player

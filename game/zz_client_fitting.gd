@@ -94,10 +94,6 @@ func _build_inventory() -> void:
 	hud.add_child(_inventory)
 
 
-func is_fitting_open() -> bool:
-	return _inventory != null and _inventory.visible
-
-
 func open_fitting() -> void:
 	GSSimZzInventoryPreviewNode.open_fitting(self)
 

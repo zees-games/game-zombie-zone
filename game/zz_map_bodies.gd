@@ -21,8 +21,6 @@ func _init(game: ZzGame) -> void:
 
 ## Whether a game script says itself how fast a zombie wades, so the horde has to ask it of every one.
 # hot-script: asked once a horde
-func own_water_pace() -> bool:
-	return GSNativeHooks.overridden(_game, ZzGame, WATER_HOOKS, "zombie paces in water")
 
 
 ## The mechanics' native lane wired to [param occupants], [param points] and [param bodies], the game's own answers, unless a game

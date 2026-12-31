@@ -88,11 +88,6 @@ static func parse_floats(text: String) -> PackedFloat32Array:
 	return out
 
 
-## Price of backpack [param tier] in points; 0 when none is set.
-func backpack_price(tier: int) -> int:
-	return _prices[tier - 1] if tier >= 1 and tier <= _prices.size() else 0
-
-
 # Weapon weights
 
 ## Gives every def of [param catalogue] that no profile weighed (`weight:` in `cfg/addon/zee_weapons/weapon/<id>.yml`,

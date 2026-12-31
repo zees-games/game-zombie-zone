@@ -628,8 +628,6 @@ func _feed_brains() -> void:
 
 ## The barricades told to the native brains again.
 # hot-script: rules only when the bash reach changed
-func _push_barricades() -> void:
-	ZzBrainsFeed.push_barricades(self)
 
 ## Where zombies that fell out of the map last stood on its floor, newest last (a few kept), for
 ## a tool or a console asking how they got there.

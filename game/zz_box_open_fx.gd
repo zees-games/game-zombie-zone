@@ -12,15 +12,5 @@ const REACH := 4.0
 const GONE_MSEC := 500
 
 
-## The world view is dropping [param node]: a box's place is kept for the opening that follows.
-static func on_box_gone(view: Node3D, node: Node3D) -> void:
-	if node == null or not is_instance_valid(node):
-		return
-	if node.has_meta(&"turn"):
-		view.set_meta(&"gone_at", node.global_position)
-		view.set_meta(&"gone_msec", Time.get_ticks_msec())
-	node.queue_free()
-
-
 static func on_box_opened(view: Node3D, who: Node3D, colour: Color) -> void:
 	GSSimZzFrame.open_chest(view, who, colour)

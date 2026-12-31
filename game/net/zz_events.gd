@@ -743,15 +743,6 @@ static func read_loot_moved(r: GSNetReader) -> Dictionary:
 	return _read(Kind.LOOT_MOVED, r)
 
 
-static func write_loot_gone(id: int, by: int) -> PackedByteArray:
-	return write_pair(id, by)
-
-
-static func read_loot_gone(r: GSNetReader) -> Dictionary:
-	var pair := read_pair(r)
-	return {"id": pair["player_id"], "by": pair["other"], "ok": pair["ok"]}
-
-
 ## A box opened: by whom, which type, the outcome's title and the message.
 static func write_box(player_id: int, type_id: StringName, title: String, message: String) -> PackedByteArray:
 	var w := _w()
@@ -888,12 +879,6 @@ static func write_bile(player_id: int, seconds: float) -> PackedByteArray:
 	w.write_varint(player_id)
 	w.write_float_range(clampf(seconds, 0.0, 120.0), 0.0, 120.0, 12)
 	return w.to_bytes()
-
-
-static func read_bile(r: GSNetReader) -> Dictionary:
-	var player_id := r.read_varint()
-	var seconds := r.read_float_range(0.0, 120.0, 12)
-	return {"player_id": player_id, "seconds": seconds, "ok": r.ok()}
 
 
 # Objectives
