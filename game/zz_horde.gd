@@ -1117,13 +1117,8 @@ var _horde_rules: Object = preload("zz_native.gd").create(&"GSSimZzHordeRules")
 # --- Mobs -----------------------------------------------------------------------------------
 
 func _mob_size() -> int:
-	var size := float(config.mob_size + config.mob_size_per_survivor * maxi(_survivor_count() - 1, 0))
+	return GSSimZzHordeTick.mob_size(self)
 
-	if survival:
-		# Survival: as much bigger as the hold is harder (the runtime's intensity).
-		size *= intensity
-
-	return maxi(int(round(size * mob_size_scale)), 1)
 
 # native-twin: GSSimZzHordeRules.mobs
 func _advance_mobs() -> void:
@@ -1132,33 +1127,8 @@ func _advance_mobs() -> void:
 ## A mob of [param size] commons that knows where the team is, out of sight, a few at a time.
 ## [param target] chooses whom they all go for; empty spreads them over the team.
 func spawn_mob(size: int, target: StringName = &"") -> int:
-	var ids := survivor_ids()
+	return GSSimZzHordeTick.spawn_mob(self, size, target)
 
-	if waves_mode and wave_room >= 0:
-		size = mini(size, maxi(wave_room - commons() - pending_commons(), 0))
-
-	if ids.is_empty() or size <= 0:
-		return 0
-
-	var origins: Array[Vector3] = []
-
-	for i in mini(1 + size / 12, 3):
-		var spot := _spawn_point(18.0, 55.0, true)
-
-		if spot != Vector3.INF:
-			origins.append(spot)
-
-	if origins.is_empty():
-		GSLog.debug(CHANNEL, "a mob found nowhere out of sight to come from", {})
-		return 0
-
-	for i in size:
-		var who := target if target != &"" else ids[i % ids.size()]
-		_pending.append([ZzNpcs.COMMON, origins[i % origins.size()], who, ZzZombieBody.FLAG_MOB])
-
-	mob_started.emit(size)
-	GSLog.debug(CHANNEL, "a mob is coming", {"size": size, "from": origins.size()})
-	return size
 
 ## One common zombie from a map's own spawner at [param at], going for a survivor. False with nobody to go for.
 func spawn_common_at(at: Vector3, maker: int = -1) -> bool:
@@ -1177,28 +1147,8 @@ func _release_pending() -> void:
 ## A point out of every survivor's sight between [param near] and [param far] metres from the
 ## nearest of them, ahead along the route when there is one. INF when there is none.
 func _spawn_point(near: float, far: float, prefer_ahead: bool, around: StringName = &"") -> Vector3:
-	var flow := director.flow if prefer_ahead and director.flow != null and director.flow.has_route() else null
-	var party_flow := 0.0
-	var team := PackedVector3Array()
+	return GSSimZzHordeTick.spawn_point(self, near, far, prefer_ahead, around)
 
-	for id in survivor_ids():
-		var at := survivor_position(id)
-
-		if around == &"" or around == id:
-			team.append(at)
-
-		if flow != null:
-			party_flow = maxf(party_flow, flow.flow_of(at))
-
-	var spot := _first_unseen(_near_ground.ranked(director.spawn_points, team, near, far, flow, party_flow, _rng, ZzSpawnGround.DRAWS))
-
-	# On a map hundreds of metres across, ninety draws from all of it rarely hold one point this near:
-	# gm_balkans has 15 000, and its stuck infected were "moved near the survivors" to a hint 380 m away.
-	if spot == Vector3.INF:
-		var close := _near_ground.around(team, near, far)
-		spot = _first_unseen(_near_ground.ranked(close, team, near, far, flow, party_flow, _rng, ZzSpawnGround.NEAR_DRAWS))
-
-	return spot
 
 ## The first of [param spots] (best first) that reaches somebody and nobody sees, or INF. [b]Looked at in order[/b], not
 ## all of them: up to ninety spots times a dozen survivors' eyes was over a thousand rays and a 35 ms tick every time a
@@ -1230,85 +1180,20 @@ var refused_wave: int = 0
 ## came from inside the gym the team was holding, because the gym's back corner was out of
 ## everybody's sight.
 func spawn_wave(size: int) -> int:
-	var ids := survivor_ids()
+	return GSSimZzHordeTick.spawn_wave(self, size)
 
-	if ids.is_empty() or size <= 0:
-		return 0
-
-	var origins: Array[Vector3] = []
-
-	for i in mini(1 + size / 8, 4):
-		var spot := _wave_origin()
-
-		if spot != Vector3.INF:
-			origins.append(spot)
-
-	if origins.is_empty():
-		return 0
-
-	for i in size:
-		_pending.append([ZzNpcs.COMMON, origins[i % origins.size()], ids[(i + _rng.randi()) % ids.size()],
-			ZzZombieBody.FLAG_MOB, WAVE])
-
-	return size
 
 ## A hint the wave can come from: out of sight, at least fifteen metres from everybody, and on
 ## ground that reaches somebody. INF when no hint will do and no point of the graph either.
 ## A hint past `wave_origin_far` is used only when no ground nearer will do, the nearest first: a converted map's
 ## hints can all lie in one far corner (gm_balkans: 545 m), and a common walks 2.2 m/s.
 func _wave_origin() -> Vector3:
-	var nodes := _survivor_nodes()
-	var hints: Array = _doc.get("zombie_spawns", [])
-	# The horde's seeded stream, never Array.shuffle (the global RNG): a seeded round repeats.
-	var order: Array = GSRandomStream.new(_rng.randi()).next_shuffled(range(hints.size()))
+	return GSSimZzHordeTick.wave_origin(self)
 
-	var limit := config.wave_origin_far
-	var far_hint := Vector3.INF
-	var far_gap := INF
-
-	for i: int in order:
-		var p := ZzMapDoc.v3(hints[i])
-		var nearest := INF
-
-		for id in survivor_ids():
-			nearest = minf(nearest, p.distance_to(survivor_position(id)))
-
-		if nearest < 15.0 or nearest >= far_gap or seen_by_survivors(p) or not _reaches_somebody(p, nodes):
-			continue
-
-		if limit <= 0.0 or nearest <= limit:
-			return p
-
-		far_hint = p
-		far_gap = nearest
-
-	var spot := _spawn_point(15.0, 90.0, false)
-
-	if spot == Vector3.INF:
-		spot = far_hint
-
-	return spot if spot != Vector3.INF else _last_resort_origin()
 
 ## A small map holds nothing 15 m from its team that is out of sight (a house that is all start
 ## area), and a wave with no origin never comes: the farthest ground that reaches somebody does,
 ## seen or not.
-func _last_resort_origin() -> Vector3:
-	var nodes := _survivor_nodes()
-	var best := Vector3.INF
-	var best_gap := 2.0
-
-	for p: Vector3 in spawner.nav.data.points:
-		var gap := INF
-
-		for id in survivor_ids():
-			gap = minf(gap, p.distance_to(survivor_position(id)))
-
-		if gap > best_gap and _reaches_somebody(p, nodes):
-			best = p
-			best_gap = gap
-
-	return best
-
 ## The map's own commons (its wanderers) still alive are sent at the team, spread round it. A
 ## survival wave calls it as it begins: a wanderer left idle in the far stands holds a place
 ## under the cap the wave needs. Returns how many were sent.
