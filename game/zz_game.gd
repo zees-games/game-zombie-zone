@@ -725,9 +725,7 @@ func _build_horde() -> void:
 		return
 
 	_tick_native.connect_zombie_deaths(self, horde)
-	horde.maker_child_gone.connect(func(maker: int) -> void:
-		if map != null and map.mechanics != null:
-			map.mechanics.maker_child_gone(maker))
+	_tick_native.connect_maker(self, horde)
 	_follow_ragdoll_reactions()
 	if not ragdoll_rules.changed.is_connected(_follow_ragdoll_reactions):
 		ragdoll_rules.changed.connect(_follow_ragdoll_reactions)

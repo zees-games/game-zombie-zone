@@ -64,8 +64,7 @@ func setup(p_game: Object, p_config: ZzConfig) -> GSResult:
 	lap = ZzLaps.lap(sections, &"setup_warm", lap)
 
 	spawner.spawned.connect(_on_spawned)
-	spawner.removed.connect(_on_removed)
-	spawner.died.connect(_on_died)
+	tick_native.bind_combat(self, spawner, game.combat)
 
 	director = GSNpcDirector.new()
 	director.name = "Director"
@@ -76,8 +75,6 @@ func setup(p_game: Object, p_config: ZzConfig) -> GSResult:
 	director.grace = game.grace if game != null else null
 	add_child(director)
 
-	game.combat.entity_killed.connect(_on_entity_killed)
-	game.combat.damage_applied.connect(_on_damage_applied)
 	lap = ZzLaps.lap(sections, &"setup_director", lap)
 	return GSResult.success(self)
 
@@ -1710,17 +1707,11 @@ func npc_for_entity(entity_id: int) -> GSNpcInstance:
 
 ## Hitboxes and health, sized to the kind: a head a headshot can find, a body.
 func _register_combat(npc: GSNpcInstance) -> void:
-	var opened: GSResult = game.entities.open(
-		GSEntity.KIND_NPC, npc.node, &"", &"", game.now()
-	)
-
-	if not opened.ok:
-		GSLog.error(CHANNEL, "could not open an entity for a zombie", {
-			"npc": String(npc.def.id), "why": opened.error.message,
-		})
+	var entity: int = GSSimZzTick.open_zombie(game, npc)
+	if entity == 0:
+		GSLog.error(CHANNEL, "could not open an entity for a zombie", {"npc": String(npc.def.id)})
 		return
 
-	var entity: int = (opened.value as GSEntityHandle).id
 	var def := npc.def
 	var height := float(def.meta.get("height", 1.75))
 	var radius := float(def.meta.get("radius", 0.32))
@@ -1809,18 +1800,6 @@ func limb_damage(npc: GSNpcInstance, damage: GSDamage) -> float:
 
 	return amount
 
-func _forget_combat(npc: GSNpcInstance) -> void:
-	var entity := entity_id_for(npc)
-
-	if entity == 0:
-		return
-
-	if game.combat != null and is_instance_valid(game.combat):
-		game.combat.forget(entity)
-
-	game.entities.close(entity, GSEntityTable.REASON_KILLED)
-	_by_entity.erase(entity)
-
 func _on_spawned(npc: GSNpcInstance) -> void:
 	var b := npc.node as ZzZombieBody
 
@@ -1849,84 +1828,11 @@ func set_spawn_distance_scale(scale: float) -> void:
 		director.rules.spawn_max_distance = 60.0 * spawn_distance_scale
 		director.rules.spawn_ahead = 35.0 * spawn_distance_scale
 
-## Tells the map's spawner (once) that its zombie is no more.
-func _release_maker_child(npc: GSNpcInstance) -> void:
-	if _maker_of.has(npc.instance_id):
-		var maker: int = _maker_of[npc.instance_id]
-		var _gone := _maker_of.erase(npc.instance_id)
-		maker_child_gone.emit(maker)
-
-func _on_removed(npc: GSNpcInstance, _reason: StringName) -> void:
-	if threat_native != null:
-		threat_native.forget(npc.instance_id)
-
-	_release_maker_child(npc)
-	zombie_removed.emit(npc)
-	_forget_combat(npc)
-
-func _on_died(npc: GSNpcInstance, by: StringName) -> void:
-	_release_maker_child(npc)
-	crowd.forget(crowd.index_of(npc.instance_id))
-	var health: GSHealth = npc.node.get_node_or_null(^"Health") if npc.node != null else null
-	var fatal: GSDamage = health.last_fatal if health != null else null
-	var b := npc.node as ZzZombieBody
-
-	if b != null:
-		b.death = decide_death(npc, fatal)
-	zombie_died.emit(npc, by, fatal)
-
 ## How [param npc] falls, from the hit that killed it: a headshot or a heavy weapon may throw it,
 ## anything else drops it. Seeded from the zombie and the tick, never `randf()`, so a test can
 ## say what it will be.
 func decide_death(npc: GSNpcInstance, fatal: GSDamage) -> GSPlayerDeath:
 	return GSSimZzTick.zombie_reaction(self, npc, fatal)
-
-
-## gs-combat decided a death; gs-npc has to be told, so the brain hears it and the budget
-## comes back.
-func _on_entity_killed(entity_id: int, damage: GSDamage) -> void:
-	if not is_npc_entity(entity_id):
-		return
-
-	var npc: GSNpcInstance = _by_entity.get(entity_id)
-
-	if npc == null:
-		return
-
-	var _reported := spawner.report_death(npc.instance_id, game.key_for_entity(damage.attacker))
-
-## A zombie was hurt: its brain hears who did it, its mirror of its health follows, and a
-## heavy enough hit at close range staggers it.
-func _on_damage_applied(damage: GSDamage) -> void:
-	if not is_npc_entity(damage.victim) or damage.health_lost <= 0.0:
-		return
-
-	var npc: GSNpcInstance = _by_entity.get(damage.victim)
-
-	if npc == null or not npc.is_alive():
-		return
-
-	var health: GSHealth = npc.node.get_node_or_null(^"Health")
-	if health != null:
-		npc.health = health.health
-		if npc.node is ZzZombieBody:
-			(npc.node as ZzZombieBody).health = health.health
-
-	var by: StringName = game.key_for_entity(damage.attacker)
-	npc.engaged_at = spawner.now()
-
-	if npc.brain != null:
-		(npc.brain as GSNpcBrain).damaged(damage.health_lost, by)
-
-	# A weapon that says it burns (a pack's flamethrower) sets what it hits alight.
-	if damage.weapon_id != &"" and game.hazards != null:
-		var def := ZzWeapons.def_of(damage.weapon_id)
-		if def != null and def.tags.has(&"incendiary"):
-			game.hazards.ignite(npc)
-
-	if npc.def.id == ZzNpcs.COMMON and damage.amount >= 24.0 and damage.distance < 5.0 \
-			and npc.brain != null and npc.brain.has_method(&"stagger"):
-		npc.brain.call(&"stagger", damage.direction, 0.35, 3.0)
 
 
 # --- Admin and reporting ------------------------------------------------------------------------

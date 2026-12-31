@@ -615,12 +615,8 @@ func round_decided(won: bool) -> void:
 
 ## A zombie of the map's npc_template_maker [param maker] (an entity index) is dead, gone or never came to be.
 func maker_child_gone(maker: int) -> void:
-	if _logic == null:
-		return
-	var e := _logic.entity_of(maker)
-	if e != null and e.has_method(&"child_gone"):
-		e.call(&"child_gone", _logic)
-		_logic.settle()
+	GSSimZzTick.maker_gone(self, maker)
+
 
 func _on_logic_state(e: GSMapEntity, key: String, value: Variant, _tick: int) -> void:
 	if key == "alive" and value == false and _copies.has(e.index):

@@ -11,47 +11,16 @@ var _armed := false
 
 
 func on_map_spawn(p_io: RefCounted) -> void:
-	var io: GSMapIO = p_io
-	if enabled:
-		_arm(io)
+	GSSimZzTick.start_maker(self, p_io)
 
 
 func _input(p_io: RefCounted, name: String, param: String, activator: Variant, _caller: Variant) -> bool:
-	var io: GSMapIO = p_io
-	match name:
-		"spawn":
-			_spawn(io, activator)
-			return true
-		"__beat":
-			if enabled and _armed and param == str(_gen):
-				_spawn(io, activator)
-				_arm(io)
-			return true
-		"setmaxchildren":
-			keys["maxnpccount"] = param
-			return true
-		"addmaxchildren":
-			keys["maxnpccount"] = str(key_float("maxnpccount", 1.0) + param.to_float())
-			return true
-		"setspawnfrequency":
-			keys["spawnfrequency"] = param
-			return true
-		"setmaxlivechildren":
-			keys["maxlivechildren"] = param
-			return true
-		"setminspawndistance":
-			return true
-	return false
+	return GSSimZzTick.maker_input(self, p_io, name, param, activator)
 
 
 ## One of this maker's zombies died, was removed, or could not be placed.
 func child_gone(p_io: RefCounted) -> void:
-	var io: GSMapIO = p_io
-	_live = maxi(_live - 1, 0)
-	if _live == 0:
-		fire(io, "OnAllLiveChildrenDead", null)
-	if enabled and not _armed:
-		_arm(io)
+	GSSimZzTick.child_gone(self, p_io)
 
 
 ## How many of its zombies are alive.
@@ -60,39 +29,4 @@ func live() -> int:
 
 
 func _enabled_changed(p_io: RefCounted, on: bool) -> void:
-	var io: GSMapIO = p_io
-	_gen += 1
-	_armed = false
-	if on:
-		_arm(io)
-
-
-func _arm(io: GSMapIO) -> void:
-	var every := key_float("spawnfrequency", 5.0)
-	if every <= 0.0 or _spawned >= _limit():
-		_armed = false
-		return
-	_gen += 1
-	_armed = true
-	io.schedule_self(self, "__beat", str(_gen), every)
-
-
-func _limit() -> int:
-	var n := int(key_float("maxnpccount", 1.0))
-	return n if n >= 0 else 1 << 30
-
-
-func _live_limit() -> int:
-	var n := int(key_float("maxlivechildren", 5.0))
-	return n if n > 0 else 1 << 30
-
-
-func _spawn(io: GSMapIO, activator: Variant) -> void:
-	if _spawned >= _limit() or _live >= _live_limit():
-		return
-	_spawned += 1
-	_live += 1
-	io.event("npc_spawn", {"maker": index, "template": key("templatename"), "at": origin(io), "yaw": 0.0})
-	fire(io, "OnSpawnNPC", activator)
-	if _spawned >= _limit():
-		fire(io, "OnAllSpawned", activator)
+	GSSimZzTick.enable_maker(self, p_io, on)
