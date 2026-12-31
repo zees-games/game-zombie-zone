@@ -222,69 +222,6 @@ func _game_tick(_tick: int, delta: float) -> void:
 func _note_pings() -> void:
 	_rules.call(&"note_pings", self)  # perf-lint: allow dynamic_call a native class reached by name
 
-func _keep_the_round_full() -> void:
-	var world := game as ZzGame
-
-	if world == null or bridge == null or _quota == null:
-		return
-
-	# People only. A stand-in is not one, nor a bot put in by hand through the bridge (a test, an admin):
-	# those are never in `_bot_ids`, so they stay outside the count. A leaver is gone from `players` at
-	# once, so nobody half-disconnected is counted.
-	var humans := 0
-
-	for id: StringName in world.players:
-		if not (world.players[id] as ZzPlayer).is_bot:
-			humans += 1
-
-	# Forget any that have gone for some other reason — a round reset, an admin — so the
-	# count below is of stand-ins that actually exist.
-	for index in range(_bot_ids.size() - 1, -1, -1):
-		if not world.players.has(_bot_ids[index]):
-			_bot_ids.remove_at(index)
-
-	# `zz_bots 0` takes the stand-ins out as well as not adding more: a switch that left the
-	# ones already in until a map change would be an operator with no way to empty a server.
-	var wanted := 0
-	var slots: int = server.config.max_players if server != null and server.config != null else -1
-	world.server_slots = slots
-	if _bots == null or _bots.get_bool():
-		wanted = _quota.wanted(humans, slots)
-
-		# A map built for a dozen raises the count to a dozen in fill mode (the default); the operator's
-		# bot_quota still wins when higher, and `zz_team_from_map 0` turns this off.
-		if _quota.mode() == GSBotQuota.Mode.FILL and world.team_size() > _quota.quota():
-			wanted = GSBotQuota.compute(GSBotQuota.Mode.FILL, world.team_size(), humans, slots,
-				_quota.empty_cvar == null or _quota.empty_cvar.get_bool())
-
-	if world.config.bot_max > 0:
-		wanted = mini(wanted, world.config.bot_max)
-
-	for _i in range(maxi(wanted - _bot_ids.size(), 0)):
-		var bot: ZzPlayer = bridge.call("add_bot", _bot_name(world))
-
-		if bot == null:
-			break
-
-		_bot_ids.append(bot.player_id)
-
-	# Newest first, so the stand-in a person replaces is the one that arrived last and the
-	# ones that have been playing longest keep playing.
-	while _bot_ids.size() > wanted:
-		var leaving: StringName = _bot_ids.pop_back()
-		bridge.call("remove_player", ZzNetBridge.session_of(leaving))
-
-## Names for the stand-ins, so a scoreboard of four is readable: one nobody in [param world] has yet,
-## from this game's survivors through gs-bot's [GSBotNames] (never doubles one up, same from run
-## to run). Random drawing once gave a dedicated run three called Odell.
-static func _bot_name(world: ZzGame) -> String:
-	var taken: Array = []
-
-	for id: StringName in world.players:
-		taken.append((world.players[id] as ZzPlayer).display_name)
-
-	return GSBotNames.pick(taken, world.players.size(), ZzBots.BOT_NAMES)
-
 ## Joins the bridge's chat seam to the services layer's router, here because this is the only object
 ## holding both: the bridge knows the wire, the services know the rules, so a client cannot send a
 ## line with somebody else's name (only a channel id and a string cross).

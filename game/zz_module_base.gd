@@ -54,6 +54,8 @@ var _since_roster_check: float = 0.0
 
 ## How many stand-ins this module has put in, so it can take them out again.
 var _bot_ids: Array[StringName] = []
+var _bot_names: Array = ZzBots.BOT_NAMES
+var _bot_fallback: Array = GSBotNames.POOL
 
 ## The players' vote for the next map; null when it could not be built.
 var vote: ZzVote = null
