@@ -1680,16 +1680,6 @@ func _setup_frame() -> void:
 	})
 
 
-## The prompt line's words, and the shop menu that follows them.
-# hot-script: hud the prompt line
-func _present_prompt() -> void:
-	var prompt := _prompt()
-	if prompt == "" and _near_trader() and not (_shop_menu != null and _shop_menu.is_open()):
-		prompt = _use_line(Vector2i(-7, 0), "{k} — trade")
-	hud.set_prompt(prompt)
-	_follow_shop_menu()
-
-
 ## The box in the hands under the camera, made once; `GSSimZzFrame` shows it while one is out.
 func _make_box_hands() -> void:
 	if box_hands != null and is_instance_valid(box_hands):

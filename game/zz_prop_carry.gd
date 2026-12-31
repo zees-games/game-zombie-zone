@@ -78,23 +78,6 @@ func throw_held(box: GSPropBodyBox, player_id: StringName, direction: Vector3, s
 	return index
 
 
-## What the use key would do now, for a prompt: "put down" when a loose prop sits at the hold point, "pick up <kind>" when one is in reach, else "".
-## Reads only bodies, so a client's mirror of the toys answers as the server does.
-func hint(box: GSPropBodyBox, eye: Vector3, direction: Vector3, mask: int, lift_mass: float) -> String:
-	if box == null or not box.is_inside_tree() or box.count() == 0:
-		return ""
-	var hold := eye + direction.normalized() * HOLD_DISTANCE
-	if _native.at_hold(box.toys, hold, KINDS):
-		return "put down"
-	var query := PhysicsRayQueryParameters3D.create(eye, eye + direction.normalized() * REACH, mask | box.loose_layer)
-	query.collide_with_areas = false
-	var found := box.get_world_3d().direct_space_state.intersect_ray(query)
-	var toy := GSPropBodyBox.toy_of(found.get("collider")) if not found.is_empty() else null
-	if toy != null and toy.body != null and KINDS.has(toy.kind) and float(toy.def.get("mass", 1.0)) <= lift_mass:
-		return "pick up %s" % toy.kind
-	return ""
-
-
 ## Moves every held prop to its carrier's hold point (`GSSimZzPropCarry`); a carrier who is gone, dead or down drops it.
 func advance(box: GSPropBodyBox, game: Node, mask: int) -> void:
 	if held.is_empty():
