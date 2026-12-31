@@ -516,11 +516,8 @@ func _build_netcode() -> GSResult:
 			hud.set_effects(rows))
 	ZzHurtView.wire_bridge(self, _on_hurt)
 	bridge.hit_received.connect(_hands_relay.confirmed.bind(self))
-	bridge.splat_received.connect(func(point: Vector3, normal: Vector3) -> void:
-		if blood != null:
-			var _splat := blood.splat_at(point, normal))
-	bridge.impact_received.connect(func(marks: Array) -> void:
-		var _placed := ZzImpactMarks.place(game.effects, marks))
+	bridge.splat_received.connect(_hands_relay.remote_splat.bind(self))
+	bridge.impact_received.connect(_hands_relay.remote_marks.bind(self))
 	bridge.notice_received.connect(_on_notice)
 	bridge.fitting_received.connect(_on_fitting_resync)
 	bridge.possess_received.connect(func(net_id: int) -> void: _possessed_net_id = net_id)
