@@ -317,12 +317,7 @@ func _label_components() -> void:
 ## Its own piece and every piece [member _reach] says it leads to: [method connected] answers per piece, so gs-npc's
 ## partial-path end reads those pieces' points instead of asking it point by point.
 func _pieces_reached(label: int) -> PackedInt32Array:
-	var sim := GSNpcNavReach.native()
-
-	if sim == null:
-		return PackedInt32Array([label])  # perf-lint: allow alloc only without the library
-
-	return sim.row_pieces(_reach, _reach_words, label)
+	return GSNpcNavReach.native().row_pieces(_reach, _reach_words, label)
 
 
 ## Whether a zombie at point [param a] can walk to point [param b]. One way, like its edges: the top of a ledge is
