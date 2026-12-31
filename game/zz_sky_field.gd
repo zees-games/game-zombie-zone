@@ -116,42 +116,12 @@ func ground(at: Vector3) -> Vector3:
 
 ## Reads a new map's sky early instead of at the first box, a slice of its boxes and then of the height pick a tick.
 func warm() -> void:
-	var map: Node = game.map
-
-	if map == null:
-		return
-
-	if map.get_instance_id() == _map_id:
-		if _reading or _picking:
-			var until := Time.get_ticks_usec() + PICK_BUDGET_USEC
-			_warm_step()
-
-			while (_reading or _picking) and Time.get_ticks_usec() < until:
-				_warm_step()
-
-		return
-
-	_waited += 1
-
-	if _waited >= WARM_TICKS:
-		_waited = 0
-		_begin_read(map)
-
-
-# hot-script: once per map, PICK_BUDGET_USEC a tick at most
-func _warm_step() -> void:
-	if _reading:
-		_read_step()
-	else:
-		_pick_step()
+	GSSimZzSmallTicks.warm_sky(self)
 
 
 ## Casts what is left of the height pick now. For tools: in a match it would stall a tick on a big map.
 func finish_pick() -> void:
-	_detect()
-
-	while _picking:
-		_pick_step()
+	GSSimZzSmallTicks.detect_sky(self, true)
 
 
 ## The horizontal reach of the sky (y is unused).
@@ -168,150 +138,17 @@ func altitude() -> float:
 
 ## The sky's extent for whoever needs it now: what [method warm] has not read yet is read here.
 func _detect() -> void:
-	var map: Node = game.map
-
-	if map == null:
-		_extent = AABB(Vector3(-60.0, 0.0, -60.0), Vector3(120.0, 0.0, 120.0))
-		_altitude = OPEN_SKY
-		_reading = false
-		_picking = false
-		return
-
-	if map.get_instance_id() != _map_id:
-		_begin_read(map)
-
-	while _reading:
-		_read_step()
-
-
-# hot-script: once per map
-func _begin_read(map: Node) -> void:
-	_map_id = map.get_instance_id()
-	_region = map.boundary_region if map.boundary_region.size != Vector3.ZERO else map.playable_region()
-	_boxes = map.doc.get("boxes", [])  # perf-lint: allow all the map is read once
-	_read_at = 0
-	_sky = AABB()
-	_all = AABB()
-	_have_sky = false
-	_have_all = false
-	_hidden.clear()
-	_picking = false
-	_reading = true
-
-
-## One box of the map, and past the last one the sky they make.
-# hot-script: once per map and box, PICK_BUDGET_USEC a tick at most
-func _read_step() -> void:
-	if _read_at >= _boxes.size():
-		_finish_read()
-		return
-
-	var box: Dictionary = _boxes[_read_at]  # perf-lint: allow all the map is read once
-	_read_at += 1
-	var size := ZzMapDoc.v3(box["size"])
-	var box_aabb := AABB(ZzMapDoc.v3(box["at"]) - size * 0.5, size)
-	var kind := str(box.get("kind", ""))  # perf-lint: allow all the map is read once
-
-	if kind == "sky":
-		_sky = _sky.merge(box_aabb) if _have_sky else box_aabb
-		_have_sky = true
-		return
-
-	_all = _all.merge(box_aabb) if _have_all else box_aabb
-	_have_all = true
-
-	if kind == "clip" or kind == "nodraw":
-		_hidden.append(box_aabb)
-
-
-# hot-script: once per map
-func _finish_read() -> void:
-	_reading = false
-	_boxes = []  # perf-lint: allow all the map is read once
-
-	if _region.size == Vector3.ZERO:
-		_region = _all if _have_all else AABB(Vector3(-40.0, 0.0, -40.0), Vector3(80.0, 8.0, 80.0))
-
-	_extent = _sky if _have_sky else _region.grow(40.0)
-
-	# The region's floor and top say nothing about where people stand (a converted map carries a
-	# skybox room far below and towers far above), so heights are measured from the ground in play.
-	var ground := play_ground()
-	var base := _region.position.y
-
-	if not ground.is_empty():
-		var ys := PackedFloat32Array()
-
-		for at: Vector3 in ground:
-			ys.append(at.y)
-
-		ys.sort()
-		base = ys[(ys.size() - 1) * 4 / 5]
-
-	var over: Array[AABB] = []  # perf-lint: allow all the map is read once
-
-	for box_aabb: AABB in _hidden:
-		if box_aabb.end.y > base + 3.0:
-			over.append(box_aabb.grow(0.1))
-
-	_hidden = over
-	_start_pick(ground, base)
+	GSSimZzSmallTicks.detect_sky(self, false)
 
 
 ## Ground people stand on: spawns, zombie spawns, nav floors and terrain, thinned.
-func play_ground() -> Array[Vector3]:  # perf-lint: allow all the map is read once
-	var out: Array[Vector3] = []  # perf-lint: allow all the map is read once
-	var map: Node = game.map
-
-	if map == null:
-		return out
-
-	var doc: Dictionary = map.doc  # perf-lint: allow all the map is read once
-
-	for side: String in (doc.get("spawns", {}) as Dictionary):  # perf-lint: allow all the map is read once
-		for entry: Dictionary in doc["spawns"][side]:  # perf-lint: allow all the map is read once
-			out.append(ZzMapDoc.v3(entry["at"]))  # perf-lint: allow all the map is read once
-
-	for at: Variant in doc.get("zombie_spawns", []):  # perf-lint: allow all the map is read once
-		if at is Array:  # perf-lint: allow all the map is read once
-			out.append(ZzMapDoc.v3(at))  # perf-lint: allow all the map is read once
-
-	for f: Array in (doc.get("nav", {}) as Dictionary).get("floors", []):  # perf-lint: allow all the map is read once
-		out.append(Vector3((float(f[0]) + float(f[2])) * 0.5, float(f[4]), (float(f[1]) + float(f[3])) * 0.5))  # perf-lint: allow all the map is read once
-
-	if map.terrain != null:
-		for p: Vector3 in map.terrain.walk_points(12.0):  # perf-lint: allow all the map is read once
-			out.append(p)  # perf-lint: allow all the map is read once
-
-	if out.size() <= GROUND_POINTS:
-		return out
-
-	var thinned: Array[Vector3] = []  # perf-lint: allow all the map is read once
-
-	for i in GROUND_POINTS:
-		thinned.append(out[i * out.size() / GROUND_POINTS])  # perf-lint: allow all the map is read once
-
-	return thinned
+func play_ground() -> Array[Vector3]:
+	return GSSimZzSmallTicks.sky_ground(self)
 
 
-## [method ZzGame.ray_hit] for what can be seen: invisible brushes (clip, nodraw) are looked through.
+## Invisible brushes are looked through.
 func sight(from: Vector3, to: Vector3) -> Vector3:
-	var start := from
-
-	for hop in HIDDEN_HOPS:
-		var hit: Vector3 = game.ray_hit(start, to)
-
-		if hit == Vector3.INF:
-			return hit
-
-		var past := _past_hidden(hit, to)
-
-		if past == Vector3.INF:
-			return hit
-
-		start = past
-
-	return Vector3.INF
+	return GSSimZzSmallTicks.sky_sight(self, from, to)
 
 
 ## One end of a plane's pass: [param end] pulled in to just short of the wall or tower between it and
@@ -324,92 +161,3 @@ func run_end(mid: Vector3, end: Vector3) -> Vector3:
 		return end
 
 	return mid.move_toward(end, maxf(mid.distance_to(hit) - 1.5, MIN_RUN))
-
-
-## Where the segment leaves the invisible brush [param hit] is on, or INF when it is on none.
-func _past_hidden(hit: Vector3, to: Vector3) -> Vector3:
-	for box: AABB in _hidden:
-		if not box.has_point(hit):
-			continue
-
-		var out: Variant = box.intersects_segment(to, hit)
-
-		if out == null or box.has_point(to):
-			return to
-
-		return (out as Vector3).move_toward(to, 0.05)
-
-	return Vector3.INF
-
-
-## Sets up the pick of the height over [param base] from which planes are most seen and have most room,
-## leaning high. A height's score is seen (counted twice) plus room to fly, both 0..1, from a sample of the ground.
-func _start_pick(ground: Array[Vector3], base: float) -> void:
-	_altitude = base + OPEN_SKY
-	_ground = ground
-	_base = base
-	_half = clampf(maxf(_extent.size.x, _extent.size.z) * 0.5, MIN_RUN, SCORE_RUN)
-	_picking = not ground.is_empty()
-	_pick_height = 0
-	_pick_point = 0
-	_pick_ray = 0
-	_pick_total = 0.0
-	_pick_score = -1.0
-	_pick_best = _altitude
-
-
-## One sight line of the pick.
-func _pick_step() -> void:
-	var count := mini(SCORE_POINTS, _ground.size())
-	var eye := _ground[_pick_point * _ground.size() / count] + Vector3.UP * 1.6
-	var mid := Vector3(eye.x, maxf(_base + HEIGHTS[_pick_height], eye.y + 1.0), eye.z)
-
-	if _pick_ray < UP_RAY:
-		var look := Vector3(eye.x, mid.y, eye.z) + COMPASS[_pick_ray] * LOOK_REACH
-
-		if sight(eye, look) == Vector3.INF:
-			_pick_total += 2.0
-			_pick_ray = UP_RAY
-		else:
-			_pick_ray += 1
-
-		return
-
-	if _pick_ray == UP_RAY:
-		if sight(eye, mid) == Vector3.INF:
-			_pick_ray += 1
-		else:
-			_next_point(count)
-
-		return
-
-	var hit := sight(mid, mid + COMPASS[_pick_ray - UP_RAY - 1] * _half)
-	_pick_total += (1.0 if hit == Vector3.INF else mid.distance_to(hit) / _half) * 0.25
-	_pick_ray += 1
-
-	if _pick_ray == POINT_RAYS:
-		_next_point(count)
-
-
-## On to the next ground point, and past the last one to the next height; past the last height it is picked.
-func _next_point(count: int) -> void:
-	_pick_ray = 0
-	_pick_point += 1
-
-	if _pick_point < count:
-		return
-
-	var h := HEIGHTS[_pick_height]
-	var score := _pick_total / count + minf(h, OPEN_SKY) / OPEN_SKY * 0.5
-
-	if score > _pick_score:
-		_pick_score = score
-		_pick_best = _base + h
-
-	_pick_point = 0
-	_pick_total = 0.0
-	_pick_height += 1
-
-	if _pick_height == HEIGHTS.size():
-		_altitude = _pick_best
-		_picking = false
