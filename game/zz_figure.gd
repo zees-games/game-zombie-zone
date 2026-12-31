@@ -228,12 +228,6 @@ static func carry_class(id: StringName) -> StringName:
 static var _classes: Dictionary = {}
 
 
-## A shot shoulders the gun for a moment (the carry's aim stance): nobody fires from the hip-low ready.
-func _kicked(kind: int) -> void:
-	if kind != ZeeWeaponNet.KIND_SWING and person != null and person.carry != null and _carry_kind != &"":
-		person.carry.fired()
-
-
 ## The carried box: on the back while it is packed, in front of the chest once it is out (the
 ## gun is put away), lowered to the ground and opened as [param deploying] (0..1) fills, with a
 ## ring that closes in on the survivor. What a team-mate sees of the deploy. Built here; posed
