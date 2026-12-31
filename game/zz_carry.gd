@@ -141,25 +141,4 @@ func describe_kits() -> Dictionary[String, float]:
 
 ## The owner's view, for the CARRY event and the HUD: weight, limit, backpack and the weapons by slot (in hand first).
 func state_json(player: Object) -> String: # hot-script: runs only when the carried load changes
-	var rig: Object = player.get(&"weapons")
-	var arsenal: GSWeaponArsenal = rig.arsenal if rig != null else null
-	if arsenal == null:
-		return JSON.stringify({"on": false})
-	var guns: Array = [] # perf-lint: allow all the owner's document, sent only when the load changes
-	var catalogue := ZzPacks.attachment_catalogue()
-	var slots := {}
-	for slot: int in arsenal.slots():
-		var ids: Array = []
-		for w in arsenal.weapons_in(slot):
-			ids.append(String(w.id()))
-			var fit := 0 if w.fitting == null else catalogue.encode(w.def, w.fitting)
-			guns.append([String(w.id()), slot, snappedf(carry.weight_of(w.def) if carry.enabled else w.def.weight, 0.01), fit]) # perf-lint: allow all the owner's document, sent only when the load changes
-		slots[str(slot)] = ids
-	if not carry.enabled:
-		return JSON.stringify({"on": false, "guns": guns, "iw": describe_kits()}) # perf-lint: allow all the owner's document, sent only when the load changes
-	return JSON.stringify({
-		"guns": guns, "iw": describe_kits(),
-		"on": true, "w": snappedf(loaded(player, arsenal), 0.1), "l": snappedf(arsenal.capacity(), 0.1),
-		"tier": arsenal.backpack_tier, "max": carry.max_backpack_tier(), "scale": snappedf(carry.speed_scale(loaded(player, arsenal), arsenal.capacity()), 0.01),
-		"cur": arsenal.current_slot(), "slots": slots,
-	})
+	return GSSimZzCarryWatch.state_json(self, player)

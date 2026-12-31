@@ -515,7 +515,7 @@ func _build_netcode() -> GSResult:
 	bridge.fitting_received.connect(_on_fitting_resync)
 	bridge.possess_received.connect(func(net_id: int) -> void: _possessed_net_id = net_id)
 	bridge.shop_received.connect(_on_shop_json)
-	bridge.carry_received.connect(_on_carry_json)
+	bridge.carry_received.connect(GSSimZzFrame.carry_received.bind(self))
 	bridge.npc_added.connect(GSSimZzFrame.npc_added.bind(self))
 	bridge.npc_removed.connect(GSSimZzFrame.npc_removed.bind(self))
 	bridge.loot_added.connect(GSSimZzFrame.floor_added.bind(self, false))
@@ -629,9 +629,7 @@ func _hear_the_world() -> void:
 			_on_notice(text))
 	if game.shop != null:
 		game.shop_changed.connect(func() -> void: _on_shop_json(game.shop.state_json()))
-	game.carry_changed.connect(func(id: StringName) -> void:
-		if id == &"local" and hud != null and game.players.has(id):
-			hud.set_carry(JSON.parse_string(game.carry.state_json(game.players[id])) as Dictionary))
+	game.carry_changed.connect(GSSimZzFrame.local_carry.bind(self))
 	game.refused.connect(func(id: StringName, why: String) -> void:
 		if id == &"local":
 			_on_notice(why)
@@ -881,55 +879,6 @@ func _prewarm_weapons(held_id: StringName) -> void:
 
 
 ## The server's word on what is carried: the HUD shows it, and a weapon this end never heard of is given.
-func _on_carry_json(json: String) -> void:
-	var state: Variant = JSON.parse_string(json)
-	if not state is Dictionary:
-		return
-	_carry_state = state
-	if hud != null:
-		hud.set_carry(state)
-	var _moved := _mirror.sync(game.config)
-	if player != null and player.controller != null:
-		player.controller.set_weight_scale(float((state as Dictionary).get("scale", 1.0)))
-		if player.controller.motor != null:
-			var limit := maxf(float((state as Dictionary).get("l", 1.0)), 0.1)
-			player.controller.motor.load_fraction = float((state as Dictionary).get("w", 0.0)) / limit if bool((state as Dictionary).get("on", false)) else 0.0
-	if weapons == null or weapons.arsenal == null:
-		return
-	var slots: Dictionary = (state as Dictionary).get("slots", {})
-	var told := {}
-	for key in slots:
-		for id: Variant in slots[key]:
-			told[StringName(str(id))] = true
-	var arsenal: GSWeaponArsenal = weapons.arsenal
-	var dropped := false
-	for slot: int in arsenal.slots():
-		for held in arsenal.weapons_in(slot):
-			dropped = dropped or not told.has(held.id())
-	if dropped:
-		# The server put something down (an over-limit drop, a swap): this end rebuilds to its list.
-		# A rebuilt gun starts in its first mode, so the chosen ones are put back after.
-		var modes := {}
-		for slot: int in arsenal.slots():
-			for held in arsenal.weapons_in(slot):
-				modes[held.id()] = held.fire_mode_index
-		for slot: int in arsenal.slots():
-			while not arsenal.weapons_in(slot).is_empty() and arsenal.take(slot).ok:
-				pass
-		for key in slots:
-			var ids: Array = (slots[key] as Array).duplicate()
-			ids.reverse()
-			for id: Variant in ids:
-				var _back := ZzThrowables.give(arsenal, StringName(str(id)), false)
-		for slot: int in arsenal.slots():
-			for held in arsenal.weapons_in(slot):
-				held.fire_mode_index = int(modes.get(held.id(), held.fire_mode_index))
-	for key in slots:
-		for id: Variant in slots[key]:
-			if not weapons.arsenal.carries(StringName(str(id))):
-				var _given := ZzThrowables.give(weapons.arsenal, StringName(str(id)))
-
-
 func _strip_locally() -> void: # hot-script: when the guns are taken away
 	GSSimZzFrame.strip_local(self)
 

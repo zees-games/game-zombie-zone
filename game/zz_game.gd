@@ -2242,14 +2242,9 @@ func _wire_carry(player: ZzPlayer) -> void:
 	carry.tune_catalogue(arsenal.catalogue)
 	arsenal.carry = carry.configured(config).carry
 	player.carry_dirty = true
-	var mark := _mark_carry_dirty.bind(player)
-
+	var mark := GSSimZzCarryWatch.dirty.bind(player)
 	if not arsenal.carried_changed.is_connected(mark):
 		arsenal.carried_changed.connect(mark)
-
-
-func _mark_carry_dirty(player: ZzPlayer) -> void:
-	player.carry_dirty = true
 
 
 ## Wears backpack [param tier] if it is bigger than the one worn; says why not.
@@ -2274,9 +2269,7 @@ func _carry_update() -> void:
 ## [param player] dropped [param dropped] over the weight limit: told, and laid on the floor.
 # hot-script: rules only when a load went over the limit
 func _too_heavy(player: ZzPlayer, dropped: StringName) -> void:
-	told.emit(player.player_id, "Too heavy: you dropped %s." % ZzWeapons.title_of(dropped)) # perf-lint: allow string_build only when a gun is dropped
-	if loot != null:
-		var _laid := loot.add(ZzLoot.WEAPON, dropped, player.global_position, 120.0)
+	GSSimZzCarryWatch.drop_overweight(self, player, dropped)
 
 
 ## The speed the load of [param player] leaves them, told to who draws it.
