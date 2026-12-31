@@ -31,14 +31,22 @@ var _kind: Label = null
 var _body: Label = null
 var _price: Label = null
 var _buy: Button = null
-var _rows: Dictionary[String, Button] = {}
+var _rows: Dictionary = {}
 var _signature: int = 0
+var _normal: StyleBoxFlat
+var _hover: StyleBoxFlat
+var _selected: StyleBoxFlat
 
 
 func _init() -> void:
 	name = "ShopMenu"
 	_look = GSUiTheme.default_theme()
 	theme = _look.build(1.0)
+	_normal = GSEditorStyle.row(_look)
+	_hover = GSEditorStyle.row(_look, true)
+	_selected = GSEditorStyle.row(_look, true)
+	_selected.set_border_width_all(2)
+	_selected.border_color = _look.accent
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	custom_minimum_size = Vector2(940.0, 560.0)
 	offset_left = -470.0
@@ -68,24 +76,8 @@ func _init() -> void:
 	column.add_child(GSEditorStyle.text("Click a card, then Buy (or click it again). Esc closes. Walk away and it closes itself.", _look.text_faint, _look.font_size - 2))
 
 
-## Starts drawing the pictures of what is for sale, so they are there when the menu opens.
-# hot-script: trader menu UI, redrawn on change only
-func warm(p_items: Array) -> void:  # perf-lint: allow all parsed server JSON, on a redraw only
-	for it: Dictionary in p_items:  # perf-lint: allow all parsed server JSON, on a redraw only
-		ZzWeaponPictures.texture(StringName(str(it.get("w", ""))))  # perf-lint: allow all parsed server JSON, on a redraw only
-
-
-## Opens on [param p_items] with [param p_money] held.
-func open(p_items: Array, p_money: int, p_state_fn: Callable) -> void:  # perf-lint: allow untyped_array parsed from the server's JSON
-	items = p_items
-	money = p_money
-	state_fn = p_state_fn
-	visible = true
-	# Above the HUD's notices, which are later siblings.
-	move_to_front()
-	_signature = 0
-	_rebuild()
-	grab_focus_on_first()
+func open(p_items: Array, p_money: int, p_state_fn: Callable) -> void:
+	GSSimZzFrame.open_trader(self, p_items, p_money, p_state_fn)
 
 
 func close() -> void:
@@ -96,19 +88,8 @@ func is_open() -> bool:
 	return visible
 
 
-## Redraws prices and states without losing the selection (a purchase, a new balance). The client calls this every frame; nothing is rebuilt unless what is shown changed, because a card freed between a press and its release is a click that never lands.
-func refresh(p_items: Array, p_money: int) -> void:  # perf-lint: allow untyped_array parsed from the server's JSON
-	items = p_items
-	money = p_money
-	if visible and _current_signature() != _signature:
-		_rebuild()
-
-
-func grab_focus_on_first() -> void:
-	if _rows.has(selected):
-		_rows[selected].grab_focus()
-	elif _list.get_child_count() > 0:
-		(_list.get_child(0) as Control).grab_focus()
+func refresh(p_items: Array, p_money: int) -> void:
+	GSSimZzFrame.refresh_trader(self, p_items, p_money)
 
 
 func _build_head(column: VBoxContainer) -> void:
@@ -171,7 +152,7 @@ func _build_detail(split: HBoxContainer) -> void:
 	_buy.add_theme_stylebox_override("normal", GSEditorStyle.box_of(_look.good, _look.radius_chip, 6.0))
 	_buy.add_theme_stylebox_override("hover", GSEditorStyle.box_of(_look.good.lightened(0.12), _look.radius_chip, 6.0))
 	_buy.add_theme_stylebox_override("pressed", GSEditorStyle.box_of(_look.good.darkened(0.2), _look.radius_chip, 6.0))
-	_buy.pressed.connect(_ask_to_buy)
+	_buy.pressed.connect(GSSimZzFrame.buy_selected.bind(self))
 	detail.add_child(_buy)
 
 
@@ -183,185 +164,3 @@ func _picture_rect(height: float) -> TextureRect:
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rect
-
-
-## The weapon's model picture, else its sprite, else nothing.
-# hot-script: trader menu UI, redrawn on change only
-func _show_picture(rect: TextureRect, it: Dictionary) -> void:  # perf-lint: allow all parsed server JSON, on a redraw only
-	var weapon: StringName = StringName(str(it.get("w", "")))  # perf-lint: allow all parsed server JSON, on a redraw only
-	var picture: Texture2D = ZzWeaponPictures.texture(weapon)
-	if picture != null:
-		rect.texture = picture
-		rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		return
-	rect.texture = ZzWeaponIcons.shared.texture(weapon) if weapon != &"" else null
-	ZzWeaponIcons.shared.filter(rect, rect.texture != null)
-
-
-func _ask_to_buy() -> void:
-	if selected != "":
-		buy_requested.emit(selected)
-
-
-# hot-script: trader menu UI, redrawn on change only
-func _state_of(it: Dictionary) -> String:
-	return GSSimZzFrame.shop_state(self, it)
-
-
-func _current_signature() -> int:
-	return GSSimZzFrame.shop_signature(self)
-
-
-func _categories() -> Array[String]:
-	var have: Dictionary[String, bool] = {}
-	for it: Dictionary in items:
-		have[str(it.get("cat", ""))] = true  # perf-lint: allow string_build on a rebuild
-	var out: Array[String] = []
-	for c: String in CATEGORY_ORDER:
-		if have.has(c):
-			out.append(c)
-	for c: String in have:
-		if not out.has(c):
-			out.append(c)
-	return out
-
-
-# hot-script: trader menu UI, redrawn on change only
-func _rebuild() -> void:
-	var all: Array[String] = _categories()
-	if not all.has(category):
-		category = all[0] if not all.is_empty() else ""
-	_build_tabs(all)
-	_show_category(category)
-	_signature = _current_signature()
-
-
-func _build_tabs(all: Array[String]) -> void:
-	for child: Node in _tabs.get_children():
-		_tabs.remove_child(child)
-		child.queue_free()
-	for c: String in all:
-		var tab: Button = GSEditorStyle.button(_look, str(CATEGORY_TITLES.get(c, c.capitalize())))  # perf-lint: allow string_build on a rebuild
-		tab.toggle_mode = true
-		tab.button_pressed = c == category
-		tab.pressed.connect(_pick_category.bind(c))  # perf-lint: allow dynamic_call once per tab built
-		_tabs.add_child(tab)
-
-
-func _pick_category(c: String) -> void:
-	category = c
-	selected = ""
-	_scroll.scroll_vertical = 0
-	_rebuild()
-
-
-func _show_category(c: String) -> void:
-	category = c
-	_money_label.text = "%d points" % money  # perf-lint: allow string_build on a rebuild
-	var kept_scroll: int = _scroll.scroll_vertical
-
-	for child: Node in _list.get_children():
-		_list.remove_child(child)
-		child.queue_free()
-	_rows.clear()
-
-	var first: String = ""
-	for it: Dictionary in items:
-		if str(it.get("cat", "")) != c:  # perf-lint: allow string_build on a rebuild
-			continue
-		var id: String = str(it["id"])  # perf-lint: allow string_build on a rebuild
-		_list.add_child(_card(id, it))
-		if first == "":
-			first = id
-
-	if selected == "" or not _rows.has(selected):
-		selected = first
-	_select(selected)
-	_scroll.set_deferred("scroll_vertical", kept_scroll)  # perf-lint: allow dynamic_call after layout, on a rebuild
-
-
-func _card(id: String, it: Dictionary) -> Button:
-	var why: String = _state_of(it)
-	var price: int = int(it.get("price", 0))
-	var pictured: bool = str(it.get("w", "")) != ""  # perf-lint: allow string_build on a rebuild
-
-	var row: Button = Button.new()
-	row.custom_minimum_size = Vector2(0.0, CARD_PICTURE + 58.0 if pictured else 62.0)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.focus_mode = Control.FOCUS_ALL
-	row.add_theme_stylebox_override("hover", GSEditorStyle.row(_look, true))
-	row.add_theme_stylebox_override("pressed", GSEditorStyle.row(_look, true))
-	row.pressed.connect(_clicked.bind(id))  # perf-lint: allow dynamic_call once per card built
-
-	var inside: VBoxContainer = VBoxContainer.new()
-	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
-	inside.alignment = BoxContainer.ALIGNMENT_CENTER
-	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(inside)
-	if pictured:
-		var picture: TextureRect = _picture_rect(CARD_PICTURE)
-		_show_picture(picture, it)
-		inside.add_child(picture)
-
-	var line: HBoxContainer = HBoxContainer.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inside.add_child(line)
-	var named: Label = GSEditorStyle.text(str(it.get("name", id)), _look.text)  # perf-lint: allow string_build on a rebuild
-	named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	named.clip_text = true
-	line.add_child(named)
-	line.add_child(GSEditorStyle.text(str(price), _look.danger if why == "" and price > money else _look.accent, _look.font_size + 3))  # perf-lint: allow string_build on a rebuild
-	if why != "":
-		inside.add_child(GSEditorStyle.text(why, _look.text_dim, _look.font_size - 2))
-		row.modulate = Color(1.0, 1.0, 1.0, 0.55)
-	_rows[id] = row
-	return row
-
-
-func _clicked(id: String) -> void:
-	if id == selected and visible:
-		var item: Dictionary = _item(id)  # perf-lint: allow all parsed server JSON, on a redraw only
-		if _state_of(item) == "" and int(item.get("price", 0)) <= money:
-			buy_requested.emit(id)
-			return
-	_select(id)
-
-
-func _item(id: String) -> Dictionary:
-	for it: Dictionary in items:
-		if str(it["id"]) == id:  # perf-lint: allow string_build on a click or a rebuild
-			return it
-	return {}  # perf-lint: allow alloc on a click or a rebuild
-
-
-# hot-script: trader menu UI, redrawn on change only
-func _select(id: String) -> void:
-	selected = id
-	for rid: String in _rows:
-		var box: StyleBoxFlat = GSEditorStyle.row(_look, rid == id)
-		if rid == id:
-			box.set_border_width_all(2)
-			box.border_color = _look.accent
-		_rows[rid].add_theme_stylebox_override("normal", box)
-
-	var it: Dictionary = _item(id)  # perf-lint: allow all parsed server JSON, on a redraw only
-	if it.is_empty():
-		_picture.texture = null
-		_title.text = ""
-		_kind.text = ""
-		_body.text = ""
-		_price.text = ""
-		_buy.disabled = true
-		return
-
-	var why: String = _state_of(it)
-	var price: int = int(it.get("price", 0))
-	_show_picture(_picture, it)
-	_picture.visible = _picture.texture != null
-	_title.text = str(it.get("name", id))  # perf-lint: allow all parsed server JSON, on a redraw only
-	_kind.text = str(CATEGORY_TITLES.get(str(it.get("cat", "")), "")).to_upper()  # perf-lint: allow all parsed server JSON, on a redraw only
-	_body.text = str(it.get("desc", ""))  # perf-lint: allow all parsed server JSON, on a redraw only
-	_price.text = "%d points" % price  # perf-lint: allow string_build on a click or a rebuild
-	_price.add_theme_color_override("font_color", _look.accent if price <= money else _look.danger)
-	_buy.disabled = why != "" or price > money
-	_buy.text = why if why != "" else ("Buy" if price <= money else "Not enough points")

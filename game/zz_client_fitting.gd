@@ -37,7 +37,7 @@ func _near_trader(only_open := true) -> bool:
 
 
 func is_shop_open() -> bool:
-	return _shop_menu != null and _shop_menu.is_open()
+	return _shop_menu != null and _shop_menu.visible
 
 
 func is_bestiary_open() -> bool:
@@ -79,28 +79,9 @@ func _chat_shown(shown: bool) -> void:
 
 
 func close_shop() -> void:
-	if not is_shop_open():
-		return
-	_shop_menu.close()
-	_chat_shown(true)
-	_suspend_input(false)
-	platform.release_pointer(&"shop")
+	GSSimZzFrame.hide_trader(self)
 
 
-## Closes the menu when its trader goes or its customer leaves; keeps its balance and states current while it is up.
-func _follow_shop_menu() -> void:
-	if not is_shop_open():
-		return
-	if not _near_trader():
-		if not bool(shop_state.get("open", false)) and String(shop_state.get("closed_message", "")) != "":
-			game.notice.emit(String(shop_state["closed_message"]))
-		close_shop()
-		return
-	_shop_menu.refresh(shop_state.get("items", []), player.points)
-
-
-
-## The saved fittings, read once from the settings.
 func _saved_fittings() -> Dictionary:
 	if not _fittings_read and settings != null and settings.settings != null:
 		_fittings_read = true
@@ -273,14 +254,6 @@ func _fit_requested(weapon_id: StringName, mount: StringName, id: StringName) ->
 
 	var _now := ZzFittings.apply_to(weapons.arsenal, saved)
 	_send_fitting(fitting)
-
-
-func _shop_buy(item_id: String) -> void:
-	if bridge != null and not _offline:
-		bridge.ask_buy(item_id)
-	elif game.shop != null and player != null:
-		var _sold: bool = game.shop.buy(player, item_id)
-		_follow_shop_menu()
 
 
 ## Finished prompt lines by (kind, id), rebuilt when the Use key's name or the words change, so a

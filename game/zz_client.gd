@@ -514,7 +514,7 @@ func _build_netcode() -> GSResult:
 	bridge.notice_received.connect(GSSimZzFrame.text_notice.bind(self))
 	bridge.fitting_received.connect(_on_fitting_resync)
 	bridge.possess_received.connect(func(net_id: int) -> void: _possessed_net_id = net_id)
-	bridge.shop_received.connect(_on_shop_json)
+	bridge.shop_received.connect(GSSimZzFrame.shop_received.bind(self))
 	bridge.carry_received.connect(GSSimZzFrame.carry_received.bind(self))
 	bridge.npc_added.connect(GSSimZzFrame.npc_added.bind(self))
 	bridge.npc_removed.connect(GSSimZzFrame.npc_removed.bind(self))
@@ -628,7 +628,7 @@ func _hear_the_world() -> void:
 		if id == &"local":
 			_on_notice(text))
 	if game.shop != null:
-		game.shop_changed.connect(func() -> void: _on_shop_json(game.shop.state_json()))
+		game.shop_changed.connect(GSSimZzFrame.shop_changed.bind(self))
 	game.carry_changed.connect(GSSimZzFrame.local_carry.bind(self))
 	game.refused.connect(func(id: StringName, why: String) -> void:
 		if id == &"local":
@@ -1001,7 +1001,7 @@ func _build_hud() -> void:
 	add_child(hud)
 	game.set_meta(&"hud", hud)
 	_shop_menu = ZzShopMenu.new()
-	_shop_menu.buy_requested.connect(_shop_buy)
+	_shop_menu.buy_requested.connect(GSSimZzFrame.buy_item.bind(self))
 	hud.add_child(_shop_menu)
 	_bestiary_menu = ZzBestiaryMenu.new()
 	_bestiary_menu.picked.connect(_bestiary_pick)
@@ -1332,24 +1332,8 @@ func _muffle(under: bool) -> void:
 	GSSimZzFrame.muffle(self, under)
 
 
-func _on_shop_json(json: String) -> void:
-	var parsed: Variant = JSON.parse_string(json)
-	shop_state = parsed as Dictionary if parsed is Dictionary else {}
-	if _shop_menu != null:
-		_shop_menu.warm(shop_state.get("items", []))
-	_follow_shop_menu()
-
-
 func open_shop() -> void:
-	if _shop_menu == null or not _near_trader():
-		return
-	_using = false
-	_firing = false
-	_aiming = false
-	_suspend_input(true)
-	platform.hold_pointer(&"shop")
-	_chat_shown(false)
-	_shop_menu.open(shop_state.get("items", []), player.points, _shop_item_state)
+	GSSimZzFrame.show_trader(self)
 
 
 ## "" when [param item] can be bought, else why not (Owned, Full).
