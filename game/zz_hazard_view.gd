@@ -114,12 +114,7 @@ static func see(world: Node, game: Object) -> void:
 	view.name = "BoxBodies"
 	view.set(&"_game", game)  # perf-lint: allow dynamic_call once per world
 	world.add_child(view)
-
-
-# native-twin: GSSimZzWorn.frame
-func _process(_delta: float) -> void:
-	if _worn != null:
-		_worn.frame(self, _game, _game.SURVIVORS)
+	GSSimZzMapLook.attach_hazards(view, game.SURVIVORS)
 
 
 # native-twin: GSSimZzWorn.ride

@@ -40,6 +40,7 @@ static func see(world: Node, source: Signal) -> void:
 
 
 func _ready() -> void:
+	GSSimZzMapLook.attach_sky(self)
 	_meteor_sound = load(ZzBoxSfx.path("meteor")) as AudioStream
 	_launch_sound = load(ZzBoxSfx.path("missile_launch")) as AudioStream
 	_whistle_sound = load(ZzBoxSfx.path("bomb_whistle")) as AudioStream
@@ -84,12 +85,6 @@ func shot(kind: int, from: Vector3, to: Vector3, seconds: float, size: float) ->
 	if _flight != null:
 		var spin := Vector3(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0), randf_range(-4.0, 4.0))
 		_flight.add(node, kind, from, to, seconds, size, engine, spin)
-
-
-# native-twin: GSSimZzSkyFlight.advance
-func _process(delta: float) -> void:
-	if _flight != null:
-		_flight.advance(self, delta)
 
 
 ## What is in the air now, for a tool that photographs it.

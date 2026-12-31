@@ -86,6 +86,7 @@ var _missing: PackedStringArray = PackedStringArray()
 var _lamps: Array[Light3D] = []
 
 var _lamp_budget := ZzLampBudget.new()
+var _lamp_ticker: Node = null
 
 ## The most lamps lit at once (the nearest to the camera); a map may have many more, all in its bake.
 @export var realtime_lamps := 128
@@ -266,6 +267,9 @@ func clear() -> void:
 	terrain = null
 	_lamps.clear()
 	_lamp_budget.clear()
+	if _lamp_ticker != null:
+		_lamp_ticker.queue_free()
+		_lamp_ticker = null
 	baked = null
 	world_drawn = false
 	_ground_pending = false
@@ -343,28 +347,7 @@ func _build_water_surfaces() -> void:
 ## far side is a murk and not a clear room. [param tint] is the water's colour; false puts the
 ## map's own fog back. Presentation only, on the end whose camera it is.
 func set_underwater(under: bool, tint: Color = Color(0.05, 0.28, 0.36)) -> void:
-	if _environment == null or _environment.environment == null or under == _wet:
-		return
-
-	var env := _environment.environment
-	_wet = under
-
-	if under:
-		_dry_fog = {
-			"fog_enabled": env.fog_enabled, "fog_mode": env.fog_mode, "fog_density": env.fog_density,
-			"fog_light_color": env.fog_light_color, "fog_sky_affect": env.fog_sky_affect,
-			"fog_light_energy": env.fog_light_energy,
-		}
-		env.fog_enabled = true
-		env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-		env.fog_density = 0.09
-		env.fog_light_color = tint
-		env.fog_sky_affect = 1.0
-		env.fog_light_energy = 1.0
-	else:
-		for key: String in _dry_fog:
-			env.set(key, _dry_fog[key])
-		_dry_fog = {}
+	GSSimZzMapLook.set_underwater(self, under, tint)
 
 ## Starts a Solid body on the world layer: "Solid", then "Solid2", "Solid3"...
 func _new_solid() -> void:
@@ -1041,15 +1024,8 @@ func _build_lights() -> void:
 
 	_lamp_budget.limit = realtime_lamps
 	_lamp_budget.setup(_lamps)
-	set_process(_lamps.size() > realtime_lamps)
-
-## Frame by frame the lamps nearest the camera are the ones lit, so a map of hundreds costs what
-## [member realtime_lamps] do; the bake and the document still hold them all.
-func _process(delta: float) -> void:
-	var camera := get_viewport().get_camera_3d()
-
-	if camera != null and _drawn != null:
-		_lamp_budget.update(_drawn.to_local(camera.global_position), delta)
+	if _lamps.size() > realtime_lamps and _lamp_ticker == null:
+		_lamp_ticker = GSSimZzMapLook.attach_lamps(self)
 
 ## Whether the host's gs-lighting can lay a bake (API level 5: GSLightBake, GSLightmapSheet). Those
 ## classes are reached by path, never by name: a host shell with an older gs-lighting would fail to
@@ -1882,36 +1858,7 @@ static func _light_values(sun: DirectionalLight3D, world: WorldEnvironment, fill
 ## How much of the light is day, 0 (the map's own night) to 1. Nothing happens on a map that
 ## has no day captured, or on a server, which draws no light.
 func set_daylight(amount: float) -> void:
-	if _day_light.is_empty() or _sun == null or _environment == null:
-		return
-
-	amount = clampf(amount, 0.0, 1.0)
-
-	if is_equal_approx(amount, _daylight):
-		return
-
-	_daylight = amount
-	var env := _environment.environment
-	var sky_mat: Object = env.sky.sky_material if env.sky != null else null
-
-	for key: String in LIGHT_KEYS:
-		if not _night_light.has(key) or not _day_light.has(key):
-			continue
-		var parts := key.split(":")
-		var holder: Object = _sun if parts[0] == "sun" else env if parts[0] == "env" else _fill if parts[0] == "fill" else sky_mat
-		if holder == null:
-			continue
-		var a: Variant = _night_light[key]
-		var b: Variant = _day_light[key]
-		if a is Color:
-			holder.set(parts[1], (a as Color).lerp(b as Color, amount))
-		elif a is Vector3:
-			holder.set(parts[1], (a as Vector3).lerp(b as Vector3, amount))
-		else:
-			holder.set(parts[1], lerpf(float(a), float(b), amount))
-
-	if baked != null:
-		env.tonemap_exposure = _baked_exposure * lerpf(1.0, BAKED_DAY_EXPOSURE, amount)
+	GSSimZzMapLook.set_daylight(self, amount)
 
 func daylight() -> float:
 	return _daylight
