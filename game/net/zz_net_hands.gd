@@ -33,7 +33,7 @@ static func watch(player_id: StringName, _weapon_id: StringName, bridge: ZzNetBr
 	if _heard_by(dry, bridge):
 		return
 	var last: Array[int] = [-bridge.game.tick_rate]  # perf-lint: allow alloc once per rig armed
-	dry.connect(_on_dry.bind(bridge, player_id, last))  # perf-lint: allow dynamic_call once per rig armed
+	dry.connect(bridge._on_dry.bind(bridge, player_id, last))  # perf-lint: allow dynamic_call once per rig armed
 
 
 ## Whether [param bridge] hears [param dry] already. The ear of a bridge that is gone (a module reload) is taken off:
@@ -48,15 +48,6 @@ static func _heard_by(dry: Signal, bridge: ZzNetBridge) -> bool:
 			return true
 		dry.disconnect(ear)
 	return false
-
-
-## [param last] is the tick of the last report, refreshed by each: one click for one held trigger.
-static func _on_dry(_slot: int, bridge: ZzNetBridge, player_id: StringName, last: Array[int]) -> void:
-	var tick := bridge.game.current_tick()
-	var fresh := tick - last[0] > int(bridge.game.tick_rate * DRY_GAP_S)
-	last[0] = tick
-	if fresh:
-		bridge._on_dry_hand(player_id)
 
 
 ## Server side: [param player_id] armed a grenade, or no longer holds an armed one. To everybody, the holder too.

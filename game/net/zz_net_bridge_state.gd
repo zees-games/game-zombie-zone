@@ -4,6 +4,7 @@ extends GSSimZzNetworkNode
 
 const CHAT_KINDS := GSChatMessage.KIND_NAMES
 const Death := GSPlayerDeath
+const Identity := GSNetIdentity
 const ZzConfig := preload("../zz_config.gd")
 const ZzEvent := preload("zz_event.gd")
 const ZzEvents := preload("zz_events.gd")

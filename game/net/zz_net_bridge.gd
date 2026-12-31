@@ -172,8 +172,7 @@ func _serve_item_events() -> void:
 	if game.horde != null and game.horde.spawner != null:
 		game.horde.spawner.spawned.connect(_on_zombie_spawned)
 		game.horde.spawner.removed.connect(_on_zombie_removed)
-		game.horde.spawner.died.connect(func(npc: GSNpcInstance, _by: StringName) -> void:
-			_died[npc.instance_id] = true)
+		game.horde.spawner.died.connect(_on_zombie_died)
 
 	if game.spectate != null:
 		game.spectate.view_changed.connect(_on_spectate_changed)
@@ -399,14 +398,6 @@ func _build_entity(player: ZzPlayer, peer_id: int) -> GSNetIdentity:
 		weapon_used_by.emit(session_id, times, kind)
 	)
 	return identity
-
-
-## Server side. See [member _in_server_tick] for why an id let go of mid-tick is remembered.
-func _unregister(net_id: int) -> void:
-	net.registry.unregister(net_id)
-
-	if _in_server_tick:
-		_unregistered_in_tick.append(net_id)
 
 
 func _release_entity(session_id: int) -> void:
@@ -790,59 +781,6 @@ func _npc_net_id(entity: int) -> int:
 
 	var behaviour: ZzNpcNet = _zombie_nets.get(npc.instance_id)
 	return behaviour.identity.net_id if behaviour != null and behaviour.identity != null else 0
-
-
-## A zombie appeared on the server: an entity for it, and the announcement. Relevant by distance
-## and kind, the boss always: see [method Interest.make_interest] for why a client is not sent a horde it
-## cannot see, and for what is kept whole so that nothing a client needs goes missing.
-func _on_zombie_spawned(npc: GSNpcInstance) -> void:
-	var body := npc.node as ZzZombieBody
-
-	if body == null or net == null or _zombie_nets.has(npc.instance_id):
-		return
-
-	var behaviour := ZzNpcNet.new()
-	behaviour.name = "Net"
-	behaviour.npc = npc
-	behaviour.body = body
-	body.add_child(behaviour)
-
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = 0
-	identity.authority = GSNetIdentity.Authority.SERVER
-	# By kind, not all of them (see [method Interest.make_interest]): the boss is one entity and the
-	# team must see where it is from across the map; every other kind is told by distance.
-	identity.always_relevant = npc.def.id == ZzNpcs.BRUTE
-	identity.interest_tags = PackedStringArray([Interest.TAG_SPECIAL if ZzNpcs.is_special(npc.def.id) else Interest.TAG_COMMON])
-	identity.interest_linger_sec = ZOMBIE_LINGER_SEC
-	body.add_child(identity)
-
-	var registered := net.registry.register(identity, 0, net.clock.tick, net.config)
-
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not replicate a zombie", {"error": str(registered.error)})
-		return
-
-	_zombie_nets[npc.instance_id] = behaviour
-	behaviour.pull()
-	_broadcast(ZzEvents.Kind.NPC, ZzEvents.write_npc(identity.net_id, npc.def.id, body.variant, npc.position()))
-
-
-func _on_zombie_removed(npc: GSNpcInstance, _reason: StringName) -> void:
-	var behaviour: ZzNpcNet = _zombie_nets.get(npc.instance_id)
-	_zombie_nets.erase(npc.instance_id)
-	var killed := bool(_died.get(npc.instance_id, false))
-	_died.erase(npc.instance_id)
-
-	if behaviour == null or behaviour.identity == null or net == null:
-		return
-
-	var net_id: int = behaviour.identity.net_id
-	_unregister(net_id)
-	var body := npc.node as ZzZombieBody
-	var death: GSPlayerDeath = body.death if killed and body != null and is_instance_valid(body) else null
-	_broadcast(ZzEvents.Kind.NPC_GONE, ZzEvents.write_npc_gone(net_id, killed, death))
 
 
 ## A client's copy of a zombie: the same scene, no brain, moved by its net behaviour.
