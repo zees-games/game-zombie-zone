@@ -17,12 +17,6 @@ const MOVE_EPSILON := 0.01
 const BOMB_SIZE := 0.3
 
 
-class Bomb:
-	var at_time: float
-	var radius: float
-	var damage: float
-	var owner: int
-
 ## A batch of `[id, at, basis]` for the crates that moved since the last one.
 signal moved_many(batch: Array)
 
@@ -33,7 +27,7 @@ var _toys: Dictionary = {}
 var _sent: Dictionary = {}
 var _since_sync: float = 0.0
 ## Live bombs by loot id.
-var _bombs: Dictionary[int, Bomb] = {}
+var _bombs: Dictionary[int, Dictionary] = {}
 ## Set while [method launch] adds its own loot entry, so the loot-added handler leaves the body to it.
 var _launching: bool = false
 var _rng := RandomNumberGenerator.new()
@@ -121,15 +115,7 @@ func launch(at: Vector3, velocity: Vector3, kind: StringName = ZzLoot.BOX, item:
 ## A bomb thrown from [param at]: it slides along the floor and goes off [param fuse] seconds from now,
 ## [param damage] at the centre of [param radius] to survivors and zombies. Server side; the loot id.
 func bomb(at: Vector3, velocity: Vector3, fuse: float, radius: float, damage: float, owner: int = 0) -> int:
-	var id := launch(at, velocity, ZzLoot.BOMB)
-	if id >= 0:
-		var live := Bomb.new()
-		live.at_time = GSSimZzTicks.crate_time(self) + fuse
-		live.radius = radius
-		live.damage = damage
-		live.owner = owner
-		_bombs[id] = live
-	return id
+	return GSSimZzTicks.crate_bomb(self, at, velocity, fuse, radius, damage, owner)
 
 
 ## One server tick: due bombs, survivors and zombies push, the box steps, the loot follows the bodies, and the
