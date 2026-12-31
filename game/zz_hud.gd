@@ -312,9 +312,6 @@ func set_effects(rows: Array) -> void:
 	_effects_at = Time.get_ticks_msec() / 1000.0
 	_effects_sig = 0
 
-func _key(action: StringName) -> String:
-	return String(key_fn.call(action)) if key_fn.is_valid() else String(action)
-
 ## The top's text is rebuilt when what it is made of changes (a tenth of a second at the
 ## finest), not every frame; the strip is fed the cached clock each frame as before.
 var _top_sig: int = 0
@@ -326,22 +323,6 @@ var _top_clock_low: bool = false
 var _top_under: String = ""
 
 var _top_rebuild_fn: Callable = _top_rebuild
-
-func _draw_top() -> void:
-	var hold := game.survival_state()
-	var objective := game.current_objective()
-	var sig := hash([game.phase, game.is_survival(), hold.get("style", 0), hold.get("stage", 0), hold.get("index", 0),
-		hold.get("count", 0), hold.get("remaining", 0), hold.get("twist", ""), floori(float(hold.get("left", -1.0)) * 10.0),
-		hold.is_empty(), floori(game.next_round_seconds() * 10.0), game.next_round_map(),
-		game.map.id() if game.map != null else &"", game.map_doc.get("name", ""),
-		floori(game.survival_elapsed * 10.0), game.survival_goal, objective,
-		game.objective_states[objective] if objective >= 0 and objective < game.objective_states.size() else &"",
-		floori(game.objective_progress[objective] * 10.0) if objective >= 0 and objective < game.objective_progress.size() else 0,
-		floori(game.now() * 10.0), floori(game.grace_left_for_hud() * 10.0)])
-	if sig != _top_sig:
-		_top_sig = sig
-		_top_rebuild_fn.call()
-	strip.show_clock(_top_clock, _top_clock_low, _top_under if _top_clock != "" else "")
 
 func _top_rebuild() -> void:
 	var lines := PackedStringArray()
@@ -489,67 +470,6 @@ static func survival_lines(hold: Dictionary) -> Array:
 
 	return ["Hold out", clock, "left" if clock != "" else "", "", low]
 
-func _draw_health() -> void:
-	var health := player.health
-
-	if health == null:
-		return
-
-	var max_health := maxf(health.max_health, 1.0)
-
-	if player.is_down():
-		# The bleed-out pool, in red, with DOWN where the number was.
-		# All of it in the low colour, the cross too: a green cross over a bleed-out reads as fine.
-		vitals.fill_colour = BLEED_COLOUR
-		vitals.low_fraction = 1.0
-		vitals.show_vitals(health.health, max_health)
-		vitals.show_status("DOWN")
-		if player.helped_fraction > 0.0:
-			_set_status_sig(1)
-		elif game.crawl_rules.speed > 0.0:
-			_set_status_sig(2)
-		else:
-			_set_status_sig(3)
-	elif not player.is_alive():
-		vitals.low_fraction = 1.0
-		vitals.show_vitals(0.0, max_health)
-		vitals.show_status("DEAD")
-		_set_status_sig(4 if game.config.rescue_seconds > 0.0 else 5)
-	else:
-		# Red at the limp: the bar and the number go to the theme's low colour where the
-		# controller starts limping, which is the line that matters here.
-		vitals.fill_colour = HEALTH_COLOUR
-		vitals.low_fraction = clampf(game.config.limp_health / max_health, 0.0, 1.0)
-		vitals.show_vitals(player.real_health(), max_health, 0.0, 100.0, player.temp_health)
-		vitals.show_status("")
-
-		var downs_left := game.config.max_incaps - player.incaps
-		_set_status_sig(6 if downs_left <= 0 else 0)
-	_status.show_lines(_status_lines)
-	downs.set_downs(game.config.max_incaps - player.incaps, game.config.max_incaps)
-
-	# The kit rows are rebuilt only when a count or a key changes, not every frame.
-	var heal_key := _key(ZzBindings.HEAL)
-	var pills_key := _key(ZzBindings.PILLS)
-	var use_key := _key(ZzBindings.USE)
-	var kit_sig := player.medkits + (player.pills << 10) + (player.defibs << 20)
-	if kit_sig != _kit_sig or heal_key != _kit_keys[0] or pills_key != _kit_keys[1] or use_key != _kit_keys[2]:
-		_kit_sig = kit_sig
-		_kit_keys = [heal_key, pills_key, use_key]
-		_kit_rows = _build_kit_rows.call()
-	kits.show_hints(_kit_rows)
-	var rows := _kit_rows
-
-	# Stacked upward from the plate: the kits' rows, then the line about downs.
-	var plate_top := -PLATE_BOTTOM - 56.0 - _plate_lift
-	downs.offset_bottom = plate_top - 6.0
-	downs.offset_top = downs.offset_bottom - ZzDownsPips.HEIGHT
-	var kits_floor := downs.offset_top if downs.visible else plate_top
-	kits.offset_bottom = kits_floor - 4.0
-	kits.offset_top = kits.offset_bottom - kits.row_height * rows.size()
-	_status.offset_bottom = kits.offset_top - 2.0
-	_status.offset_top = _status.offset_bottom - _status.row_height
-
 ## What the status line says, by what the player is: set only when the state changes. The
 ## builders are Callables, run on a change and not every frame.
 var _status_sig: int = 0
@@ -580,15 +500,6 @@ var _build_status_lines: Callable = func(sig: int) -> Array:
 	var n := sig - 100
 	return ["%d down%s left" % [n, "" if n == 1 else "s"]]
 
-func _set_status_sig(sig: int) -> void:
-	if sig != _status_sig:
-		_status_sig = sig
-		_status_lines = _build_status_lines.call(sig)
-
-func _set_width(rect: ColorRect, width: float) -> void:
-	rect.offset_right = rect.offset_left + maxf(width, 0.0)
-	rect.visible = width > 0.5
-
 ## Pixels per team row, how many rows at most (a survival map's dozen, and a few more), and
 ## where the bar sits in a row.
 const TEAM_ROW := 22.0
@@ -600,59 +511,6 @@ const TEAM_NAME_WIDTH := 150.0
 const TEAM_BAR_WIDTH := 110.0
 
 const TEAM_BAR_HEIGHT := 8.0
-
-func _draw_team() -> void:
-	# Off by default (`zz_team_roster`): hidden, so nothing is drawn and the corner is empty;
-	# every other HUD piece is anchored on its own, so there is no gap to close.
-	var wanted := game.config != null and game.config.team_roster
-	_team.visible = wanted
-	if not wanted:
-		return
-
-	var shown := 0
-
-	for other in game.survivors():
-		if other == player or shown >= TEAM_ROWS:
-			continue
-
-		var kind := 0
-		var value := 0
-		var fraction := -1.0
-
-		if other.watching or not other.is_alive():
-			kind = 1
-		elif other.is_pinned():
-			kind = 2
-			value = hash(other.pin_kind)
-		elif other.is_down():
-			kind = 3
-		elif other.health != null:
-			kind = 4
-			value = int(ceilf(other.health.health))
-			fraction = clampf(other.health.health / maxf(other.health.max_health, 1.0), 0.0, 1.0)
-
-		var row := _team_row(shown)
-		(row["name"] as Label).text = other.display_name.substr(0, 16)
-		# The state's words are built when they change, not every frame.
-		var state_sig := kind + (value << 3)
-		if state_sig != int(row.get("sig", -1)):
-			row["sig"] = state_sig
-			(row["state"] as Label).text = _team_state_fn.call(kind, value, other)
-		var back: ColorRect = row["back"]
-		var fill: ColorRect = row["fill"]
-		back.visible = fraction >= 0.0
-		_set_width(fill, TEAM_BAR_WIDTH * maxf(fraction, 0.0))
-		fill.color = _piece_colour(&"good" if fraction > 0.4 else &"low", HEALTH_COLOUR)
-		(row["state"] as Label).add_theme_color_override(&"font_color",
-			_piece_colour(&"low", Color(0.95, 0.3, 0.22)) if fraction < 0.0 else _piece_colour(&"text", Color.WHITE))
-		for part: String in ["name", "state"]:
-			(row[part] as Label).visible = true
-		shown += 1
-
-	for i in range(shown, _team_rows.size()):
-		var row: Dictionary = _team_rows[i]
-		for part: String in ["name", "state", "back", "fill"]:
-			(row[part] as CanvasItem).visible = false
 
 var _team_state_fn: Callable = func(kind: int, value: int, other: ZzPlayer) -> String:
 	match kind:
@@ -722,34 +580,8 @@ func team_lines() -> PackedStringArray:
 func set_carry(state: Dictionary) -> void:
 	_weight_state = state
 
-func _draw_stamina() -> void:
-	var s: GSFpsState = player.controller.state if player.controller != null else null
-	var tunables: GSFpsTunables = player.controller.tunables if player.controller != null else null
-	var shown := s != null and tunables != null and tunables.stamina_enabled and tunables.can_sprint \
-		and player.is_alive() and (s.stamina < 0.999 or s.sprinting)
-	stamina_bar.visible = shown
-	if not shown:
-		return
-	stamina_bar.fill_colour = Color(0.9, 0.35, 0.25) if s.stamina_exhausted else Color(0.95, 0.8, 0.3)
-	_stamina_pct = s.stamina * 100.0
-	stamina_bar.refresh()
-
 ## The row of slots: one picture each, from the weapon's own model (the first time it is asked for), else the
 ## sprite sheet's; a slot of several shows the one in hand. Rebuilt only when a weapon, count, key or selection changes.
-func _draw_loadout(arsenal: GSWeaponArsenal) -> void:
-	var sig := (hash(items.held) + hash(items.assigned) * 7 + hash(items.moved) * 17 if items != null else 0) + hash(arsenal.current_slot()) + player.medkits * 1009 + player.pills * 100003 + int(_heal_fraction * 1000.0) * 31
-	sig = sig * 31 + hash(_kit_keys[0]) * 7 + hash(_kit_keys[1]) * 13
-	for key in arsenal.slots():
-		var held: Array[GSWeaponSlot] = arsenal.weapons_in(key)
-		if not held.is_empty():
-			var def := held[0].def
-			var reserve := arsenal.ammo().count(def.ammo_type) if def.ammo_type != &"" else 0
-			sig = sig * 31 + hash(key) + def.id.hash() * 7 + held[0].magazine * 131 + reserve * 1031 + held.size() * 8209
-	if sig == _loadout_sig:
-		return
-	_loadout_sig = sig
-	loadout.set_slots(_build_loadout_rows.call(arsenal))
-
 var _loadout_sig: int = 0
 ## The client's number keys 5 to 9, set by it: which supply sits where and which is in the hand.
 var items: ZzItemSlots = null
@@ -790,64 +622,12 @@ var _heal_fraction: float = 0.0
 func set_heal_fraction(fraction: float) -> void:
 	_heal_fraction = clampf(fraction, 0.0, 1.0)
 
-func _draw_weight() -> void:
-	if loadout == null:
-		return
-	if not (bool(_weight_state.get("on", false)) and player.is_alive()):
-		loadout.clear_weight()
-		return
-	loadout.set_weight(float(_weight_state.get("w", 0.0)), float(_weight_state.get("l", 1.0)),
-		int(_weight_state.get("tier", 0)), int(_weight_state.get("max", 0)))
-
-const FIRE_NAMES := {GSWeaponDef.Fire.AUTO: &"auto", GSWeaponDef.Fire.SEMI: &"semi", GSWeaponDef.Fire.BURST: &"burst"}
-
 ## Scratch for the fire modes on offer, reused each frame.
 var _offered: Array = []
 
 var _rig_player: ZzPlayer = null
 
 var _rig_node: ZeeWeaponRig = null
-
-var _rig_lookup_fn: Callable = func() -> ZeeWeaponRig:
-	return player.get_node_or_null(^"Weapons") as ZeeWeaponRig
-
-## The player's own "Weapons" rig by name (the world's, offline), looked up once per player.
-func _world_rig() -> ZeeWeaponRig:
-	if _rig_player != player or not is_instance_valid(_rig_node):
-		_rig_player = player
-		_rig_node = _rig_lookup_fn.call()
-	return _rig_node
-
-func _draw_weapon() -> void:
-	# The gun you see, whose reload you watch, corrected from the server's count. By the node's
-	# name this read the world's rig offline, a second rig beside the drawn one (which Godot had
-	# renamed), and showed whatever that one had.
-	var rig: ZeeWeaponRig = player.view_rig if player.view_rig != null and is_instance_valid(player.view_rig) \
-		else _world_rig()
-
-	if rig == null or rig.arsenal == null or rig.arsenal.current() == null:
-		ammo.clear()
-		fire_mode.clear()
-		loadout.set_slots([])
-		_loadout_sig = 0
-		return
-
-	_offered.clear()
-	for m in rig.arsenal.fire_modes_available():
-		_offered.append(FIRE_NAMES.get(m, &""))
-	fire_mode.show_modes(_offered, FIRE_NAMES.get(rig.arsenal.fire_mode(), &""))
-
-	var slot := rig.arsenal.current()
-	var title := ZzWeapons.title_of(slot.def.id)
-	_draw_loadout(rig.arsenal)
-
-	if slot.def.magazine > 0:
-		var reserve := rig.arsenal.ammo().count(slot.def.ammo_type) if slot.def.ammo_type != &"" else 0
-		# Low at a quarter of a magazine: the reload worth starting before the crowd arrives.
-		ammo.show_ammo(title, slot.magazine, reserve, float(slot.magazine) <= float(slot.def.magazine) * 0.25,
-			slot.def.infinite_reserve)
-	else:
-		ammo.show_ammo(title, -1, -1)
 
 const HELD_TEXT := {
 	&"grab": "GRABBED — shoot it, or shove it off",
@@ -859,33 +639,7 @@ const HELD_TEXT := {
 	&"eat": "BEING EATEN — your team has to free you",
 }
 
-const HELD_DEFAULT := "HELD — your team has to free you"
-
-func _draw_use() -> void:
-	var fraction := 0.0
-
-	# Only the bar: the words under it said what the action was, which the hands already show.
-	if player.using != &"":
-		fraction = player.use_fraction
-	elif player.helped_fraction > 0.0:
-		fraction = player.helped_fraction
-
-	_use_back.visible = fraction > 0.0
-	_set_width(_use_fill, 320.0 * fraction)
-	_use_fill.visible = fraction > 0.0
-
-	if player.is_pinned():
-		_held.text = HELD_TEXT.get(player.pin_kind, HELD_DEFAULT)
-		_held.visible = true
-	else:
-		_held.visible = false
-
-## The deploy meter pulses while it fills: the first-person cue that something is happening.
-func _draw_carry() -> void:
-	if player.using == &"deploy":
-		_use_fill.color = Color(0.95, 0.85, 0.35).lerp(Color(1.0, 0.45, 0.2), 0.5 + 0.5 * sin(Time.get_ticks_msec() / 90.0))
-	else:
-		_use_fill.color = Color(0.95, 0.85, 0.35)
+var _held_words: Dictionary = HELD_TEXT
 
 ## The effect lines are rebuilt when a clock ticks over, a row comes or goes, or the rows are
 ## replaced, not every frame. The signature below is integers only.
