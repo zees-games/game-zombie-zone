@@ -133,22 +133,6 @@ func refresh() -> void:
 
 
 # hot-script: inventory UI, runs on open, change or a click, never per tick
-func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not event.is_pressed() or event.is_echo():
-		return
-	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(GSWeaponAttachMenu.ACTION):
-		close_requested.emit()
-		get_viewport().set_input_as_handled()
-		return
-	var key := event as InputEventKey
-	if key == null:
-		return
-	var number := key.physical_keycode - KEY_0
-	if number >= ZzItemSlots.FIRST and number <= ZzItemSlots.LAST and ITEM_NAMES.has(_selected):
-		_assign(_selected, number)
-		get_viewport().set_input_as_handled()
-
-
 # What there is.
 
 

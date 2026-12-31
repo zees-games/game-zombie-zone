@@ -43,26 +43,3 @@ func text() -> String:
 func chip_width() -> float:
 	var dots := minf(_total, MAX_DOTS) * (DOT + DOT_GAP) if _total <= MAX_DOTS else text_width(text(), 13) + DOT_GAP
 	return 14.0 + text_width("DOWNS", 12) + 10.0 + dots + 4.0
-
-
-func _draw() -> void:
-	if _total <= 0:
-		return
-	var width := chip_width()
-	ink_plate(Rect2(0.0, 0.0, width, HEIGHT), Color(0.04, 0.05, 0.06, 0.62), 12, colour(&"plate_edge"))
-	var label := Color(0.78, 0.82, 0.86, 0.9)
-	ink_text(Vector2(12.0, 16.0), "DOWNS", 12, label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 0)
-	var x := 12.0 + text_width("DOWNS", 12) + 12.0
-	var low := _left <= 1
-	var on := Color(0.95, 0.4, 0.34) if low else Color(0.86, 0.9, 0.94)
-	if _total > MAX_DOTS:
-		ink_text(Vector2(x, 16.0), text(), 13, on, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 0)
-		return
-	for i in _total:
-		var at := Vector2(x + DOT * 0.5, HEIGHT * 0.5)
-		var f := _fill[i] if i < _fill.size() else (1.0 if i < _left else 0.0)
-		draw_circle(at, DOT * 0.5 + 1.0, Color(0.0, 0.0, 0.0, 0.7))
-		draw_circle(at, DOT * 0.5, Color(0.62, 0.68, 0.76, 0.55))
-		if f > 0.01:
-			draw_circle(at, DOT * 0.5 * f, on)
-		x += DOT + DOT_GAP
