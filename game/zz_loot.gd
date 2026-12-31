@@ -213,77 +213,12 @@ func use_seconds(id: int) -> float:
 ## [param player] uses entry [param id].
 # hot-script: one E press by a player, game rules
 func use(id: int, player) -> void:
-	if not entries.has(id):
-		return
-
-	var e: Dictionary = entries[id]
-	var item: StringName = e["item"]
-
-	match e["kind"]:
-		WEAPON, THROWABLE:
-			if game.arm(player, item):
-				# A gun picked up is drawn, as the genre does; a grenade is pocketed, or a
-				# survivor who walked over one in a fight finds a grenade in their hand.
-				if e["kind"] == WEAPON:
-					game._draw(player, item)
-				remove(id, player.player_id)
-			elif game.arm_failure != "":
-				game.refused.emit(player.player_id, game.arm_failure)
-		AMMO:
-			# A map's own pile stays for the next person; one a spawner laid or a shop prices is used up,
-			# so it is charged and its site respawns it.
-			# A station is never used up and fills only its own types.
-			var station: bool = e.has("types")
-			var spent: bool = not station and (price_of(id) > 0 or e.has("fraction") or (game.spawners != null and game.spawners.lays(id)))
-			var share := float(game.config.ammo_station_fraction) if station else float(e.get("fraction", 1.0))
-			var filled := give_ammo(player, share, e.get("types", PackedStringArray()))
-			game.ammo_given.emit(player.player_id)
-			if spent and filled > 0:
-				remove(id, player.player_id)
-		MEDKIT:
-			if not game.consumables.add_medkit(player):
-				return
-			remove(id, player.player_id)
-		PILLS:
-			if not game.consumables.add_pills(player):
-				return
-			remove(id, player.player_id)
-		DEFIB:
-			if player.defibs >= 1:
-				game.refused.emit(player.player_id, "You already have a defibrillator.")
-				return
-			player.defibs = game.config.defib_charges
-			remove(id, player.player_id)
-		BACKPACK:
-			if not game.wear_backpack(player, int(String(item))):
-				return
-			remove(id, player.player_id)
-		BOX:
-			if game.config.box_carry > 0:
-				if not game.boxes.can_carry(player):
-					game.refused.emit(player.player_id, "Your hands are full: deploy the box you have first.")
-					return
-
-				remove(id, player.player_id)
-				var _held: bool = game.boxes.carry(player, item)
-				return
-
-			var at: Vector3 = e["at"]
-			remove(id, player.player_id)
-			game.boxes.open(item, player, at)
+	GSSimZzTick.take_loot(self, id, player)
 
 
 ## Adds [param fraction] of every ammunition pool's cap [param player] carries (1: fills them).
 static func give_ammo(player, fraction: float = 1.0, types: PackedStringArray = PackedStringArray()) -> int:
-	if player.weapons == null or player.weapons.arsenal == null:
-		return 0
-
-	var arsenal: GSWeaponArsenal = player.weapons.arsenal
-	var total := 0
-
-	for pool in ZzLootRules.pools(arsenal, types):
-		total += arsenal.add_ammo(pool, maxi(ceili(arsenal.ammo().cap(pool) * fraction), 1))
-	return total
+	return GSSimZzTick.give_ammo(player, fraction, types)
 
 
 var _ticks: Object = preload("zz_native.gd").create(&"GSSimZzTicks")
