@@ -326,20 +326,7 @@ func _attach_drawn(from: RefCounted, slice_msec: int) -> void:
 # native-twin: GSSimPropField.crowd
 ## The server's one step a tick; every body, zombie and survivor is GSSimPropField's to read.
 func step(delta: float, players: Dictionary, zombies: Object, bash: float, weather: Object) -> void:  # perf-lint: allow untyped_array the players by peer
-	if field == null:
-		return
-	var native := field.native()
-	if native != null and native.has_method(&"walkers"):  # perf-lint: allow dynamic_call once a tick; an older gs-sim has none
-		native.call(&"walkers", players)  # perf-lint: allow dynamic_call once a tick; the class is optional, so named
-		if zombies != null:
-			native.call(&"crowd", zombies, delta, bash, BASH_SHOVE)  # perf-lint: allow dynamic_call once a tick; the class is optional, so named
-	# gs-weather is optional, so named; asked once a tick.
-	field.wind = Vector3.ZERO if weather == null else weather.call(&"wind_at", weather.call(&"time"))  # perf-lint: allow dynamic_call once a tick; gs-weather is optional
-	field.step(delta, PackedVector3Array(), PackedVector3Array(), PackedFloat64Array(), PackedFloat64Array())
-	_unsent += delta
-	if _unsent >= SEND_EVERY and send.is_valid():
-		_unsent = fmod(_unsent, SEND_EVERY)
-		field.publish()
+	GSSimZzTick.step_phys_props(self, delta, players, zombies, bash, weather)
 
 
 # native-twin: GSSimPropField.blast
