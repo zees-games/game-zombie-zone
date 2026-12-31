@@ -280,6 +280,233 @@ func index_of(name: String) -> int:
 
 ## Index of the mover made from brush-entity [param entity], or -1.
 func index_of_entity(entity: int) -> int:
+	var found: Variant = _by_entity.get(entity)
+	if found == null or str((found as Dictionary)["type"]) != "mover":
+		return -1
+	return int((found as Dictionary)["i"])
+
+## The drawn node of the mover whose targetname is [param name] (case does not matter), or null before the world is drawn.
+func node_named(name: String) -> Node3D:
+	var wanted := name.to_lower()
+	for m in _movers:
+		if str(m["name"]).to_lower() == wanted and m["node"] is Node3D and is_instance_valid(m["node"]):
+			return m["node"]
+	return null
+
+## The mover whose body is [param ground_id], or -1.
+func index_of_body(ground_id: int) -> int:
+	return int(_by_body.get(ground_id, -1))
+
+## Where mover [param index] is along its travel (0 at rest) at [param tick].
+# native-twin: GSSimZzMechanics.fraction
+func fraction_at(index: int, tick: int) -> float:
+	return float(native.call(&"fraction", self, index, tick))  # perf-lint: allow dynamic_call a native class reached by name
+
+
+## The mover's world transform at [param tick].
+# native-twin: GSSimZzMechanics.transform
+func transform_at(index: int, tick: int) -> Transform3D:
+	return native.call(&"transform", self, index, fraction_at(index, tick))  # perf-lint: allow dynamic_call a native class reached by name
+
+
+func _make_mover(mv: Variant, world: RefCounted) -> Dictionary:
+	var rec: Dictionary = mv.record
+	var zone := AABB(mv.origin - Vector3.ONE * 0.5, Vector3.ONE)
+	if rec.get("mins") is Array and rec.get("maxs") is Array:
+		var lo := Vector3(rec["mins"][0], rec["mins"][1], rec["mins"][2])
+		var hi := Vector3(rec["maxs"][0], rec["maxs"][1], rec["maxs"][2])
+		zone = AABB(lo, hi - lo)
+
+	var m := {
+		"mv": mv, "entity": mv.entity, "model": mv.model, "kind": mv.kind, "name": mv.targetname,
+		"origin": mv.origin, "zone": zone, "body": null, "node": null,
+		"from": mv.rest_fraction() if mv.kind != "path" else 0.0, "dir": 0, "start": 0,
+		"locked": mv.locked, "initial_locked": mv.locked, "ready": 0, "close_at": -1, "last_near": -1000000,
+		"travel": MIN_TRAVEL, "pts": PackedVector3Array(), "len": 0.0, "posed": -1.0,
+		"live": false, "auto": false, "wait": mv.wait, "toggle": mv.toggle,
+	}
+	m["live"] = _ents.links.fired_by(mv.entity).size() > 0
+
+	if mv.kind == "path":
+		_read_path(m, mv)
+	elif mv.kind == "spin":
+		m["travel"] = 1.0
+	else:
+		m["travel"] = maxf(mv.travel_time, MIN_TRAVEL)
+
+	# A door nothing drives and that opens to a touch or a use opens to whoever walks up.
+	var driven: bool = _ents.links.driving(mv.entity).size() > 0
+	m["auto"] = (mv.kind == "slide" or mv.kind == "rotate") and (mv.touch or mv.use) and not driven
+	return m
+
+## A tracktrain's way: its origin, then each corner. Open is toward the last corner.
+func _read_path(m: Dictionary, mv: Variant) -> void:
+	var pts := PackedVector3Array()
+	var corners: Array = mv.path()
+	for c: Dictionary in corners:
+		if not c.get("at") is Array:
+			continue
+		var at: Array = c["at"]
+		pts.append(Vector3(at[0], at[1], at[2]))
+	if pts.is_empty():
+		m["travel"] = MIN_TRAVEL
+		return
+	if mv.origin.distance_to(pts[0]) > 0.5:
+		pts.insert(0, mv.origin)
+	var total := 0.0
+	for i in range(1, pts.size()):
+		total += pts[i - 1].distance_to(pts[i])
+	var speed: float = mv.speed
+	if speed <= 0.0:
+		speed = float(mv.record.get("start_speed", 0.0))
+	if speed <= 0.0:
+		speed = DEFAULT_PATH_SPEED
+	m["pts"] = pts
+	m["len"] = total
+	m["travel"] = maxf(total / speed, MIN_TRAVEL)
+
+
+## Poses every body at [param tick], before a motor sweeps against them.
+# native-twin: GSSimZzMechanics.pose
+func pose_at(tick: int) -> void:
+	native.call(&"pose", self, tick)  # perf-lint: allow dynamic_call a native class reached by name
+
+
+## What standing on [param ground_id] does to somebody at [param at] over tick [param tick].
+# native-twin: GSSimZzMechanics.carry
+func carry(ground_id: int, at: Vector3, tick: int) -> Vector3:
+	return native.call(&"carry", self, ground_id, at, tick)  # perf-lint: allow dynamic_call a native class reached by name
+
+
+# Replication
+
+## The state of mover [param index] as `[start tick, fraction in thousandths, direction, locked]`.
+func snapshot(index: int) -> Array:
+	if index >= _toggle_base and index - _toggle_base < _toggles.size():
+		var t: Dictionary = _toggles[index - _toggle_base]
+		return [int(t.get("packed", 0)), 0, 0, 0 if bool(t["enabled"]) else 1, 1]
+	var m: Dictionary = _mover_at(index)
+	return [int(m["start"]), roundi(float(m["from"]) * 1000.0), int(m["dir"]), 1 if bool(m["locked"]) else 0,
+			1 if float(m.get("side", 1.0)) > 0.0 else 0]
+
+## Mover indices that have left their rest state, for somebody who joins late.
+func told_indices() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in _told:
+		out.append(int(i))
+	out.sort()
+	return out
+
+## Takes a state the server sent.
+func apply_state(index: int, start: int, from_thousandths: int, dir: int, locked: bool, side: float = 1.0) -> void:
+	if index >= _toggle_base and index < _toggle_base + _toggles.size():
+		var t: Dictionary = _toggles[index - _toggle_base]
+		t["enabled"] = not locked
+		if start != 0 and str(t["kind"]) == "push":
+			t["packed"] = start
+			t["push"] = unpack_push(start)
+		_told[index] = true
+		return
+	var found: Variant = _mover_at(index)
+	if found == null:
+		return
+	var m: Dictionary = found
+	m["start"] = start
+	m["from"] = float(from_thousandths) / 1000.0
+	m["dir"] = clampi(dir, -1, 1)
+	m["locked"] = locked
+	if m.has("door"):
+		m["side"] = side
+	m["posed"] = -1.0
+	_posed_tick = -2147483648
+	_told[index] = true
+
+
+# Server side
+
+## Everything back to the round's start. Clients are told each mover that had moved.
+func reset(tick: int) -> void:
+	if authoritative:
+		_build_logic()
+	for id: int in _copies.keys():
+		_drop_copy(id)
+	_copy_next = 0
+	var touched := told_indices()
+	_told.clear()
+	for m in _movers:
+		m["from"] = (m["mv"] as Variant).rest_fraction() if str(m["kind"]) != "path" else 0.0
+		if m.has("door"):
+			m["side"] = _rest_side(m["mv"])
+		m["dir"] = 0
+		m["start"] = tick
+		m["locked"] = m["initial_locked"]
+		m["ready"] = 0
+		m["close_at"] = -1
+		m["posed"] = -1.0
+	for t in _toggles:
+		t.erase("push")
+		t.erase("packed")
+		_set_toggle(t, bool(t["initial"]))
+	_told.clear()
+	for v in _volumes:
+		v["inside"] = false
+		v["ready"] = 0
+		v["enabled"] = not (v["vol"] as Variant).disabled
+	_started = false
+	_posed_tick = -2147483648
+	for i in touched:
+		state_changed.emit(i)
+
+## One tick: the delayed outputs, doors, volumes. A client only poses.
+# native-twin: GSSimZzMechanics.step
+func step(tick: int) -> void:
+	native.call(&"step", self, tick)  # perf-lint: allow dynamic_call a native class reached by name
+
+
+func _start(tick: int) -> void:
+	if _logic != null:
+		_logic_to(tick)
+		_logic.start()
+
+
+func _occupied(zone: AABB) -> bool:
+	return occupants_fn.is_valid() and bool(occupants_fn.call(zone))
+
+
+## A survivor's use key: the nearest live button or hand-operated door in reach, if any.
+func try_press(eye: Vector3, look: Vector3, reach: float, tick: int) -> bool:
+	return native.try_press(self, eye, look, reach, tick)
+
+
+# Outputs and inputs
+
+func _fire(entity: int, output: String, tick: int) -> void:
+	if _logic == null:
+		return
+	if _logic_busy == 0:
+		_logic_to(tick)
+	var _r := _logic.raise(entity, output, _activator)
+
+## Steps the map's logic up to [param tick] (its clock starts at the first tick it is asked about), delivering what falls due.
+func _logic_to(tick: int) -> void:
+	if _logic == null or _logic_busy > 0:
+		return
+	if not _logic_synced:
+		_logic_synced = true
+		_logic_base = tick - _logic.now
+	var behind := tick - _logic_base - _logic.now
+	if behind > 0:
+		_logic.advance(mini(behind, MAX_LOGIC_STEP))
+
+## The tick the logic is at, for an input it delivers.
+func _logic_tick() -> int:
+	return _logic_base + (_logic.now if _logic != null else 0)
+
+## Runs [param input] on [param entity] now. Public so a check can drive one.
+func input(entity: int, input_name: String, tick: int) -> void:
+	_apply_input(entity, input_name, "", tick)
+
+func _apply_input(entity: int, input_name: String, _param: String, tick: int) -> void:
 	GSSimZzMechanics.input(self, entity, input_name, _param, tick)
 
 
@@ -410,6 +637,18 @@ func _volume_hurt(body: Variant, amount: float, kind: String, by: Variant) -> vo
 func _volume_move(body: Variant, motion: Variant) -> void:
 	if move_fn.is_valid():
 		move_fn.call(body, motion)
+
+func _set_toggle(t: Dictionary, on: bool) -> void:
+	if bool(t["enabled"]) == on:
+		return
+	t["enabled"] = on
+	if _vol_io != null:
+		var e := _vol_io.entity_of(int(t["entity"]))
+		if e != null:
+			e.set_enabled(_vol_io, on)
+	if PREDICTED_KINDS.has(str(t["kind"])):
+		_told[int(t["idx"])] = true
+		state_changed.emit(int(t["idx"]))
 
 ## A push velocity as one integer for the MOVER event's start field: bit 29 set, speed in 0.1 m/s (12 bits), yaw (9) and pitch + 90 (8) in degrees.
 static func pack_push(v: Vector3) -> int:
