@@ -9,6 +9,7 @@ const SETTING := &"weapon_fittings"
 const MAX_TEXT := 2048
 const MAX_WEAPONS := 64
 const MAX_MOUNTS := 8
+static var _fittings := GSSimArsenalTurn.new()
 
 
 ## Weapon id -> [GSWeaponFitting] from [param text]; malformed parts are skipped.
@@ -67,32 +68,12 @@ static func format(fittings: Dictionary) -> String:
 ## already wear it. Returns how many changed. Idempotent: fitting emits `carried_changed`,
 ## and the second pass finds nothing to do.
 static func apply_to(arsenal: GSWeaponArsenal, fittings: Dictionary) -> int:
-	if arsenal == null or arsenal.attachments == null or fittings.is_empty():
-		return 0
-
-	var changed := 0
-
-	for slot in arsenal.slots():
-		var now := arsenal.fitting_at(slot)
-		var wanted := fittings.get(now.weapon_id) as GSWeaponFitting
-		var base := arsenal.catalogue.get_def(now.weapon_id) if wanted != null else null
-
-		if base == null:
-			continue
-
-		var legal := arsenal.attachments.conform(base, wanted)
-
-		if legal.key() != now.key() and arsenal.fit(slot, legal).ok:
-			changed += 1
-
-	return changed
+	return GSSimArsenalTurn.apply_saved_fittings(arsenal, fittings)
 
 
 ## Keeps [param arsenal] wearing [param fittings] (held by reference: change the dictionary,
 ## not the variable) as weapons are given, picked up and swapped off the shelf.
 static func watch(arsenal: GSWeaponArsenal, fittings: Dictionary) -> void:
-	var follow := func() -> void:
-		var _changed := apply_to(arsenal, fittings)
+	_fittings.watch_fittings(arsenal, fittings)
 
-	arsenal.carried_changed.connect(follow)
-	arsenal.switched.connect(func(_from: int, _to: int) -> void: follow.call())
+
