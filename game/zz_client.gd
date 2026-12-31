@@ -1686,31 +1686,7 @@ func open_shop() -> void:
 
 ## "" when [param item] can be bought, else why not (Owned, Full).
 func _shop_item_state(item: Dictionary) -> String:
-	var rig: Variant = player.view_rig if player != null and player.view_rig != null else (player.weapons if player != null else null)
-	var arsenal: Variant = rig.arsenal if rig != null else null
-	var id := str(item.get("id", ""))
-	var weapon := StringName(str(item.get("w", "")))
-	var def := ZzWeapons.def_of(weapon) if weapon != &"" else null
-	if id == "medkit":
-		return "Carrying" if game.consumables.medkits_full(player) else ""
-	if id == "pills":
-		return "Carrying" if game.consumables.pills_full(player) else ""
-	if id == "heal":
-		return "Full" if player.health != null and player.health.health >= player.health.max_health else ""
-	if id == "armour":
-		return "Full" if player.health != null and player.health.armour >= player.health.max_armour else ""
-	if id.begins_with("box:"):
-		return "Hands full" if player.carried.size() >= game.config.box_carry else ""
-	if def == null or arsenal == null:
-		return ""
-	var owned: bool = arsenal.carries(weapon)
-	if id.begins_with("mag:") or id.begins_with("refill:"):
-		if not owned:
-			return "Not carried"
-		return "Full" if arsenal.ammo().count(def.ammo_type) >= def.reserve_cap() else ""
-	if owned and str(item.get("cat", "")) != "grenades":
-		return "Owned"
-	return ""
+	return GSSimZzFrame.shop_item(self, item)
 
 
 ## The zombie body the server gave this client to drive, by net id; 0 when none.

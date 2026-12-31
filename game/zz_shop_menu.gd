@@ -204,16 +204,12 @@ func _ask_to_buy() -> void:
 
 
 # hot-script: trader menu UI, redrawn on change only
-func _state_of(it: Dictionary) -> String:  # perf-lint: allow all parsed server JSON, on a redraw only
-	return str(state_fn.call(it)) if state_fn.is_valid() and not it.is_empty() else ""  # perf-lint: allow all parsed server JSON, on a redraw only
+func _state_of(it: Dictionary) -> String:
+	return GSSimZzFrame.shop_state(self, it)
 
 
 func _current_signature() -> int:
-	var states: Array[String] = []  # perf-lint: allow alloc only while the menu is open
-	for it: Dictionary in items:
-		if str(it.get("cat", "")) == category:  # perf-lint: allow string_build only while the menu is open
-			states.append(_state_of(it))
-	return hash([items.hash(), money, category, states])  # perf-lint: allow alloc only while the menu is open
+	return GSSimZzFrame.shop_signature(self)
 
 
 func _categories() -> Array[String]:
