@@ -146,16 +146,16 @@ func _wire_rules() -> void:
 	pass_rules.humans_pass = config.humans_pass_barricades
 	crawl_rules.speed = config.downed_crawl_speed
 	combat_feel.sprint_defaults(ZzPlayer.tunables_for(config))
-	if not crawl_rules.changed.is_connected(_on_crawl_rules_changed):
-		crawl_rules.changed.connect(_on_crawl_rules_changed)
-	if not slide_rules.changed.is_connected(_on_slide_rules_changed):
-		slide_rules.changed.connect(_on_slide_rules_changed)
-	if not water_rules.changed.is_connected(_push_water):
-		water_rules.changed.connect(_push_water)
-	if not body_rules.changed.is_connected(_on_body_rules_changed):
-		body_rules.changed.connect(_on_body_rules_changed)
-	if not pass_rules.changed.is_connected(_on_body_rules_changed):
-		pass_rules.changed.connect(_on_body_rules_changed)
+	if not crawl_rules.changed.is_connected(GSSimZzTick.refresh_crawl.bind(self)):
+		crawl_rules.changed.connect(GSSimZzTick.refresh_crawl.bind(self))
+	if not slide_rules.changed.is_connected(GSSimZzTick.refresh_slide.bind(self)):
+		slide_rules.changed.connect(GSSimZzTick.refresh_slide.bind(self))
+	if not water_rules.changed.is_connected(GSSimZzTick.refresh_water.bind(self)):
+		water_rules.changed.connect(GSSimZzTick.refresh_water.bind(self))
+	if not body_rules.changed.is_connected(GSSimZzTick.refresh_bodies.bind(self)):
+		body_rules.changed.connect(GSSimZzTick.refresh_bodies.bind(self))
+	if not pass_rules.changed.is_connected(GSSimZzTick.refresh_bodies.bind(self)):
+		pass_rules.changed.connect(GSSimZzTick.refresh_bodies.bind(self))
 
 
 ## A map pack finished downloading: it joins the rotation, and is laid out if there was nothing to play.
@@ -200,58 +200,35 @@ func _build_physics() -> void:
 ## `mp_solidplayers`, and the standing hull the others stop at (a player's body has no shape of its own), so a
 ## stand-in survivor stops at your shoulder instead of filling the screen with its face.
 func _apply_body_mask(player: ZzPlayer) -> void:
-	if physics == null or player == null or player.controller == null:
-		return
-	# A barricade is on its own layer so a survivor's mask can leave it out: the horde is held by
-	# it and a shot stops on it either way, only the people walk through (`zz_pass_barricades`).
-	var mask := physics.collision_mask(&"player")
-
-	if pass_rules.humans_pass:
-		mask &= ~physics.layer_mask(&"barricade")
-
-	body_rules.apply_to(player.controller, mask, physics.layer_mask(&"player"))
-	var tunables := player.controller.tunables
-	if player.weapons != null:
-		player.weapons.wall_extra_mask = tunables.collision_mask
-	body_rules.apply_hull(player, tunables.stand_height, tunables.radius)
+	if player != null:
+		GSSimZzTick.set_body_mask(self, player)
 
 
 ## The DOWN modifier's pace on every survivor, on this end; the server and each client run the same.
 func _on_slide_rules_changed() -> void:
-	for id in players:
-		(players[id] as ZzPlayer).retune_slide()
+	GSSimZzTick.refresh_slide(self)
 
 
 func _on_crawl_rules_changed() -> void:
-	for id in players:
-		(players[id] as ZzPlayer).controller.set_crawl_speed(crawl_rules.speed)
+	GSSimZzTick.refresh_crawl(self)
 
 
 ## The water survivors move through: the map's volumes, or none when `zz_water` is off.
 func _water_boxes() -> Array[AABB]:
-	var none: Array[AABB] = []
-	return map.water_boxes if map != null and water_rules.is_on() else none
+	return GSSimZzTick.water_boxes(self)
 
 
 ## Hands every survivor the map's water and the rules, on this end: a map just built, a setting
 ## changed, a player just added. The server and each client run the same.
 func _push_water() -> void:
-	var boxes := _water_boxes()
-	survivors_lane.reload_water(boxes)
-
-	for id in players:
-		(players[id] as ZzPlayer).set_water(boxes, water_rules)
-	survivors_lane.share_water(players)
+	GSSimZzTick.refresh_water(self)
 
 
 ## How deep a zombie standing at [param feet] is in water, as the factor on its pace: 1 dry,
 ## `zz_water_zombie_scale` with the feet wet, `zz_water_zombie_deep_scale` with the waist. The
 ## ground they walk is the bed (the nav is the map's floor plan), so wading is all they do.
 func water_pace_at(feet: Vector3) -> float:
-	if map == null or map.water_boxes.is_empty() or not water_rules.is_on():
-		return 1.0
-
-	return water_rules.pace_in(survivors_lane.water_for(map.water_boxes), feet)
+	return GSSimZzTick.water_pace(self, feet)
 
 
 ## A survivor's breath for one tick; on the server, drowning too. Every end counts its own air
@@ -261,19 +238,12 @@ func _advance_water(player: ZzPlayer, delta: float) -> void:
 
 
 func _on_body_rules_changed() -> void:
-	for id in players:
-		_apply_body_mask(players[id] as ZzPlayer)
-	apply_pass_through()
+	GSSimZzTick.refresh_bodies(self)
 
 
 ## Hands every controller the bodies it passes through under `block_rules`; the same call on every machine, or a client predicts a wall.
 func apply_pass_through() -> void:
-	var entries := {}
-	for id: Variant in players:
-		var who := players[id] as ZzPlayer
-		if who != null and who.controller != null:
-			entries[id] = {"body": who, "controller": who.controller}
-	body_rules.apply_exceptions(entries)
+	GSSimZzTick.pass_through(self)
 
 
 func world_mask() -> int:
@@ -752,7 +722,7 @@ func add_player(player_id: StringName, display_name: String, _wanted_side: int =
 		fall.controller.mode = GSNodeRef.Mode.ABSOLUTE
 		fall.combat = GSNodeRef.of_path(combat.get_path())
 		fall.combat.mode = GSNodeRef.Mode.ABSOLUTE
-		fall.in_water = func() -> bool: return player.water_level != ZzPlayer.WaterLevel.NONE
+		fall.in_water = GSSimZzTick.in_water.bind(player)
 		player.add_child(fall)
 
 	_tick_native.connect_life(self, player, health)
