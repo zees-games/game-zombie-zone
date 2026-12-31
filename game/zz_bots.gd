@@ -37,29 +37,8 @@ func describe_personas() -> Dictionary:
 
 ## One tick of every stand-in's decisions, as commands on their controllers.
 # native-twin: GSSimZzBots.drive
-func drive(_delta: float) -> void:
-	var cost := GSFrameCost.now()
-	_roster = game.survivors()
-	_roster_live = true
-	_bots.drive(self, _deciding(), _stock_ray(), GSFpsCommand, _state)
-	# A plain copy: the native refuses the typed array, and then no bot sprints or slides.
-	_gait.drive(Array(_roster, TYPE_NIL, &"", null), _state)  # perf-lint: allow all the native takes a plain array, once a tick
-	_roster_live = false
-	GSFrameCost.add(&"zz.bots", cost)
-
-# native-twin: GSSimZzMotorTurns.deciding
-## The stand-ins that decide this tick, their look at the crowd done. Standing posts decide every second tick, like a far
-## zombie's brain: the native hands the others their last command.
-func _deciding() -> Array[Variant]:
-	var idle: bool = game.phase == game.Phase.IDLE
-	var every: int = 0 if idle else maxi(game.config.bot_decide_every_far, 1)
-	var team: Array[Variant] = game.motor_turns.deciding(game.players, _roster, _state, game.current_tick(),
-			game.config.bot_motor_stride_far, every)
-
-	if not idle:
-		_look(team)
-
-	return team
+func drive(delta: float) -> void:
+	GSSimZzBots.drive_team(self, delta)
 
 
 # One stand-in, for suites, probes and tools

@@ -15,16 +15,7 @@ func _init() -> void:
 ## One tick of everybody in [param game]; [param bodies_only] moves them and does nothing else.
 # native-twin: GSSimZzRoster.open
 func step(game: Object, tick_number: int, delta: float, bodies_only: bool) -> void:
-	if _loop == null:
-		return
-	if _loop.call(&"stale", game.players):  # perf-lint: allow dynamic_call a native class reached by name
-		_bind_seats(game.players)
-	var turns: PackedFloat64Array = PackedFloat64Array() if bodies_only else game.motor_turns_now(delta)
-	_loop.call(&"open", game, turns, tick_number, delta, bodies_only)  # perf-lint: allow dynamic_call a native class reached by name
-	if not bodies_only and delta > 0.0 and game.config.motor_batch and ready():
-		var _told := tick(tick_number, delta)
-	else:
-		_loop.call(&"plain")  # perf-lint: allow dynamic_call a native class reached by name
+	GSSimZzRoster.step_team(self, game, tick_number, delta, bodies_only)
 
 
 ## Somebody joined, left or got another controller.
