@@ -5,6 +5,7 @@ extends RefCounted
 ## cannot register one); callers preload it.
 
 const ZzZombieView := preload("zz_zombie_view.gd")
+const ZombieLimbs := GSNpcLimbs
 
 ## The kind every other kind's limbs are read from, with its own keys laid over.
 const BASE := &"zombie"
@@ -135,28 +136,7 @@ static func _configured(kind: StringName) -> Dictionary:
 ## Gives [param body] its limbs, once. [param max_health] is the kind's (0 on a client, which never
 ## hurts a limb). Null for a kind with none configured.
 static func attach(body: Node3D, kind: StringName, variant: int, max_health: float = 0.0) -> GSNpcLimbs:
-	if body.get(&"limbs") != null:
-		return body.get(&"limbs")
-
-	var defs := defs_for(kind, max_health)
-
-	if defs.is_empty():
-		return null
-
-	var limbs := GSNpcLimbs.new()
-	limbs.name = "Limbs"
-	body.add_child(limbs)
-	limbs.rest_model = ZzZombieView.limb_rest(kind, variant)
-	limbs.setup(kind, defs)
-	limbs.severed.connect(body.on_limbs_severed)
-	body.set(&"limbs", limbs)
-
-	var mask := int(body.get(&"limb_mask"))
-
-	if mask != 0:
-		limbs.apply_mask(mask)
-
-	return limbs
+	return GSSimNpcLimbs.attach(body, kind, variant, max_health, ZzZombieView, ZombieLimbs, defs_for(kind, max_health))
 
 
 ## Cuts [param view]'s limbs once under the loading cover (gs-npc 12 GSNpcGibs.prebake), so the first kill of its
@@ -192,18 +172,4 @@ const PREBAKE_LEVEL := 12
 
 ## The drawn zombie takes over cutting its own limbs, and shows the ones already gone.
 static func bind_view(body: Node3D, view: Node3D) -> void:
-	var limbs: GSNpcLimbs = body.get(&"limbs")
-
-	if limbs == null:
-		return
-
-	limbs.view = view
-	limbs.skeleton = view.get(&"_skeleton")
-	limbs.model = view.get(&"_model")
-	var mask := limbs.mask()
-
-	if mask != 0:
-		# Gone before there was a body to draw: stumps only, as a late joiner sees them.
-		var gone := limbs.limb_names().filter(func(k: StringName) -> bool: return limbs.is_severed(k))
-		for k: StringName in gone:
-			view.call(&"stump_limb", k, limbs.defs[k])
+	GSSimNpcLimbs.bind_view(body, view)

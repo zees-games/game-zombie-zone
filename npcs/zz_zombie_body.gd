@@ -64,8 +64,8 @@ var limbs: GSNpcLimbs = null
 var limb_mask: int = 0:
 	set(value):
 		limb_mask = value
-		if limbs != null and value != limbs.mask():
-			limbs.apply_mask(value)
+		if limbs != null:
+			GSSimNpcLimbs.apply_mask(limbs, value)
 
 ## The horizontal velocity the brain wants this tick.
 var wish: Vector3 = Vector3.ZERO
@@ -329,8 +329,7 @@ func limb_attack_scale() -> float:
 
 
 func on_limbs_severed(limb: StringName, info: Dictionary) -> void:
-	limb_mask = limbs.mask()
-	limb_severed.emit(limb, info)
+	GSSimNpcLimbs.body_severed(limb, info, self)
 
 
 func set_flag(bit: int, on: bool) -> void:
