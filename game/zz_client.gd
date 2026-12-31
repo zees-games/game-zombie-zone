@@ -522,11 +522,10 @@ func _build_netcode() -> GSResult:
 	bridge.npc_removed.connect(func(net_id: int, killed: bool, body: Node3D) -> void:
 		_on_zombie(StringName(str(body.get(&"kind"))) if body != null else &"", false)
 		world_view.remove_zombie(net_id, killed, body))
-	bridge.loot_added.connect(func(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
-		world_view.add_loot(id, kind, item, at, _box_colours.get(item, Color(0.8, 0.6, 0.25))))
-	bridge.loot_priced.connect(world_view.set_loot_price)
-	bridge.loot_removed.connect(func(id: int, by: int) -> void: ZzPickupSounds.taken(audio, world_view, id, by, _watch_id))
-	bridge.loot_moved.connect(world_view.move_loot_many)
+	bridge.loot_added.connect(GSSimZzFrame.floor_added.bind(self, false))
+	bridge.loot_priced.connect(GSSimZzFrame.floor_price.bind(world_view))
+	bridge.loot_removed.connect(GSSimZzFrame.floor_taken.bind(self))
+	bridge.loot_moved.connect(GSSimZzFrame.floor_moved.bind(world_view))
 	bridge.hazard_added.connect(world_view.add_hazard)
 	preload("zz_sky_view.gd").see(world_view, bridge.sky_shot)
 	bridge.hazard_removed.connect(world_view.remove_hazard)
@@ -691,12 +690,9 @@ func _hear_the_world() -> void:
 		game.turrets.ended.connect(world_view.remove_turret)
 
 	if game.loot != null:
-		game.loot.added.connect(func(id: int, kind: StringName, item: StringName, at: Vector3) -> void:
-			var seen := game.loot.shown(kind, item)
-			world_view.add_loot(id, kind, seen, at, _box_colours.get(seen, Color(0.8, 0.6, 0.25)))
-			world_view.set_loot_price(id, game.loot.price_of(id)))
-		game.loot.removed.connect(func(id: int, _by: StringName) -> void: world_view.remove_loot(id))
-		game.loot.moved_many.connect(world_view.move_loot_many)
+		game.loot.added.connect(GSSimZzFrame.floor_added.bind(self, true))
+		game.loot.removed.connect(GSSimZzFrame.floor_removed.bind(world_view))
+		game.loot.moved_many.connect(GSSimZzFrame.floor_moved.bind(world_view))
 
 	if game.boxes != null:
 		game.boxes.opened.connect(func(id: StringName, type_id: StringName, title: String, message: String) -> void:

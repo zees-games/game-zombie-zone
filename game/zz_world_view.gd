@@ -246,108 +246,16 @@ func zombie_count() -> int:
 
 # hot-script: builds one node when an item appears
 func add_loot(id: int, kind: StringName, item: StringName, at: Vector3, box_colour: Color = Color(0.8, 0.6, 0.25)) -> void:
-	remove_loot(id)
-	var node := Node3D.new()
-	node.name = "Loot_%d" % id
-	add_child(node)
-	node.global_position = at
-
-	match kind:
-		&"weapon", &"throwable":
-			ZzLateArt.lay_down(node, item, _box(Vector3(0.6, 0.12, 0.2), Color(0.3, 0.3, 0.32)))
-		&"ammo" when item == &"station": preload("zz_station_art.gd").draw(node, _box)
-		&"ammo":
-			for i in 3:
-				var crate := _box(Vector3(0.35, 0.22, 0.25), Color(0.32, 0.38, 0.22))
-				crate.position = Vector3(float(i % 2) * 0.38 - 0.19, 0.11 + float(i / 2) * 0.22, 0.0)
-				node.add_child(crate)
-		&"medkit":
-			node.add_child(_loot_model("medkit", 0.04, _box(Vector3(0.42, 0.14, 0.3), Color(0.92, 0.92, 0.9))))
-		&"defib":
-			var unit := ZzDefibModel.instantiate()
-
-			if unit != null:
-				unit.name = "Defib"
-				unit.rotation_degrees.y = 180.0
-				unit.scale = Vector3.ONE * 1.5
-				node.add_child(unit)
-			else:
-				node.add_child(_box(Vector3(0.3, 0.16, 0.4), Color(0.85, 0.85, 0.88)))
-		&"pills":
-			node.add_child(_loot_model("pills", 0.085, _box(Vector3(0.09, 0.16, 0.09), Color(0.95, 0.6, 0.15))))
-		&"backpack":
-			var tier := clampf(float(String(item).to_int()), 1.0, 3.0)
-			var pack := _box(Vector3(0.34 + 0.06 * tier, 0.42 + 0.06 * tier, 0.2 + 0.04 * tier), Color(0.28, 0.33 - 0.04 * tier, 0.2))
-			pack.position.y = 0.25
-			node.add_child(pack)
-			var flap := _box(Vector3(0.3 + 0.06 * tier, 0.08, 0.24 + 0.04 * tier), Color(0.2, 0.22, 0.14))
-			flap.position.y = 0.5 + 0.06 * tier
-			node.add_child(flap)
-		&"bomb": node.add_child(preload("zz_bomb_model.gd").build())
-		&"box": ZzBoxCrate.build_loot(node, box_colour)
-
-	node.set_meta(&"label", _label(kind, item))
-	node.set_meta(&"kind", kind)
-	node.set_meta(&"item", item)
-	_loot[id] = node
+	GSSimZzFrame.floor_item(self, id, kind, item, at, box_colour)
 
 
-## The box model [param id] lifted [param height] off the floor, or [param fallback] when it is not there.
-func _loot_model(id: String, height: float, fallback: Node3D) -> Node3D:
-	var model := ZzBoxModels.instantiate(id)
-
-	if model == null:
-		return fallback
-
-	fallback.free()
-	model.position.y = height
-	return model
-
-
-static func _label(kind: StringName, item: StringName) -> String:
-	match kind:
-		&"bomb": return ""
-		&"weapon", &"throwable":
-			return "pick up %s" % ZzWeapons.title_of(item)
-		&"ammo":
-			return "take ammo"
-		&"medkit":
-			return "take the medkit"
-		&"pills":
-			return "take the pills"
-		&"defib":
-			return "take the defibrillator"
-		&"backpack":
-			return "wear backpack %s" % String(item)
-		&"box":
-			return "take the box" if item == &"unknown" else "take the %s box" % String(item).replace("_", " ")
-	return "pick up"
-
-## Marks loot [param id] as sold for [param price] points; the prompt says so.
 func set_loot_price(id: int, price: int) -> void:
-	var node: Node3D = _loot.get(id)
+	GSSimZzFrame.floor_price(id, price, self)
 
-	if node != null and price > 0:
-		node.set_meta(&"price", price)
-		var tag := Label3D.new()
-		tag.text = "%d" % price
-		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		tag.no_depth_test = true
-		# Seen through walls on purpose, so the map's occluders must not hide it either.
-		tag.ignore_occlusion_culling = true
-		tag.fixed_size = true
-		tag.pixel_size = 0.0007
-		tag.font_size = 40
-		tag.outline_size = 12
-		tag.modulate = Color(1.0, 0.85, 0.3)
-		tag.position = Vector3(0.0, 0.7, 0.0)
-		node.add_child(tag)
 
-## Crates that moved on the server: `[id, at, rotation]` each. The pose is eased to a frame at a time,
-## so ten updates a second are not ten steps.
-# native-twin: GSSimZombieScene.move_loot
 func move_loot_many(rows: Array) -> void:
-	_scene.call(&"move_loot", _loot, rows)  # perf-lint: allow dynamic_call a native class reached by name
+	GSSimZzFrame.floor_moved(rows, self)
+
 
 # hot-script: one-off pickup event
 func loot_node(id: int) -> Node3D:
@@ -355,11 +263,7 @@ func loot_node(id: int) -> Node3D:
 
 
 func remove_loot(id: int) -> void:
-	var node: Node3D = _loot.get(id)
-	_loot.erase(id)
-	_scene.call(&"drop_loot", id)  # perf-lint: allow dynamic_call a native class reached by name
-
-	ZzBoxOpenFx.on_box_gone(self, node)
+	GSSimZzFrame.remove_floor_item(self, id)
 
 
 # Hazards
