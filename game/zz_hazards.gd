@@ -188,14 +188,7 @@ func configure(kind: StringName, values: Dictionary) -> void:
 
 
 func add(kind: StringName, at: Vector3, radius: float, seconds: float, amount: float, owner: int = 0, height: float = 0.0) -> int:
-	if profiles.has(kind):
-		return pool.add(profiles[kind], at, game.now(), owner, amount, radius, seconds)
-
-	var id := _take_id()
-	areas[id] = {"kind": kind, "at": at, "radius": radius, "until": game.now() + seconds,
-		"since": game.now(), "amount": amount, "owner": owner, "height": height}
-	area_added.emit(id, kind, at, radius, seconds, height)
-	return id
+	return GSSimZombieHazards.add_area(self, kind, at, radius, seconds, amount, owner, height)
 
 
 ## Takes an area away before its time.
@@ -227,15 +220,7 @@ func beam(kind: StringName, from: Vector3, to: Vector3) -> void:
 ## The mutant's dive landing at [param at]: every survivor within [param radius] takes
 ## [param amount] (less with distance) and is thrown clear.
 func slam(at: Vector3, radius: float, amount: float, owner: int) -> int:
-	var hit := 0
-
-	for player in game.survivors_within(at, radius, 3.0):
-		var falloff := 1.0 - clampf(player.feet().distance_to(at) / radius, 0.0, 0.7)
-		game.knock_survivor(player.player_id, at, amount * falloff, owner)
-		hit += 1
-
-	game.map.phys_props.blast_in(game, at, radius, amount, owner, SLAM)
-	return hit
+	return GSSimZombieHazards.slam(self, at, radius, amount, owner)
 
 
 ## Drops a goo puddle behind [param owner] (a monster's entity id) at [param at] if it has slid far enough since the last.
@@ -257,46 +242,6 @@ func strike(at: Vector3, delay: float, amount: float, owner: int = 0) -> int:
 func tick(delta: float) -> void:
 	pool.tick(game.now(), delta)
 	_native.call(&"advance", self, _cfg(), GRAVITY, delta)  # perf-lint: allow dynamic_call a native class reached by name
-
-
-## Something thrown came down at [param at] (called by the native tick).
-func _land(id: int, p: Dictionary, at: Vector3) -> void:
-	landed.emit(id, p["kind"], at)
-
-	match p["kind"]:
-		SPIT:
-			flying.erase(id)
-			var _a := add(ACID, at, 3.2, 7.0, float(p["amount"]), int(p["owner"]))
-		GOO_SPIT:
-			flying.erase(id)
-			var _o := add(GOO, at, -1.0, -1.0, -1.0, int(p["owner"]))
-		MOLOTOV:
-			flying.erase(id)
-			var _f := add(FIRE, at, 4.0, 12.0, float(p["amount"]), int(p["owner"]))
-		ROCK:
-			flying.erase(id)
-			game.explode(at, 2.5, 10.0, int(p["owner"]), ROCK, 1.0)
-		SHELL:
-			flying.erase(id)
-			game.explode(at, 7.0, float(p["amount"]), int(p["owner"]), SHELL, 0.6)
-		GRENADE, ROCKET:
-			if float(p["detonate_at"]) >= 0.0:
-				p["at"] = at + Vector3(0.0, 0.1, 0.0)
-				p["velocity"] = Vector3.ZERO
-				p["rest"] = true
-			else:
-				flying.erase(id)
-				game.explode(at, float(p["radius"]), float(p["amount"]), int(p["owner"]), p["kind"], 0.5)
-		BILE:
-			flying.erase(id)
-			game.horde.bile_at(at, _cfg().hazard_bile_seconds, _cfg().hazard_bile_lure)
-		PIPE:
-			p["at"] = at + Vector3(0.0, 0.1, 0.0)
-			p["velocity"] = Vector3.ZERO
-			p["fuse"] = _cfg().hazard_pipe_fuse
-			game.horde.lure(at, _cfg().hazard_pipe_fuse, _cfg().hazard_pipe_lure)
-		_:
-			flying.erase(id)
 
 
 ## Sets [param npc] alight for [param seconds].
