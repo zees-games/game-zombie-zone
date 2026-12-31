@@ -795,11 +795,7 @@ func _end(gone: Array) -> void:
 ## What the shot of the survivor [param by] does to a zombie of [param kind] once the game-wide
 ## effects, and the ones they hold themselves, have had their say.
 func zombie_damage(kind: StringName, max_health: float, amount: float, by: StringName = &"") -> float:
-	for e in effects:
-		if e.has("handler") and (e["who"] == "" or e["who"] == by):
-			amount = (e["handler"] as Object).modify_zombie_damage(self, e, kind, max_health, amount)
-
-	return amount
+	return GSSimZzBoxRules.zombie_damage(self, kind, max_health, amount, by)
 
 
 ## Whether the named effect is on (for [param who], or the whole game by default).
@@ -858,13 +854,7 @@ func _has(who: StringName, what: String) -> bool:
 
 ## What [param player_id]'s shots do, as a multiple.
 func damage_scale_for(player_id: StringName) -> float:
-	var out := 1.0
-
-	for e in effects:
-		if e["what"] == "damage" and str(e["who"]) == String(player_id):
-			out *= float(e["scale"])
-
-	return out
+	return GSSimZzBoxRules.damage_scale(self, player_id)
 
 
 func is_blind(player_id: StringName) -> bool:
@@ -874,25 +864,7 @@ func is_blind(player_id: StringName) -> bool:
 ## What the HUD lists: one line per kind of effect, with its stack count and the longest time
 ## left. `[{title, stacks, seconds, who}]`.
 func effects_summary() -> Array:
-	var grouped := {}
-	var now: float = game.now()
-
-	for e in effects:
-		var key := "%s|%s" % [e["what"], e["who"]]
-
-		if not grouped.has(key):
-			grouped[key] = {"id": String(e["what"]), "title": e["title"], "stacks": 0, "seconds": 0.0, "who": _who_name(StringName(str(e["who"]))), "scale": 1.0}
-
-		var g: Dictionary = grouped[key]
-		g["stacks"] = int(g["stacks"]) + int(e.get("stacks", 1))
-		# -1: until the round ends. It wins over any clock.
-		if float(e["until"]) < 0.0 or float(g["seconds"]) < 0.0:
-			g["seconds"] = -1.0
-		else:
-			g["seconds"] = maxf(float(g["seconds"]), float(e["until"]) - now)
-		g["scale"] = float(g["scale"]) * float(e["scale"])
-
-	return grouped.values()
+	return GSSimZzBoxRules.effects_summary(self)
 
 
 ## Who an effect is on, as the HUD prints it: a name, not a player key a person never sees.

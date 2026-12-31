@@ -709,11 +709,7 @@ func _hear_the_world() -> void:
 	if game.boxes != null:
 		game.boxes.opened.connect(func(id: StringName, type_id: StringName, title: String, message: String) -> void:
 			_on_box(_session(id), type_id, title, message))
-		game.boxes.effects_changed.connect(func() -> void:
-			if world_view != null:
-				world_view.set_effects(game.boxes.effects_summary())
-			if hud != null:
-				hud.set_effects(game.boxes.effects_summary()))
+		game.boxes.effects_changed.connect(GSSimZzFrame.effects_changed.bind(self))
 
 
 ## The local world's ids are `local` for this keyboard and `u<session>` for everybody else.

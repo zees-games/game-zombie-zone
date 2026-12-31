@@ -493,32 +493,7 @@ func _on_limb_damage(damage: GSDamage) -> void:
 
 
 func _adjust_damage(damage: GSDamage) -> void:
-	# gs-game's "still loading": the one place every hurt on a survivor passes (a bite, a pin's
-	# damage, acid, fire, a blast, a friend's bullet), so a seat behind its client's cover is
-	# neither hurt, downed nor killed. An admin's slay or slap is the operator's word and passes.
-	if GSEntity.is_kind(damage.victim, GSEntity.KIND_PLAYER) and not damage.context.get("admin", false):
-		var covered := player_for_entity(damage.victim)
-
-		if covered != null and not can_be_harmed(covered.player_id):
-			damage.refuse("still loading")
-			return
-
-	if authoritative and damage.attacker != damage.victim and damage.attacker != 0 \
-			and GSEntity.is_kind(damage.victim, GSEntity.KIND_PLAYER):
-		_team_damage_hit(damage)
-		return
-
-	if not GSEntity.is_kind(damage.victim, GSEntity.KIND_NPC):
-		return
-
-	var attacker := player_for_entity(damage.attacker)
-
-	if attacker != null and boxes != null:
-		damage.amount *= boxes.damage_scale_for(attacker.player_id)
-
-		var npc := horde.npc_for_entity(damage.victim) if horde != null else null
-		if npc != null:
-			damage.amount = boxes.zombie_damage(npc.def.id, npc.def.max_health, damage.amount, attacker.player_id)
+	GSSimZzBoxRules.adjust_damage(self, damage)
 
 
 ## Whether [param player_id] may be hurt, downed, pinned or hunted now: false while their client
@@ -537,24 +512,12 @@ func can_be_harmed(player_id: StringName) -> bool:
 ## Counted in the shooter's window first (voteban/ban total), then reflected onto the shooter if
 ## reflection is on: the one hit takes nothing. Server only.
 func _team_damage_hit(damage: GSDamage) -> void:
-	var by := player_for_entity(damage.attacker)
-	var victim := player_for_entity(damage.victim)
-
-	if by == null or victim == null or damage.amount <= 0.0:
-		return
-
-	team_damage.record(by, damage.amount, now())
-
-	if team_damage.reflects(by):
-		damage.victim = damage.attacker
-		damage.context["why"] = BY_REFLECT
-		damage.context["reflected_from"] = victim.entity_id
+	GSSimZzBoxRules.team_damage(self, damage)
 
 
 ## Seconds [param player_id] has played, for deciding who is new: lifetime where progress is kept, otherwise this session's.
 func _playtime_of(player: ZzPlayer) -> float:
-	var held := progress.playtime_of(player.player_id) if progress != null else 0.0
-	return maxf(held, player.session_seconds)
+	return GSSimZzBoxRules.playtime(self, player)
 
 
 func _build_effects() -> void:
