@@ -18,7 +18,7 @@ func _build_services(box_profiles: GSProfileSet) -> void:
 	spawners = ZzSpawners.new(self)
 	spawners.load_config()
 	shop = ZzShop.new(self)
-	loot.removed.connect(spawners.on_loot_removed)
+	loot.removed.connect(GSSimZzTicks.loot_removed.bind(spawners))
 	drops = ZzDrops.new(self)
 	map_objects = ZzMapObjects.new(self)
 	drops.load_config()

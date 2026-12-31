@@ -44,8 +44,8 @@ const WHEN_ALWAYS := 2
 func _init(p_game: Object) -> void:
 	game = p_game
 	spawner.config.game = GAME_ID
-	spawner.spawned.connect(_on_spawned)
-	spawner.taken.connect(_on_taken)
+	spawner.spawned.connect(GSSimZzTicks.spawned.bind(self))
+	spawner.taken.connect(GSSimZzTicks.taken.bind(self))
 
 
 ## Reads the config files; call once the weapon packs are installed, since pools draw from their tags.
@@ -349,46 +349,3 @@ func may_use(loot_id: int, player) -> bool:
 
 
 ## The game's loot entry went (used or removed): the buyer pays, and the spawner starts the item's timer (a trader's slot restocks instead).
-func on_loot_removed(loot_id: int, by: StringName) -> void:
-	var price: int = int(_price_of.get(loot_id, 0))
-	if price > 0 and game.players.has(by):
-		game.players[by].points = maxi(int(game.players[by].points) - price, 0)
-	_price_of.erase(loot_id)
-
-	if _shelf.has(loot_id):
-		var shelf: Dictionary = _shelf[loot_id]
-		_shelf.erase(loot_id)
-		var wait: float = float(_traders.get(shelf["site"], {}).get("restock", 0.0))
-		if wait > 0.0 and by != &"":
-			_restock.append({"at": game.now() + wait, "site": shelf["site"], "slot": shelf["slot"]})
-
-	if _inst_of.has(loot_id):
-		var inst: int = _inst_of[loot_id]
-		var _taken := spawner.take(inst, by)
-
-
-func _on_spawned(instance: int, _site: StringName, item: StringName, kind: StringName, at: Vector3) -> void:
-	if game.loot == null:
-		return
-	var loot_kind: StringName = kind if KINDS.has(kind) else ZzLoot.WEAPON
-	if loot_kind == ZzLoot.BOX and not game.config.boxes_enabled:
-		return
-	var live: Dictionary = spawner.live().get(instance, {})
-	var price := _price_for(item, live.get("data", {}))
-
-	if not ZzLootRules.keeps(game, loot_kind, item, at, price):
-		return
-
-	var lid: int = game.loot.add(loot_kind, item, game.loot.rest(loot_kind, at), -1.0, price)
-	ZzLootRules.mark(game, lid)
-	_price_of[lid] = game.loot.price_of(lid)
-	_loot_of[instance] = lid
-	_inst_of[lid] = instance
-
-
-func _on_taken(instance: int, _site: StringName, _item: StringName, taker: StringName) -> void:
-	var lid: int = _loot_of.get(instance, -1)
-	_loot_of.erase(instance)
-	_inst_of.erase(lid)
-	if lid >= 0 and game.loot != null:
-		game.loot.remove(lid, taker)
