@@ -62,31 +62,7 @@ func _init(p_game: Object) -> void:
 ## [param npc] takes hold of [param victim]. False when they cannot be held: dead, already held,
 ## or the special already holds somebody.
 func pin(entity: int, npc: GSNpcInstance, victim: StringName, kind: StringName) -> bool:
-	var player = game.player_by_id(victim)
-
-	if player == null or not player.is_alive() or player.is_pinned() or player.watching:
-		return false
-
-	# Still behind its loading cover: it cannot see or move, and a hold would damage it.
-	if not game.can_be_harmed(victim):
-		return false
-
-	if victim_of(entity) != &"":
-		return false
-
-	# Only a ram's carry and a choke may take a downed survivor; a leaper or a rider on somebody
-	# already on the floor is a special wasting itself, and the genre does not allow it.
-	if player.is_down() and kind != CHOKE and kind != CARRY and kind != EAT:
-		return false
-
-	pins[victim] = {"npc": npc, "entity": entity, "kind": kind, "since": game.now(), "dealt": 0.0}
-	player.pinned_by = entity
-	player.pin_kind = kind
-	var _held: bool = player.controller.add_modifier(ZzController.PINNED)
-	player.using = &""
-	game.cancel_use(player)
-	pinned.emit(victim, kind, entity)
-	return true
+	return GSSimZzPins.pin(self, entity, npc, victim, kind)
 
 
 ## Lets go of [param victim], for [param why] (`shoved`, `killed`, `let go`, `died`).
@@ -117,19 +93,11 @@ func release(victim: StringName, why: StringName) -> void:
 
 
 func release_by(entity: int, why: StringName) -> void:
-	var victim := victim_of(entity)
-
-	if victim != &"":
-		release(victim, why)
+	GSSimZzPins.release_by(self, entity, why)
 
 
-## Whom [param entity] holds, or empty.
 func victim_of(entity: int) -> StringName:
-	for victim: StringName in pins:
-		if int((pins[victim] as Dictionary)["entity"]) == entity:
-			return victim
-
-	return &""
+	return GSSimZzPins.victim_of(self, entity)
 
 
 func holder_of(victim: StringName) -> GSNpcInstance:
