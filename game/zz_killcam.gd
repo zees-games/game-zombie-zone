@@ -42,14 +42,15 @@ var weapon_icon_fn: Callable = Callable()
 ## The killcam's length in seconds; 0 disables.
 var seconds_fn: Callable = func() -> float: return 7.0
 
+var _ticks: RefCounted = preload("zz_native.gd").create(&"GSSimZzSmallTicks")
+
 ## Seconds, monotonic. Injected by a test.
-var now_fn: Callable = func() -> float: return Time.get_ticks_usec() / 1000000.0
+var now_fn: Callable = Callable(_ticks, &"killcam_time")
 
 ## Nodes hidden while the replay runs (the HUD): anything with `visible`.
 var hide_while_playing: Array = []
 
 var buffer := GSKillcamBuffer.new()
-var _ticks: RefCounted = preload("zz_native.gd").create(&"GSSimZzSmallTicks")
 var killcam: GSKillcam = null
 var camera: Camera3D = null
 

@@ -178,10 +178,9 @@ func _portrait(atlas: String) -> Texture2D:
 func _build_killcam() -> void:
 	killcam = ZzKillcam.new()
 	killcam.name = "MapKillcam"
-	killcam.players_fn = func() -> Array: return game.players.values() if game != null else []
-	killcam.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key) if game != null else null
-	killcam.zombies_fn = func() -> Array:
-		return world_view.snapshot(player.global_position, 40.0) if world_view != null and player != null else []
+	killcam.players_fn = Callable(killcam._ticks, &"killcam_players").bind(self)
+	killcam.player_for_fn = Callable(killcam._ticks, &"killcam_player").bind(self)
+	killcam.zombies_fn = Callable(killcam._ticks, &"killcam_zombies").bind(self)
 	killcam.replaying_fn = func(on: bool) -> void:
 		if world_view != null:
 			world_view.set_replaying(on)
@@ -194,7 +193,7 @@ func _build_killcam() -> void:
 		var sprite: Texture2D = ZzWeaponIcons.shared.menu_texture(StringName(id))
 		return sprite if sprite != null else _killcam_icons.icon_for(StringName(id))
 	killcam.seconds_fn = func() -> float: return _killcam_sec if _killcam_sec >= 0.0 else game.config.killcam_seconds
-	killcam.camera_mode_fn = func() -> int: return _killcam_camera
+	killcam.camera_mode_fn = Callable(killcam._ticks, &"killcam_mode").bind(self)
 	killcam.world_mask = game.world_mask()
 	killcam.over.connect(func(_skipped: bool) -> void: _reveal_map())
 	add_child(killcam)
