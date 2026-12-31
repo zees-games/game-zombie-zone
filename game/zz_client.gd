@@ -166,14 +166,6 @@ func _is_placed() -> bool:
 	return _frame.is_placed(self)
 
 
-## Puts the cover back: connected, the survivor stands outside the built map (the server moved them
-## to the next map's start before that map's document arrived). `GSSimZzFrame.guard_placed` judges it.
-# hot-script: hook the cover goes back up
-func _hold_for_placement() -> void:
-	GSLog.info(CHANNEL, "the survivor is outside the built map; covering until placed", {"at": player.global_position})  # perf-lint: allow alloc a log line when the cover goes back up
-	gate.require(&"placed", _is_placed, "Placing you")
-
-
 ## The figure an avatar action plays on (the drawn person): that peer's player, or the local one offline.
 func _avatar_figure(peer_id: int) -> Object:
 	var who: ZzPlayer = null
@@ -1572,11 +1564,6 @@ func _flash_audio_ref() -> GSNodeRef:
 
 
 ## The light on the eye follows the server's state (but not for 0.4 s after our own switch, which is shown at once), and everyone else's beams follow theirs.
-func _on_flash_switch(_want: bool) -> void:
-	_flash_ticks = 3
-	_flash_msec = Time.get_ticks_msec()
-
-
 func _make_flash() -> void:
 	var cfg := game.flashlight_conf()
 	flash = GSFlashlight.new()
@@ -1586,8 +1573,8 @@ func _make_flash() -> void:
 	flash.authoritative = false
 	flash.allowed = GSFlashlightRules.allowed_on(cfg, String(game.map_doc.get("id", "")))
 	flash.audio = _flash_audio_ref()
-	if not flash.switch_requested.is_connected(_on_flash_switch):
-		flash.switch_requested.connect(_on_flash_switch)
+	if not flash.switch_requested.is_connected(GSSimZzFrame.flash_switch.bind(self)):
+		flash.switch_requested.connect(GSSimZzFrame.flash_switch.bind(self))
 	camera.add_child(flash)
 
 
