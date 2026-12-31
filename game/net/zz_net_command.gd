@@ -57,7 +57,3 @@ var move: GSFpsCommand = GSFpsCommand.new()
 var slot: int = 0
 
 var actions: int = 0
-
-func _equals(other: GSNetInput) -> bool:
-	var them := other as ZzNetCommand
-	return them != null and slot == them.slot and actions == them.actions and move.equals(them.move)
