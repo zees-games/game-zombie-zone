@@ -79,14 +79,6 @@ func _attach_elements() -> void:
 			var _ok := elements.attach(id, node as CanvasItem)
 	elements.changed.connect(elements.apply)
 
-func _hold_hidden_elements() -> void:
-	for id: StringName in _element_nodes:
-		if elements.is_shown(id):
-			continue
-		for node: Variant in _element_nodes[id]:
-			if is_instance_valid(node):
-				(node as CanvasItem).visible = false
-
 ## Registers the element cvars on a console's local source.
 func bind_elements(local: Object) -> void:
 	if local == null or not local.has_method(&"add_var"):

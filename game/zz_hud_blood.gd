@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends GSSimZzBloodNode
 
 ## Blood on your eyes when something claws you: up to [constant SPOTS] splashes drawn by one shader toward
 ## the screen's edges, fading out. Hidden and not processing while there is none.
@@ -82,18 +82,3 @@ func add_hit(amount: float) -> void:
 
 
 # hot: only while there is blood on the screen
-func _process(delta: float) -> void:
-	var showing := false
-	for index in SPOTS:
-		var spot := _spots[index]
-		if spot.w <= 0.0:
-			continue
-		_ages[index] += delta
-		if _ages[index] > HOLD_SECONDS:
-			spot.w = maxf(spot.w - FADE_PER_SECOND * delta, 0.0)
-			_spots[index] = spot
-		showing = true
-	_paint.set_shader_parameter(&"spots", _spots)  # perf-lint: allow dynamic_call only while blood shows
-	if not showing:
-		visible = false
-		set_process(false)

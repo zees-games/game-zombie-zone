@@ -15,7 +15,6 @@ const LOADOUT_TOP := 24.0 + GSLoadoutBar.SLOT_H + GSLoadoutBar.WEIGHT_H + 8.0
 const CORNER_TOP := LOADOUT_TOP + 106.0 + 12.0
 
 const ZzHudSenses := preload("zz_hud_senses.gd")
-const ZzHudBoxFx := preload("zz_hud_box_fx.gd")
 const ZzShopIcons := preload("zz_shop_icons.gd")
 
 var _icons: ZzShopIcons = null
@@ -316,35 +315,6 @@ func set_effects(rows: Array) -> void:
 func _key(action: StringName) -> String:
 	return String(key_fn.call(action)) if key_fn.is_valid() else String(action)
 
-func _process(delta: float) -> void:
-	# Before the survivor check: the graph is being built before there is one to draw for.
-	if _nav_bar != null and game != null:
-		_nav_bar.show_percent(game.nav_percent())
-
-	if _root == null or game == null or player == null or not is_instance_valid(player):
-		return
-
-	_shout_for = maxf(_shout_for - delta, 0.0)
-	_shout.visible = _shout_for > 0.0
-	_banner_for = maxf(_banner_for - delta, 0.0)
-	_banner.visible = _banner_for > 0.0
-	_banner_line.visible = _banner_for > 0.0
-
-	_draw_top()
-	_draw_health()
-	_draw_streak()
-	_draw_stamina()
-	_draw_team()
-	_draw_weapon()
-	_draw_weight()
-	_draw_use()
-	_draw_carry()
-	_draw_effects()
-	_draw_overlays(delta)
-	_draw_hurt(delta)
-	_hold_hidden_elements()
-	ZzHudBoxFx.apply(self)
-
 ## The top's text is rebuilt when what it is made of changes (a tenth of a second at the
 ## finest), not every frame; the strip is fed the cached clock each frame as before.
 var _top_sig: int = 0
@@ -459,14 +429,6 @@ static func streak_step(streak: int, last_kills: int, last_at: float, kills: int
 	if streak > 0 and now - last_at > STREAK_WINDOW:
 		return [0, kills, last_at]
 	return [streak, kills, last_at]
-
-func _draw_streak() -> void:
-	var step := streak_step(_streak, _streak_kills, _streak_at, player.commons_killed + player.specials_killed, game.now())
-	_streak = step[0]
-	_streak_kills = step[1]
-	_streak_at = step[2]
-	# No row at zero: an empty "Killstreak x0" is clutter, the row appears with the first run.
-	vitals.show_streak(_streak, STREAK_FULL if _streak > 0 else 0)
 
 ## The line under the title while the start grace runs; static so a suite reads it without a screen.
 static func grace_line(seconds: float) -> String:
@@ -941,28 +903,6 @@ func _effect_on(row: Dictionary, since: float) -> bool:
 	# The rows carry a name ("everybody" or a person), never a player key, so compare by name.
 	return who == "" or who == "everybody" or player == null or who == player.display_name
 
-func _draw_effects() -> void:
-	if _effect_rows.is_empty():
-		_effects.clear()
-		_effects_sig = 0
-		return
-
-	var since := Time.get_ticks_msec() / 1000.0 - _effects_at
-	var sig := _effect_rows.size() + 1
-
-	for i in _effect_rows.size():
-		var row: Dictionary = _effect_rows[i]
-
-		if _effect_on(row, since):
-			var seconds := float(row["seconds"])
-			sig = sig * 1000003 + i * 7919 + (int(ceilf(seconds - since)) if seconds >= 0.0 else -1)
-
-	if sig == _effects_sig:
-		return
-
-	_effects_sig = sig
-	_effects_rebuild_fn.call(since)
-
 func _effects_rebuild(since: float) -> void:
 	var lines: Array = []
 
@@ -982,76 +922,10 @@ func _effects_rebuild(since: float) -> void:
 
 	_effects.show_lines(lines)
 
-func _draw_overlays(delta: float) -> void:
-	var step := maxf(delta, 0.0) / BLIND_FADE_SEC
-	_fade(_bile, 0.42 if player.biled else 0.0, step)
-	_goo.per_stack_amount = game.config.goo_screen_per_stack
-	_goo.max_amount = game.config.goo_screen_max
-	_goo.set_status(player.goo_stacks, 1.0)
-	_fade(_wet, 0.38 if player.submerged else 0.0, step * 2.0)
-	_draw_air()
-	_fade(_blind, 1.0 if (player.blinded or player.box_blind) else 0.0, step * 0.5)
-	senses.flash(player)
-	_fade(_fire, 0.18 if player.burning else 0.0, step)
-	_fade(_grey, 0.35 if player.is_alive() and player.incaps >= game.config.max_incaps and not player.is_down() else 0.0, step * 0.3)
-
-	_down_edge.modulate.a = move_toward(_down_edge.modulate.a, 1.0 if player.is_down() and player.is_alive() else 0.0, step)
-	_down_edge.visible = _down_edge.modulate.a > 0.001
-
-	var low := player.is_alive() and not player.is_down() and player.health != null \
-		and player.health.health < game.config.limp_health
-	var pulse := 0.12 + 0.08 * sin(Time.get_ticks_msec() * 0.006)
-	_fade(_low, pulse if low or player.is_down() else 0.0, step)
-
-## The breath bar: there while the eyes are under or the lungs not yet full, red when it is out.
-func _draw_air() -> void:
-	var full := maxf(game.water_rules.drown_seconds, 0.001)
-	var fraction := clampf(player.air / full, 0.0, 1.0)
-	var show := game.water_rules.drown_seconds > 0.0 and (player.submerged or fraction < 0.999)
-	_air_back.visible = show
-	_air_fill.visible = show
-
-	if show:
-		_air_fill.offset_right = _air_fill.offset_left + 200.0 * fraction
-		_air_fill.color = Color(0.55, 0.85, 1.0) if fraction > 0.0 else Color(0.95, 0.2, 0.15)
-		_air_fill.visible = fraction > 0.0
-
-func _fade(rect: ColorRect, target: float, step: float) -> void:
-	rect.modulate.a = move_toward(rect.modulate.a, target, step)
-	rect.visible = rect.modulate.a > 0.001
-
-func _draw_hurt(delta: float) -> void:
-	var size := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1280, 720)
-	var reach := minf(size.x, size.y) * 0.16
-
-	for i in _hurt_marks.size():
-		var mark: Dictionary = _hurt_marks[i]
-		mark["left"] = maxf(float(mark["left"]) - delta, 0.0)
-		var rect: ColorRect = mark["rect"]
-		var a := clampf(float(mark["left"]) / HURT_SECONDS, 0.0, 1.0)
-		rect.color.a = a * 0.7
-
-		# 0 ahead, 1 right, 2 behind, 3 left.
-		match i:
-			0:
-				_place(rect, Vector2(-60, -reach - 8), Vector2(120, 8))
-			1:
-				_place(rect, Vector2(reach, -60), Vector2(8, 120))
-			2:
-				_place(rect, Vector2(-60, reach), Vector2(120, 8))
-			3:
-				_place(rect, Vector2(-reach - 8, -60), Vector2(8, 120))
-
 ## The ring round the crosshair that fills while the use key is held over a dropped weapon (gs-ui API 18).
 func set_hold_progress(fraction: float) -> void:
 	if _crosshair != null and GSAddonApi.build_level("gs_ui") >= 18:
 		_crosshair.set(&"hold_progress", fraction)
-
-func _place(rect: ColorRect, at: Vector2, size: Vector2) -> void:
-	rect.offset_left = at.x
-	rect.offset_top = at.y
-	rect.offset_right = at.x + size.x
-	rect.offset_bottom = at.y + size.y
 
 func is_blind() -> bool:
 	return player != null and is_instance_valid(player) and (player.blinded or player.box_blind)
