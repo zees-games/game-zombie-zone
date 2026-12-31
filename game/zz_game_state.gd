@@ -1,4 +1,4 @@
-extends Node3D
+extends GSSimZzGameNode
 
 ## The simulation's state: every constant, signal and variable of [ZzGame], so the rules file holds only behaviour.
 

@@ -174,11 +174,6 @@ func _hold_for_placement() -> void:
 	gate.require(&"placed", _is_placed, "Placing you")
 
 
-## True while the load gate covers the screen: no input, no sampling, no horde.
-func _covered() -> bool:
-	return gate != null and not gate.is_open()
-
-
 ## The figure an avatar action plays on (the drawn person): that peer's player, or the local one offline.
 func _avatar_figure(peer_id: int) -> Object:
 	var who: ZzPlayer = null
@@ -1418,7 +1413,7 @@ func touch_button(id: StringName, down: bool) -> void:
 ## mouse is dropped before it gets here ([method _unhandled_input]), and a spectator never fires.
 # native-twin: GSSimZzClientTick.fire_held
 func _fire_held(any := false) -> bool:
-	return _tick_native.fire_held(self, any)  # perf-lint: allow dynamic_call a native class reached by name
+	return GSSimZzClientTick.fire_held(self, any)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The server's `zz_team_roster`: whether the HUD draws the team-mate list, read now and on
@@ -1650,18 +1645,7 @@ func _make_flash_crowd() -> void:
 	add_child(flash_crowd)
 
 
-## The hands' bits for this tick, from the held keys.
-# native-twin: GSSimZzClientTick.actions
-func _actions() -> int:
-	return _tick_native.actions(self)  # perf-lint: allow dynamic_call a native class reached by name
-
-
 # The frame
-
-# native-twin: GSSimZzClientTick.physics
-func _physics_process(delta: float) -> void:
-	_tick_native.physics(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
-
 
 ## The command of a tick no sampler answers for.
 # hot-script: rules without a sampler only
@@ -1669,20 +1653,8 @@ func _idle_move() -> GSFpsCommand:
 	return GSFpsCommand.new()
 
 
-# native-twin: GSSimZzClientTick.stamp
-func _stamp(command: GSFpsCommand) -> void:
-	_tick_native.stamp(self, command)  # perf-lint: allow dynamic_call a native class reached by name
-
-
 func _own_legs() -> bool:
 	return settings != null and settings.settings != null and settings.settings.get_bool(GSOwnBodySetting.KEY, GSOwnBodySetting.DEFAULT)
-
-
-## The frame: gs-sim draws the survivors, camera, hands, arms, water, light and watching camera in one
-## call, and calls back only to build a node it misses or to word the HUD.
-# native-twin: GSSimZzFrame.process
-func _process(delta: float) -> void:
-	_frame.process(self, delta)
 
 
 ## The statics and constants the frame reads, handed over once.
@@ -1730,20 +1702,6 @@ func _make_box_hands() -> void:
 	box_hands = ZzBoxHands.new()
 	box_hands.name = "BoxHands"
 	camera.add_child(box_hands)
-
-
-## Whether the Aim key counts: nobody aims with the pointer free, in third person, held, down,
-## dead or watching.
-# native-twin: GSSimZzFrame.aim_allowed
-func _aim_allowed() -> bool:
-	return _frame.aim_allowed(self)
-
-
-## What the command says about the sights: the view model's own state, so a toggle in the rules
-## reaches the server's spread and pace as it does the picture.
-# native-twin: GSSimZzClientTick.aim_sent
-func _aim_sent() -> bool:
-	return _tick_native.aim_sent(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The main camera's field-of-view multiplier for [param hands], with this machine's scope prefs given to them first.

@@ -3198,23 +3198,6 @@ func weapon_command_for(player: ZzPlayer) -> GSWeaponCommand:
 
 # The tick
 
-# native-twin: GSSimZzTick.physics
-func _physics_process(delta: float) -> void:
-	_tick_native.physics(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
-
-
-## One tick, counted by this world. What an offline client and the suite use.
-# native-twin: GSSimZzTick.simulate
-func simulate(delta: float) -> void:
-	_tick_native.simulate(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
-
-
-## One tick, numbered by the netcode. What the bridge uses.
-# native-twin: GSSimZzTick.tick_once
-func tick_once(tick: int) -> void:
-	_tick_native.tick_once(self, tick)  # perf-lint: allow dynamic_call a native class reached by name
-
-
 func current_tick() -> int:
 	return _tick
 
