@@ -353,14 +353,12 @@ func _build_feed() -> void:
 
 ## Every wall a resolved shot crossed, for the site's Penetration cost panel (the shape is gs-stats').
 func report_shot(shot: GSShot) -> void:
-	if feed != null and stats != null:
-		var _walls := GSStatsDamage.report_shot(feed, shot)
+	GSSimZzArms.report_shot(self, shot)
 
 
 ## Files a survivor's landed hit by body zone and penetration (shots by anybody else are refused by the feed).
 func on_damage(damage: GSDamage) -> void:
-	if feed != null and damage.health_lost > 0.0:
-		var _n := GSStatsDamage.report(feed, damage)
+	GSSimZzArms.report_damage(self, damage)
 
 
 ## Republishes [param player_id]'s rank score from this session's numbers.
