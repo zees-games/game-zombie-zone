@@ -67,7 +67,7 @@ func _none_installed() -> void:
 		"a mounted pack's cfg root is found, a linked pack has none")
 	_check(not ZzWeapons.exists(&"fx_rifle"), "no pack weapon in the pool")
 	var cat := ZzNpcs.catalogue(ZzConfig.new())
-	_check(cat.size() == 1, "the catalogue is the common zombie alone (the special infected come with zz-mutants)", "%d" % cat.size())
+	_check(cat.kind_count() == 1, "the catalogue is the common zombie alone (the special infected come with zz-mutants)", "%d" % cat.kind_count())
 	_check(ZzPacks.specials().is_empty() and ZzPacks.bosses().is_empty(), "no pack specials or bosses")
 	_finished += 1
 
@@ -266,7 +266,7 @@ func _installed() -> void:
 	_check(ZzPacks.specials().size() == 1 and ZzPacks.bosses().size() == 1, "one special, one boss", "%d, %d" % [ZzPacks.specials().size(), ZzPacks.bosses().size()])
 	_check(not ZzPacks.is_pack_kind(&"brute"), "a monster named like a built-in is refused")
 	var cat := ZzNpcs.catalogue(ZzConfig.new())
-	_check(cat.size() == 3, "the catalogue gains both monsters", "%d" % cat.size())
+	_check(cat.kind_count() == 3, "the catalogue gains both monsters", "%d" % cat.kind_count())
 	var ghoul: GSNpcDef = cat.get_npc(&"fx_ghoul")
 	_check(ghoul != null and ghoul.move_speed == 5.0 and float(ghoul.meta.get("damage", 0)) == 7.0, "a row's numbers reach the definition")
 	_check(ZzNpcs.is_special(&"fx_ghoul"), "a pack monster counts as a special")
@@ -401,7 +401,7 @@ func _each_pack_alone() -> void:
 		var ids: Array = MODERN_IDS if pack == "zz_modern_weapons" else MEDIEVAL_IDS
 		var usable: bool = rows == 0 or ids.all(func(id: String) -> bool: return ZzWeapons.exists(StringName(id)) and ZzWeapons.def_of(StringName(id)) != null)
 		_check(usable, "%s alone: every weapon has a definition" % pack)
-		var cat_size := ZzNpcs.catalogue(ZzConfig.new()).size()
+		var cat_size := ZzNpcs.catalogue(ZzConfig.new()).kind_count()
 		_check(cat_size == 1 + kinds, "%s alone: the catalogue holds the built-in kinds plus its monsters" % pack, "%d" % cat_size)
 		_check(kinds == 0 or ZzPacks.bosses().size() == 1, "%s alone: its boss is registered" % pack)
 
@@ -455,7 +455,7 @@ func _real_packs() -> void:
 	_check(ZzPacks.monsters.size() == 6 + mut and ZzPacks.specials().size() == 5 + mut and ZzPacks.bosses().size() == 1,
 		"six monsters (seven with zz-mutants): the rest specials and one boss", "%d, %d, %d" % [ZzPacks.monsters.size(), ZzPacks.specials().size(), ZzPacks.bosses().size()])
 	_check(ZzPacks.bosses()[0].id == &"zhm_trex", "the boss is the T-Rex")
-	_check(ZzNpcs.catalogue(ZzConfig.new()).size() == 7 + 14 * mut, "the catalogue is the common zombie, the six monsters and, with zz-mutants, its thirteen kinds plus the Parasite Host")
+	_check(ZzNpcs.catalogue(ZzConfig.new()).kind_count() == 7 + 14 * mut, "the catalogue is the common zombie, the six monsters and, with zz-mutants, its thirteen kinds plus the Parasite Host")
 	_pack_view(mut == 1)
 	_check_pack_numbers()
 	# A real game spawns each monster once, and arms a survivor with a weapon from each pack.
