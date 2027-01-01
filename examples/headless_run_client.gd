@@ -287,7 +287,7 @@ func _test_spectate_tap() -> void:
 		others.append(game.add_player(StringName("v%d" % n), "V%d" % n).player_id)
 	var id := a.player_id
 	a.watching = true
-	game.spectate.on_died(id, others[0], false, Vector3(0, 2, 0), 0.0, 0)
+	game.spectate.call(&"on_died", id, others[0], false, Vector3(0, 2, 0), 0.0, 0)
 	game.spectate.manager.set_mode(String(id), GSSpectatorView.Mode.CHASE)
 	var client := ZzClient.new()
 	client.game = game

@@ -1220,12 +1220,12 @@ func _test_every_kind_animates() -> void:
 			continue
 
 		var base := Quaternion.IDENTITY
-		view._pose(ZzZombieBody.Anim.IDLE)
+		view._core.call(&"pose_over", ZzZombieBody.Anim.IDLE)
 		base = view._skeleton.get_bone_pose_rotation(arm)
 
 		for anim: int in [ZzZombieBody.Anim.PIN, ZzZombieBody.Anim.LEAP, ZzZombieBody.Anim.GRAB, ZzZombieBody.Anim.TONGUE, ZzZombieBody.Anim.STRIKE_DOWN]:
 			view._skeleton.set_bone_pose_rotation(arm, base)
-			view._pose(anim)
+			view._core.call(&"pose_over", anim)
 
 			if view._skeleton.get_bone_pose_rotation(arm).is_equal_approx(base):
 				flat.append("%s/%d" % [kind, anim])
