@@ -14,7 +14,7 @@ func _build_services(box_profiles: GSProfileSet) -> void:
 	crates = ZzCrates.new(self)
 	if map != null:
 		var _ml := map.logic_event.connect(_on_map_blast)
-	var _cm := crates.moved_many.connect(func(batch: Array) -> void: loot.moved_many.emit(batch))
+	var _cm := crates.moved_many.connect(loot.moved_many.emit)
 	spawners = ZzSpawners.new(self)
 	spawners.load_config()
 	shop = ZzShop.new(self)

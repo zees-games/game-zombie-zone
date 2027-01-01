@@ -419,8 +419,7 @@ func _build_combat() -> void:
 	combat.trace = trace
 	combat.resolver = GSDamageResolver.with_rules(damage_rules)
 	combat.resolver.hit_groups = GSHitGroup.defaults()
-	combat.resolver.team_of = func(entity_id: int) -> int:
-		return INFECTED if GSEntity.is_kind(entity_id, GSEntity.KIND_NPC) else SURVIVORS
+	combat.resolver.team_of = GSSimZzHordeTick.side_of
 	combat.resolver.adjust = _adjust_damage
 
 	for type in [_type(&"bite", 0.0), _type(&"fire", 0.0), _type(&"acid", 0.0), _type(&"blast", 0.0),
@@ -428,7 +427,8 @@ func _build_combat() -> void:
 		combat.register_damage_type(type)
 
 	add_child(combat)
-	combat.damage_applied.connect(_on_hit_landed)
+	# A survivor's hit on a zombie becomes [signal hit_landed] natively.
+	combat.damage_applied.connect(GSSimZzHordeTick.on_hit_landed.bind(self))
 	combat.damage_applied.connect(GSSimZzHordeTick.on_limb_hit.bind(self))
 	combat.damage_applied.connect(Callable(arms._walk, &"npc_damage").bind(self))
 
@@ -438,27 +438,6 @@ static func _type(id: StringName, armour_share: float) -> GSDamageType:
 	t.id = id
 	t.armour_share = armour_share
 	return t
-
-
-## Turns gs-combat's applied damage into [signal hit_landed] for a survivor hitting a zombie.
-## Friendly fire and a hit that took nothing (dead body, immune zombie) did not land.
-func _on_hit_landed(damage: GSDamage) -> void:
-	if not authoritative or damage.refused or damage.health_lost <= 0.0 \
-			or not GSEntity.is_kind(damage.victim, GSEntity.KIND_NPC):
-		return
-
-	var by := key_for_entity(damage.attacker)
-
-	if by == &"":
-		return
-
-	hit_landed.emit(by, damage.victim, damage.health_lost, damage.point, damage.lethal,
-		damage.hit_group == GSHitGroup.HEAD)
-
-
-## Every applied hit on a zombie also goes to its limbs (the server only: a client's are told).
-func _on_limb_damage(damage: GSDamage) -> void:
-	GSSimZzHordeTick.on_limb_hit(damage, self)
 
 
 func _adjust_damage(damage: GSDamage) -> void:
