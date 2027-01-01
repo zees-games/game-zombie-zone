@@ -1,9 +1,9 @@
 extends "zz_horde_base.gd"
 
-const ZombieHealth := GSHealth
-const ZombieHitbox := GSHitbox
-const ZombieHitboxSet := GSHitboxSet
-const ZombieLimbs := GSNpcLimbs
+var ZombieHealth: Variant = GSHealth
+var ZombieHitbox: Variant = GSHitbox
+var ZombieHitboxSet: Variant = GSHitboxSet
+var ZombieLimbs: Variant = GSNpcLimbs
 
 func setup(p_game: Object, p_config: ZzConfig) -> GSResult:
 	game = p_game

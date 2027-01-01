@@ -5,7 +5,7 @@ extends RefCounted
 ## cannot register one); callers preload it.
 
 const ZzZombieView := preload("zz_zombie_view.gd")
-const ZombieLimbs := GSNpcLimbs
+static var ZombieLimbs: Variant = GSNpcLimbs
 
 ## The kind every other kind's limbs are read from, with its own keys laid over.
 const BASE := &"zombie"
