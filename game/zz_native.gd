@@ -13,7 +13,7 @@ static func create(name: StringName) -> Object:
 
 ## gs-game's "still loading": a seat behind its client's cover is neither hurt, pinned nor hunted (see ZzGame.harm_gate).
 ## The caller keeps the gate: the game holds only its Callable.
-static func setup_harm_gate(module: Object, world: ZzGame) -> Object:
+static func setup_harm_gate(module: Object, world: Node) -> Object:
 	var gate := create(&"GSSimZzHarmGate")
 	if gate != null:
 		gate.bind(module)

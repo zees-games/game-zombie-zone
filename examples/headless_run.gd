@@ -239,7 +239,7 @@ func _test_navigation() -> void:
 	_check(in_rooms == 0, "and none in a safe room", "%d spawn points in one" % in_rooms)
 
 	# The director's own spawns too: a crowd drawn beyond the shut barrier never arrives.
-	await _sim(game, game.horde.REACH_REFRESH)
+	await _sim(game, 1.0)  # REACH_REFRESH in gs-sim's zz_horde_tick.rs
 	var here := graph.data.nearest_point(STREET, 3.0)
 	var cut_off := 0
 	for p: Vector3 in game.horde.director.spawn_points:

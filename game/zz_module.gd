@@ -215,12 +215,12 @@ func _game_hibernation(hibernating: bool) -> void:
 ## takes the place.
 # native-twin: GSSimZzRules.game_tick
 func _game_tick(_tick: int, delta: float) -> void:
-	_rules.call(&"game_tick", self, delta, ROSTER_INTERVAL)  # perf-lint: allow dynamic_call a native class reached by name
+	GSSimZzRules.game_tick(self, delta, ROSTER_INTERVAL)
 
 ## Each session's ping onto its player, for the Tab board. gs-server already keeps it.
 # native-twin: GSSimZzRules.note_pings
 func _note_pings() -> void:
-	_rules.call(&"note_pings", self)  # perf-lint: allow dynamic_call a native class reached by name
+	GSSimZzRules.note_pings(self)
 
 ## Joins the bridge's chat seam to the services layer's router, here because this is the only object
 ## holding both: the bridge knows the wire, the services know the rules, so a client cannot send a
