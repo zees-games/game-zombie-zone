@@ -157,7 +157,7 @@ func _test_rules() -> void:
 	_check(drops.count() == 0, "clear() empties the layer")
 
 	# The drop key with a hold (GSWeaponDropKey): nothing on the press, a throw when the hold is over, none on an early release.
-	var layer = game.weapon_layer
+	var layer := game.weapon_layer
 	var _held_id := await _equip_primary(game, p)
 	rules.key_hold = 0.5
 	_check(not layer.drop_key(p, true, 0.0) and drops.count() == 0, "a hold key throws nothing on the press")
