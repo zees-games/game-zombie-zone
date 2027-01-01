@@ -118,5 +118,6 @@ static func cycle(arsenal: GSWeaponArsenal, tick: int) -> bool:
 ## A holder who dies with a grenade armed drops it live. Call before the dead arsenal gives up its guns.
 # hot-script: one-off pickup, key press, drop or blast events
 
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 static func drop_armed(game: Object, player: Object) -> void:
 	GSSimZzArms.drop_armed(game, player)

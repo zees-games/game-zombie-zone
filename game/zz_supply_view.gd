@@ -21,9 +21,11 @@ func _init() -> void:
 
 
 ## Follows [param gun], the view model: a new one is made with each rearming.
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func replace(gun: Node3D, item: StringName) -> void:
 	GSSimZzFrame.supply_replace(self, gun, item)
 
 
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func show_item(item: StringName) -> void:
 	GSSimZzFrame.supply_item(item, self)

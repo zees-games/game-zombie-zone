@@ -805,6 +805,7 @@ func _copy_door_input(e: GSMapEntity, input_name: String, activator: Variant) ->
 	return GSSimZzMechanics.copy_door(self, e, input_name, activator)
 
 
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func _on_logic_event(kind: String, data: Dictionary) -> void:
 	GSSimZzMechanics.logic_event(self, kind, data)
 

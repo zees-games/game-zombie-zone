@@ -250,6 +250,7 @@ const HELLO_RATE_MAX := 511
 
 ## The clock: the map number, its phase and how long it has been in it, a survival hold's time
 ## and goal (0 for none), who is left, the objective in play and its state.
+# hot-script: rules runs when a peer joins; the steady clock line is built natively. Per-tick work here: WRITE IT IN RUST.
 static func write_clock(
 	round_number: int, phase: int, elapsed: float, held: float, goal: float,
 	alive: int, playable: bool, objective: int, objective_state: int, objective_ends: float,

@@ -13,7 +13,7 @@ func _init() -> void:
 
 
 ## One tick of everybody in [param game]; [param bodies_only] moves them and does nothing else.
-# native-twin: GSSimZzRoster.open
+# native-twin: GSSimZzRoster.step_team
 func step(game: Object, tick_number: int, delta: float, bodies_only: bool) -> void:
 	GSSimZzRoster.step_team(self, game, tick_number, delta, bodies_only)
 

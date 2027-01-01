@@ -16,10 +16,12 @@ func add_turret(id: int, at: Vector3, yaw: float, _seconds: float) -> void:
 	GSSimZzFrame.sentry_placed(id, at, yaw, _seconds, self)
 
 
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func fire_turret(id: int, target: Vector3) -> void:
 	GSSimZzFrame.sentry_fired(id, target, self)
 
 
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func remove_turret(id: int) -> void:
 	GSSimZzFrame.sentry_ended(id, self)
 

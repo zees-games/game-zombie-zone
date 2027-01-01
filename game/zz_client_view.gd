@@ -88,7 +88,7 @@ func _on_model_ready(id: StringName, weapon: Node3D) -> void:
 
 
 ## Takes [param model]'s hands for the held arms and sizes its hands frame for them, when this shell has them.
-# hot-script: runs once, when the view model is made; connects signals
+# hot-script: rules runs once, when the view model is made; connects signals. Per-tick work here: WRITE IT IN RUST.
 func _take_held_hands(model: Node3D) -> void:
 	if not held_arms_available():
 		return

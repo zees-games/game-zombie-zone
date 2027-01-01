@@ -23,6 +23,7 @@ var _worn: Object = ZzNative.create(&"GSSimZzWorn")
 
 
 ## Puts a view under [param world] that dresses the survivors of [param game].
+# hot-script: rules runs once per world. Per-tick work here: WRITE IT IN RUST.
 static func see(world: Node, game: Object) -> void:
 	var view: Node3D = new()
 	view.name = "BoxBodies"

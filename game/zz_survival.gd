@@ -162,6 +162,7 @@ func begin() -> GSResult:
 	return GSResult.success(waves)
 
 
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func stop() -> void:
 	if waves != null:
 		var stage_callback := Callable(_rules, &"stage_changed").bind(self)
@@ -205,6 +206,7 @@ func _set_twist(t: StringName) -> void:
 	horde.wave_health_scale = float(spec["health"])
 
 
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func restock() -> int:
 	return GSSimZzWaves.restock(self)
 

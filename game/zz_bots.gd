@@ -36,7 +36,7 @@ func describe_personas() -> Dictionary:
 	return out
 
 ## One tick of every stand-in's decisions, as commands on their controllers.
-# native-twin: GSSimZzBots.drive
+# native-twin: GSSimZzBots.drive_team
 func drive(delta: float) -> void:
 	GSSimZzBots.drive_team(self, delta)
 
@@ -87,6 +87,7 @@ func persona_act(player: ZzPlayer, command: GSFpsCommand, memory: Dictionary) ->
 # What the native asks. The first two only of a script that changed the team ([constant BOT_HOOKS]).
 
 ## This stand-in's place among the stand-ins, sorted by id: it does not change while it plays.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _seat(player: ZzPlayer) -> int:
 	var memory := _memory(player)
 	var roster: int = game.players.size()
@@ -130,6 +131,7 @@ func _nav_ready() -> bool:
 	return GSSimZzBots.nav_ready(self)
 
 
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _route(from: Vector3, to: Vector3, partial: bool, horizon: int) -> Array:
 	return GSSimZzBots.route(self, from, to, partial, horizon)
 

@@ -2134,6 +2134,7 @@ func _build_rig(player: ZzPlayer) -> bool:
 
 ## Fits [param weapon_id] per [param fitting], now and on later holds: legal for the base def in the shared attachment
 ## catalogue, or refused whole (the server's check of a client's ask). Stats follow from `GSWeaponArsenal.fit`.
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func fit_weapon(player: ZzPlayer, weapon_id: StringName, fitting: GSWeaponFitting) -> GSResult:
 	return GSSimZzTicks.fit_weapon(self, player, weapon_id, fitting)
 

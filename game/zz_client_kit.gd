@@ -19,12 +19,14 @@ static func wire(client: State) -> void:
 
 
 ## A grenade armed or let go of: the pin's sound and a molotov's flame, on the holder or in our own view.
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 static func armed(client: State, session_id: int, on: bool) -> void:
 	GSSimZzFrame.grenade_heard(session_id, on, client)
 
 
 ## Makes the view of the supply in the hand, under the camera, following what the slots say is held and seen
 ## when [param gun] is; gives [param gun] back to be added.
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 static func with_supplies(client: State, gun: ZeeViewModel) -> ZeeViewModel:
 	GSSimZzFrame.with_supplies(client, gun)
 	return gun

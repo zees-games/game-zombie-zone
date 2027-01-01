@@ -644,6 +644,7 @@ func _announce(_line: String) -> void:
 ## One cvar, its default taken from the configuration rather than written twice: a literal default
 ## would be a second copy of what `defaults < JSON < environment < argv` decided, so `ZZ_ROUND_SECONDS=240`
 ## would report 300 and reset itself when written back.
+# hot-script: rules runs at setup, on a setting change or on a command. Per-tick work here: WRITE IT IN RUST.
 func _tunable(
 	cvar_name: String, current: float, description: String, apply: Callable, range_of: Array = []
 ) -> void:

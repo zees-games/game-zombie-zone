@@ -172,6 +172,7 @@ func _holding(_delta: float) -> void:
 
 
 ## Told by the game that its hold was broken.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func pin_released(_victim: StringName, why: StringName) -> void:
 	if why == &"shoved":
 		cool_down(3.0)

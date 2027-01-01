@@ -323,7 +323,7 @@ func _attach_drawn(from: RefCounted, slice_msec: int) -> void:
 		var _cut := GSGameShadowRules.trim_props(on)
 
 
-# native-twin: GSSimPropField.crowd
+# native-twin: GSSimZzTick.step_phys_props
 ## The server's one step a tick; every body, zombie and survivor is GSSimPropField's to read.
 func step(delta: float, players: Dictionary, zombies: Object, bash: float, weather: Object) -> void:  # perf-lint: allow untyped_array the players by peer
 	GSSimZzTick.step_phys_props(self, delta, players, zombies, bash, weather)

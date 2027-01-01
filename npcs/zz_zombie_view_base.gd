@@ -152,6 +152,7 @@ static func common_variety() -> int:
 	return COMMON_BODIES.size() * SKINS.size() * CLOTHES.size()
 
 
+# hot-script: rules runs when a figure or look is built or changes. Per-tick work here: WRITE IT IN RUST.
 static func _scene(path: String) -> PackedScene:
 	if path == "":
 		return null
@@ -208,6 +209,7 @@ static func _library_for(id: StringName, skeleton: Skeleton3D) -> AnimationLibra
 
 ## [param library] plus the real clips, carried from the people kit's rest onto [param skeleton]'s
 ## once per body; [param library] unchanged when the file or the kit is missing.
+# hot-script: rules runs when a figure or look is built or changes. Per-tick work here: WRITE IT IN RUST.
 static func _with_ual(id: StringName, skeleton: Skeleton3D, library: AnimationLibrary) -> AnimationLibrary:
 	if library == null or skeleton == null:
 		return library

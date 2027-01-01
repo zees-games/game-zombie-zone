@@ -24,11 +24,13 @@ func _look(team: Array) -> void:  # perf-lint: allow untyped_array handed to gs-
 
 ## The bound ray for [method _look]; null where part of the look is a mod's or a setting's (a bots or game script with
 ## its own sight, other senses, script sight): then [method _sees_zombie] is asked.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _stock_ray() -> Object:
 	return GSSimZzBots.stock_ray(self)
 
 
 ## Whether [param player] sees [param npc]: its chest, or its head.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _sees_zombie(player: ZzPlayer, npc: GSNpcInstance) -> bool:
 	return _bots.see_zombie(player, npc, self)
 

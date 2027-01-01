@@ -417,6 +417,7 @@ static func weapon_sound(kind: int) -> StringName:
 			return &""
 
 
+# hot-script: rules runs when a sound is baked, placed or started. Per-tick work here: WRITE IT IN RUST.
 static func _placed(
 	id: StringName, max_distance: float, unit_size: float, concurrent: int, priority: int,
 	pitch_min: float, pitch_max: float, file: String
@@ -598,6 +599,7 @@ func defib(id: StringName, where: Vector3) -> int:
 
 
 ## Cache the profile and catalogue lookup when the zombie first enters the view.
+# hot-script: rules runs when a sound is baked, placed or started. Per-tick work here: WRITE IT IN RUST.
 func prepare_hit_cue(kind: StringName) -> void:
 	GSSimZzMusic.prepare(self, kind)
 

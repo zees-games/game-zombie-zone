@@ -196,6 +196,7 @@ func cancel_swing() -> void:
 
 ## Knocked back along [param direction] for [param seconds]. Called by the horde: a shove, a
 ## blast, a shotgun at point blank.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func stagger(direction: Vector3, seconds: float, strength: float = 4.0) -> void:
 	stagger_until = maxf(stagger_until, now() + seconds)
 	_every = 1

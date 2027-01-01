@@ -126,6 +126,7 @@ func close() -> void:
 	_preview.set_live(false)
 
 
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 func refresh() -> void:
 	_preview.refresh_menu(self)
 

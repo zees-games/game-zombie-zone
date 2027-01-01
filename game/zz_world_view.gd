@@ -154,6 +154,7 @@ func set_loot_price(id: int, price: int) -> void:
 	GSSimZzFrame.floor_price(id, price, self)
 
 
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func move_loot_many(rows: Array) -> void:
 	GSSimZzFrame.floor_moved(rows, self)
 
@@ -183,6 +184,7 @@ func throw(id: int, kind: StringName, from: Vector3, velocity: Vector3) -> void:
 	GSSimZzFrame.hazard_throw(id, kind, from, velocity, self)
 
 
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func bounce(id: int, at: Vector3, velocity: Vector3) -> void:
 	GSSimZzFrame.hazard_bounce(id, at, velocity, self)
 
@@ -231,7 +233,7 @@ func present(delta: float, listener: Vector3) -> void:
 	GSSimZombieViews.present_world(self, delta, listener)
 
 ## A shot landed at [param point]: the nearest zombie within reach gets a wound mark there (client only).
-# native-twin: GSSimZombieViews.nearest
+# native-twin: GSSimZzHandsWatch.wound_near
 func wound_near(point: Vector3) -> void:
 	GSSimZzHandsWatch.wound_near(self, point)
 

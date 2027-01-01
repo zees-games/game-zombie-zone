@@ -1010,6 +1010,7 @@ func _advance_specials() -> void:
 	_horde_rules.call(&"specials", self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func _send_special() -> void:
 	GSSimZzHordeTick.send_special(self)
 

@@ -168,6 +168,7 @@ func drop_key(player, pressed: bool, delta: float) -> bool:
 ## The backpack's two commands: [param drop] throws [param weapon_id] out, else it comes to hand and to the
 ## front of its slot. Whoever asks selects that slot too, or their next command switches away again.
 ## A kit ([constant ZzItemSlots.ITEMS]) can only be dropped.
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func gear(player: Object, weapon_id: StringName, drop: bool) -> bool:
 	return GSSimZzRoster.gear(self, player, weapon_id, drop)
 
@@ -205,6 +206,7 @@ func hook_shots() -> void:
 
 
 ## Called as [param player] dies, before the arsenal is disabled (a dead arsenal gives up nothing).
+# hot-script: hook one native call, run on an event; a game may override it. Per-tick work here: WRITE IT IN RUST.
 func drop_dead(player) -> void:
 	GSSimZzArms.death_drop(game, player)
 

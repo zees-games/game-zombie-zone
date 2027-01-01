@@ -21,6 +21,6 @@ func _ready() -> void:
 
 
 ## Draws the crate while [param out], posed for [param deploying] (0..1, 0 when not deploying).
-# native-twin: GSSimZzBoxHands.present
+# native-twin: GSSimZzFrame.present_box
 func present(out: bool, deploying: float, colour: Color, delta: float) -> void:
 	GSSimZzFrame.present_box(self, out, deploying, colour, delta)
