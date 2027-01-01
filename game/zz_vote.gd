@@ -100,6 +100,12 @@ var _on_map_sec: float = 0.0
 var _opened_this_map: bool = false
 
 
+## Whether a round is being played, as the host's [member round_in_progress_fn] says; true without one. gs-sim reads that
+## field itself and asks this only of a class that overrides it.
+func _round_playing() -> bool:
+	return not round_in_progress_fn.is_valid() or bool(round_in_progress_fn.call())
+
+
 ## Builds the director. Fails when the rules do not validate, never because there are too few
 ## maps: a server whose catalogue grows on [code]zz_reload[/code] gets a ballot from then on.
 func setup() -> GSResult:
@@ -135,12 +141,11 @@ func setup() -> GSResult:
 	# which is what it did before. Read through this node's own field, so the order the host
 	# sets it in does not matter.
 	if "round_in_progress_fn" in director:
-		director.set(&"round_in_progress_fn", func() -> bool:
-			return not round_in_progress_fn.is_valid() or bool(round_in_progress_fn.call()))
+		director.set(&"round_in_progress_fn", _round_playing)
 
 	# Asked every tick a ballot is open. By instance id: a callable on this object would keep it alive for ever.
-	director.player_count_fn = GSSimZzRules.voter_count_of.bind(get_instance_id())
-	director.voters_fn = GSSimZzRules.voters_of.bind(get_instance_id())
+	director.player_count_fn = GSSimStatic.of(&"GSSimZzRules", &"voter_count_of").bind(get_instance_id())
+	director.voters_fn = GSSimStatic.of(&"GSSimZzRules", &"voters_of").bind(get_instance_id())
 	director.is_admin_fn = func(voter: StringName) -> bool:
 		return is_admin_fn.is_valid() and bool(is_admin_fn.call(voter))
 	director.announce_fn = func(line: String) -> void:
