@@ -123,7 +123,6 @@ npcs/zz_pack_body.gd::speed_scale::unported_gdscript	1
 npcs/zz_zombie_body.gd::chest::unported_gdscript	1
 npcs/zz_zombie_body.gd::head::unported_gdscript	1
 npcs/zz_zombie_body.gd::limb_speed_scale::unported_gdscript	1
-npcs/zz_zombie_brain_move.gd::body::unported_gdscript	1
 npcs/zz_zombie_brain_move.gd::horde::unported_gdscript	3
 npcs/zz_zombie_limbs.gd::defs_for::unported_gdscript	6
 npcs/zz_zombie_limbs.gd::prebake::unported_gdscript	7
