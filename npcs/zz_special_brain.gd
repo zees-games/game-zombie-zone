@@ -130,9 +130,10 @@ func _driven_ability(delta: float, pressed: int) -> bool:
 	return _driven_special(delta, pressed)
 
 
-## The kind's trick on the ability button; true while it has the body. [member victim] is not set.
-func _driven_special(_delta: float, _pressed: int) -> bool:
-	return false
+## The kind's trick on the ability button; true while it has the body. [member victim] is not set. gs-sim plays the
+## special a pack's brain names in `native_act` without asking this; a class that overrides it is asked instead.
+func _driven_special(delta: float, pressed: int) -> bool:
+	return mind().mutant_driven(self, delta, pressed)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Where the holder faces, as a flat unit vector.

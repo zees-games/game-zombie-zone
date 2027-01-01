@@ -174,9 +174,10 @@ func _make_drip() -> CPUParticles3D:
 
 ## Draws one frame: [param anim] and [param flags] as the server sent them. The whole frame (clip, stride, pose, feet,
 ## flinch and death) is gs-sim's `GSSimZombieView`; it calls back [method _trail] and
-## [method _draw_flags]. A pack's view overrides this and calls super.
+## [method _draw_flags]. A pack's view that keeps a `GSSimPackView` in `native_pose` is drawn by that instead. A class that
+## overrides this is asked every frame.
 func present(delta: float, anim: int, flags: int) -> void:
-	_core.call(&"present", delta, anim, flags, lod_code, lod.offscreen_every if lod != null else 1)
+	GSSimZombieViews.present_view(self, delta, anim, flags)
 
 
 func _draw_flags(flags: int) -> void:

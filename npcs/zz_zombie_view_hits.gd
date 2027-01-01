@@ -8,7 +8,7 @@ const TORSO_GIB := {"bones": ["Torso"], "radius": 0.3, "tip": 0.3, "gib_mass": 3
 ## Hit: a flinch over whatever it is doing. [param from_side] is -1 or 1 for which side the hit
 ## came from; a flinch already running is not restarted, so a shotgun's pellets are one flinch.
 func flinch(from_side: float = 1.0, head := false, region := 2) -> void:
-	_core.call(&"flinch", from_side, head, region)
+	GSSimZombieViews.flinch_view(self, from_side, head, region)
 
 
 ## A hit seen in the snapshot. [param code] is the server's hit code (region in the low 3 bits, side in the 4th); 0 means
