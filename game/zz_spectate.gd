@@ -90,7 +90,7 @@ func _tune_rules(r: GSSpectatorRules) -> GSSpectatorRules:
 	return r
 
 
-## Two overview slots, both the same view here. The phase picks one: set [member fixed_index_fn].
+## Two overview slots, both the same view here: a view's fixed_index stays 0, [constant OVERVIEW_FIELD].
 func set_overview_pair(field: Transform3D, showdown: Transform3D) -> void:
 	var cameras: Array[Transform3D] = [field, showdown]
 	set_overviews(cameras)

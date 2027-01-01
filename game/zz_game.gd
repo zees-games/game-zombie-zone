@@ -559,8 +559,6 @@ func _build_spectate() -> void:
 	spectate.authoritative = authoritative
 	spectate.tick_rate = tick_rate
 	spectate.force_camera = config.spectate_camera
-	# Both overview slots are the same view here, so the phase never needs to pick.
-	spectate.fixed_index_fn = func(_key: String) -> int: return ZzSpectate.OVERVIEW_FIELD
 	add_child(spectate)
 
 	var ready_now := spectate.setup()
