@@ -506,8 +506,6 @@ addons/gs_physics/runtime/gs_tick_gate.gd
 addons/gs_player_char/core/gs_downed_rules.gd
 addons/gs_player_char/core/gs_foot_plant.gd
 addons/gs_player_char/core/gs_humanoid_actions.gd
-addons/gs_player_char/core/gs_humanoid_anim_override.gd
-addons/gs_player_char/core/gs_humanoid_clip_families.gd
 addons/gs_player_char/core/gs_humanoid_clips.gd
 addons/gs_player_char/core/gs_humanoid_look.gd
 addons/gs_player_char/core/gs_humanoid_pose_math.gd
