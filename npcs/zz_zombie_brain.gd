@@ -91,6 +91,7 @@ func _npc_ready() -> void:
 		path_reuse_thoughts = int(config.path_reuse_thoughts)
 
 
+# hot-script: hook a game may override it: zz/brains.rs:851, else state changes. Per-tick work here: WRITE IT IN RUST.
 func now() -> float:
 	return maxf(context.now if context != null else 0.0, _driven_clock)
 
@@ -188,6 +189,7 @@ func _attack_scale() -> float:
 	return mind().attack_scale(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# hot-script: hook a game may override it: one native call. Per-tick work here: WRITE IT IN RUST.
 func cancel_swing() -> void:
 	_swing_at = INF
 

@@ -248,6 +248,7 @@ static func _mount_of(dir: String) -> String:
 	return "" if prefix in ["", "res:/", "res:", "res://"] else prefix
 
 
+# hot-script: rules runs once at load or setup: pack table read once. Per-tick work here: WRITE IT IN RUST.
 static func cfg(path: String, fallback: Variant) -> Variant:
 	return GSAddonConfig.get_value(config, path, fallback)
 

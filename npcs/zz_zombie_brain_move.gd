@@ -33,5 +33,6 @@ func horde() -> Object:
 	return _horde
 
 
+# hot-script: hook a game may override it: API for pack and mod brain scripts. Per-tick work here: WRITE IT IN RUST.
 func body() -> ZzZombieBody:
 	return npc.node as ZzZombieBody if npc != null else null

@@ -94,6 +94,7 @@ func cooled_down() -> bool:
 	return now() >= _cooldown_until
 
 
+# hot-script: rules runs on an event: once when a pin ends. Per-tick work here: WRITE IT IN RUST.
 func cool_down(seconds: float) -> void:
 	_cooldown_until = now() + seconds
 

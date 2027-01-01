@@ -313,6 +313,7 @@ func leap(launch: Vector3) -> void:
 
 
 ## Adds a shove: [param impulse] in m/s, horizontal.
+# hot-script: hook a game may override it: the walk and flags are native. Per-tick work here: WRITE IT IN RUST.
 func shove(impulse: Vector3) -> void:
 	push += Vector3(impulse.x, 0.0, impulse.z)
 

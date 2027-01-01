@@ -54,6 +54,7 @@ static var _shared: GSWeaponCatalogue = null
 
 
 ## The rigs' weapon table, built once per pack set so their behaviour scripts load once; [method use_packs] drops it.
+# hot-script: rules runs once at load or setup: weapon table. Per-tick work here: WRITE IT IN RUST.
 static func shared_catalogue() -> GSWeaponCatalogue:
 	if _shared == null:
 		_shared = setup_catalogue()
@@ -77,6 +78,7 @@ static func all_defs() -> Array[GSWeaponDef]:
 	return _defs
 
 
+# hot-script: rules runs once at load or setup: weapon table. Per-tick work here: WRITE IT IN RUST.
 static func _add(def: GSWeaponDef) -> void:
 	if def == null or _by_id.has(def.id):
 		return
