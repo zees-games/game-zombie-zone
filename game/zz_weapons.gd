@@ -259,7 +259,7 @@ static func downed_kind_of(id: StringName) -> StringName:
 ## carries; the default pistol [param default_id] is given if the mode wants it and it is not carried.
 ## One function for the server's rig and the one a client draws, so both pick the same slot.
 static func downed_slot(arsenal: GSWeaponArsenal, rules: GSDownedRules, default_id: StringName) -> int:
-	return GSSimZzHands.downed_slot(arsenal, rules, default_id)
+	return GSSimZzHands.downed_slot(arsenal, rules, resolve(default_id))
 
 
 ## gs-sim's `GSSimZzTurn`, told this game's command bits.

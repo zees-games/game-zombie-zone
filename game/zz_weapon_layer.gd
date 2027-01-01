@@ -51,7 +51,7 @@ func build() -> void:
 	drops.draws = DisplayServer.get_name() != "headless"
 	drops.collision_mask = game.ragdoll_rules.collision_mask
 	drops.keep_slots = KEEP_SLOTS
-	drops.look_of = GSSimWeaponTicks.zz_look
+	drops.look_of = GSSimWeaponTicks.zz_look.bind(ZzWeapons)
 	game.add_child(drops)
 	if drops.is_authority:
 		drops_warming = true
@@ -104,7 +104,7 @@ func _build_knives() -> void:
 	knives.tick_rate = game.tick_rate
 	knives.player_for = Callable(game._tick_native, &"knife_player").bind(game)
 	knives.player_ids = Callable(game._tick_native, &"knife_seats").bind(game)
-	knives.look_of = GSSimWeaponTicks.zz_look
+	knives.look_of = GSSimWeaponTicks.zz_look.bind(ZzWeapons)
 	game.add_child(knives)
 
 
