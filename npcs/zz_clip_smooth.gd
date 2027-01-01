@@ -9,6 +9,7 @@ const BONES: Array[String] = ["Head", "UpperLeg.L", "UpperLeg.R", "LowerLeg.L", 
 
 
 ## [param animation] with the rotation tracks of [constant BONES] smoothed [param passes] times, in place.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func smooth(animation: Animation, passes: int) -> void:
 	var looping := animation.loop_mode != Animation.LOOP_NONE
 
@@ -24,6 +25,7 @@ static func smooth(animation: Animation, passes: int) -> void:
 
 
 ## One [1 2 1] pass over a track's keys.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func _pass_over(animation: Animation, track: int, looping: bool) -> void:
 	var count := animation.track_get_key_count(track)
 	var keys: Array[Quaternion] = []

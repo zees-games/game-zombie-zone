@@ -2087,6 +2087,7 @@ func _advance_bodies(delta: float) -> void:
 # Weapons
 
 ## The weapon table every rig shares (see [method ZzWeapons.shared_catalogue]).
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func weapon_catalogue() -> GSWeaponCatalogue:
 	return ZzWeapons.shared_catalogue()
 
@@ -2215,6 +2216,7 @@ func current_tick() -> int:
 
 
 ## Simulated seconds, from the tick. What every timer in the game counts.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func now() -> float:
 	return float(_tick) / float(maxi(tick_rate, 1))
 
@@ -2347,6 +2349,7 @@ func ray_hit(from: Vector3, to: Vector3) -> Vector3:
 
 ## The nearest acid or fire within [param radius], or INF. For a rider steering its victim.
 # native-twin: GSSimZzTeam.nearest_hazard
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func nearest_hazard(at: Vector3, radius: float) -> Vector3:
 	return roster.nearest_hazard(hazards.areas, ZzHazards.HEAL, at, radius) if hazards != null else Vector3.INF
 

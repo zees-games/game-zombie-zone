@@ -41,6 +41,7 @@ func water_of(game: Object, player: Object, tick_number: int, delta: float) -> v
 
 
 # native-twin: GSSimZzRoster.carry_of
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func carry_of(game: Object, player: Object, tick_number: int) -> void:
 	if _loop != null:
 		_loop.call(&"carry_of", game, player, tick_number)  # perf-lint: allow dynamic_call a native class reached by name

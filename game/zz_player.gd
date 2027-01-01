@@ -299,6 +299,7 @@ func real_health() -> float:
 
 
 ## Health as the HUD shows it, 0..1 of the maximum, real and borrowed together.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func health_fraction() -> float:
 	if health == null:
 		return 0.0

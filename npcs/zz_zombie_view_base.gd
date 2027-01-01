@@ -164,6 +164,7 @@ static func _scene(path: String) -> PackedScene:
 
 
 ## The clips of [param id]'s body, shared by every zombie drawn with them, with the loop modes set.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func _library(id: StringName) -> AnimationLibrary:
 	if _libraries.has(id):
 		return _libraries[id]
@@ -252,6 +253,7 @@ const PELVIS_IMPORTED := &"Body_2"
 
 ## [param library] with its pelvis tracks pointed at [param skeleton]'s pelvis bone, a copy; unchanged when the
 ## skeleton names it "Body" already.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func _pelvis_named(library: AnimationLibrary, skeleton: Skeleton3D) -> AnimationLibrary:
 	if skeleton.find_bone(PELVIS) >= 0 or skeleton.find_bone(PELVIS_IMPORTED) < 0:
 		return library
@@ -293,6 +295,7 @@ static func _soften(clip: StringName, animation: Animation) -> void:
 
 
 ## A copy of [param animation] with the pelvis and legs held at [param skeleton]'s standing rest.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func _standing(animation: Animation, skeleton: Skeleton3D) -> Animation:
 	var out := animation.duplicate(true) as Animation
 
@@ -320,6 +323,7 @@ static func _standing(animation: Animation, skeleton: Skeleton3D) -> Animation:
 
 
 ## A flinch is played where the body stands: its leg tracks are dropped so the legs keep the idle stance.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func _hold_legs(animation: Animation) -> void:
 	for t in range(animation.get_track_count() - 1, -1, -1):
 		var bone := String(animation.track_get_path(t).get_concatenated_subnames())
