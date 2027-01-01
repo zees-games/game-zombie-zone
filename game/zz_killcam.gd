@@ -78,7 +78,7 @@ func _ready() -> void:
 		return weapon_icon_fn.call(id) if weapon_icon_fn.is_valid() else null
 	add_child(killcam)
 	killcam.started.connect(_on_started)
-	killcam.frame_drawn.connect(_apply)
+	killcam.frame_drawn.connect(Callable(_ticks, &"replayed").bind(self))
 	killcam.finished.connect(_on_finished)
 	camera = Camera3D.new()
 	camera.name = "KillcamCamera"
@@ -159,11 +159,6 @@ func _on_started(_kill: Dictionary) -> void:
 			_hidden[n] = bool((n as Object).get(&"visible"))
 			(n as Object).set(&"visible", false)
 	GSLog.info(CHANNEL, "map killcam", killcam.describe())
-
-
-# native-twin: GSSimZzSmallTicks.replay
-func _apply(s: Dictionary[Variant, Variant]) -> void:
-	_ticks.call(&"replay", self, s)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func _make_framing() -> GSKillcamFraming:
