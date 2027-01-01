@@ -95,11 +95,11 @@ func _take_held_hands(model: Node3D) -> void:
 	_held_arms_script = load(HELD_ARMS_SCRIPT)
 	_native_draw_depth = GSAddonApi.build_level("gs_player_char") >= DRAWN_DEPTH_LEVEL
 	var reached := Callable(_frame, &"hands_reached").bind(self)
-	if GSNativeHooks.overridden(self, load("zz_client_view.gd"), ["_on_hands_reached"], "held view arms"):
+	if GSNativeHooks.overridden(self, load(ZzPaths.rebase("res://game/zz_client_view.gd")), ["_on_hands_reached"], "held view arms"):
 		reached = _on_hands_reached
 	model.connect(&"hands_reached", reached)
 	var ready := Callable(_frame, &"model_ready").bind(self)
-	if GSNativeHooks.overridden(self, load("zz_client_view.gd"), ["_on_model_ready"], "held view arms"):
+	if GSNativeHooks.overridden(self, load(ZzPaths.rebase("res://game/zz_client_view.gd")), ["_on_model_ready"], "held view arms"):
 		ready = _on_model_ready
 	model.connect(&"model_ready", ready)
 	_held_arms_script.call(&"fit_view_model", model)  # perf-lint: allow dynamic_call gs-player-char 64 API, once per weapon
