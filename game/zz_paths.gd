@@ -29,6 +29,7 @@ const ZEE_PROBE := "assets/low-poly-guns/battle_rifle.glb"
 
 
 ## This game's content root: `res://` built in, the mount prefix delivered.
+# hot-script: rules built once when the path or map loads. Per-tick work here: WRITE IT IN RUST.
 static func root() -> String:
 	# Through [Resource], because a const-preloaded script is typed as its own class and
 	# `resource_path` is not reachable on that — "Cannot find member resource_path in
@@ -44,7 +45,7 @@ static func root() -> String:
 ##
 ## Format specifiers survive: only the prefix is replaced, so
 ## `rebase("res://textures/%s.png") % name` works exactly as it read before.
-static func rebase(path: String) -> String:
+static func rebase(path: String) -> String:  # hot-script: rules built once when the path or map loads. Per-tick work here: WRITE IT IN RUST.
 	return rebase_onto(path, root())
 
 
@@ -57,7 +58,7 @@ static func rebase(path: String) -> String:
 ## re-running the suite proved it: 101 passed, 0 failed, with the bug that cost a boot put
 ## back. A check that cannot fail is the family's own worst kind, and this is the only
 ## spelling that gives the suite a real mount prefix to work against.
-static func rebase_onto(path: String, here: String) -> String:
+static func rebase_onto(path: String, here: String) -> String:  # hot-script: rules built once when the path or map loads. Per-tick work here: WRITE IT IN RUST.
 	if not path.begins_with("res://"):
 		return path
 

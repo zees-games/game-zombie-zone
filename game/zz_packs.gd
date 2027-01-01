@@ -320,7 +320,7 @@ static func _take(pack: String, provider: Object, dir: String = "") -> void:
 ## Every attachment a weapon here can take: each pack's `attachments()`. zee's own fit only the guns
 ## [method ZzWeapons.use_packs] leaves out, and ZZ has none of their models. Server and client validate
 ## and apply a fitting against these arsenal `attachments`.
-static func attachment_catalogue() -> GSWeaponAttachments:
+static func attachment_catalogue() -> GSWeaponAttachments:  # hot-script: rules built once, then cached. Per-tick work here: WRITE IT IN RUST.
 	if _attachments == null:
 		_attachments = GSWeaponAttachments.new()
 

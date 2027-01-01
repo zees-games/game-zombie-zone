@@ -192,6 +192,7 @@ static func _library(id: StringName) -> AnimationLibrary:
 
 ## The clips [param id] plays: its own, or (a survivor body) zombie_basic's carried over onto its
 ## skeleton by [method GSHumanoidClips.retarget], once per body and shared.
+# hot-script: rules builds the view library once. Per-tick work here: WRITE IT IN RUST.
 static func _library_for(id: StringName, skeleton: Skeleton3D) -> AnimationLibrary:
 	if not CLIPS_FROM.has(id):
 		return _library(id)
@@ -272,6 +273,7 @@ static func _pelvis_named(library: AnimationLibrary, skeleton: Skeleton3D) -> An
 
 
 ## The kit's rests [param from] with the pelvis also under the name [param skeleton] gives it.
+# hot-script: rules builds the view library once. Per-tick work here: WRITE IT IN RUST.
 static func _rests_with_pelvis(from: Dictionary, skeleton: Skeleton3D) -> Dictionary:
 	if skeleton.find_bone(PELVIS) >= 0 or skeleton.find_bone(PELVIS_IMPORTED) < 0 or not from.has(PELVIS):
 		return from
@@ -282,6 +284,7 @@ static func _rests_with_pelvis(from: Dictionary, skeleton: Skeleton3D) -> Dictio
 
 
 ## The legs' and head's swing of [param animation] with its kinks taken out (see [ZzClipSmooth]); a fall or a launch is left as it is.
+# hot-script: rules builds the view library once. Per-tick work here: WRITE IT IN RUST.
 static func _soften(clip: StringName, animation: Animation) -> void:
 	var name := String(clip)
 
@@ -326,6 +329,7 @@ static func _hold_legs(animation: Animation) -> void:
 
 
 ## The rest pose of [param id]'s skeleton, bone name -> local rest transform.
+# hot-script: rules builds the view library once. Per-tick work here: WRITE IT IN RUST.
 static func _rests(id: StringName) -> Dictionary:
 	var key := StringName("rests:" + String(id))
 
