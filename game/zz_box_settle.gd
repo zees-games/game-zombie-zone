@@ -10,4 +10,4 @@ func _init(crates: RefCounted) -> void:
 	name = "BoxSettle"
 	wait_time = SECONDS
 	autostart = true
-	var _t: int = timeout.connect(GSSimZzTicks.settle_crates.bind(crates))
+	var _t: int = timeout.connect(GSSimStatic.of(&"GSSimZzTicks", &"settle_crates").bind(crates))

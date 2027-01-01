@@ -100,11 +100,11 @@ func _setup(client: Node, host: Control, sampler: GSFpsSampler, rules: GSMobileR
 	if rules != null:
 		controls.rules = rules
 	if menu_button != null:
-		controls.ignore_fn = GSSimMobileControls.menu_hit.bind(menu_button)
+		controls.ignore_fn = GSSimStatic.of(&"GSSimMobileControls", &"menu_hit").bind(menu_button)
 	controls.setup(sampler, layout())
-	controls.crosshair_fn = GSSimZzTouch.crosshair.bind(self)
-	controls.targets_fn = GSSimZzTouch.targets.bind(self)
-	controls.eye_fn = GSSimZzTouch.eye.bind(self)
+	controls.crosshair_fn = GSSimStatic.of(&"GSSimZzTouch", &"crosshair").bind(self)
+	controls.targets_fn = GSSimStatic.of(&"GSSimZzTouch", &"targets").bind(self)
+	controls.eye_fn = GSSimStatic.of(&"GSSimZzTouch", &"eye").bind(self)
 	host.add_child(controls)
 
 

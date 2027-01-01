@@ -345,7 +345,7 @@ func plan(graph, zombie_spawns: PackedVector3Array, posts: PackedVector3Array) -
 		var pairs := link_pairs(graph, _make_link_test())
 		var drops: PackedInt32Array = pairs[0]
 		var climbs: PackedInt32Array = pairs[1]
-		_planning = ZzNavPlanThread.begin(graph, GSSimZzHordeTick.put_links.bind(drops, climbs),
+		_planning = ZzNavPlanThread.begin(graph, GSSimStatic.of(&"GSSimZzHordeTick", &"put_links").bind(drops, climbs),
 			_sample(zombie_spawns, 6), _sample(posts, 6))
 		return
 

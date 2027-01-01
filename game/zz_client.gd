@@ -484,15 +484,15 @@ func _build_netcode() -> GSResult:
 
 	bridge.hello_received.connect(_on_hello)
 	bridge.roster_changed.connect(_on_roster_changed)
-	bridge.phase_received.connect(GSSimZzFrame.phase_received.bind(self))
+	bridge.phase_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"phase_received").bind(self))
 	bridge.round_changed.connect(_on_round)
-	bridge.death_received.connect(GSSimZzFrame.notice_death.bind(self))
-	bridge.downed_received.connect(GSSimZzFrame.notice_down.bind(self))
-	bridge.revived_received.connect(GSSimZzFrame.notice_revive.bind(self))
-	bridge.rescued_received.connect(GSSimZzFrame.notice_rescue.bind(self))
-	bridge.defibbed_received.connect(GSSimZzFrame.notice_defib.bind(self))
-	bridge.armed_received.connect(GSSimZzFrame.arm_received.bind(self))
-	bridge.ammo_received.connect(GSSimZzFrame.ammo_received.bind(self))
+	bridge.death_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"notice_death").bind(self))
+	bridge.downed_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"notice_down").bind(self))
+	bridge.revived_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"notice_revive").bind(self))
+	bridge.rescued_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"notice_rescue").bind(self))
+	bridge.defibbed_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"notice_defib").bind(self))
+	bridge.armed_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"arm_received").bind(self))
+	bridge.ammo_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"ammo_received").bind(self))
 	bridge.map_received.connect(_on_map)
 	bridge.map_repeated.connect(_on_map)
 	bridge.map_received.connect(func(_id: StringName) -> void: _server_map_told = true)
@@ -500,42 +500,42 @@ func _build_netcode() -> GSResult:
 	bridge.map_incoming.connect(func() -> void:
 		if gate != null:
 			gate.hold(&"map", "Loading the map"))
-	bridge.pin_received.connect(GSSimZzFrame.remote_pin.bind(self))
-	bridge.unpin_received.connect(GSSimZzFrame.remote_unpin.bind(self))
-	bridge.box_received.connect(GSSimZzFrame.notice_box.bind(self))
-	bridge.bile_received.connect(GSSimZzFrame.notice_bile.bind(self))
+	bridge.pin_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"remote_pin").bind(self))
+	bridge.unpin_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"remote_unpin").bind(self))
+	bridge.box_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"notice_box").bind(self))
+	bridge.bile_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"notice_bile").bind(self))
 	bridge.objective_received.connect(_objective_relay.objective_received.bind(self))
 	bridge.effects_received.connect(func(rows: Array) -> void:
 		if world_view != null:
 			world_view.set_effects(rows)
 		if hud != null:
 			hud.set_effects(rows))
-	bridge.hurt_received.connect(GSSimZzFrame.remote_hurt.bind(self))
-	bridge.body_heard.connect(GSSimZzFrame.remote_body.bind(self))
+	bridge.hurt_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"remote_hurt").bind(self))
+	bridge.body_heard.connect(GSSimStatic.of(&"GSSimZzFrame", &"remote_body").bind(self))
 	bridge.hit_received.connect(_hands_relay.confirmed.bind(self))
 	bridge.splat_received.connect(_hands_relay.remote_splat.bind(self))
 	bridge.impact_received.connect(_hands_relay.remote_marks.bind(self))
-	bridge.notice_received.connect(GSSimZzFrame.text_notice.bind(self))
-	bridge.fitting_received.connect(GSSimZzInventoryPreviewNode.fitting_resync.bind(self))
+	bridge.notice_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"text_notice").bind(self))
+	bridge.fitting_received.connect(GSSimStatic.of(&"GSSimZzInventoryPreviewNode", &"fitting_resync").bind(self))
 	bridge.possess_received.connect(func(net_id: int) -> void: _possessed_net_id = net_id)
-	bridge.shop_received.connect(GSSimZzFrame.shop_received.bind(self))
-	bridge.carry_received.connect(GSSimZzFrame.carry_received.bind(self))
-	bridge.npc_added.connect(GSSimZzFrame.npc_added.bind(self))
-	bridge.npc_removed.connect(GSSimZzFrame.npc_removed.bind(self))
-	bridge.loot_added.connect(GSSimZzFrame.floor_added.bind(self, false))
-	bridge.loot_priced.connect(GSSimZzFrame.floor_price.bind(world_view))
-	bridge.loot_removed.connect(GSSimZzFrame.floor_taken.bind(self))
-	bridge.loot_moved.connect(GSSimZzFrame.floor_moved.bind(world_view))
-	bridge.hazard_added.connect(GSSimZzFrame.area_added.bind(world_view))
+	bridge.shop_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"shop_received").bind(self))
+	bridge.carry_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"carry_received").bind(self))
+	bridge.npc_added.connect(GSSimStatic.of(&"GSSimZzFrame", &"npc_added").bind(self))
+	bridge.npc_removed.connect(GSSimStatic.of(&"GSSimZzFrame", &"npc_removed").bind(self))
+	bridge.loot_added.connect(GSSimStatic.of(&"GSSimZzFrame", &"floor_added").bind(self, false))
+	bridge.loot_priced.connect(GSSimStatic.of(&"GSSimZzFrame", &"floor_price").bind(world_view))
+	bridge.loot_removed.connect(GSSimStatic.of(&"GSSimZzFrame", &"floor_taken").bind(self))
+	bridge.loot_moved.connect(GSSimStatic.of(&"GSSimZzFrame", &"floor_moved").bind(world_view))
+	bridge.hazard_added.connect(GSSimStatic.of(&"GSSimZzFrame", &"area_added").bind(world_view))
 	preload("zz_sky_view.gd").see(world_view, bridge.sky_shot)
-	bridge.hazard_removed.connect(GSSimZzFrame.area_removed.bind(world_view))
-	bridge.turret_added.connect(GSSimZzFrame.sentry_placed.bind(world_view))
-	bridge.turret_fired.connect(GSSimZzFrame.sentry_fired.bind(world_view))
-	bridge.turret_removed.connect(GSSimZzFrame.sentry_ended.bind(world_view))
-	bridge.thrown.connect(GSSimZzFrame.hazard_throw.bind(world_view))
-	bridge.landed.connect(GSSimZzFrame.hazard_land.bind(world_view))
-	bridge.bounced.connect(GSSimZzFrame.hazard_bounce.bind(world_view))
-	bridge.blast_received.connect(GSSimZzFrame.hazard_blast.bind(world_view))
+	bridge.hazard_removed.connect(GSSimStatic.of(&"GSSimZzFrame", &"area_removed").bind(world_view))
+	bridge.turret_added.connect(GSSimStatic.of(&"GSSimZzFrame", &"sentry_placed").bind(world_view))
+	bridge.turret_fired.connect(GSSimStatic.of(&"GSSimZzFrame", &"sentry_fired").bind(world_view))
+	bridge.turret_removed.connect(GSSimStatic.of(&"GSSimZzFrame", &"sentry_ended").bind(world_view))
+	bridge.thrown.connect(GSSimStatic.of(&"GSSimZzFrame", &"hazard_throw").bind(world_view))
+	bridge.landed.connect(GSSimStatic.of(&"GSSimZzFrame", &"hazard_land").bind(world_view))
+	bridge.bounced.connect(GSSimStatic.of(&"GSSimZzFrame", &"hazard_bounce").bind(world_view))
+	bridge.blast_received.connect(GSSimStatic.of(&"GSSimZzFrame", &"hazard_blast").bind(world_view))
 	bridge.weapon_used_by.connect(_hands_relay.mirror_used.bind(self))
 	bridge.hand_heard.connect(_hands_relay.mirror_heard.bind(self))
 
@@ -613,65 +613,65 @@ func _toy_sound(id: StringName, at: Vector3, strength: float) -> void:
 ## so the two can only differ in where a fact came from.
 func _hear_the_world() -> void:
 	game.world_rebuilt.connect(func() -> void: _on_map(game.map.id()))
-	game.phase_changed.connect(GSSimZzFrame.phase_received.bind(self))
+	game.phase_changed.connect(GSSimStatic.of(&"GSSimZzFrame", &"phase_received").bind(self))
 	game.round_began.connect(func(n: int, _map: StringName) -> void: _on_round(n, true, false))
 	game.round_over.connect(func(n: int, won: bool, why: String) -> void: _on_round(n, false, won, why))
-	game.player_died.connect(GSSimZzFrame.local_death.bind(self))
-	game.player_downed.connect(GSSimZzFrame.local_down.bind(self))
-	game.player_revived.connect(GSSimZzFrame.local_revive.bind(self))
-	game.player_rescued.connect(GSSimZzFrame.local_rescue.bind(self))
-	game.player_healed.connect(GSSimZzFrame.local_healed.bind(self))
-	game.player_biled.connect(GSSimZzFrame.local_bile.bind(self))
-	game.player_hurt.connect(GSSimZzFrame.local_hurt.bind(self))
-	game.player_shoved.connect(GSSimZzFrame.local_shove.bind(self))
+	game.player_died.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_death").bind(self))
+	game.player_downed.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_down").bind(self))
+	game.player_revived.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_revive").bind(self))
+	game.player_rescued.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_rescue").bind(self))
+	game.player_healed.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_healed").bind(self))
+	game.player_biled.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_bile").bind(self))
+	game.player_hurt.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_hurt").bind(self))
+	game.player_shoved.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_shove").bind(self))
 	game.hit_landed.connect(_hands_relay.local_hit.bind(self))
-	game.notice.connect(GSSimZzFrame.text_notice.bind(self))
+	game.notice.connect(GSSimStatic.of(&"GSSimZzFrame", &"text_notice").bind(self))
 	game.map_ending.connect(_on_map_ending)
 	game.told.connect(func(id: StringName, text: String) -> void:
 		if id == &"local":
 			_on_notice(text))
 	if game.shop != null:
-		game.shop_changed.connect(GSSimZzFrame.shop_changed.bind(self))
-	game.carry_changed.connect(GSSimZzFrame.local_carry.bind(self))
+		game.shop_changed.connect(GSSimStatic.of(&"GSSimZzFrame", &"shop_changed").bind(self))
+	game.carry_changed.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_carry").bind(self))
 	game.refused.connect(func(id: StringName, why: String) -> void:
 		if id == &"local":
 			_on_notice(why)
 			if audio != null:
 				var _denied := audio.deny())
 	game.objective_changed.connect(_objective_relay.objective_changed.bind(self))
-	game.player_armed.connect(GSSimZzFrame.local_armed.bind(self))
-	game.player_disarmed.connect(GSSimZzFrame.local_disarmed.bind(self))
-	game.ammo_given.connect(GSSimZzFrame.local_ammo.bind(self))
-	game.exploded.connect(game.map.phys_props.make_heard(GSSimZzFrame.hazard_blast.bind(world_view)))
+	game.player_armed.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_armed").bind(self))
+	game.player_disarmed.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_disarmed").bind(self))
+	game.ammo_given.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_ammo").bind(self))
+	game.exploded.connect(game.map.phys_props.make_heard(GSSimStatic.of(&"GSSimZzFrame", &"hazard_blast").bind(world_view)))
 	if game.horde != null:
-		game.horde.zombie_spawned.connect(GSSimZzFrame.local_npc_added.bind(self))
-		game.horde.zombie_removed.connect(GSSimZzFrame.local_npc_removed.bind(self))
-		game.horde.mob_started.connect(GSSimZzFrame.local_mob.bind(self))
+		game.horde.zombie_spawned.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_npc_added").bind(self))
+		game.horde.zombie_removed.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_npc_removed").bind(self))
+		game.horde.mob_started.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_mob").bind(self))
 
 	if game.pins != null:
-		game.pins.pinned.connect(GSSimZzFrame.local_pin.bind(self))
-		game.pins.released.connect(GSSimZzFrame.local_unpin.bind(self))
+		game.pins.pinned.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_pin").bind(self))
+		game.pins.released.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_unpin").bind(self))
 
 	if game.hazards != null:
-		game.hazards.area_added.connect(GSSimZzFrame.area_added.bind(world_view))
-		game.hazards.area_ended.connect(GSSimZzFrame.area_removed.bind(world_view))
-		game.hazards.launched.connect(GSSimZzFrame.hazard_throw.bind(world_view))
-		game.hazards.landed.connect(GSSimZzFrame.hazard_land.bind(world_view))
-		game.hazards.bounced.connect(GSSimZzFrame.hazard_bounce.bind(world_view))
+		game.hazards.area_added.connect(GSSimStatic.of(&"GSSimZzFrame", &"area_added").bind(world_view))
+		game.hazards.area_ended.connect(GSSimStatic.of(&"GSSimZzFrame", &"area_removed").bind(world_view))
+		game.hazards.launched.connect(GSSimStatic.of(&"GSSimZzFrame", &"hazard_throw").bind(world_view))
+		game.hazards.landed.connect(GSSimStatic.of(&"GSSimZzFrame", &"hazard_land").bind(world_view))
+		game.hazards.bounced.connect(GSSimStatic.of(&"GSSimZzFrame", &"hazard_bounce").bind(world_view))
 
 	if game.turrets != null:
-		game.turrets.placed.connect(GSSimZzFrame.sentry_placed.bind(world_view))
-		game.turrets.fired.connect(GSSimZzFrame.sentry_fired.bind(world_view))
-		game.turrets.ended.connect(GSSimZzFrame.sentry_ended.bind(world_view))
+		game.turrets.placed.connect(GSSimStatic.of(&"GSSimZzFrame", &"sentry_placed").bind(world_view))
+		game.turrets.fired.connect(GSSimStatic.of(&"GSSimZzFrame", &"sentry_fired").bind(world_view))
+		game.turrets.ended.connect(GSSimStatic.of(&"GSSimZzFrame", &"sentry_ended").bind(world_view))
 
 	if game.loot != null:
-		game.loot.added.connect(GSSimZzFrame.floor_added.bind(self, true))
-		game.loot.removed.connect(GSSimZzFrame.floor_removed.bind(world_view))
-		game.loot.moved_many.connect(GSSimZzFrame.floor_moved.bind(world_view))
+		game.loot.added.connect(GSSimStatic.of(&"GSSimZzFrame", &"floor_added").bind(self, true))
+		game.loot.removed.connect(GSSimStatic.of(&"GSSimZzFrame", &"floor_removed").bind(world_view))
+		game.loot.moved_many.connect(GSSimStatic.of(&"GSSimZzFrame", &"floor_moved").bind(world_view))
 
 	if game.boxes != null:
-		game.boxes.opened.connect(GSSimZzFrame.local_box.bind(self))
-		game.boxes.effects_changed.connect(GSSimZzFrame.effects_changed.bind(self))
+		game.boxes.opened.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_box").bind(self))
+		game.boxes.effects_changed.connect(GSSimStatic.of(&"GSSimZzFrame", &"effects_changed").bind(self))
 
 
 func _on_notice(text: String) -> void:
@@ -854,13 +854,13 @@ func _build_camera() -> void:
 	# person between the camera and you. It rides the camera wherever the camera goes.
 	_fade = GSCameraFade.new()
 	_fade.name = "Fade"
-	_fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
+	_fade.bodies_fn = GSSimStatic.of(&"GSSimSides", &"fade_bodies").bind(self)
 	if game.physics != null:
 		_fade.collision_mask = game.physics.layer_mask(&"zombie")
 	camera.add_child(_fade)
 
-	if not game.view_rules.changed.is_connected(GSSimZzFrame.view_changed.bind(self)):
-		game.view_rules.changed.connect(GSSimZzFrame.view_changed.bind(self))
+	if not game.view_rules.changed.is_connected(GSSimStatic.of(&"GSSimZzFrame", &"view_changed").bind(self)):
+		game.view_rules.changed.connect(GSSimStatic.of(&"GSSimZzFrame", &"view_changed").bind(self))
 	third_person = game.view_rules.resolve(third_person)
 	_place_camera()
 	preload("zz_disasters.gd").shake(camera, game)
@@ -883,7 +883,7 @@ func _build_hud() -> void:
 	add_child(hud)
 	game.set_meta(&"hud", hud)
 	_shop_menu = ZzShopMenu.new()
-	_shop_menu.buy_requested.connect(GSSimZzFrame.buy_item.bind(self))
+	_shop_menu.buy_requested.connect(GSSimStatic.of(&"GSSimZzFrame", &"buy_item").bind(self))
 	hud.add_child(_shop_menu)
 	_bestiary_menu = ZzBestiaryMenu.new()
 	_bestiary_menu.picked.connect(_bestiary_pick)
@@ -901,8 +901,8 @@ func _build_touch() -> void:
 		menu_button = (settings.menu as GSMenu).menu_button
 	# Built on every client: a server may give auto-fire to keyboard players too (`sv_autofire_desktop`).
 	_touch = ZzTouch.build(self, hud.screen(), _sampler, game.mobile_rules, menu_button)
-	_touch.controls.button_pressed.connect(GSSimZzTouch.button.bind(self, true))
-	_touch.controls.button_released.connect(GSSimZzTouch.button.bind(self, false))
+	_touch.controls.button_pressed.connect(GSSimStatic.of(&"GSSimZzTouch", &"button").bind(self, true))
+	_touch.controls.button_released.connect(GSSimStatic.of(&"GSSimZzTouch", &"button").bind(self, false))
 	if GSPlatform.has_touch():
 		hud.shift_weight_left(_touch.weight_shift())
 		hud.lift_plate(_touch.plate_lift())
@@ -1013,7 +1013,7 @@ func _build_settings() -> void:
 	if GSNativeHooks.overridden(self, preload("zz_client_fitting.gd"), PackedStringArray(["_suspend_input"]), "client input"):
 		platform.input_blocked_changed.connect(_suspend_input)
 	else:
-		platform.input_blocked_changed.connect(GSSimZzFrame.suspend_input.bind(self))
+		platform.input_blocked_changed.connect(GSSimStatic.of(&"GSSimZzFrame", &"suspend_input").bind(self))
 	_suspend_input(platform.is_input_blocked())
 
 	settings = platform.settings as ZzSettings

@@ -85,11 +85,11 @@ func _build_inventory() -> void:
 	_inventory.state_fn = _inventory_state
 	_inventory.fitting_fn = _fitting_of
 	_inventory.avatar_fn = _avatar_look
-	_inventory.equip_requested.connect(GSSimZzFrame.gear_requested.bind(self, false))
-	weapon_wanted.connect(GSSimZzFrame.gear_requested.bind(self, false))
-	_inventory.drop_requested.connect(GSSimZzFrame.gear_requested.bind(self, true))
-	_inventory.assign_requested.connect(GSSimZzInventoryPreviewNode.assign_item.bind(self))
-	_inventory.fit_requested.connect(GSSimZzInventoryPreviewNode.fit_requested.bind(self))
+	_inventory.equip_requested.connect(GSSimStatic.of(&"GSSimZzFrame", &"gear_requested").bind(self, false))
+	weapon_wanted.connect(GSSimStatic.of(&"GSSimZzFrame", &"gear_requested").bind(self, false))
+	_inventory.drop_requested.connect(GSSimStatic.of(&"GSSimZzFrame", &"gear_requested").bind(self, true))
+	_inventory.assign_requested.connect(GSSimStatic.of(&"GSSimZzInventoryPreviewNode", &"assign_item").bind(self))
+	_inventory.fit_requested.connect(GSSimStatic.of(&"GSSimZzInventoryPreviewNode", &"fit_requested").bind(self))
 	_inventory.close_requested.connect(close_fitting)
 	hud.add_child(_inventory)
 

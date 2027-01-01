@@ -13,9 +13,9 @@ const ZzSupplyView := preload("zz_supply_view.gd")
 ## Hears who armed a grenade: the world's own word offline, the server's connected. Once, after either is up.
 static func wire(client: State) -> void:
 	if client._offline:
-		client.game.grenade_armed.connect(GSSimZzFrame.local_grenade.bind(client))
+		client.game.grenade_armed.connect(GSSimStatic.of(&"GSSimZzFrame", &"local_grenade").bind(client))
 	elif client.bridge != null:
-		client.bridge.grenade_heard.connect(GSSimZzFrame.grenade_heard.bind(client))
+		client.bridge.grenade_heard.connect(GSSimStatic.of(&"GSSimZzFrame", &"grenade_heard").bind(client))
 
 
 ## A grenade armed or let go of: the pin's sound and a molotov's flame, on the holder or in our own view.

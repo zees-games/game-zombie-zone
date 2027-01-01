@@ -38,8 +38,8 @@ var _walkers: Object = preload("zz_native.gd").create(&"GSSimZzWalkers")
 func _init(p_game: Object) -> void:
 	game = p_game
 	var loot = game.loot
-	var _a: int = loot.added.connect(GSSimZzTicks.crate_added.bind(self))
-	var _r: int = loot.removed.connect(GSSimZzTicks.crate_removed.bind(self))
+	var _a: int = loot.added.connect(GSSimStatic.of(&"GSSimZzTicks", &"crate_added").bind(self))
+	var _r: int = loot.removed.connect(GSSimStatic.of(&"GSSimZzTicks", &"crate_removed").bind(self))
 	game.add_child(ZzBoxSettle.new(self))
 
 
@@ -87,7 +87,7 @@ func _ensure() -> bool:
 	_box.rules = GSPropBodyRules.new()
 	_box.gravity = game.config.gravity
 	_box.kill_y = game.map.kill_height()
-	var _l := _box.lost.connect(GSSimZzTicks.crate_lost.bind(self))
+	var _l := _box.lost.connect(GSSimStatic.of(&"GSSimZzTicks", &"crate_lost").bind(self))
 	var physics = game.physics
 	if physics != null:
 		_box.loose_layer = physics.layer_mask(&"toy")

@@ -152,7 +152,7 @@ func _build_detail(split: HBoxContainer) -> void:
 	_buy.add_theme_stylebox_override("normal", GSEditorStyle.box_of(_look.good, _look.radius_chip, 6.0))
 	_buy.add_theme_stylebox_override("hover", GSEditorStyle.box_of(_look.good.lightened(0.12), _look.radius_chip, 6.0))
 	_buy.add_theme_stylebox_override("pressed", GSEditorStyle.box_of(_look.good.darkened(0.2), _look.radius_chip, 6.0))
-	_buy.pressed.connect(GSSimZzFrame.buy_selected.bind(self))
+	_buy.pressed.connect(GSSimStatic.of(&"GSSimZzFrame", &"buy_selected").bind(self))
 	detail.add_child(_buy)
 
 

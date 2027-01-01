@@ -146,16 +146,16 @@ func _wire_rules() -> void:
 	pass_rules.humans_pass = config.humans_pass_barricades
 	crawl_rules.speed = config.downed_crawl_speed
 	combat_feel.sprint_defaults(ZzPlayer.tunables_for(config))
-	if not crawl_rules.changed.is_connected(GSSimZzTick.refresh_crawl.bind(self)):
-		crawl_rules.changed.connect(GSSimZzTick.refresh_crawl.bind(self))
-	if not slide_rules.changed.is_connected(GSSimZzTick.refresh_slide.bind(self)):
-		slide_rules.changed.connect(GSSimZzTick.refresh_slide.bind(self))
-	if not water_rules.changed.is_connected(GSSimZzTick.refresh_water.bind(self)):
-		water_rules.changed.connect(GSSimZzTick.refresh_water.bind(self))
-	if not body_rules.changed.is_connected(GSSimZzTick.refresh_bodies.bind(self)):
-		body_rules.changed.connect(GSSimZzTick.refresh_bodies.bind(self))
-	if not pass_rules.changed.is_connected(GSSimZzTick.refresh_bodies.bind(self)):
-		pass_rules.changed.connect(GSSimZzTick.refresh_bodies.bind(self))
+	if not crawl_rules.changed.is_connected(GSSimStatic.of(&"GSSimZzTick", &"refresh_crawl").bind(self)):
+		crawl_rules.changed.connect(GSSimStatic.of(&"GSSimZzTick", &"refresh_crawl").bind(self))
+	if not slide_rules.changed.is_connected(GSSimStatic.of(&"GSSimZzTick", &"refresh_slide").bind(self)):
+		slide_rules.changed.connect(GSSimStatic.of(&"GSSimZzTick", &"refresh_slide").bind(self))
+	if not water_rules.changed.is_connected(GSSimStatic.of(&"GSSimZzTick", &"refresh_water").bind(self)):
+		water_rules.changed.connect(GSSimStatic.of(&"GSSimZzTick", &"refresh_water").bind(self))
+	if not body_rules.changed.is_connected(GSSimStatic.of(&"GSSimZzTick", &"refresh_bodies").bind(self)):
+		body_rules.changed.connect(GSSimStatic.of(&"GSSimZzTick", &"refresh_bodies").bind(self))
+	if not pass_rules.changed.is_connected(GSSimStatic.of(&"GSSimZzTick", &"refresh_bodies").bind(self)):
+		pass_rules.changed.connect(GSSimStatic.of(&"GSSimZzTick", &"refresh_bodies").bind(self))
 
 
 ## A map pack finished downloading: it joins the rotation, and is laid out if there was nothing to play.
@@ -419,7 +419,7 @@ func _build_combat() -> void:
 	combat.trace = trace
 	combat.resolver = GSDamageResolver.with_rules(damage_rules)
 	combat.resolver.hit_groups = GSHitGroup.defaults()
-	combat.resolver.team_of = GSSimZzHordeTick.side_of
+	combat.resolver.team_of = GSSimStatic.of(&"GSSimZzHordeTick", &"side_of")
 	combat.resolver.adjust = _adjust_damage
 
 	for type in [_type(&"bite", 0.0), _type(&"fire", 0.0), _type(&"acid", 0.0), _type(&"blast", 0.0),
@@ -428,8 +428,8 @@ func _build_combat() -> void:
 
 	add_child(combat)
 	# A survivor's hit on a zombie becomes [signal hit_landed] natively.
-	combat.damage_applied.connect(GSSimZzHordeTick.on_hit_landed.bind(self))
-	combat.damage_applied.connect(GSSimZzHordeTick.on_limb_hit.bind(self))
+	combat.damage_applied.connect(GSSimStatic.of(&"GSSimZzHordeTick", &"on_hit_landed").bind(self))
+	combat.damage_applied.connect(GSSimStatic.of(&"GSSimZzHordeTick", &"on_limb_hit").bind(self))
 	combat.damage_applied.connect(Callable(arms._walk, &"npc_damage").bind(self))
 
 
@@ -579,7 +579,7 @@ func _build_progress() -> void:
 	progress = ZzProgress.new()
 	progress.name = "Progress"
 	progress.players = players
-	progress.player_of_entity = GSSimZzTick.progress_player.bind(self)
+	progress.player_of_entity = GSSimStatic.of(&"GSSimZzTick", &"progress_player").bind(self)
 	progress.stats_file = stats_file
 	add_child(progress)
 
@@ -592,7 +592,7 @@ func _build_progress() -> void:
 		progress = null
 		return
 
-	progress.earned.connect(GSSimZzTick.progress_earned.bind(self))
+	progress.earned.connect(GSSimStatic.of(&"GSSimZzTick", &"progress_earned").bind(self))
 	# Accuracy: one shot per trigger pull, a hit when it met someone (players only; the feed's key_of refuses NPCs).
 	var _bound := progress.feed.bind_shots(combat.shot_resolved)
 
@@ -697,7 +697,7 @@ func add_player(player_id: StringName, display_name: String, _wanted_side: int =
 		fall.controller.mode = GSNodeRef.Mode.ABSOLUTE
 		fall.combat = GSNodeRef.of_path(combat.get_path())
 		fall.combat.mode = GSNodeRef.Mode.ABSOLUTE
-		fall.in_water = GSSimZzTick.in_water.bind(player)
+		fall.in_water = GSSimStatic.of(&"GSSimZzTick", &"in_water").bind(player)
 		player.add_child(fall)
 
 	_tick_native.connect_life(self, player, health)
@@ -2123,7 +2123,7 @@ func _build_rig(player: ZzPlayer) -> bool:
 		rig.arsenal.ammo_types = ammo_types
 		# The rig's own idle posture leaves idle_still unset, so a resting gun ran its full tick every tick.
 		rig.arsenal.idle_still = player.weapon_still if GSSimZzTick.own_weapon_still(player) \
-			else GSSimZzTick.weapon_still.bind(player)
+			else GSSimStatic.of(&"GSSimZzTick", &"weapon_still").bind(player)
 		combat_feel.attach(rig.arsenal)
 		_wire_carry(player)
 		rig.arsenal.attachments = ZzPacks.attachment_catalogue()
@@ -2145,7 +2145,7 @@ func _wire_carry(player: ZzPlayer) -> void:
 	carry.tune_catalogue(arsenal.catalogue)
 	arsenal.carry = carry.configured(config).carry
 	player.carry_dirty = true
-	var mark := GSSimZzCarryWatch.dirty.bind(player)
+	var mark := GSSimStatic.of(&"GSSimZzCarryWatch", &"dirty").bind(player)
 	if not arsenal.carried_changed.is_connected(mark):
 		arsenal.carried_changed.connect(mark)
 

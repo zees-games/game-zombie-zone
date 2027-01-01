@@ -458,7 +458,7 @@ func setup() -> GSResult:
 
 	var _steps := setup_footsteps(&"concrete")
 	steps.default_gear = &"light"
-	steps.gear_of = GSSimZzTick.step_gear
+	steps.gear_of = GSSimStatic.of(&"GSSimZzTick", &"step_gear")
 	var _beds := setup_beds(&"amb_night")
 	var _moods := setup_moods(DEFAULT_MOOD, null, &"amb_night")
 	ambient.map_moods = MAP_MOOD

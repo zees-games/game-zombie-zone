@@ -97,7 +97,7 @@ func _init() -> void:
 	column.add_child(GSEditorStyle.text("Drag a weapon to a key 1-4, the med kit or pills to 5-9, a row to reorder. Right click for actions. I or Esc closes.", _look.text_faint, _look.font_size - 2))
 
 	_popup = PopupMenu.new()
-	_popup.id_pressed.connect(GSSimZzInventoryPreviewNode.popup_action.bind(self))
+	_popup.id_pressed.connect(GSSimStatic.of(&"GSSimZzInventoryPreviewNode", &"popup_action").bind(self))
 	add_child(_popup)
 	_timer = Timer.new()
 	_timer.wait_time = LOOK_EVERY

@@ -44,8 +44,8 @@ const WHEN_ALWAYS := 2
 func _init(p_game: Object) -> void:
 	game = p_game
 	spawner.config.game = GAME_ID
-	spawner.spawned.connect(GSSimZzTicks.spawned.bind(self))
-	spawner.taken.connect(GSSimZzTicks.taken.bind(self))
+	spawner.spawned.connect(GSSimStatic.of(&"GSSimZzTicks", &"spawned").bind(self))
+	spawner.taken.connect(GSSimStatic.of(&"GSSimZzTicks", &"taken").bind(self))
 
 
 ## Reads the config files; call once the weapon packs are installed, since pools draw from their tags.

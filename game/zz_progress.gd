@@ -315,7 +315,7 @@ func setup(directory: String, report: bool) -> GSResult:
 	if not awarded.ok:
 		return awarded.wrap("zombiezone achievements")
 
-	achievements.unlocked.connect(GSSimZzTick.achievement_unlocked.bind(self))
+	achievements.unlocked.connect(GSSimStatic.of(&"GSSimZzTick", &"achievement_unlocked").bind(self))
 
 	link = GSAchievementStatsLink.new()
 	link.name = "StatsLink"
@@ -328,12 +328,12 @@ func setup(directory: String, report: bool) -> GSResult:
 
 func _build_feed() -> void:
 	feed = GSStatsEventFeed.new(stats)
-	feed.key_of = GSSimZzTick.progress_entity.bind(self)
+	feed.key_of = GSSimStatic.of(&"GSSimZzTick", &"progress_entity").bind(self)
 	points = GSStatsPoints.new()
 	points.stat_id = POINTS
 	# A kill pays 10 times its weight (common 1, special 5, brute 25, as the survivor's in-game points); a rescue is an objective.
 	points.sources = {GSStatsPoints.SOURCE_KILL: 10, GSStatsPoints.SOURCE_HEADSHOT: 5, GSStatsPoints.SOURCE_OBJECTIVE: 50}
-	points.record_fn = GSSimZzTick.file_stat.bind(self)
+	points.record_fn = GSSimStatic.of(&"GSSimZzTick", &"file_stat").bind(self)
 	rank = GSStatsRank.new()
 	rank.stat_id = RANK_SCORE
 	rank.terms = [
@@ -344,8 +344,8 @@ func _build_feed() -> void:
 		{"stat": String(SAVES), "weight": 1.0},
 		{"stat": String(DEATHS), "weight": -0.5},
 	]
-	rank.record_fn = GSSimZzTick.file_stat.bind(self)
-	rank.key_fn = GSSimZzTick.progress_key.bind(self)
+	rank.record_fn = GSSimStatic.of(&"GSSimZzTick", &"file_stat").bind(self)
+	rank.key_fn = GSSimStatic.of(&"GSSimZzTick", &"progress_key").bind(self)
 
 
 ## Every wall a resolved shot crossed, for the site's Penetration cost panel (the shape is gs-stats').
