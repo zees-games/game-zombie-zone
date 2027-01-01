@@ -540,8 +540,7 @@ func _build_netcode() -> GSResult:
 	bridge.hand_heard.connect(_hands_relay.mirror_heard.bind(self))
 
 	if link != null and link.has_method("ping_ms"):
-		bridge.rtt_source = func() -> float:
-			return float(maxi(0, int(link.call("ping_ms"))))
+		bridge.rtt_source = GSSimStatic.of(&"GSSimLinkRtt", &"heartbeat").bind(link)
 
 	GSLog.result(CHANNEL, "chat and voice", chat.attach(bridge))
 
