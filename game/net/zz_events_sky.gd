@@ -5,7 +5,7 @@ extends RefCounted
 
 
 ## Server: every shot of the game's sky goes to everybody. [param bridge] is the net bridge.
-static func serve(bridge: Node) -> void:
+static func serve(bridge: Node) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var game: Node = bridge.get(&"game")  # perf-lint: allow all wired once per bridge
 	var sky: RefCounted = game.get(&"sky")  # perf-lint: allow all wired once per bridge
 	if sky == null:

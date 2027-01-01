@@ -42,11 +42,11 @@ static func start(module: Variant, world: ZzGame) -> void:
 	if ZzSimHost.is_server_child():
 		ZzSimHost.configure_child_workbench(workbench)
 	workbench.dedicated = DisplayServer.get_name() == "headless"
-	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"
-	workbench.restart_round_fn = func(_args: Variant) -> GSResult:
+	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
+	workbench.restart_round_fn = func(_args: Variant) -> GSResult:  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 		world.start()
 		return GSResult.success("round restarted")
-	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:
+	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 		return admin_permit.is_valid() and actor is String and bool(admin_permit.call(actor, flag))
 	if world.config_binder != null:
 		for set: GSProfileSet in world.config_binder.profile_sets():

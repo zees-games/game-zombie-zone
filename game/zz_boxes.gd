@@ -482,7 +482,7 @@ func zombie_damage(kind: StringName, max_health: float, amount: float, by: Strin
 
 
 ## Whether the named effect is on (for [param who], or the whole game by default).
-func _find(what: String, who: StringName) -> Dictionary:
+func _find(what: String, who: StringName) -> Dictionary:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimZzTick.find_effect(self, StringName(what), who)
 
 

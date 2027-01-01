@@ -227,7 +227,7 @@ static func _editor(host: Node) -> GSWorkbenchNavEditor:
 		var _refused := remote_client.connect(&"refused", editor.handle_refused)
 	else:
 		var seqs := [0]  # perf-lint: allow all on demand, not per tick
-		editor.send_fn = func(req: Dictionary) -> int:
+		editor.send_fn = func(req: Dictionary) -> int:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 			seqs[0] += 1
 			var got := run(game, -1, str(req["verb"]), PackedStringArray(req["args"]))  # perf-lint: allow all on demand, not per tick
 			editor.handle_reply.call_deferred(seqs[0], {"ok": true, "value": got})  # perf-lint: allow all on demand, not per tick

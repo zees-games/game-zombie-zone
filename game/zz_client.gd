@@ -375,7 +375,7 @@ func _add_noblock_and_workbench() -> void:
 			wb.free()
 			return
 	else:
-		wb.listen_host_fn = func() -> bool: return true
+		wb.listen_host_fn = func() -> bool: return true  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	ZzModuleWorkbench.setup_solo(wb, game)
 	if game.config_binder != null:
 		for set: GSProfileSet in game.config_binder.profile_sets():

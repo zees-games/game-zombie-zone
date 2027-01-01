@@ -638,7 +638,7 @@ func _build_horde() -> void:
 
 # Players
 
-func add_player(player_id: StringName, display_name: String, _wanted_side: int = 0,
+func add_player(player_id: StringName, display_name: String, _wanted_side: int = 0,  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 		samples_input: bool = false) -> ZzPlayer:
 	if players.has(player_id):
 		return players[player_id]

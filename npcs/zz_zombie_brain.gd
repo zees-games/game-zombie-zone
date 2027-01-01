@@ -236,17 +236,17 @@ func lure_to(at: Vector3) -> void:
 
 ## One whole think. gs-npc's own pass runs a zombie's thinks in gs-sim and calls this only for a brain that
 ## overrides it.
-func _npc_think(delta: float) -> void:
+func _npc_think(delta: float) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	mind().think(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The spawner counts the ticks between thoughts when its pacing is on (gs-npc GSNpcPacing): the same
 ## thoughts as [method _npc_think], without a call into every brain every tick.
-func paces() -> bool:
+func paces() -> bool:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return true
 
 
-func think_paced(owed: float) -> int:
+func think_paced(owed: float) -> int:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	age += owed
 	return mind().think(self, owed)  # perf-lint: allow dynamic_call a native class reached by name
 
@@ -264,7 +264,7 @@ func _pace_give(since: int, owed: float, every: int) -> void:
 ## A player holds this body (see [ZzPossession]): its own wish from the player's keys, a swing on
 ## the attack press at whoever is in reach in front, and the swing, stagger and freeze rules the AI
 ## obeys. A special's trick goes through [method _driven_ability] on the ability button.
-func _npc_driven(delta: float) -> void:
+func _npc_driven(delta: float) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	GSSimZzBrains.driven(self, delta)
 
 
@@ -304,7 +304,7 @@ func melee_chase(speed: float) -> bool:
 	return mind().melee_chase(self, speed)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-func _npc_died(by: StringName) -> void:
+func _npc_died(by: StringName) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	super(by)
 	var b := body()
 

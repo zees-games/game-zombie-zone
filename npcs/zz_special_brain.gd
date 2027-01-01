@@ -105,7 +105,7 @@ func ready_to_strike(target: StringName) -> bool:
 
 
 ## The default: retreat when hurt, claw when cornered, otherwise the kind's own [method _special].
-func _decide(delta: float) -> void:
+func _decide(delta: float) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	mind().special_decide(self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
@@ -121,7 +121,7 @@ func _special(_delta: float) -> void:
 
 ## Held by a player: a pinned catch keeps the body (so the pin ends as it does for the AI), else
 ## the kind's own [method _driven_special].
-func _driven_ability(delta: float, pressed: int) -> bool:
+func _driven_ability(delta: float, pressed: int) -> bool:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var h := horde()
 
 	if h != null and h.call(&"pinning", npc) != &"":
@@ -133,7 +133,7 @@ func _driven_ability(delta: float, pressed: int) -> bool:
 
 ## The kind's trick on the ability button; true while it has the body. [member victim] is not set. gs-sim plays the
 ## special a pack's brain names in `native_act` without asking this; a class that overrides it is asked instead.
-func _driven_special(delta: float, pressed: int) -> bool:
+func _driven_special(delta: float, pressed: int) -> bool:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return mind().mutant_driven(self, delta, pressed)  # perf-lint: allow dynamic_call a native class reached by name
 
 
@@ -166,7 +166,7 @@ func driven_target(from: Vector3, reach: float) -> Vector3:
 
 
 ## While it has hold of somebody.
-func _holding(_delta: float) -> void:
+func _holding(_delta: float) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	halt()
 	body().anim = ZzZombieBody.Anim.PIN
 

@@ -76,7 +76,7 @@ func _init() -> void:
 	column.add_child(GSEditorStyle.text("Click a card, then Buy (or click it again). Esc closes. Walk away and it closes itself.", _look.text_faint, _look.font_size - 2))
 
 
-func open(p_items: Array, p_money: int, p_state_fn: Callable) -> void:
+func open(p_items: Array, p_money: int, p_state_fn: Callable) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	GSSimZzFrame.open_trader(self, p_items, p_money, p_state_fn)
 
 
@@ -88,7 +88,7 @@ func is_open() -> bool:
 	return visible
 
 
-func refresh(p_items: Array, p_money: int) -> void:
+func refresh(p_items: Array, p_money: int) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	GSSimZzFrame.refresh_trader(self, p_items, p_money)
 
 

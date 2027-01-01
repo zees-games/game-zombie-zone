@@ -147,7 +147,7 @@ func setup() -> GSResult:
 	# Asked every tick a ballot is open. By instance id: a callable on this object would keep it alive for ever.
 	director.player_count_fn = GSSimStatic.of(&"GSSimZzRules", &"voter_count_of").bind(get_instance_id())
 	director.voters_fn = GSSimStatic.of(&"GSSimZzRules", &"voters_of").bind(get_instance_id())
-	director.is_admin_fn = func(voter: StringName) -> bool:
+	director.is_admin_fn = func(voter: StringName) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return is_admin_fn.is_valid() and bool(is_admin_fn.call(voter))
 	director.announce_fn = func(line: String) -> void:
 		if announce_fn.is_valid():
@@ -184,7 +184,7 @@ func setup() -> GSResult:
 	)
 	feed.title = "Vote for the next map"
 	feed.command = COMMAND_NAMES["vote"]
-	feed.people_fn = func(voter: StringName) -> Dictionary:
+	feed.people_fn = func(voter: StringName) -> Dictionary:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return people_fn.call(voter) if people_fn.is_valid() else {}
 
 	return GSResult.success(self)

@@ -104,7 +104,7 @@ func close_fitting() -> void:
 
 ## What the inventory shows: the server's CARRY document plus what only this side knows. Empty closes it.
 # hot-script: inventory UI, runs on open, change or a click, never per tick
-func _inventory_state() -> Dictionary:
+func _inventory_state() -> Dictionary:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimZzInventoryPreviewNode.inventory_state(self)
 
 

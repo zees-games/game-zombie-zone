@@ -104,7 +104,7 @@ func at_lure() -> bool:
 
 
 ## One think of the common's state machine (idle, alert, investigate, chase, lure), in gs-sim.
-func _decide(_delta: float) -> void:
+func _decide(_delta: float) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	mind().common_decide(self)  # perf-lint: allow dynamic_call a native class reached by name
 
 

@@ -430,13 +430,13 @@ var _kit_rows: Array = []
 
 var _build_kit_rows: Callable = _kit_rows_for_player
 
-func _kit_rows_for_player() -> Array:
+func _kit_rows_for_player() -> Array:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimZzFrame.kit_rows(self)
 
 
 var _build_status_lines: Callable = _words_for_status
 
-func _words_for_status(sig: int) -> Array:
+func _words_for_status(sig: int) -> Array:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimZzFrame.status_lines(sig)
 
 
@@ -526,7 +526,7 @@ var items: ZzItemSlots = null
 
 var _build_loadout_rows: Callable = _rows_for_loadout
 
-func _rows_for_loadout(arsenal: GSWeaponArsenal) -> Array:
+func _rows_for_loadout(arsenal: GSWeaponArsenal) -> Array:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimZzFrame.loadout_rows(self, arsenal)
 
 

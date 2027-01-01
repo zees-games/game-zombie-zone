@@ -329,7 +329,7 @@ func _annotated() -> bool:
 ## Works out the drops, the routes and the chokes on them. [param graph] is the zombies' graph
 ## (`ZzNavGraph`), [param zombie_spawns] where the horde comes from, [param posts] what the
 ## survivors hold.
-func plan(graph, zombie_spawns: PackedVector3Array, posts: PackedVector3Array) -> void:
+func plan(graph, zombie_spawns: PackedVector3Array, posts: PackedVector3Array) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if state != State.READY or annotations == null:
 		return
 
@@ -413,7 +413,7 @@ func _make_link_test() -> Callable:
 
 
 ## The drops and the climbs snapped to the graph, with blocked links removed.
-func link_pairs(graph: Variant, blocked: Callable) -> Array:
+func link_pairs(graph: Variant, blocked: Callable) -> Array:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimZzHordeTick.link_pairs(self, graph, blocked)
 
 

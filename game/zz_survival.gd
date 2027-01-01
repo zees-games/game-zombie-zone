@@ -139,7 +139,7 @@ func _from_wave_set() -> GSNpcDirectorWaves:
 
 
 ## Builds the schedule from the configuration and starts it.
-func begin() -> GSResult:
+func begin() -> GSResult:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var c = game.config
 	waves = _from_wave_set()
 	if waves == null:

@@ -668,7 +668,7 @@ func nearest_zombie(point: Vector3) -> GSNpcInstance:
 
 ## Acts on the stuck watch's answer [param act] (action, metres to the nearest survivor, that survivor): a repath, or a
 ## relocation close to the survivors and out of their sight.
-func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:
+func _rescue_if_stuck(npc: GSNpcInstance, act: Array) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	GSSimZzHordeTick.rescue_stuck(self, npc, act)
 
 

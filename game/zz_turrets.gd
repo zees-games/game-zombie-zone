@@ -51,7 +51,7 @@ func _init(p_game: Object) -> void:
 
 ## Puts a turret where [param player] is looking, or at their feet when that spot is no good.
 ## Returns the id, or 0 with [param why] saying what was wrong (a [GSResult] failure's detail).
-func deploy(player, params: Dictionary) -> GSResult:
+func deploy(player, params: Dictionary) -> GSResult:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var result: Dictionary = GSSimZzTurrets.place(self, player, params)
 	if result.has("id"):
 		return GSResult.success(result["id"])

@@ -185,7 +185,7 @@ func _build_killcam() -> void:
 		if world_view != null:
 			world_view.set_replaying(on)
 	killcam.client = self
-	killcam.colour_fn = func(_p: ZzPlayer) -> Color: return game.side_colour(ZzGame.SURVIVORS)
+	killcam.colour_fn = func(_p: ZzPlayer) -> Color: return game.side_colour(ZzGame.SURVIVORS)  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	_killcam_icons = ZzShopIcons.new()
 	add_child(_killcam_icons)
 	# The sprite first, as the trader draws it: the rendered model is empty headless and for a weapon with no art row.

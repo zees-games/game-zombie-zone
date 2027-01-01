@@ -73,7 +73,7 @@ func _ready() -> bool:
 
 
 ## The box, on the current map; rebuilt when the map was.
-func _ensure() -> bool:
+func _ensure() -> bool:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if _ready():
 		return true
 	if game.map == null or not game.map.is_inside_tree():
