@@ -6,7 +6,7 @@ const ZzNetCommand := preload("../game/net/zz_net_command.gd")
 const ZzCatalogue := preload("../game/zz_catalogue.gd")
 const ZzTestToys := preload("zz_test_toys.gd")
 const SECTIONS := 5
-const CHECKS := 29
+const CHECKS := 30
 
 
 func _ready() -> void:
@@ -137,6 +137,12 @@ func _test_throw() -> void:
 	_finished()
 
 
+func _at_hold(game: ZzGame, me: ZzPlayer) -> bool:
+	var carry := game.prop_carry
+	var hold: Vector3 = me.eye_position() + me.aim_direction().normalized() * carry.HOLD_DISTANCE
+	return carry._native.at_hold(game.map.toys.toys, hold, carry.KINDS)
+
+
 func _test_blast_and_hint() -> void:
 	_section("explosion force by kind, and the prompt")
 	var game := await _start_game()
@@ -162,10 +168,10 @@ func _test_blast_and_hint() -> void:
 	_face(me, barrel.body.global_position)
 	await _sim(game, 0.1)
 	_face(me, barrel.body.global_position)
-	var text: String = game.prop_carry.hint(game.map.toys, me.eye_position(), me.aim_direction(), game.world_mask(), 30.0)
-	_check(text == "pick up barrel", "looking at a barrel hints pick up", text)
+	# The wording is gs-sim's (zz_frame/prompt.rs) and needs a whole client; what it asks of the props is checked here.
+	_check(not _at_hold(game, me), "nothing sits at the hold point before the lift")
 	game._begin_use(me)
 	await _sim(game, 0.2)
-	text = game.prop_carry.hint(game.map.toys, me.eye_position(), me.aim_direction(), game.world_mask(), 30.0)
-	_check(text == "put down", "holding it hints put down", text)
+	_check(game.prop_carry.carrying(me.player_id), "the barrel looked at is lifted")
+	_check(_at_hold(game, me), "holding it puts it at the hold point the prompt reads")
 	_finished()

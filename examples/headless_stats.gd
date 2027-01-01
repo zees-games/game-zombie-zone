@@ -52,7 +52,7 @@ func _test_ammo() -> void:
 	_section("ammo: profiles load, reach the arsenal, materials resolve per box")
 	var game := await _team(1, _quiet)
 	var p := game.survivors()[0]
-	_check(game.ammo_types != null and game.ammo_types.ids().size() >= 5, "five ammo profiles load", str(game.ammo_types.ids().size() if game.ammo_types else -1))
+	_check(game.ammo_types != null and game.ammo_types._types.size() >= 5, "five ammo profiles load", str(game.ammo_types._types.size() if game.ammo_types else -1))
 	_check(p.weapons.arsenal.ammo_types == game.ammo_types, "the survivor's arsenal uses them")
 	_check(game.combat.trace.material_shape_fn.is_valid(), "the trace asks the map's shapes for a material")
 	var body := StaticBody3D.new()
